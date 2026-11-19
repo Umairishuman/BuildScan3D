@@ -80,7 +80,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 | R-057 | 2026-11-19 | Four rooms, layout → web → plan with the D-075 defaults, tag `r1119c` | this PC (Ubuntu, RTX 4000 Ada) | 16.7 min | #7 / #8 closed rectangles (17.99 / 26.44 m²); #3 tilt 0.29°; ceilings 4.3 → 0.04 cm; #8 lost a switch + socket | Kept (scan #8 corner = furniture, Umair) |
 | R-058 | 2026-11-19 | scan #6 `scan_006_1e457a214ce1` (259.8 s), full pipeline, R-023 recipe + D-075 (`r1119`) | this PC (Ubuntu, RTX 4000 Ada) | 45.5 min, did not finish | 1159 frames, 12.56 M observations; COLMAP `global_mapper` killed by OOM (26.4 GB) at 16:14:39 while the agent ran web work | Failed (OOM in SfM) |
 | R-059 | 2026-11-19 | scan #6 rerun after R-058, same recipe, PC kept quiet (`r1119b6`) | this PC (Ubuntu, RTX 4000 Ada) | running | — | running |
-| R-061 | 2026-11-19 → | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | running | — | running |
+| R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | `dataset/r061/`, `work_r061*_sfm` | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 
 ## Runs
 
@@ -936,7 +936,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Start → end:** (running)
 - **Errors during the run:** none so far.
 
-### R-061 · 2026-11-19 → · cuDSS GPU COLMAP: build `bs-colmap2`, then accuracy test CPU vs GPU (map stage only)
+### R-061 · 2026-11-19 → 2026-11-20 · cuDSS GPU COLMAP: build `bs-colmap2`, then accuracy test CPU vs GPU (map stage only)
 - **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada). R-060 is reserved for scan #5.
 - **Branch / commit:** `exp/colmap-cudss` @ `655ee82` (from `feature/step4-layout` @ `e724252`; no uncommitted changes)
 - **Dataset:** test copies of (a) scan #3 `dataset/scan_003_6de634cbb8b2`, R-031 `work_r1112_sfm` (885 frames, kept CPU
@@ -1096,4 +1096,68 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   9.02 / 7.22 / 7.75 / 3.71 m (CPU-2), 9.11 / 7.25 / 9.10 / 7.29 m (GPU): in the GPU copy walls 2 and 3 run on to meet,
   which gives the 4th corner and floor area 66.23 m². Whether this comes from the SfM solver or from training noise is
   not separable with one downstream run per copy (not measured).
+
+- **Final results (series end 2026-11-20 02:29:37, extra end 02:41:21, evals end 02:41:47; no further errors).**
+  Off-path scores (`eval_offpath.py`, 87 off-path frames, `r061_evals.sh`): CPU-1 PSNR 27.365 / SSIM 0.8857 / sharpness
+  0.599 / flatness 1.480 cm (550,379 splats); CPU-2 27.321 / 0.8859 / 0.605 / 1.469 cm (548,733); GPU **27.393 / 0.8862 /
+  0.601 / 1.458 cm** (550,520). LPIPS not measured.
+
+  Scan #3, all five map runs (`dataset/r061/compare_scan3_all.json`; times from `global_mapper.log`, wall / RSS from
+  `time_map.txt`):
+
+  | | CPU-1 `c1` | CPU-2 `c2` | CPU-3 `c3` | GPU `g` | GPU-2 `g2` |
+  |---|---|---|---|---|---|
+  | global positioning (s) | 93.3 | 95.8 | 89.7 | **35.2** | **35.6** |
+  | iterative BA (s) | 119.6 | 105.7 | 127.3 | 123.5 | 96.8 |
+  | retriangulation + refinement (s) | 142.1 | 139.4 | 130.5 | 133.6 | 115.1 |
+  | reconstruction (s) | 358.9 | 344.6 | 353.6 | **296.1** | **253.2** |
+  | map stage wall / peak RSS | 6:10.55 / 4.22 GB | (in log) | 6:04.97 / 4.21 GB | 5:07.66 / 3.92 GB | 4:24.66 / 3.91 GB |
+  | 3D points | 115,365 | 120,802 | 115,255 | 120,035 | 115,054 |
+  | observations | 1,327,393 | 1,342,080 | 1,327,768 | 1,339,584 | 1,325,921 |
+  | mean track length | 11.5060 | 11.1097 | 11.5203 | 11.1599 | 11.5243 |
+  | mean reprojection error (px) | 0.9260 | 0.9402 | 0.9240 | 0.9422 | 0.9239 |
+  | fx / fy | 1431.155 / 1442.617 | 1431.259 / 1443.002 | 1431.217 / 1442.775 | 1431.249 / 1443.071 | 1431.152 / 1443.008 |
+  | k1 / k2 | 0.06938 / −0.10835 | 0.06967 / −0.10846 | 0.06957 / −0.10858 | 0.06962 / −0.10838 | 0.06956 / −0.10833 |
+  | ARCore Sim3 inliers / median (cm) | 276 / 5.650 | 275 / 5.677 | 276 / 5.652 | 275 / 5.674 | 275 / 5.671 |
+
+  Metric pose differences (875 frames, median / p95 / max cm; max deg; size ratio):
+  CPU vs CPU: c1–c2 0.062 / 1.230 / 3.506, 0.400°, 0.99969; c1–c3 0.038 / 0.160 / 0.381, 0.044°, 0.99992; c2–c3 0.052 /
+  1.119 / 3.126, 0.357°, 1.00022. GPU vs GPU: g–g2 0.033 / 0.194 / 0.440, 0.057°, 1.00009. CPU vs GPU: c1–g 0.084 / 1.289 /
+  3.567, 0.410°, 0.99956; c1–g2 0.066 / 1.173 / 3.143, 0.363°, 0.99966; c2–g 0.034 / 0.286 / 0.358, 0.037°, 0.99987; c2–g2
+  0.044 / 0.167 / 0.380, 0.054°, 0.99996; c3–g 0.061 / 1.177 / 3.224, 0.373°, 0.99964; c3–g2 0.063 / 1.062 / 2.844,
+  0.321°, 0.99974.
+
+  Reading: the runs fall into two clusters, {c1, c3, g2} (≈115 k points, track 11.51–11.52, reprojection 0.924–0.926 px)
+  and {c2, g} (≈120 k, 11.11–11.16, 0.940–0.942 px); CPU and GPU land in both, so the spread is the solver's own run-to-
+  run noise, not a CPU/GPU difference. Pairs within a cluster differ by ≤ 0.44 cm, across clusters by ≈ 3–3.6 cm max
+  (CPU–CPU and CPU–GPU alike). **Strictly**, three values lie just outside the three CPU runs' range: reprojection error
+  GPU 0.9422 vs CPU max 0.9402 (+0.002 px) and GPU-2 0.9239 vs CPU min 0.9240 (−0.0001, better); points GPU-2 115,054 vs
+  CPU min 115,255 (−0.17 %); worst pose pair c1–g 3.567 cm vs c1–c2 3.506 cm (+0.06 cm); size ratio c1–g 0.044 % vs CPU
+  max 0.031 %. Each sits at the edge of its cluster, with three CPU samples.
+
+  Scan #6 (`dataset/r061/compare_scan6.json`, same database; CPU repeat `r061c6b`: map 1:13:11 wall, peak RSS 28.03 GB):
+
+  | | CPU R-059 | CPU `c6b` | GPU `g6` |
+  |---|---|---|---|
+  | global positioning (s) | 2,240.9 | 2,322.4 | **358.1** |
+  | iterative BA (s) | 1,528.5 | 1,010.9 | 1,073.2 |
+  | retriangulation + refinement (s) | 733.9 | 905.9 | 768.0 |
+  | reconstruction (s) | 4,535.9 | 4,273.5 | **2,231.9** |
+  | 3D points / observations | 585,608 / 10,919,019 | 585,523 / 10,918,936 | 585,537 / 10,919,254 |
+  | track length / reprojection (px) | 18.6456 / 0.6712 | 18.6482 / 0.6714 | 18.6483 / 0.6714 |
+  | ARCore Sim3 inliers / median (cm) | 174 / 4.846 | 174 / 4.846 | 174 / 4.846 |
+
+  Poses: R-059–c6b max 0.126 cm / 0.025°, R-059–g6 0.048 cm / 0.010°, c6b–g6 0.079 cm / 0.015°; size ratio 1.00000 for
+  all; focal / distortion equal to 5 decimals. GPU within CPU noise on every value.
+
+  Speed: global positioning 2.5–2.7× (scan #3) and 6.3–6.5× (scan #6) faster; whole reconstruction 1.2–1.4× (scan #3,
+  −50 to −105 s) and 1.9–2.0× (scan #6, −34 to −38 min). Downstream training time equal (32.3–32.4 min). Cost: 2.4 GB
+  (scan #3) / 12.9 GB (scan #6) of VRAM; peak RAM lower on GPU (3.9 vs 4.2 GB; 23.8 vs 28.0 GB).
+- **Verdict:** inconclusive under the strict rule, pending Umair's decision (see the summary brought to him on
+  2026-11-20): on scan #6 the GPU result is inside the CPU noise on every value; on scan #3 both GPU runs fall inside
+  the CPU runs' two clusters, with four values marginally outside the three-run CPU range (listed above); off-path
+  PSNR / SSIM / flatness of the GPU copy are slightly better than both CPU copies; layout closed the room only in the
+  GPU copy. `bs-colmap` remains the pipeline binary. Not verified: other scans, the RTX 3070 (8 GB: scan #6 needs
+  12.9 GB), RunPod, LPIPS. Outputs: `dataset/scan_003_6de634cbb8b2/work_r061{c1,c2,c3,g,g2}_sfm`,
+  `dataset/scan_006_1e457a214ce1/work_r061{g6,c6b}_sfm`, `dataset/r061/`.
 
