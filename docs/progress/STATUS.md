@@ -385,6 +385,15 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       rerun SfM on an already processed scan with the new env and compare against the CPU result (registered frames,
       observations, reprojection error, camera poses, then the trained model's PSNR / layout numbers), logged as an R-NNN;
       switch only if they match, as a D-NNN by Umair. Speed-up and VRAM use (20 GB) not measured. Related: #35, #36.
+      **Step (1) done 2026-11-19 (agent for Umair, read-only, anaconda.org API + `conda-meta`, during R-059):** the
+      installed `colmap` 4.2.0 `cuda_129` depends on `ceres-solver >=2.2.0,<2.3.0a0`; **all 49 linux-64 builds of
+      colmap 4.2.0 / 4.2.1 on conda-forge carry the same `<2.3` pin**, so no conda colmap can use a cuDSS Ceres.
+      conda-forge has `ceres-solver 2.3.0dev1` only under the label `ceres_solver_dev` (uploaded 2026-09-10), GPU builds
+      for CUDA 12.9 depending on `libcudss >=0.8.0.10,<0.8.1` (one also on `suitesparse >=7.10.1`, matching bs-colmap).
+      Upstream Ceres has **no 2.3 release** (latest tag 2.2.0), so 2.3.0dev1 is a snapshot of master. `global_mapper` 4.2.0
+      already defaults to `--GlobalMapper.gp_use_gpu 1` and `--GlobalMapper.ba_ceres_use_gpu 1`. GPU compute capability
+      8.9, driver 595.99.02, 235 GB free on `/`. Way forward: a COLMAP 4.2.0 source build in a new env; options with
+      Umair (2026-11-19), choice not made yet.
 - [ ] **[new] Optimise the processing pipeline** end to end; measure each change with `run_v8.py`'s stage times and log it.
 - [ ] Training 42 min (blur ×1.4) and SfM 22 min dominate; fast_mvs 20 min. Ideas: blur only in the last third,
       photometric-only PatchMatch, ViT-S prior. *(from TODO 2026-10-26)*
