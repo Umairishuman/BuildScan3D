@@ -7,7 +7,7 @@
 #   STEP=env scripts/build_colmap_cudss.sh   # only create the env (no compile)
 #
 # Env vars: ENV_NAME (bs-colmap2), JOBS (6), CUDA_ARCH (89 = RTX 4000 Ada / 40xx; 86 = RTX 30xx), STEP (all|env).
-# Refuses to start while a pipeline run is going (R-058 died of OOM next to parallel work); FORCE=1 overrides.
+# The compile refuses to start while a pipeline run is going (STEP=env does not) (R-058 died of OOM next to parallel work); FORCE=1 overrides.
 # Log: tools/colmap2-build/build-<timestamp>.log
 set -euo pipefail
 
@@ -30,11 +30,6 @@ exec > >(tee -a "$LOG") 2>&1
 
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 
-if [[ "${FORCE:-0}" != 1 ]] && pgrep -f "colmap (global_mapper|mapper|patch_match_stereo)|scripts/run_full.sh|run_v8.py" >/dev/null; then
-    say "a pipeline run is going (pgrep matched); not starting. Wait for it, or FORCE=1."
-    pgrep -af "colmap (global_mapper|mapper)|scripts/run_full.sh|run_v8.py" | cut -c1-160
-    exit 2
-fi
 
 say "env $ENV_NAME at $PREFIX"
 if [[ ! -x "$PREFIX/bin/cmake" ]]; then
@@ -43,6 +38,13 @@ if [[ ! -x "$PREFIX/bin/cmake" ]]; then
 fi
 "$MAMBA" list -r "$MAMBA_ROOT" -n "$ENV_NAME" | grep -E "^\s*(ceres-solver|libcudss|cuda-version|cuda-nvcc|suitesparse|eigen) " || true
 [[ "$STEP" == env ]] && { say "STEP=env: done"; exit 0; }
+
+# the compile uses many cores and GBs of RAM: never next to a pipeline run (the env step above only downloads)
+if [[ "${FORCE:-0}" != 1 ]] && pgrep -f "colmap (global_mapper|mapper|patch_match_stereo)|scripts/run_full.sh|run_v8.py" >/dev/null; then
+    say "a pipeline run is going (pgrep matched); not starting. Wait for it, or FORCE=1."
+    pgrep -af "colmap (global_mapper|mapper)|scripts/run_full.sh|run_v8.py" | cut -c1-160
+    exit 2
+fi
 
 if [[ ! -d "$SRC" ]]; then
     TAR=$WORK/colmap-$VERSION.tar.gz
