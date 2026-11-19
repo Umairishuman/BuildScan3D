@@ -1020,4 +1020,33 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      the fit. → fix: refit on inliers (residual < 3× median), outliers counted; all pairs compared (not only against the
      first run); metric size ratio added; `sim3_scale` no longer compared (each SfM run has its own arbitrary scale)
      (resolved: yes; the series' own `compare_scan3.json` was written with the old version and is superseded).
+- **Runs so far** (`scripts/r061_series.sh` in screen `r061` from 20:49:01; `scripts/r061_extra.sh` in screen `r061x`
+  queued after it: CPU-3 `r061c3`, GPU-2 `r061g2` on scan #3). Times from each `global_mapper.log`, RAM = peak RSS of
+  the map stage (`/usr/bin/time -v`), GPU memory = whole GPU, sampled every 2 s:
+
+  | scan #3 map stage | CPU-1 `r061c1` | CPU-2 `r061c2` | GPU `r061g` | (R-031, older code) |
+  |---|---|---|---|---|
+  | cuDSS fallback warning | yes | yes | **no** | yes |
+  | global positioning (s) | 93.25 | 95.76 | **35.21** | 94.29 |
+  | iterative BA (s) | 119.62 | 105.67 | 123.47 | 131.70 |
+  | retriangulation + refinement (s) | 142.08 | 139.40 | 133.57 | 126.77 |
+  | reconstruction (s) | 358.90 | 344.61 | **296.13** | 356.60 |
+  | map stage wall time | 6:10.55 | (in log) | 5:07.66 | — |
+  | peak RSS (GB) | 4.22 | (in log) | 3.92 | — |
+  | peak GPU memory (MiB) / samples busy | 206 / 0 of 195 | (in log) | 2,400 / 28 of 163 | — |
+  | registered / exported | 885 / 875 | 885 / 875 | 885 / 875 | 885 / 875 |
+  | 3D points | 115,365 | 120,802 | 120,035 | 115,171 |
+  | observations | 1,327,393 | 1,342,080 | 1,339,584 | 1,327,350 |
+  | mean track length | 11.506 | 11.110 | 11.160 | 11.525 |
+  | mean reprojection error (px) | 0.9260 | 0.9402 | 0.9422 | 0.9233 |
+  | focal fx / fy | 1431.155 / 1442.617 | 1431.259 / 1443.002 | 1431.249 / 1443.071 | 1431.253 / 1442.778 |
+  | k1 / k2 | 0.06938 / −0.10835 | 0.06967 / −0.10846 | 0.06962 / −0.10838 | 0.06957 / −0.10852 |
+  | ARCore Sim3: inliers / median | 276 / 5.65 cm | 275 / 5.68 cm | 275 / 5.67 cm | 268 / 4.01 cm |
+
+  Pose differences (`compare_sfm.py` after fix 10; metric = exported `frames.json`, 875 frames; median / p95 / max):
+  CPU-1 vs CPU-2 0.062 / 1.230 / 3.506 cm, 0.023 / 0.152 / 0.400°, size ratio 0.99969; CPU-1 vs GPU 0.084 / 1.289 /
+  3.567 cm, 0.026 / 0.163 / 0.410°, 0.99956; CPU-2 vs GPU 0.034 / 0.286 / 0.358 cm, 0.006 / 0.016 / 0.037°, 0.99987.
+  So far the GPU result lies between the two CPU runs (closer to CPU-2 than CPU-2 is to CPU-1); reprojection error
+  (+0.002 px above CPU-2) and size ratio (0.044 % vs 0.031 %) are at the edge of a two-run spread, hence CPU-3 / GPU-2.
+  R-031's metric poses differ by 12° from all three: it was exported before D-071's levelling, so not comparable there.
 
