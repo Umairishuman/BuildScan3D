@@ -986,4 +986,9 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      ...; read` line, so the series did not start until Umair noticed (~55 min lost). The script guards had the same
      flaw. → fix: guards match only live processes (`^bash scripts/run_full\.sh`, `.../colmap global_mapper`, `run_v8.py`)
      (resolved: yes).
+  4. 20:33:14 compile, configure (`JOBS=6 scripts/build_colmap_cudss.sh`) — `CMake Error ... OpenImageIOConfig.cmake:40
+     (find_dependency): Could not find a package configuration file provided by "fmt"`; "Configuring incomplete". →
+     cause: conda's `openimageio` 3.1.17 CMake config needs fmt (header-only) but the package does not depend on it. →
+     fix: `micromamba install -n bs-colmap2 --freeze-installed fmt` (fmt 12.2.1, nothing else changed) and `fmt` added
+     to `envs/linux/colmap2.yml` (resolved: see next).
 

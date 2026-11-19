@@ -37,6 +37,7 @@ dependencies:
   - liblapack=*=*openblas
   - libsqlite
   - openimageio=3.1
+  - fmt                    # OpenImageIOConfig.cmake find_dependency(fmt), header-only; not pulled in by the package (R-061)
   - libfaiss=1.14.3=*cuda*
   - onnxruntime-cpp=1.28.0=*cuda129*
   - poselib=2.0.5
