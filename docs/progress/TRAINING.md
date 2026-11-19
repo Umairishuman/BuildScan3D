@@ -981,4 +981,9 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      (both enabled), version 2.3.0; `libceres.so` links `libcudss.so.0` (0.8.0), `libcusparse.so.12`,
      `libcholmod.so.5`. `bs-colmap` unchanged (`conda-meta/history` last written 2026-11-06, ceres 2.2.0).
      (resolved: yes). Compile not started: waits for R-059 to finish (order changed by Umair, see Start → end).
+  3. 19:37:41 – 20:32 nothing — R-059 had finished ("all done" 19:37:41), but the agent's waiter (`pgrep -f
+     "[s]cripts/run_full.sh dataset/scan_006"`) kept matching the finished `screen` session's `bash -c scripts/run_full.sh
+     ...; read` line, so the series did not start until Umair noticed (~55 min lost). The script guards had the same
+     flaw. → fix: guards match only live processes (`^bash scripts/run_full\.sh`, `.../colmap global_mapper`, `run_v8.py`)
+     (resolved: yes).
 
