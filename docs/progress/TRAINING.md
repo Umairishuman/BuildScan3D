@@ -1010,4 +1010,8 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      `-DCMAKE_CXX_FLAGS` replaces the `CXXFLAGS` the conda activation sets (they carry the CUDA include path). → fix:
      `-DCMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES=$PREFIX/include/onnxruntime/core/session` instead, fresh build folder
      (the old one kept as `tools/colmap2-build/build-4.2.0.failed-r061-8`) (resolved: see next).
+  9. 20:45:25 – 20:48:27 compile **succeeded** (`real 2m58.870s`, 6 jobs, 238 targets). `bs-colmap2/bin/colmap`
+     (44.6 MB): "COLMAP 4.2.0 (Commit Unknown on Unknown with CUDA)", links `libceres.so.4` (Ceres 2.3.0, `CERES_NO_CUDA` /
+     `CERES_NO_CUDSS` not defined) and `libcudss.so.0`; `global_mapper` options `gp_use_gpu` / `ba_ceres_use_gpu` default
+     1. Not yet run (resolved: yes). Build log `tools/colmap2-build/build-20261119-204525.log`.
 
