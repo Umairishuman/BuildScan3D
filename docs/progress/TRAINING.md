@@ -1005,4 +1005,9 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      onnxruntime_cxx_api.h: No such file or directory`. → cause: conda's `onnxruntime-cpp` 1.28.0 has the header in
      `include/onnxruntime/core/session/`, its CMake target exports only `include/onnxruntime`. → fix: build script adds
      `-DCMAKE_CXX_FLAGS=-I$PREFIX/include/onnxruntime/core/session` (include path only) (resolved: see next).
+  8. 20:41:58 – 20:44:38 compile — `FAILED: src/colmap/util/CMakeFiles/colmap_util_cuda.dir/cuda.cc.o ...
+     cuda_to_hip.h:138:10: fatal error: cuda_runtime.h: No such file or directory`. → cause: the agent's fix for 7:
+     `-DCMAKE_CXX_FLAGS` replaces the `CXXFLAGS` the conda activation sets (they carry the CUDA include path). → fix:
+     `-DCMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES=$PREFIX/include/onnxruntime/core/session` instead, fresh build folder
+     (the old one kept as `tools/colmap2-build/build-4.2.0.failed-r061-8`) (resolved: see next).
 
