@@ -1091,5 +1091,9 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 
   Fixture counts vary 15–18 between the two CPU runs already. The GPU copy's layout closed the room (4th corner) where
   both CPU copies did not: a yes/no threshold result, to be judged against the extra runs (none of them goes
-  downstream yet).
+  downstream yet). Detail (`layout.json`): room dimensions 7.259 / 7.260 / 7.274 m and 9.100 / 9.102 / 9.110 m
+  (CPU-1 / CPU-2 / GPU: GPU +1.4 / +0.8 cm, CPU-vs-CPU 0.1 / 0.2 cm); wall lengths 9.07 / 7.25 / 7.76 / 3.62 m (CPU-1),
+  9.02 / 7.22 / 7.75 / 3.71 m (CPU-2), 9.11 / 7.25 / 9.10 / 7.29 m (GPU): in the GPU copy walls 2 and 3 run on to meet,
+  which gives the 4th corner and floor area 66.23 m². Whether this comes from the SfM solver or from training noise is
+  not separable with one downstream run per copy (not measured).
 
