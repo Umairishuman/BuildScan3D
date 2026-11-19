@@ -656,3 +656,35 @@ sheet `dataset/newRoomAttemptSadness/work_r1112nr_sfm/gs_r1112nr/semantic_v10/fi
 - Next (agent): finish R-059 (close `run-r1119b6` once "all done", stage times, layout, fixtures, check sheet, publish
   within the cap), then R-060 scan #5 (`--window 9`, quiet PC); #30 Vercel preview check → PR to `master` only when
   Umair asks; #31 options for OD-7. Next free IDs: R-061, D-078. Umair: his items #16, #20 – #25 wait.
+
+## 2026-11-19 (cuDSS, merge to master) · Umair · `exp/colmap-cudss`, `feature/vercel-deploy`, `docs/renumber-3070-runs`
+- Done (agent for Umair): cuDSS GPU COLMAP path searched (STATUS §7.2, step 1); Umair chose build path A (**D-078**).
+  `envs/linux/colmap2.yml` + `scripts/build_colmap_cudss.sh` (env `bs-colmap2`, Ceres 2.3.0dev1 GPU, cuDSS 0.8,
+  COLMAP 4.2.0 from source, 3.0 min compile); test scripts `scripts/sfm_map_test.sh`, `r061_series.sh`, `r061_extra.sh`,
+  `src/arcore3dgs/compare_sfm.py` (MAP rows). Umair: run the whole R-061 series automatically after R-059.
+- Merge: Umair asked to put everything except the cuDSS work on `master`: Tayyab's 9 runs on `master` renumbered
+  R-032..R-040 → R-062..R-070 (Umair's choice; branch `docs/renumber-3070-runs`, table in the TRAINING run index),
+  `feature/vercel-deploy` merged with `master` (conflicts resolved, both ceiling rules kept, **D-079**, OD-12 IDs
+  settled), CI fix (`server/pipeline.py` V9_STAGES lacked "plan"), **PR #39 merged** (`7e5ff85`). Scan #6 `r1119b6`
+  published to R2 (8 bundles, 0.28 GB of the 9.5 GB cap).
+- Runs: R-059 (scan #6) finished; R-061 started 20:49:01.
+- Problems: R-061 errors 1–10 (env downloads, missing build deps, a CMake flag that dropped the CUDA includes, a
+  waiter that matched a finished screen session and lost ~55 min, a non-robust Umeyama in compare_sfm). On the deployed
+  site Tayyab's hand-written scan cards point at local-only files (`/splats/hall_v10inc.spz` 404), from before the merge;
+  not fixed.
+- Next: tell Tayyab about the renumbering; re-run the R-057 rooms and R-030 layout for OD-12 (both ceiling rules now run
+  in sequence); R-060 scan #5. `exp/colmap-cudss` is not rebased on the new `master` (will conflict on merge).
+
+## 2026-11-20 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): R-061 finished (series end 02:29, extra runs 02:41, evals 02:41). `scripts/r061_evals.sh`
+  added for error 11. Results and verdict in TRAINING R-061: GPU reconstruction 1.2–1.4× faster (scan #3), 2.0× (scan
+  #6, 75.6 → 37.2 min); scan #6 within CPU noise on every value; scan #3 inside the CPU runs' two clusters, four values
+  marginally outside the three-run CPU range; GPU off-path PSNR 27.39 vs CPU 27.36 / 27.32; GPU copy's layout closed the
+  room (CPU copies did not). Verdict inconclusive under the strict rule, brought to Umair.
+- Runs: R-061 (done).
+- Decisions: D-080 pending (Umair: switch or not).
+- Problems: R-061 error 11, `run_full.sh` exits 1 after "all done" when its GPU monitor subshell died at the start of
+  training (`set -e` + `pipefail` on the train.log grep, then the EXIT trap's `kill` fails); the fix (two `|| true`)
+  waits for Umair.
+- Next: D-080; if switch: binary choice in its own commit with `bs-colmap` as fallback (VRAM check for the 8 GB 3070);
+  then R-060 scan #5; OD-12 layout re-runs.
