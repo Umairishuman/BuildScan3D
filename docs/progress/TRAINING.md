@@ -80,6 +80,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 | R-057 | 2026-11-19 | Four rooms, layout → web → plan with the D-075 defaults, tag `r1119c` | this PC (Ubuntu, RTX 4000 Ada) | 16.7 min | #7 / #8 closed rectangles (17.99 / 26.44 m²); #3 tilt 0.29°; ceilings 4.3 → 0.04 cm; #8 lost a switch + socket | Kept (scan #8 corner = furniture, Umair) |
 | R-058 | 2026-11-19 | scan #6 `scan_006_1e457a214ce1` (259.8 s), full pipeline, R-023 recipe + D-075 (`r1119`) | this PC (Ubuntu, RTX 4000 Ada) | 45.5 min, did not finish | 1159 frames, 12.56 M observations; COLMAP `global_mapper` killed by OOM (26.4 GB) at 16:14:39 while the agent ran web work | Failed (OOM in SfM) |
 | R-059 | 2026-11-19 | scan #6 rerun after R-058, same recipe, PC kept quiet (`r1119b6`) | this PC (Ubuntu, RTX 4000 Ada) | running | — | running |
+| R-061 | 2026-11-19 → | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | running | — | running |
 
 ## Runs
 
@@ -933,5 +934,27 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Goal:** first model of scan #6 (#19); SfM must pass in RAM like scan #7 (12.68 M observations, R-040). Then
   layout / fixtures / check sheet, publish within the 10 GB cap (D-077).
 - **Start → end:** (running)
+- **Errors during the run:** none so far.
+
+### R-061 · 2026-11-19 → · cuDSS GPU COLMAP: build `bs-colmap2`, then accuracy test CPU vs GPU (map stage only)
+- **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada). R-060 is reserved for scan #5.
+- **Branch / commit:** `exp/colmap-cudss` @ `655ee82` (from `feature/step4-layout` @ `e724252`; no uncommitted changes)
+- **Dataset:** test copies of (a) scan #3 `dataset/scan_003_6de634cbb8b2`, R-031 `work_r1112_sfm` (885 frames, kept CPU
+  result), (b) scan #6 `work_r1119b6_sfm` from R-059 once it is kept (1,159 frames, for speed). Originals are not touched:
+  each test run gets its own copy of `database.db` in a new folder with a new tag.
+- **Command(s):**
+  1. Build (D-078): `STEP=env scripts/build_colmap_cudss.sh` (env only; allowed once no run is in SfM), then
+     `JOBS=6 scripts/build_colmap_cudss.sh` (compile; only when no run is going). Check: no "compiled without cuDSS"
+     warning in `global_mapper.log`, GPU busy in `nvidia-smi` during global positioning / BA.
+  2. Map stage on the copied database, same images, same options as R-031 / R-059, one run at a time:
+     `--colmap ~/micromamba/envs/bs-colmap/bin/colmap` twice (CPU-1, CPU-2: the run-to-run noise), then
+     `--colmap ~/micromamba/envs/bs-colmap2/bin/colmap` (GPU). Exact lines filled in when each starts.
+- **Goal:** speed-up of global positioning / BA **without any loss of accuracy** (Umair, 2026-11-19). Compare: registered
+  images, 3D points, observations, mean track length, mean reprojection error (`model_analyzer`), camera poses after a
+  similarity alignment (rotation / translation differences), focal and distortion, metric scale after the ARCore Sim3;
+  then (scan #3) the rest of the pipeline under a new tag: PSNR / SSIM / LPIPS (as `run_v8.py` reports them), layout
+  (walls, closed, floor area, height), fixture count. Stage times, peak VRAM, peak RAM. **Acceptance:** every GPU-vs-CPU
+  difference within the CPU-1-vs-CPU-2 spread; anything worse = no switch. Switching is Umair's decision (D-NNN).
+- **Start → end:** 2026-11-19, preparation only so far (no install, no build): R-059 is in SfM.
 - **Errors during the run:** none so far.
 
