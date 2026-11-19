@@ -30,6 +30,7 @@ myenv/
 # COLMAP binary download (380 MB, see TODO.md)
 tools/colmap_dl/
 tools/cudnn9/
+tools/colmap2-build/
 
 
 # saved best models (large binaries, kept locally)
