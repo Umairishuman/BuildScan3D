@@ -996,4 +996,8 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      REQUIRED)` and `find_package(Glew REQUIRED)` even with `-DOPENGL_ENABLED=OFF`; the env had only the runtime libs. →
      fix: `--freeze-installed glew=2.3.0 libgl-devel libglx-devel libopengl-devel libegl-devel=1.7.0 libglu=9.0.3`
      (bs-colmap's versions; 6 packages added, nothing changed), env file updated (resolved: see next).
+  6. 20:35:17 compile, configure again — `CeresConfig.cmake:129 (find_dependency): Could not find a package
+     configuration file provided by "cudss" (requested version 0.8.0)`. → cause: the `libcudss` package is runtime
+     only; headers and `cudssConfig.cmake` are in `libcudss-dev`. → fix: `--freeze-installed libcudss-dev=0.8.0.10`
+     (1 package), env file updated (resolved: see next).
 

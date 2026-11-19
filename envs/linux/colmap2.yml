@@ -10,6 +10,7 @@ dependencies:
   # the one intended difference: Ceres 2.3 GPU build (CUDA 12.9, libcudss 0.8, SuiteSparse)
   - conda-forge/label/ceres_solver_dev::ceres-solver=2.3.0dev1=gpugpl*
   - libcudss=0.8.0.10
+  - libcudss-dev=0.8.0.10   # headers + cudssConfig.cmake, needed by CeresConfig.cmake (R-061)
   # CUDA 12.9 as in bs-colmap, plus the dev parts needed to compile
   - cuda-version=12.9
   - cuda-nvcc
