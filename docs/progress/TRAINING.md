@@ -955,6 +955,10 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   then (scan #3) the rest of the pipeline under a new tag: PSNR / SSIM / LPIPS (as `run_v8.py` reports them), layout
   (walls, closed, floor area, height), fixture count. Stage times, peak VRAM, peak RAM. **Acceptance:** every GPU-vs-CPU
   difference within the CPU-1-vs-CPU-2 spread; anything worse = no switch. Switching is Umair's decision (D-NNN).
-- **Start → end:** 2026-11-19, preparation only so far (no install, no build): R-059 is in SfM.
+- **Start → end:** 2026-11-19, preparation only so far (no install, no build): R-059 is in SfM. Order chosen by Umair
+  (2026-11-19): env once R-059 is out of SfM; R-060 (scan #5) next; compile and test runs only after R-060.
+- **CPU reference times already measured** (`global_mapper.log`): scan #3 R-031: global positioning 94.29 s, iterative
+  BA 131.70 s, retriangulation + refinement 126.77 s, reconstruction 356.60 s; scan #6 R-059: global positioning
+  2,240.92 s, iterative BA 1,528.52 s.
 - **Errors during the run:** none so far.
 
