@@ -971,4 +971,11 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      (`conda-meta/history` only), nothing else touched. → cause: slow / stalled network to anaconda.org (the
      2026-11-19 `micromamba search` timeout too); not a package problem. → fix: retry with more retries and longer
      timeouts (resolved: see next).
+  2. 18:38:31 – 18:39:06 env retry (`MAMBA_REMOTE_MAX_RETRIES=8 MAMBA_REMOTE_CONNECT_TIMEOUT_SECS=60
+     MAMBA_DOWNLOAD_THREADS=2 STEP=env scripts/build_colmap_cudss.sh`) — one transient `Download error (56) Failure when
+     receiving data from the peer` (libcudss), recovered by the retries; "Transaction finished", exit 0. Env
+     `bs-colmap2` 6.1 GB. Checked: `ceres/internal/config.h` has `CERES_NO_CUDA` and `CERES_NO_CUDSS` commented out
+     (both enabled), version 2.3.0; `libceres.so` links `libcudss.so.0` (0.8.0), `libcusparse.so.12`,
+     `libcholmod.so.5`. `bs-colmap` unchanged (`conda-meta/history` last written 2026-11-06, ceres 2.2.0).
+     (resolved: yes). Compile not started: waits for R-060 (Umair's order).
 
