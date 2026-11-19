@@ -711,6 +711,25 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** a cap exactly at 10 GB (no headroom); counting only the live scans (archive is billed too).
 - **By:** Umair · **Source:** session 2026-11-19 · **Status:** Active
 
+## D-078 · 2026-11-19 · How to get a cuDSS (GPU) COLMAP: conda-forge deps + COLMAP 4.2.0 built from source, in `bs-colmap2`
+- **Decision:** build a new env `bs-colmap2` from the same conda-forge dependencies as `bs-colmap` (CUDA 12.9,
+  suitesparse 7.10.1, eigen 5.0.1, ...) plus `ceres-solver 2.3.0dev1` GPU build (`conda-forge/label/ceres_solver_dev`,
+  with `libcudss` 0.8), and compile only COLMAP **4.2.0** (the version in `bs-colmap`) against it, CUDA arch 89. The
+  build is scripted so Docker / RunPod can repeat it. This only chooses the build path: **switching the pipeline to the
+  new binary is a separate decision**, made only after the R-061 accuracy test (accuracy before speed, Umair 2026-11-19).
+  `bs-colmap`, `toolpaths.py` and `run_full.sh` stay unchanged. Env install waits until no run is in SfM; the compile
+  waits until no run is going.
+- **Why:** no conda package exists: every linux-64 `colmap` 4.2.0 / 4.2.1 build on conda-forge (49 builds checked)
+  depends on `ceres-solver <2.3`, and Ceres's cuDSS sparse path needs ≥ 2.3. Reusing conda-forge for everything except
+  COLMAP keeps one compile and the same library versions as the working env.
+- **Evidence:** STATUS §7.2 cuDSS item (anaconda.org API, `bs-colmap/conda-meta`, 2026-11-19); R-059 `global_mapper.log`
+  fallback warning.
+- **Limits / not verified:** Ceres 2.3.0dev1 is a master snapshot (upstream latest tag is 2.2.0); whether COLMAP 4.2.0
+  compiles against it unpatched, build time, disk use, speed-up and VRAM are not measured yet.
+- **Rejected:** (B) building Ceres from source too: second build, more detection problems (kept as fallback if A
+  fails); (C) waiting for conda-forge: no date, nothing before 2026-12-04.
+- **By:** Umair · **Source:** session 2026-11-19 (options by the agent, A recommended) · **Status:** Active
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |

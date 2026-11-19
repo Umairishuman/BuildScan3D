@@ -392,8 +392,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       for CUDA 12.9 depending on `libcudss >=0.8.0.10,<0.8.1` (one also on `suitesparse >=7.10.1`, matching bs-colmap).
       Upstream Ceres has **no 2.3 release** (latest tag 2.2.0), so 2.3.0dev1 is a snapshot of master. `global_mapper` 4.2.0
       already defaults to `--GlobalMapper.gp_use_gpu 1` and `--GlobalMapper.ba_ceres_use_gpu 1`. GPU compute capability
-      8.9, driver 595.99.02, 235 GB free on `/`. Way forward: a COLMAP 4.2.0 source build in a new env; options with
-      Umair (2026-11-19), choice not made yet.
+      8.9, driver 595.99.02, 235 GB free on `/`. Way forward chosen by Umair: **D-078** (conda-forge deps + ceres
+      2.3.0dev1 GPU + COLMAP 4.2.0 built from source in `bs-colmap2`); accuracy test = R-061 (R-060 is scan #5).
 - [ ] **[new] Optimise the processing pipeline** end to end; measure each change with `run_v8.py`'s stage times and log it.
 - [ ] Training 42 min (blur ×1.4) and SfM 22 min dominate; fast_mvs 20 min. Ideas: blur only in the last third,
       photometric-only PatchMatch, ViT-S prior. *(from TODO 2026-10-26)*
