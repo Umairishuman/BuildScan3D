@@ -1077,3 +1077,19 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   ratio 1.00000. Scan #6's own CPU-vs-CPU noise: `r061c6b` at the end of the series. Note: 12.9 GB of VRAM would not
   fit the RTX 3070's 8 GB (Tayyab's PC) for a recording of this size; not tested there.
 
+  Scan #3 downstream (`run_full.sh --from export`, same recipe and split, 2026-11-19 21:47 → 2026-11-20 01:15; all three
+  reached "all done"; `r061c1` and `r061g` logged exit 1 = error 11, `r061c2` exit 0):
+
+  | | CPU-1 `r061c1` | CPU-2 `r061c2` | GPU `r061g` |
+  |---|---|---|---|
+  | run_v8 export→ply (min): prior / init / train / total | 3.55 / 14.53 / 32.39 / 50.8 | 3.53 / 14.54 / 32.28 / 50.6 | 3.56 / 14.59 / 32.29 / 50.7 |
+  | layout height (m) / room closed | 2.5368 / no | 2.5368 / no | 2.5410 / **yes** |
+  | plan: walls / corners / openings / fixtures | 4 / 3 / 3 / 15 | 4 / 3 / 3 / 18 | 4 / 4 / 4 / 17 |
+  | semantic ceiling height (m) / classes | 2.593 / 27 | 2.591 / 27 | 2.591 / 27 |
+  | off-path PSNR / SSIM / sharpness / flatness (cm) | (r061_evals.sh) | 27.321 / 0.8859 / 0.6045 / 1.469 | (r061_evals.sh) |
+  | LPIPS | not measured (not in the project) | not measured | not measured |
+
+  Fixture counts vary 15–18 between the two CPU runs already. The GPU copy's layout closed the room (4th corner) where
+  both CPU copies did not: a yes/no threshold result, to be judged against the extra runs (none of them goes
+  downstream yet).
+
