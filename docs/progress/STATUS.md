@@ -373,6 +373,18 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       1.7 min). Test `hierarchical_mapper` and `--max_features 4096` against R-037; consider a RAM line / low-memory
       warning in `run_full.sh` and a clear "killed: out of memory" message in `buildscan watch` (today the cause is only in
       `journalctl -k`). Ceres here has no cuDSS, so bundle adjustment runs on the CPU.
+- [ ] **[new 2026-11-19] GPU solver for COLMAP global positioning / bundle adjustment (cuDSS), Umair, from 2026-11-20.**
+      R-059's `global_mapper.log`: "Requested to use GPU for bundle adjustment, but Ceres was compiled without cuDSS
+      support. Falling back to CPU-based sparse solvers"; `ps` showed colmap at ~100 % CPU (one of 28 threads) and the GPU
+      idle during global positioning. `bs-colmap` has `colmap` 4.2.0 (`cuda_129`), `ceres-solver` **2.2.0** (no cuDSS
+      sparse path; that needs Ceres ≥ 2.3), `cuda-version` 12.9, `suitesparse` 7.10.1 (conda-forge). The GPU (RTX 4000
+      Ada) is not the limit. Steps: (1) check conda-forge for `ceres-solver` ≥ 2.3 with `libcudss` and a `colmap` linked to
+      it (a `micromamba search` timed out at 60 s on 2026-11-19, not retried during SfM); else (2) build Ceres 2.3 + COLMAP
+      4.2 from source in a micromamba env (no sudo; heavy build, never while a run is in SfM). Always in a **new env**
+      (e.g. `bs-colmap2`); `bs-colmap` stays untouched. **Accuracy must not drop (Umair, 2026-11-19):** before switching,
+      rerun SfM on an already processed scan with the new env and compare against the CPU result (registered frames,
+      observations, reprojection error, camera poses, then the trained model's PSNR / layout numbers), logged as an R-NNN;
+      switch only if they match, as a D-NNN by Umair. Speed-up and VRAM use (20 GB) not measured. Related: #35, #36.
 - [ ] **[new] Optimise the processing pipeline** end to end; measure each change with `run_v8.py`'s stage times and log it.
 - [ ] Training 42 min (blur ×1.4) and SfM 22 min dominate; fast_mvs 20 min. Ideas: blur only in the last third,
       photometric-only PatchMatch, ViT-S prior. *(from TODO 2026-10-26)*
