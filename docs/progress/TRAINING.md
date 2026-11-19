@@ -1000,4 +1000,9 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      configuration file provided by "cudss" (requested version 0.8.0)`. → cause: the `libcudss` package is runtime
      only; headers and `cudssConfig.cmake` are in `libcudss-dev`. → fix: `--freeze-installed libcudss-dev=0.8.0.10`
      (1 package), env file updated (resolved: see next).
+  7. 20:37:08 – 20:39:56 compile (configure passed: Ceres 2.3 from `bs-colmap2`, cuDSS, CUDA 12.9.86 arch 89) —
+     `FAILED: src/colmap/feature/CMakeFiles/colmap_feature.dir/aliked.cc.o ... onnx_utils.h:38:10: fatal error:
+     onnxruntime_cxx_api.h: No such file or directory`. → cause: conda's `onnxruntime-cpp` 1.28.0 has the header in
+     `include/onnxruntime/core/session/`, its CMake target exports only `include/onnxruntime`. → fix: build script adds
+     `-DCMAKE_CXX_FLAGS=-I$PREFIX/include/onnxruntime/core/session` (include path only) (resolved: see next).
 

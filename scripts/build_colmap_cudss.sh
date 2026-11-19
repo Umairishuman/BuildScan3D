@@ -64,7 +64,8 @@ run cmake -S "$SRC" -B "$BUILD" -G Ninja \
     -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCH" \
     -DCUDA_ENABLED=ON -DGUI_ENABLED=OFF -DOPENGL_ENABLED=OFF -DCGAL_ENABLED=OFF \
     -DTESTS_ENABLED=OFF -DCCACHE_ENABLED=OFF \
-    -DFETCH_POSELIB=OFF -DFETCH_FAISS=OFF -DFETCH_ONNX=OFF
+    -DFETCH_POSELIB=OFF -DFETCH_FAISS=OFF -DFETCH_ONNX=OFF \
+    -DCMAKE_CXX_FLAGS="-I$PREFIX/include/onnxruntime/core/session"   # conda onnxruntime-cpp exports include/onnxruntime only (R-061)
 grep -E "^(Ceres_VERSION|CERES_VERSION|CUDAToolkit_VERSION|CMAKE_CUDA_ARCHITECTURES)" "$BUILD/CMakeCache.txt" || true
 
 say "build with $JOBS jobs"
