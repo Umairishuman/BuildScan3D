@@ -960,5 +960,15 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **CPU reference times already measured** (`global_mapper.log`): scan #3 R-031: global positioning 94.29 s, iterative
   BA 131.70 s, retriangulation + refinement 126.77 s, reconstruction 356.60 s; scan #6 R-059: global positioning
   2,240.92 s, iterative BA 1,528.52 s.
-- **Errors during the run:** none so far.
+- **Errors during the run:**
+  1. 18:15:57 – 18:37:29 env (`STEP=env scripts/build_colmap_cudss.sh`, started while R-059 was in its init stage, SfM
+     done) — the solve worked (286 packages, 467 MB; chose `ceres-solver 2.3.0dev1 gpugplh93888eb_200` from
+     `conda-forge/label/ceres_solver_dev`, `libcudss 0.8.0.10 h58dd1b1_0`, and the same `cuda-version` 12.9,
+     `suitesparse` 7.10.1, `eigen` 5.0.1, `libfaiss` 1.14.3 cuda129, `onnxruntime-cpp` 1.28.0 cuda129, `openimageio`
+     3.1.17 builds as bs-colmap), but two downloads failed: `critical libmamba Download error (28) Timeout was reached
+     [.../libcudss-0.8.0.10-h58dd1b1_0.conda] Operation too slow. Less than 30 bytes/sec transferred the last 60 seconds`
+     (same for the ceres-solver package from the anaconda S3 bucket); micromamba exit 1, env left empty
+     (`conda-meta/history` only), nothing else touched. → cause: slow / stalled network to anaconda.org (the
+     2026-11-19 `micromamba search` timeout too); not a package problem. → fix: retry with more retries and longer
+     timeouts (resolved: see next).
 
