@@ -957,6 +957,8 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   difference within the CPU-1-vs-CPU-2 spread; anything worse = no switch. Switching is Umair's decision (D-NNN).
 - **Start → end:** 2026-11-19, preparation only so far (no install, no build): R-059 is in SfM. Order chosen by Umair
   (2026-11-19): env once R-059 is out of SfM; R-060 (scan #5) next; compile and test runs only after R-060.
+  **Changed by Umair later on 2026-11-19:** once R-059 has finished, first the compile and all R-061 test runs (speed
+  check), then R-060.
 - **CPU reference times already measured** (`global_mapper.log`): scan #3 R-031: global positioning 94.29 s, iterative
   BA 131.70 s, retriangulation + refinement 126.77 s, reconstruction 356.60 s; scan #6 R-059: global positioning
   2,240.92 s, iterative BA 1,528.52 s.
@@ -977,5 +979,5 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      `bs-colmap2` 6.1 GB. Checked: `ceres/internal/config.h` has `CERES_NO_CUDA` and `CERES_NO_CUDSS` commented out
      (both enabled), version 2.3.0; `libceres.so` links `libcudss.so.0` (0.8.0), `libcusparse.so.12`,
      `libcholmod.so.5`. `bs-colmap` unchanged (`conda-meta/history` last written 2026-11-06, ceres 2.2.0).
-     (resolved: yes). Compile not started: waits for R-060 (Umair's order).
+     (resolved: yes). Compile not started: waits for R-059 to finish (order changed by Umair, see Start → end).
 
