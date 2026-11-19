@@ -991,4 +991,9 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      cause: conda's `openimageio` 3.1.17 CMake config needs fmt (header-only) but the package does not depend on it. →
      fix: `micromamba install -n bs-colmap2 --freeze-installed fmt` (fmt 12.2.1, nothing else changed) and `fmt` added
      to `envs/linux/colmap2.yml` (resolved: see next).
+  5. 20:34:19 compile, configure again — `Could NOT find OpenGL (missing: OPENGL_opengl_LIBRARY OPENGL_glx_LIBRARY
+     OPENGL_INCLUDE_DIR)` from `cmake/FindDependencies.cmake:86`. → cause: COLMAP 4.2.0 calls `find_package(OpenGL
+     REQUIRED)` and `find_package(Glew REQUIRED)` even with `-DOPENGL_ENABLED=OFF`; the env had only the runtime libs. →
+     fix: `--freeze-installed glew=2.3.0 libgl-devel libglx-devel libopengl-devel libegl-devel=1.7.0 libglu=9.0.3`
+     (bs-colmap's versions; 6 packages added, nothing changed), env file updated (resolved: see next).
 
