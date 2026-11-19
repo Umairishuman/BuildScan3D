@@ -5,16 +5,18 @@ Per run (<work_sfm> folder with sparse/0 in TXT, report.json, frames.json, globa
   registered images, 3D points, observations, mean track length, mean reprojection error (px; mean of the
   points3D.txt ERROR column, as model_analyzer reports it), camera model + parameters, ARCore Sim3 scale /
   inliers / median, global_mapper phase times.
-Per pair (A = first run named, B = each other run), over the images both registered:
-  sim3     B's camera centres aligned to A's by a least-squares similarity (Umeyama): rotation difference (deg) and
-           centre difference (cm, through A's metric scale), median / p95 / max
+Per pair (every A, B with A named before B), over the images both registered:
+  sim3     B's camera centres aligned to A's by a similarity (Umeyama, refit on inliers: cameras > 3x the median
+           residual are left out and counted): rotation difference (deg) and centre difference (cm, through A's metric
+           scale), median / p95 / max over the inliers (and over all cameras)
   metric   the exported metric poses (frames.json c2w, ARCore world, what training uses), no extra alignment:
-           centre difference (cm) and rotation difference (deg), median / p95 / max
+           centre difference (cm) and rotation difference (deg), median / p95 / max, and B's metric size relative to
+           A's (similarity scale fitted on the metric centres)
 
   python src/arcore3dgs/compare_sfm.py --runs cpu1=<work_sfm> cpu2=<work_sfm> gpu=<work_sfm> --out <file.json>
 Needs only numpy. Reads files, writes only --out (and prints a table).
 """
-import argparse, json, os, re
+import argparse, itertools, json, os, re
 import numpy as np
 
 
@@ -74,6 +76,21 @@ def umeyama(src, dst):
     return s, R, md - s * R @ ms
 
 
+def robust_umeyama(src, dst, rounds=5):
+    """Umeyama on the inliers: refit without points whose residual is > 3x the median (and > 1 % of the scene size).
+    Plain least squares is pulled by a few far-off cameras (e.g. sfm_colmap.py's dropped jumps, tens of metres away)."""
+    keep = np.ones(len(src), bool)
+    for _ in range(rounds):
+        s, R, t = umeyama(src[keep], dst[keep])
+        r = np.linalg.norm(dst - (s * (R @ src.T)).T - t, axis=1)
+        lim = max(3 * np.median(r[keep]), 0.01 * np.ptp(dst, 0).max())
+        new = r < lim
+        if (new == keep).all():
+            break
+        keep = new
+    return s, R, t, keep
+
+
 def rot_deg(Ra, Rb):
     c = (np.trace(Ra @ Rb.T) - 1) / 2
     return float(np.degrees(np.arccos(np.clip(c, -1, 1))))
@@ -103,27 +120,30 @@ for name, d in runs:
                              align_median_cm=rep.get("align_median_cm"), exported_frames=len(fr),
                              mapper_seconds=mapper_times(os.path.join(d, "global_mapper.log")))
 
-A = runs[0][0]
-for name, _ in runs[1:]:
+for A, name in itertools.combinations([n for n, _ in runs], 2):
     a, b = data[A], data[name]
     common = sorted(set(a["imgs"]) & set(b["imgs"]))
     pr = dict(common_registered=len(common), only_in_A=len(set(a["imgs"]) - set(b["imgs"])),
               only_in_B=len(set(b["imgs"]) - set(a["imgs"])))
     if len(common) >= 3:
         CA = np.array([a["imgs"][n]["C"] for n in common]); CB = np.array([b["imgs"][n]["C"] for n in common])
-        s, Rs, t = umeyama(CB, CA)
+        s, Rs, t, keep = robust_umeyama(CB, CA)
         dC = np.linalg.norm(CA - (s * (Rs @ CB.T).T + t), axis=1) * (a["scale"] or 1.0) * 100
         # world-to-camera rotations: B's world rotated by Rs -> R_B' = R_B Rs^T
-        dR = [rot_deg(a["imgs"][n]["R"], b["imgs"][n]["R"] @ Rs.T) for n in common]
-        pr["sim3"] = dict(scale_B_to_A=float(s), centre_cm=stats(dC), rotation_deg=stats(dR),
+        dR = np.array([rot_deg(a["imgs"][n]["R"], b["imgs"][n]["R"] @ Rs.T) for n in common])
+        pr["sim3"] = dict(scale_B_to_A=float(s), inliers=int(keep.sum()), outliers=int((~keep).sum()),
+                          centre_cm=stats(dC[keep]), rotation_deg=stats(dR[keep]),
+                          centre_cm_all=stats(dC), rotation_deg_all=stats(dR),
                           units="cm through A's sim3_scale" if a["scale"] else "SfM units x 100 (no report.json)")
     cf = sorted(set(a["frames"]) & set(b["frames"]))
     if cf:
         dCm = [np.linalg.norm(a["frames"][n][:3, 3] - b["frames"][n][:3, 3]) * 100 for n in cf]
         dRm = [rot_deg(a["frames"][n][:3, :3], b["frames"][n][:3, :3]) for n in cf]
-        pr["metric"] = dict(frames=len(cf), centre_cm=stats(dCm), rotation_deg=stats(dRm))
-    if a["scale"] and b["scale"]:
-        pr["sim3_scale_rel_diff_pct"] = float(abs(b["scale"] / a["scale"] - 1) * 100)
+        PA = np.array([a["frames"][n][:3, 3] for n in cf]); PB = np.array([b["frames"][n][:3, 3] for n in cf])
+        sm, _, _, km = robust_umeyama(PB, PA)          # metric size of B relative to A (1 = same size)
+        pr["metric"] = dict(frames=len(cf), centre_cm=stats(dCm), rotation_deg=stats(dRm),
+                            size_B_over_A=float(sm), size_fit_inliers=int(km.sum()))
+    # (sim3_scale itself is not compared: each SfM run has its own arbitrary scale; metric size_B_over_A is the check)
     res["pairs"][f"{A}_vs_{name}"] = pr
 
 os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)

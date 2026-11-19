@@ -1014,4 +1014,10 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      (44.6 MB): "COLMAP 4.2.0 (Commit Unknown on Unknown with CUDA)", links `libceres.so.4` (Ceres 2.3.0, `CERES_NO_CUDA` /
      `CERES_NO_CUDSS` not defined) and `libcudss.so.0`; `global_mapper` options `gp_use_gpu` / `ba_ceres_use_gpu` default
      1. Not yet run (resolved: yes). Build log `tools/colmap2-build/build-20261119-204525.log`.
+  10. 21:07 `compare_sfm.py` (agent's script) — wrong output: the Sim3 pose difference between the two CPU runs came out
+     as 172.8 cm / 11.46° median although their exported metric poses differ by 0.062 cm / 0.023°. → cause: plain
+     least-squares Umeyama on all 885 camera centres; ~9 far-off cameras (the jump frames export drops, up to ~40 m) pull
+     the fit. → fix: refit on inliers (residual < 3× median), outliers counted; all pairs compared (not only against the
+     first run); metric size ratio added; `sim3_scale` no longer compared (each SfM run has its own arbitrary scale)
+     (resolved: yes; the series' own `compare_scan3.json` was written with the old version and is superseded).
 
