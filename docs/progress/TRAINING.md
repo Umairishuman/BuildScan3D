@@ -958,7 +958,8 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Start → end:** 2026-11-19, preparation only so far (no install, no build): R-059 is in SfM. Order chosen by Umair
   (2026-11-19): env once R-059 is out of SfM; R-060 (scan #5) next; compile and test runs only after R-060.
   **Changed by Umair later on 2026-11-19:** once R-059 has finished, first the compile and all R-061 test runs (speed
-  check), then R-060.
+  check), then R-060. Umair (2026-11-19): run the whole R-061 series automatically once R-059 has finished, without
+  asking (compile, scan #3 CPU-1 / CPU-2 / GPU map stage, scan #6 GPU + CPU repeat, scan #3 downstream on all three).
 - **CPU reference times already measured** (`global_mapper.log`): scan #3 R-031: global positioning 94.29 s, iterative
   BA 131.70 s, retriangulation + refinement 126.77 s, reconstruction 356.60 s; scan #6 R-059: global positioning
   2,240.92 s, iterative BA 1,528.52 s.
