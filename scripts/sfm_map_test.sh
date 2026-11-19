@@ -21,8 +21,8 @@ W0=$D/work_$SRC; S0=$D/work_${SRC}_sfm; W=$D/work_$NEW; S=$D/work_${NEW}_sfm; R=
 [[ -x "$BIN" ]] || { echo "no colmap binary: $BIN"; exit 1; }
 [[ -f "$S0/database.db" && -f "$W0/frames.json" ]] || { echo "source $S0/database.db or $W0/frames.json missing"; exit 1; }
 [[ ! -e "$W" && ! -e "$S" ]] || { echo "refusing: $W or $S exists"; exit 1; }
-if [[ "${FORCE:-0}" != 1 ]] && pgrep -f "[c]olmap (global_mapper|mapper|patch_match_stereo)|[s]cripts/run_full.sh|[r]un_v8.py" >/dev/null; then
-    echo "a pipeline run is going; not starting"; pgrep -af "[s]cripts/run_full.sh|[r]un_v8.py" | cut -c1-160; exit 2
+if [[ "${FORCE:-0}" != 1 ]] && pgrep -f "^[^ ]*colmap (global_mapper|mapper|patch_match_stereo)|^bash scripts/run_full\.sh|^[^ ]*python[^ ]* -u src/arcore3dgs/run_v8\.py" >/dev/null; then
+    echo "a pipeline run is going; not starting"; pgrep -af "^bash scripts/run_full\.sh" | cut -c1-160; exit 2
 fi
 
 mkdir -p "$R"

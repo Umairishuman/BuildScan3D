@@ -40,9 +40,9 @@ fi
 [[ "$STEP" == env ]] && { say "STEP=env: done"; exit 0; }
 
 # the compile uses many cores and GBs of RAM: never next to a pipeline run (the env step above only downloads)
-if [[ "${FORCE:-0}" != 1 ]] && pgrep -f "colmap (global_mapper|mapper|patch_match_stereo)|scripts/run_full.sh|run_v8.py" >/dev/null; then
+if [[ "${FORCE:-0}" != 1 ]] && pgrep -f "^[^ ]*colmap (global_mapper|mapper|patch_match_stereo)|^bash scripts/run_full\.sh|run_v8\.py --dataset" >/dev/null; then
     say "a pipeline run is going (pgrep matched); not starting. Wait for it, or FORCE=1."
-    pgrep -af "colmap (global_mapper|mapper)|scripts/run_full.sh|run_v8.py" | cut -c1-160
+    pgrep -af "^bash scripts/run_full\.sh|run_v8\.py --dataset" | cut -c1-160
     exit 2
 fi
 
