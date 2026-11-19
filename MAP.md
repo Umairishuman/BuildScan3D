@@ -53,7 +53,7 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
 | `UI designs/` | Two design reference images for the web UI |
 | `scratch/` | One-off Python scripts that once patched web-UI files (dashboard, logo, login image). Not used; to be archived once the owner agrees (D-049) |
-| `envs/linux/` | Linux micromamba env files (`colmap.yml` → `bs-colmap`, `nerfstudio.yml` → `bs-ns`, `system.yml` → `bs-system`) `requirements-nerfstudio.txt` (the Windows freeze minus Windows-only packages) and `bs-ns-activate.sh` (CUDA paths for gsplat's JIT build, copied into the env's `activate.d`). Used by this PC and, later, the Docker image (D-047, D-048) |
+| `envs/linux/` | Linux micromamba env files (`colmap.yml` → `bs-colmap`, `colmap2.yml` → `bs-colmap2` [exp, D-078: Ceres 2.3 cuDSS build env for `scripts/build_colmap_cudss.sh`], `nerfstudio.yml` → `bs-ns`, `system.yml` → `bs-system`) `requirements-nerfstudio.txt` (the Windows freeze minus Windows-only packages) and `bs-ns-activate.sh` (CUDA paths for gsplat's JIT build, copied into the env's `activate.d`). Used by this PC and, later, the Docker image (D-047, D-048) |
 | `requirements.txt` | `nerfstudio-env` (Windows `pip freeze`) |
 | `requirements-system.txt` | System Python 3.10: `run_v8.py`, COLMAP wrappers, Metric3D |
 | `requirements-semantic.txt` | `semantic-env`: Grounding DINO, SAM, CLIP |
@@ -201,6 +201,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `watch_run.py` | Live view behind `buildscan watch`: stage n of 15 and what it does, time vs R-030, training step, GPU, last message without paths (reads `run_full.log` / `train.log`; standard library only) |
 | `run_full.sh` | **Linux: the whole pipeline in one command**, recording → 3DGS → layout → semantics → mesh → web bundle, each stage in its env; `--from <stage>` restarts; prints GPU use / temperature / training progress every 30 s (`gpu.csv`). Guide: [docs/RUN_PIPELINE.md](docs/RUN_PIPELINE.md) |
 | `setup_linux.sh` | **Linux setup** (no sudo): micromamba, envs `bs-colmap` / `bs-ns` / `bs-system`, `semantic-env`, vocabulary tree, web-ui packages, then checks (GPU, COLMAP, gsplat, Open3D). `--check` = checks only. Same script for the Docker image (D-048) |
+| `build_colmap_cudss.sh` | **[exp]** Builds COLMAP 4.2.0 against Ceres 2.3.0dev1 (CUDA + cuDSS GPU solver) into env `bs-colmap2` (env from `envs/linux/colmap2.yml`, source + build in gitignored `tools/colmap2-build/`); refuses while a run is going. Not used by the pipeline until Umair decides after R-061 (D-078) |
 | `run_arcore3dgs.bat` | [v3] pipeline: fallback → prepare → sfm_colmap → export_nerfstudio → ns-train → ns-export |
 | `run_arcore3dgs_legacy.bat` | [legacy] ARCore-pose pipeline: fallback → prepare → ba → relocalize_pnp → ba → mvs → pocket_prior → train.py |
 | `view_splat.bat` | Starts `view.py` (http://localhost:7010) |
