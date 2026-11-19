@@ -1020,6 +1020,15 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
      the fit. → fix: refit on inliers (residual < 3× median), outliers counted; all pairs compared (not only against the
      first run); metric size ratio added; `sim3_scale` no longer compared (each SfM run has its own arbitrary scale)
      (resolved: yes; the series' own `compare_scan3.json` was written with the old version and is superseded).
+  11. 22:56:43 `full_r061c1` logged **FAILED (exit 1)** although `run_full.sh` reached "=== all done" and every stage
+     (export → plan) finished (69.5 min). → cause: `run_full.sh`'s GPU monitor subshell died at 22:05:42, the first
+     sample of training (`gpu.csv` stops there): under `set -euo pipefail` the `tr=$(tail train.log | … | grep … | tail)`
+     assignment fails when the fresh train.log has no step line yet, and the subshell exits; at the end the EXIT trap
+     `kill $MON` fails on the dead PID and that becomes the script's exit status (reproduced with a 3-line bash test).
+     Consequence: the series skips `eval_offpath` for each downstream run; the outputs themselves are complete. →
+     workaround: `scripts/r061_evals.sh` (screen `r061e`) runs the three evals after `r061_extra.sh` ends, only for runs
+     whose `run_full.log` has "all done". Fix of `run_full.sh` (`|| true` on the grep pipeline and on the trap's
+     `kill`) not made: the script is running, and changes to it wait for Umair (open, see the R-061 verdict).
 - **Runs so far** (`scripts/r061_series.sh` in screen `r061` from 20:49:01; `scripts/r061_extra.sh` in screen `r061x`
   queued after it: CPU-3 `r061c3`, GPU-2 `r061g2` on scan #3). Times from each `global_mapper.log`, RAM = peak RSS of
   the map stage (`/usr/bin/time -v`), GPU memory = whole GPU, sampled every 2 s:
