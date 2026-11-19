@@ -1050,3 +1050,21 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   (+0.002 px above CPU-2) and size ratio (0.044 % vs 0.031 %) are at the edge of a two-run spread, hence CPU-3 / GPU-2.
   R-031's metric poses differ by 12° from all three: it was exported before D-071's levelling, so not comparable there.
 
+  | scan #6 map stage (same database) | CPU R-059 (`r1119b6`, full pipeline, quiet PC) | GPU `r061g6` |
+  |---|---|---|
+  | global positioning (s) | 2,240.92 | **358.11** (6.3× faster) |
+  | iterative BA (s) | 1,528.52 | **1,073.24** (1.4×) |
+  | retriangulation + refinement (s) | 733.86 | 768.04 |
+  | reconstruction (s) | **4,535.88 (75.6 min)** | **2,231.93 (37.2 min)**, 2.03× faster |
+  | map stage wall time / peak RSS | (SfM stage 86.1 min incl. matching) / not measured (~24 GB in `ps`) | 39:08.57 / 23.76 GB |
+  | peak GPU memory / samples busy | ~206 MiB, idle | **12,884 MiB** / 42 of 1,196 |
+  | registered / exported | 1,159 / 1,159 | 1,159 / 1,159 |
+  | 3D points / observations | 585,608 / 10,919,019 | 585,537 / 10,919,254 |
+  | track length / reprojection error (px) | 18.6456 / 0.6712 | 18.6483 / 0.6714 |
+  | fx / fy, k1 / k2 | 1428.711 / 1445.820, 0.07126 / −0.11022 | 1428.711 / 1445.819, 0.07126 / −0.11022 |
+  | ARCore Sim3 inliers / median | 174 / 4.85 cm | 174 / 4.85 cm |
+
+  Poses GPU vs R-059 (1,159 frames, metric and Sim3 alike): 0.001 / 0.002 / 0.048 cm, 0.000 / 0.000 / 0.010°, size
+  ratio 1.00000. Scan #6's own CPU-vs-CPU noise: `r061c6b` at the end of the series. Note: 12.9 GB of VRAM would not
+  fit the RTX 3070's 8 GB (Tayyab's PC) for a recording of this size; not tested there.
+
