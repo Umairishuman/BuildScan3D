@@ -1165,7 +1165,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 ### R-071 · 2026-11-23 · scan #6 full pipeline with the GPU (cuDSS) COLMAP, same recipe as R-059 (tag `r071g6`)
 - **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair asked (2026-11-23): before
   switching, run scan #6 again on the GPU build and compare time and quality with the CPU run; then he switches (D-080).
-- **Branch / commit:** `exp/colmap-cudss` @ (commit of this entry) (uncommitted changes: no)
+- **Branch / commit:** `exp/colmap-cudss` @ `9f067d3` (uncommitted changes: no)
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1` (1,159 frames registered in R-059); fresh work folder
   `work_r071g6` / `work_r071g6_sfm` (select, feature extraction and matching run again, as in R-059). Existing folders
   untouched.
@@ -1187,5 +1187,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   gain from BA on the GPU on this scan; the gain is global positioning (2,241 / 2,322 s CPU vs 358 s GPU). COLMAP 4.2.0
   `global_mapper` has one switch per step (`--GlobalMapper.gp_use_gpu`, `--GlobalMapper.ba_ceres_use_gpu`, plus GPU
   index options); no option was found that splits one solve between GPU and CPU memory.
-- **Start → end:** (filled in during the run)
+- **Start → end:** 2026-11-23 10:18:34 → (running). Checked: the COLMAP processes are
+  `envs/bs-colmap2/bin/colmap` (feature_extractor at 10:19). Differences from R-059: Umair's splat viewer (`viewer`
+  screen, `view.py` on `r061c1`, ~1.0 GB RSS) was open from 10:10; nothing else running; 25 GB RAM available at start.
 - **Errors during the run:**
