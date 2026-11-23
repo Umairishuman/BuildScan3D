@@ -1469,8 +1469,20 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
 - **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `GLOG_v=2 scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r113c ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0"`
 - **Goal:** confirm why CPU global positioning uses one of 28 threads (inferred: serial sparse factorization) from Ceres's report (linear solver, threads, time in linear solver vs residual evaluation). `GLOG_v=2` slows the run, so its times are not clean timings.
-- **Start → end:** 2026-11-23 16:56:15 → (running). Free RAM 26 GB at start.
-- **Errors during the run:** none so far
+- **Start → end:** 2026-11-23 16:56:15 → (running). Free RAM 26 GB at start. Global positioning (CPU) 16:58:35 →
+  17:35:52 = **2,236.77 s** (R-059 2,240.92 s, c6b 2,322.37 s), Ceres: 48 iterations, CONVERGENCE; BA on the CPU from
+  17:35:52.
+- **Errors during the run:**
+  1. 17:44 (found while checking) map stage — `GLOG_v=2` had no effect: `global_mapper.log` has 39 lines (4 KB) and
+     only Ceres's one-line summary (`Ceres Solver Report: Iterations: 48, ... Termination: CONVERGENCE`), no full
+     report (linear solver, threads, time per part). → cause: COLMAP 4.2 / Ceres 2.3 log through absl
+     (`All log messages before absl::InitializeLog() is called are written to STDERR` in R-109's log), which ignores
+     glog's `GLOG_v`; the agent's plan assumed glog. → workaround: thread snapshot with `top -H` during the CPU BA
+     (17:44): 34 threads, 2,678 % CPU, 28 threads > 50 %; the main thread had used **46.9 min of CPU time**, each worker
+     ~0.7 min (started for BA), i.e. global positioning (37.3 min) ran on the main thread alone. The run is left to
+     finish as a clean all-CPU timing with the new binary. The full Ceres report would need COLMAP's own verbosity
+     option (`--log_level` / `-v`, not checked) or a code change (resolved: partly; cause of the single thread
+     confirmed by thread CPU times, not by Ceres's report).
 - **Result:** (pending)
 - **Verdict:** (pending)
 
