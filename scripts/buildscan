@@ -13,7 +13,7 @@
 #                                                full pipeline, best recipe by default             session: run-<tag>
 #   scripts/buildscan watch  <scan> [tag] [--raw] live view of a run: stage n of 16, what it does, training step,
 #                                                GPU (--raw: the raw logs). Ctrl+C stops watching only.
-#                                                If the latest run is a map-stage test (R-105 ...), shows its phases
+#                                                If the latest run is a map-stage test (R-105 ...), shows that one
 #   scripts/buildscan results <scan> [tag]       where the outputs are + stage times
 #
 #   scripts/buildscan view   <scan> [tag]        3D splat viewer, http://localhost:7010            session: viewer
@@ -83,39 +83,6 @@ latest_run() {   # latest_run <dataset dir>: "latest <tag> <date> [RUNNING now] 
     t+=" RUNNING now"; fi
   [[ -d "$1/work_${bt}_sfm/gs_$bt" ]] || t+=" (map test)"
   echo "$t"
-}
-watch_map() {   # watch_map <dataset dir> <tag> [raw]: follow a map-stage test (sfm_map_test.sh, e.g. R-105 - R-113)
-  local d=$1 tag=$2 S="$1/work_${2}_sfm"; local L="$S/global_mapper.log" T="$S/r061/test.log"
-  local n; n=$(scan_numbers | awk -F'\t' -v f="$(basename "$d")" '$2 == f {print $1}')
-  local r; r=$(rnum "$tag")
-  if [[ -n "${3:-}" ]]; then
-    say "following $T and $L  (Ctrl+C stops watching, not the run)"; tail -n 30 -F "$T" "$L" 2>/dev/null; return
-  fi
-  while true; do
-    local live=""; pgrep -f "work_${tag}_sfm" >/dev/null && live=1
-    clear 2>/dev/null || true
-    say "Map-stage test ${r:+$r }$tag on scan #${n:-?} ($(basename "$d"))   [no 3D model: SfM map stage only]"
-    say "started $(head -1 "$T" 2>/dev/null | grep -oE '^\[[^]]+\]' | tr -d '[]')   options: $(head -1 "$T" 2>/dev/null | grep -oE 'extra=.* commit' | sed 's/^extra=//; s/ commit$//')"
-    say ""
-    if [[ -n "$live" ]]; then say "RUNNING now"
-    elif grep -q "] done:" "$T" 2>/dev/null; then say "FINISHED: $(grep '] done:' "$T" | tail -1 | cut -c2-20)"
-    else say "STOPPED or FAILED: see $L"; fi
-    say ""
-    say "Phases done (seconds):"
-    grep -oE "[A-Z][a-z ]+ done in [0-9.]+ seconds" "$L" 2>/dev/null | sed 's/ seconds$//; s/^/  /'
-    local cur; cur=$(grep -E "=== Running .* ===" "$L" 2>/dev/null | tail -1)
-    if [[ -n "$live" && -n "$cur" ]]; then
-      local t0; t0=$(sed -E 's/^I([0-9]{4})([0-9]{2})([0-9]{2}) ([0-9:]{8}).*/\1-\2-\3 \4/' <<< "$cur")
-      say "Now: $(sed -E 's/.*=== Running (.*) ===.*/\1/' <<< "$cur") for $(( ($(date +%s) - $(date -d "$t0" +%s)) / 60 )) min"
-    fi
-    say ""
-    say "GPU: $(nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader 2>/dev/null)   RAM free: $(free -g | awk '/^Mem/{print $7}') GB"
-    say "Last message: $(tail -1 "$L" 2>/dev/null | cut -c1-150)"
-    say ""
-    say "Ctrl+C stops watching, not the run.  Full logs: add --raw."
-    [[ -n "$live" ]] || break
-    sleep 10
-  done
 }
 scan_dir() {   # number / #number / latest / folder name or path / nothing (asks) -> dataset/<name>
   local s=${1:-}
@@ -265,13 +232,20 @@ case "$cmd" in
   watch)
     raw=""; a=(); for x in "$@"; do [[ "$x" == "--raw" ]] && raw=1 || a+=("$x"); done
     d=$(scan_dir "${a[0]:-}")
-    lt=$(latest_run "$d")       # the latest run is a map-stage test (no gs_ folder): follow that one
-    mt=$(awk '{for (i = 1; i <= NF; i++) if ($i ~ /^r?[a-z0-9]+$/ && $(i+1) ~ /^[0-9][0-9]-[0-9][0-9]$/) {print $i; exit}}' <<< "$lt")
-    if [[ "$lt" == *"(map test)"* && ( -z "${a[1]:-}" || "${a[1]:-}" == "$mt" ) ]]; then
-      watch_map "$d" "$mt" "$raw"; exit
+    lt=$(latest_run "$d")       # the latest run is a map-stage test (no gs_ folder): watch that one
+    mt=$(awk '{for (i = 1; i <= NF; i++) if ($(i+1) ~ /^[0-9][0-9]-[0-9][0-9]$/) {print $i; exit}}' <<< "$lt")
+    [[ -z "${a[1]:-}" && "$lt" == *"(map test)"* ]] && a[1]=$mt
+    if [[ -n "${a[1]:-}" && -f "$d/work_${a[1]}_sfm/r061/test.log" && ! -d "$d/work_${a[1]}_sfm/gs_${a[1]}" ]]; then
+      m="$d/work_${a[1]}_sfm"
+      if [[ -n "$raw" ]]; then
+        say "following $m/{r061/test.log,global_mapper.log}  (Ctrl+C stops watching, not the run)"
+        tail -n 30 -F "$m/r061/test.log" "$m/global_mapper.log" 2>/dev/null
+      else
+        n=$(scan_numbers | awk -F'\t' -v f="$(basename "$d")" '$2 == f {print $1}')
+        python3 scripts/watch_run.py "$m" --label "scan #${n:-?} ($(basename "$d"))"
+      fi
+      exit
     fi
-    [[ -n "${a[1]:-}" && -d "$d/work_${a[1]}_sfm/r061" && ! -d "$d/work_${a[1]}_sfm/gs_${a[1]}" ]] && {
-      watch_map "$d" "${a[1]}" "$raw"; exit; }
     tag=$(run_tag "$d" "${a[1]:-}"); m=$(out_dir "$d" "$tag")
     [[ -d "$m" ]] || die "no such run for $d (scripts/buildscan datasets)"
     if [[ -n "$raw" ]]; then
