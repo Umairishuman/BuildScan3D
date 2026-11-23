@@ -35,7 +35,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 used R-047 – R-052, R-071 – R-100 and D-080 / D-081. Umair chose to renumber ours: **R-071 → R-101** (scan #6 GPU COLMAP;
 tag `r071g6` and screen `run-r071g6` keep the old name), **R-072 → R-102**, the Step 4 session's R-085 / R-086 → R-103 /
 R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-082**. A comment in `sfm_colmap.py` keeps
-"R-072" (not edited while R-101 runs). Next free: R-116, D-093 (R-105 – R-113: Step 3.19 T1 – T8; R-114 / R-115: T1 checks, D-092).
+"R-072" (not edited while R-101 runs). Next free: R-117, D-094 (R-105 – R-113: Step 3.19 T1 – T8; R-114 / R-115: T1 checks, D-092; R-116: GPU fallback test, D-093).
 
 | Run | Date | Name | Machine | Time | Result | Verdict |
 |---|---|---|---|---|---|---|
@@ -100,6 +100,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 
 ## Runs
 
@@ -1479,6 +1480,17 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Command(s):** in screen `r114`, after R-114: `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh dataset/scan_006_1e457a214ce1 r105t1 --from export -- --sfm_args "--retrieval 20" --init fmvs --planar 0.2 --blur 0.0222 --pgsr` (R-059's run_v8 args; GPU COLMAP for PatchMatch as in R-101); then `eval_offpath.py` on the 116 training views of R-101 (`offpath_test.txt` copied) for the R-059, R-101 and T1 splats; `compare_sfm.py` r059 / c6b / g6 / t1 / t1 repeat
 - **Goal:** the downstream check D-092 asks for before T1 becomes a default: layout (height, walls, corners, closed), floor area, fixtures (classes, counts, sizes), render score vs R-059 / R-101; stage times.
 - **Start → end:** (queued 2026-11-23 behind R-114)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-116 · 2026-11-23 · GPU out-of-memory fallback: unit test + R-109's setup again with the fix (scan #6, tag `r116fb`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: "Fix this, please" after R-109) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `feature/gpu-oom-fallback` @ `b613bc6` (worktree `../BuildScan3D-wt-gpufallback`; its `sfm_colmap.py`, D-093); records on `exp/colmap-cudss`
+- **Dataset:** scan #6, copy of R-059's database (`work_r1119b6`); new folders only
+- **Command(s):** `screen -dmS r116 bash -c 'cd ../BuildScan3D-wt-gpufallback && scripts/r116_fallback_test.sh; ...'`; waits for the r105 / r109 / r114 series; 1. `tests/test_sfm_gpu_fallback.py` with a small runner (no pytest in the envs); 2. filler leaving 8 GiB VRAM free + `timeout 150m scripts/sfm_map_test.sh <scan #6> r1119b6 r116fb ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`; `compare_sfm.py` r059 / c6b / t1 / fb
+- **Goal:** where R-109 stopped with no model, the fixed map step must fail on the GPU, rerun on the CPU (`gpu_fallback.json`, `global_mapper_gpu_failed.log`) and give a model inside the CPU band; time of the whole fallback.
+- **Start → end:** (queued 2026-11-23 behind R-115)
 - **Errors during the run:** none so far
 - **Result:** (pending)
 - **Verdict:** (pending)

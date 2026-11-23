@@ -769,6 +769,26 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   downstream check" recommended; the agent read it as that option) · **Source:** session 2026-11-23 · **Status:**
   Active (default only once R-114 / R-115 pass and Umair has tested the build)
 
+## D-093 · 2026-11-23 · When global positioning runs out of GPU memory, rerun the map step on the CPU
+- **Decision:** `sfm_colmap.py` (branch `feature/gpu-oom-fallback`, `b613bc6`): if `global_mapper` exits with a GPU
+  out-of-memory error (`ALLOC_FAILED`, `out of memory`, `cudaErrorMemoryAllocation` in its log), keep the log as
+  `global_mapper_gpu_failed.log`, write `gpu_fallback.json` (also into `report.json`) and rerun the map step with
+  `--GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0` (replacing those two options if given). Any other
+  error fails as before; `--gpu_fallback 0` switches it off. With the CPU `bs-colmap` this never triggers.
+- **Why:** R-109: scan #6 with 8.2 GB VRAM free (an RTX 3070's size) stops with `CUDSS_STATUS_ALLOC_FAILED`, no
+  model and no CPU fallback; with the GPU COLMAP (D-082) every scan too large for the GPU would fail the pipeline.
+- **Evidence:** R-109 (fails after ~1.5 min of GP, 3.4 min in all); unit test `tests/test_sfm_gpu_fallback.py`
+  (fake COLMAP); real check R-116 (queued).
+- **Rejected (for now):** predicting the VRAM need before starting and choosing GPU / fewer tracks / CPU up front
+  (COMPLETION_PLAN I3): needs the T6 / T7 numbers and is Umair's choice; the fallback stays useful as the safety net
+  under it.
+- **Limits:** the failed GPU attempt costs ~2 min (rotation averaging, track establishment, first factorization) on
+  scan #6; not tested on a real 8 GB card; the error text is matched, so a COLMAP / Ceres update with other wording
+  would need the pattern updated.
+- **By:** Umair (asked for the fix: "Fix this, please"); the approach (fallback on the error) was the agent's, to be
+  confirmed by Umair when he tests the branch · **Source:** session 2026-11-23 · **Status:** Active on the branch, not
+  merged (Umair tests before any merge)
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
