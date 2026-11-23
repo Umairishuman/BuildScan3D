@@ -95,8 +95,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (14:26:17 → 15:05:55); reconstruction 2,205.5 s | no gain (BA 1,115.1 s); maxima inside band | no gain; → D-092 |
 | R-109 | 2026-11-23 | Step 3.19 T5: scan #6 GP on the GPU with ~8 GB VRAM free (`r109v8`) | this PC (Ubuntu, RTX 4000 Ada) | 3.4 min (15:56:00 → 15:59:23) | `CUDSS_STATUS_ALLOC_FAILED`, hard failure, no CPU fallback | answered |
 | R-110 | 2026-11-23 | Step 3.19 T6: scan #7 map stage on the GPU, VRAM model (`r110g7`) | this PC (Ubuntu, RTX 4000 Ada) | 49.5 min (15:06:28 → 15:56:00); reconstruction 46.9 vs 85.0 min CPU | peak VRAM 14,826 MiB, RSS 27.46 GB | measured |
-| R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | running since 15:59:23 | — | running |
-| R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | 34.9 min (15:59:23 → 16:34:18); reconstruction 1,930.1 s | peak VRAM 8,808 MiB (full tracks 13,558); 585,607 points | measured, accuracy pending |
+| R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | running since 16:34:18 | — | running |
 | R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
@@ -1435,10 +1435,16 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
 - **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r111k4 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.keep_max_num_tracks 400000"`
 - **Goal:** peak VRAM and accuracy with 400 k of scan #6's 752,167 tracks: can GP fit an 8 GB GPU without leaving the CPU noise band? (Whether BA / retriangulation still use every point: read from the model.)
-- **Start → end:** 2026-11-23 15:59:23 → (running). Free RAM 27 GB at start.
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-11-23 15:59:23 → 16:34:18 = **34.9 min** (map stage wall 34:07.31). Free RAM 27 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r111k4_sfm/`. Track establishment: 752,167 tracks kept, "after filtering: 400000" for GP.
+  `global_mapper.log`: global positioning **244.54 s** (GPU), iterative BA 1,018.84 s (GPU), retriangulation +
+  refinement 634.92 s, reconstruction 1,930.13 s = 32.2 min (g6 full tracks: 358.11 / 1,073.24 / 768.04 / 2,231.93 s).
+  **Peak GPU 8,808 MiB** whole GPU at 16:02:16 (GP; baseline 717 MiB, so ~8.1 GB for COLMAP) vs 13,558 MiB with all
+  752 k tracks (R-105 – R-108); peak RSS 23.34 GB. `model_analyzer`: 1,159 / 1,159 registered, **585,607 points**
+  (full tracks 585,523 – 585,686: retriangulation restores the dropped tracks), 10,918,864 observations, reprojection
+  0.6712 px. Pose / lens comparison: `dataset/r109/compare_scan6_t5t8.json` at the end of the series.
+- **Verdict:** timing / VRAM measured (accuracy at series end): 400 k tracks cut GP VRAM ~40 % but still need ~8.1 GB, just above what an 8 GB card has free; R-112 (200 k) is the candidate for 8 GB.
 
 ### R-112 · 2026-11-23 · Step 3.19 T7b: global positioning with at most 200,000 tracks (map stage, tag `r112k2`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
@@ -1446,7 +1452,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
 - **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r112k2 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.keep_max_num_tracks 200000"`
 - **Goal:** as R-111 with 200 k tracks.
-- **Start → end:** (queued 2026-11-23 behind R-105 – R-108)
+- **Start → end:** 2026-11-23 16:34:18 → (running). Free RAM 25 GB at start.
 - **Errors during the run:** none so far
 - **Result:** (pending)
 - **Verdict:** (pending)
