@@ -89,10 +89,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
 | R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
-| R-105 | 2026-11-23 | Step 3.19 T1: scan #6 map stage, GP GPU + BA CPU (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | 27.9 min (12:48:13 → 13:16:06); reconstruction 1,507.8 s (GPU default 2,231.9) | BA 620.6 s on CPU vs 1,073.2 s GPU; accuracy at series end | timing done, accuracy pending |
-| R-106 | 2026-11-23 | Step 3.19 T2: scan #6 map stage, BA without fixed-rotation pass (`r105t2`) | this PC (Ubuntu, RTX 4000 Ada) | 33.4 min (13:16:06 → 13:49:29); reconstruction 1,838.7 s | BA 854.9 s (GPU, g6 1,073.2); accuracy at series end | timing done, accuracy pending |
-| R-107 | 2026-11-23 | Step 3.19 T3: scan #6 map stage, 2 BA rounds (`r105t3`) | this PC (Ubuntu, RTX 4000 Ada) | 36.8 min (13:49:29 → 14:26:17); reconstruction 2,039.2 s | BA 914.9 s (GPU, g6 1,073.2); accuracy at series end | timing done, accuracy pending |
-| R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | running since 14:26:17 | — | running |
+| R-105 | 2026-11-23 | Step 3.19 T1: scan #6 map stage, GP GPU + BA CPU (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | 27.9 min (12:48:13 → 13:16:06); reconstruction 1,507.8 s (GPU default 2,231.9) | BA 620.6 s on CPU vs 1,073.2 s GPU; maxima inside CPU band | fastest; → D-092 (Umair) |
+| R-106 | 2026-11-23 | Step 3.19 T2: scan #6 map stage, BA without fixed-rotation pass (`r105t2`) | this PC (Ubuntu, RTX 4000 Ada) | 33.4 min (13:16:06 → 13:49:29); reconstruction 1,838.7 s | BA 854.9 s (GPU, g6 1,073.2); p95 / points just outside band | inconclusive; → D-092 |
+| R-107 | 2026-11-23 | Step 3.19 T3: scan #6 map stage, 2 BA rounds (`r105t3`) | this PC (Ubuntu, RTX 4000 Ada) | 36.8 min (13:49:29 → 14:26:17); reconstruction 2,039.2 s | BA 914.9 s (GPU, g6 1,073.2); maxima inside band | slower than T1; → D-092 |
+| R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (14:26:17 → 15:05:55); reconstruction 2,205.5 s | no gain (BA 1,115.1 s); maxima inside band | no gain; → D-092 |
 | R-109 | 2026-11-23 | Step 3.19 T5: scan #6 GP on the GPU with ~8 GB VRAM free (`r109v8`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-110 | 2026-11-23 | Step 3.19 T6: scan #7 map stage on the GPU, VRAM model (`r110g7`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
@@ -1302,7 +1302,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t1 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`
 - **Goal:** add `--mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`. Is BA on the GPU worth it (GPU BA 1,073 / 1,232 s vs CPU 1,011 – 1,529 s so far); GP-GPU + BA-CPU is the setting an 8 GB GPU can run.
 - **Start → end:** 2026-11-23 12:48:13 → 13:16:06 = **27.9 min** (map stage wall 27:03.09, undistort 0:29.91, export 0:14.27). Free RAM 25 GB at start (viewer screen open), GPU 717 MiB.
-- **Errors during the run:** none so far
+- **Errors during the run:** none
 - **Result:** `work_r105t1_sfm/`. `global_mapper.log`: rotation averaging 0.73 s, track establishment 29.54 s, **global
   positioning 206.62 s** (GPU; `r061g6` 358.11 s, R-101 298.15 s), **iterative BA 620.59 s on the CPU** (`r061g6` GPU
   1,073.24 s; R-059 / c6b CPU with the old binary 1,528.52 / 1,010.90 s), retriangulation + refinement 648.12 s (g6
@@ -1312,7 +1312,27 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   vs R-059 / c6b / g6: `dataset/r105/compare_scan6_t1t4.json` at the end of the series (filled in then). Why GP is
   faster here than in g6 / R-101 (207 vs 358 / 298 s) on the same binary and database: not known (run-to-run
   variation not measured for GP on the GPU).
-- **Verdict:** (pending)
+- **Accuracy (all four, `dataset/r105/compare_scan6_t1t4.json`, 1,159 frames each, metric poses; band = R-059 vs
+  `r061c6b`, the one CPU-vs-CPU pair):**
+
+  | vs R-059 | centre median / p95 / max (cm) | max rotation (°) | size ratio | points | reprojection (px) | fx / fy |
+  |---|---|---|---|---|---|---|
+  | band: c6b | 0.0007 / 0.0018 / 0.126 | 0.0247 | 0.999999 | 585,523 – 585,608 | 0.67121 – 0.67143 | 1428.7107 – .7115 / 1445.8188 – .8200 |
+  | GPU default g6 | 0.0006 / 0.0016 / 0.048 | 0.0097 | 1.000001 | 585,537 | 0.67144 | 1428.7113 / 1445.8190 |
+  | T1 `r105t1` (BA CPU) | 0.0007 / 0.0018 / 0.066 | 0.0167 | 1.000000 | 585,615 | 0.67122 | 1428.7149 / 1445.8216 |
+  | T2 `r105t2` (no fixed-rot.) | 0.0007 / **0.0026** / 0.048 | 0.0073 | 0.999998 | **585,686** | 0.67144 | 1428.7150 / 1445.8206 |
+  | T3 `r105t3` (2 rounds) | **0.0008** / **0.0020** / 0.096 | 0.0197 | 0.999999 | 585,534 | 0.67144 | 1428.7142 / 1445.8211 |
+  | T4 `r105t4` (cuDSS threads) | **0.0010** / **0.0020** / 0.102 | 0.0242 | 0.999998 | 585,550 | 0.67144 | 1428.7136 / 1445.8219 |
+
+  All maxima, rotations, size ratios and ARCore Sim3 (174 inliers, 4.846 cm median) are inside the band. **Strictly
+  outside the band** (one CPU pair, so a narrow band): medians / p95 of T2 – T4 by ≤ 0.0008 cm (8 µm); against c6b
+  also T1 (median 0.0009, p95 0.0023 cm); T2's points (+78) and track length 18.6438 (band 18.6456 – 18.6482);
+  reprojection of T2 – T4 by +0.00001 px (the GPU default g6 too); fx of all four by +0.003 px (0.0002 %). k1 / k2
+  equal to 5 decimals (0.07126 / −0.11022). Largest pair difference between any two runs: 0.126 cm (the CPU pair).
+- **Verdict:** **fastest option** (reconstruction 25.1 min vs 37.2 GPU default, 75.6 CPU R-059; BA 620.6 s vs 1,073.2 s);
+  accuracy inside the band on every maximum, a few µm outside on medians against c6b. One run only (GP time varied
+  207 – 363 s across T1 – T4 on identical GP settings, so single times are noisy). Not checked downstream. Decision →
+  Umair (D-092).
 
 ### R-106 · 2026-11-23 · Step 3.19 T2: skip BA's fixed-rotation pass (scan #6 map stage, tag `r105t2`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
@@ -1323,13 +1343,12 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t2 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_skip_fixed_rotation_stage 1"`
 - **Goal:** time saved in BA and accuracy kept?
 - **Start → end:** 2026-11-23 13:16:06 → 13:49:29 = **33.4 min** (map stage wall 32:34.12). Free RAM 26 GB at start.
-- **Errors during the run:** none so far
+- **Errors during the run:** none
 - **Result:** `work_r105t2_sfm/`. `global_mapper.log`: global positioning 331.87 s (GPU), **iterative BA 854.86 s** on the
   GPU without the fixed-rotation pass (`r061g6` GPU with it 1,073.24 s; R-105 CPU with it 620.59 s), retriangulation +
   refinement 619.81 s, **reconstruction 1,838.67 s = 30.6 min** (g6 2,231.93 s). Peak RSS 23.91 GB, peak GPU 13,558
   MiB, busy in 44 of 999 samples. `model_analyzer`: 585,686 points, 10,919,440 observations, reprojection 0.6714 px.
-  Pose / lens comparison: `dataset/r105/compare_scan6_t1t4.json` at the end of the series.
-- **Verdict:** (pending)
+- **Verdict:** inconclusive / not better than T1: BA 854.9 s on the GPU vs 620.6 s for T1 with the pass kept; T2 on the CPU (T1 + T2) not tested. Accuracy: see R-105. Decision → Umair (D-092).
 
 ### R-107 · 2026-11-23 · Step 3.19 T3: 2 BA rounds instead of 3 (scan #6 map stage, tag `r105t3`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
@@ -1340,14 +1359,13 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t3 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_num_iterations 2"`
 - **Goal:** time saved in BA and accuracy kept?
 - **Start → end:** 2026-11-23 13:49:29 → 14:26:17 = **36.8 min** (map stage wall 36:02.07). Free RAM 26 GB at start.
-- **Errors during the run:** none so far
+- **Errors during the run:** none
 - **Result:** `work_r105t3_sfm/`. `global_mapper.log`: global positioning 362.97 s (GPU), **iterative BA 914.94 s** on the
   GPU with 2 rounds (`r061g6` 3 rounds 1,073.24 s; R-106 without fixed-rotation pass 854.86 s; R-105 on the CPU
   620.59 s), retriangulation + refinement 726.66 s, **reconstruction 2,039.21 s = 34.0 min** (g6 2,231.93 s). Peak RSS
   24.17 GB, peak GPU 13,558 MiB, busy in 38 of 1,102 samples. `model_analyzer`: 585,534 points, 10,918,348
-  observations, reprojection 0.6714 px. Pose / lens comparison: `dataset/r105/compare_scan6_t1t4.json` at the end of
-  the series.
-- **Verdict:** (pending)
+  observations, reprojection 0.6714 px.
+- **Verdict:** rejected candidate (agent's reading, Umair decides): BA 914.9 s saves ~2.6 min vs 3 rounds and is slower than T1; accuracy see R-105. Decision → Umair (D-092).
 
 ### R-108 · 2026-11-23 · Step 3.19 T4: cuDSS with CPU threads (scan #6 map stage, tag `r105t4`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
@@ -1357,10 +1375,14 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
   ``CUDSS_THREADING_LIB=$HOME/micromamba/envs/bs-colmap2/lib/libcudss_mtlayer_gomp.so.0` scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t4 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
 - **Goal:** does cuDSS's multithreading layer make GP / BA on the GPU faster (vs `r061g6`: GP 358.11 s, BA 1,073.24 s; R-101 GP 298.15 s, BA 1,231.62 s)?
-- **Start → end:** 2026-11-23 14:26:17 → (running). Free RAM 26 GB at start.
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-11-23 14:26:17 → 15:05:55 = **39.6 min** (map stage wall 38:47.38). Free RAM 26 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r105t4_sfm/`. `global_mapper.log`: global positioning 337.79 s, iterative BA 1,115.12 s,
+  retriangulation + refinement 718.25 s, reconstruction 2,205.49 s = 36.8 min (g6 without the variable: 358.11 /
+  1,073.24 / 768.04 / 2,231.93 s). Peak RSS 24.59 GB, peak GPU 13,558 MiB, busy in 36 of 1,188 samples.
+  `model_analyzer`: 585,550 points, 10,918,938 observations, reprojection 0.6714 px. Whether cuDSS actually loaded the
+  threading layer is not shown in any log (not verified).
+- **Verdict:** rejected candidate (agent's reading, Umair decides): no gain (BA 1,115.1 vs 1,073.2 s, reconstruction 2,205.5 vs 2,231.9 s, inside the run-to-run spread); accuracy see R-105. Decision → Umair (D-092).
 
 ### R-109 · 2026-11-23 · Step 3.19 T5: global positioning on the GPU with only ~8 GB VRAM free (map stage, tag `r109v8`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
