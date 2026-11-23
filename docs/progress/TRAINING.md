@@ -81,6 +81,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 | R-058 | 2026-11-19 | scan #6 `scan_006_1e457a214ce1` (259.8 s), full pipeline, R-023 recipe + D-075 (`r1119`) | this PC (Ubuntu, RTX 4000 Ada) | 45.5 min, did not finish | 1159 frames, 12.56 M observations; COLMAP `global_mapper` killed by OOM (26.4 GB) at 16:14:39 while the agent ran web work | Failed (OOM in SfM) |
 | R-059 | 2026-11-19 | scan #6 rerun after R-058, same recipe, PC kept quiet (`r1119b6`) | this PC (Ubuntu, RTX 4000 Ada) | running | — | running |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | `dataset/r061/`, `work_r061*_sfm` | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
+| R-071 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | running | — | running |
 
 ## Runs
 
@@ -1161,3 +1162,30 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   12.9 GB), RunPod, LPIPS. Outputs: `dataset/scan_003_6de634cbb8b2/work_r061{c1,c2,c3,g,g2}_sfm`,
   `dataset/scan_006_1e457a214ce1/work_r061{g6,c6b}_sfm`, `dataset/r061/`.
 
+### R-071 · 2026-11-23 · scan #6 full pipeline with the GPU (cuDSS) COLMAP, same recipe as R-059 (tag `r071g6`)
+- **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair asked (2026-11-23): before
+  switching, run scan #6 again on the GPU build and compare time and quality with the CPU run; then he switches (D-080).
+- **Branch / commit:** `exp/colmap-cudss` @ (commit of this entry) (uncommitted changes: no)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1` (1,159 frames registered in R-059); fresh work folder
+  `work_r071g6` / `work_r071g6_sfm` (select, feature extraction and matching run again, as in R-059). Existing folders
+  untouched.
+- **Command(s):** in screen `run-r071g6`:
+  `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh dataset/scan_006_1e457a214ce1
+  r071g6 -- --sfm_args "--retrieval 20" --init fmvs --planar 0.2 --blur 0.0222 --pgsr` (R-059's exact run_v8 args).
+  `BUILDSCAN_COLMAP` is the existing override in `toolpaths.colmap()`: no code or default changed; it applies to every
+  COLMAP call of the run (sfm_colmap.py and fast_mvs.py's PatchMatch), as a switch would.
+- **Goal:** whole-pipeline time vs R-059 (162.5 min run_v8: SfM 86.07, prior 5.23, init 19.41, train 50.53; after that
+  layout 1.4, sem2d 17.6, meshlabels 1.5 min) and quality vs R-059: SfM model (`compare_sfm.py`), layout (height,
+  walls, corners, closed, area), fixtures, and a render score. R-059 trained on all frames (no `--split`), so there is
+  no held-out set: both splats are scored with `eval_offpath.py` on a list of *training* frames (every 10th exported
+  frame, written into `work_r071g6_sfm/offpath_test.txt` after training), rendered from R-071's cameras (R-061 showed
+  the metric poses of the two solvers agree to < 0.05 cm on this database). That is a same-views A/B, not an off-path
+  score. Training noise alone moved off-path PSNR by 0.04 dB on scan #3 (R-061, CPU-1 vs CPU-2).
+- **Also (Umair's question: offload as much as possible to the GPU, rest to the CPU):** R-061 r061g6 `gpu.csv` vs
+  `global_mapper.log` phase times: global positioning peak **12,884 MiB** (179 samples), iterative BA peak 598 MiB,
+  retriangulation + refinement 642 MiB. GPU BA time 1,073 s vs CPU 1,529 / 1,011 s (R-059 / r061c6b): no measurable
+  gain from BA on the GPU on this scan; the gain is global positioning (2,241 / 2,322 s CPU vs 358 s GPU). COLMAP 4.2.0
+  `global_mapper` has one switch per step (`--GlobalMapper.gp_use_gpu`, `--GlobalMapper.ba_ceres_use_gpu`, plus GPU
+  index options); no option was found that splits one solve between GPU and CPU memory.
+- **Start → end:** (filled in during the run)
+- **Errors during the run:**
