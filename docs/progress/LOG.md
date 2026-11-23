@@ -729,4 +729,27 @@ sheet `dataset/newRoomAttemptSadness/work_r1112nr_sfm/gs_r1112nr/semantic_v10/fi
   `docs/featureless-tracking-plan` already uses R-047 – R-052, R-071 – R-100, D-080 / D-081. Umair chose "renumber ours"
   (**D-091**): R-071 → R-101, R-072 → R-102, D-080 → D-082 here (docs, `dataset/run_notes.tsv`, `scripts/r072_series.sh`
   comments); speed session told and acknowledged (takes R-105+, D-092+). R-101 (screen `run-r071g6`) not touched.
+- Later (agent for Umair, speed session, 12:47 – 21:41; Umair: "once this run finishes run the next stuff yourself"):
+  **R-101 closed** (148.2 min vs R-059 183.8; SfM 50.4 vs 86.1; same SfM, layout, 11 fixtures, render score). Test
+  series on scan #6 copies of R-059's database (`scripts/r105_series.sh`, `r109_series.sh`, `r114_series.sh`; T0 – T8 of
+  COMPLETION_PLAN 3.19): **R-105** T1 BA on the CPU (25.1 min reconstruction), **R-106** T2 no fixed-rotation pass,
+  **R-107** T3 2 BA rounds, **R-108** T4 cuDSS threads (no gain), **R-109** T5 8.2 GB VRAM free → `CUDSS_STATUS_ALLOC_FAILED`,
+  no model, no CPU fallback, **R-110** T6 scan #7 GPU (46.9 vs 85.0 min, 14.8 GB VRAM), **R-111** 400 k tracks (8.8 GB),
+  **R-112** 200 k tracks (5.7 GB, 19.2 min, slightly outside the CPU band: max 0.180 vs 0.143 cm), **R-113** all CPU new
+  binary (67.2 min, third CPU reference; `GLOG_v=2` ignored by absl logging, so no Ceres full report; thread times show
+  CPU GP on one thread), **R-114** T1 repeated: BA 1,251.5 s, not 620.6 s: R-105 had stopped BA after 2 of 3 rounds; per
+  round CPU and GPU BA take about the same time, **R-115** T1 downstream: render / layout equal, 12 fixtures (fan rejected
+  at 1.93 m width, +1 switch, +1 socket), **R-116** GPU out-of-memory fallback test: works (GPU failed after 191.7 s, CPU
+  rerun, model inside the CPU band). Umair: "do that gpu + cpu" → **D-092** (T1 after two checks; now under review after
+  R-114); "fix this" (R-109) → **D-093** fallback in `sfm_colmap.py` on `feature/gpu-oom-fallback` (`b613bc6`, worktree
+  `../BuildScan3D-wt-gpufallback`, unit test `tests/test_sfm_gpu_fallback.py` 3 / 3, not merged). `scripts/buildscan
+  watch`: recording menu shows each recording's latest run; a latest map-stage test is shown in the usual watch view
+  (`5d400ac`, `5ed63f3`; the separate view `96b8b15` was replaced at Umair's request).
+- Runs: R-101 closed; R-105 – R-116 (all closed).
+- Decisions: D-092 (under review after R-114), D-093 (on the branch, not merged); D-082 still open.
+- Problems: R-105's speed was a short-BA run (found by R-114); `GLOG_v` has no effect on COLMAP 4.2 (R-113 error 1);
+  `run_full.sh` exit 1 again in R-101 / R-115 (R-061 error 11, fix waits for Umair).
+- Next: Umair decides D-082 (switch to `bs-colmap2` + fallback), D-092 (BA on CPU: no speed reason left), how to handle
+  8 GB GPUs (200 k tracks slightly outside the band / CPU fallback / prediction), whether to merge
+  `feature/gpu-oom-fallback`; T9 (Ceres hybrid memory) and T10 (stage overlap) not started.
 

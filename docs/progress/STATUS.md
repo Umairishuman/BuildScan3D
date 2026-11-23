@@ -1,6 +1,6 @@
 # BuildScan3D: Project Status
 
-Last updated: 2026-11-23 by Umair (R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
+Last updated: 2026-11-23 by Umair (speed session: R-101 closed, 148 vs 184 min; T1 – T8 + checks R-105 – R-116 run and closed; D-092 under review, D-093 GPU-memory fallback on `feature/gpu-oom-fallback`; D-082 open. Earlier: R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
 
 This file is the single place for **where the project stands: what is done and what is left**. It absorbed the old
 `TODO.md` on 2026-11-06 (archived unchanged in [archive/TODO.md](archive/TODO.md)); every open item from it is in
@@ -420,7 +420,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       `GLOG_v=2` (Ceres full report: threads used, time in linear solver vs evaluation) on a scan #3 copy, after R-101.
       **Steps (Umair, 2026-11-23: faster BA too; when GP does not fit in VRAM use as much GPU as possible + the CPU cores):**
       **Test plan T0–T10 with motives: COMPLETION_PLAN "Step 3.19 in detail" (2026-11-23).** Scan #6 (not scan #3, Umair),
-      scan #7 for the VRAM model; test → Umair's D-NNN → build. Next: T0 (R-101 → D-082), then T1–T4 on scan #6.
+      scan #7 for the VRAM model; test → Umair's D-NNN → build. ~~Next: T0 (R-101 → D-082), then T1–T4 on scan #6.~~ T0 – T8 done 2026-11-23 (results below); next: Umair's D-082 / D-092 / 8 GB choice, then T9 / T10 if needed.
       - [ ] **A. Measure (R-102, ~~scan #3~~ obsolete 2026-11-23: Umair does not want scan #3 used; replaced by T1–T4 on scan #6):** where the time goes (Ceres full report), cuDSS host
             threads (`CUDSS_THREADING_LIB`), BA on CPU vs GPU, all-CPU, two BA options (skip the fixed-rotation pass;
             2 BA rounds instead of 3). Found while reading: with the GPU on, Ceres still forms the Schur complement on the
@@ -429,9 +429,9 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
             `global_mapper` does not expose. **Caspar** (COLMAP's all-GPU BA backend, not built: `CASPAR_ENABLED=OFF`)
             supports only SIMPLE_RADIAL / PINHOLE cameras; we use OPENCV, so it would skip every image: not usable
             without a camera-model change.
-      - [ ] **B. BA on scan #6** (needs the PC to itself, 24–28 GB RAM): the A options that hold accuracy, measured where
+      - [x] **B. BA on scan #6** (done 2026-11-23: R-105 – R-108, R-114; results above) (needs the PC to itself, 24–28 GB RAM): the A options that hold accuracy, measured where
             BA takes 20–25 min. (= T1–T4)
-      - [ ] **C. GP when VRAM is short:** (1) safe test of what cuDSS does when VRAM runs out (VRAM pre-filled to leave
+      - [ ] **C. GP when VRAM is short:** (1) – (3) measured 2026-11-23 (R-109, R-110, R-111, R-112; fallback R-116, D-093); (4) open. (1) safe test of what cuDSS does when VRAM runs out (VRAM pre-filled to leave
             ~8 GB, like the 3070); (2) VRAM vs observations on scans #3 / #6 / one more (prediction per GPU); (3) a
             smaller GP problem (`--GlobalMapper.keep_max_num_tracks`, `track_required_tracks_per_view`; BA and
             retriangulation still use every track), accuracy-tested; (4) cuDSS **hybrid memory mode** (factor partly in
@@ -443,6 +443,21 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
             machine (20 GB here, 8 GB 3070 [Windows, no cuDSS build there yet], friend's PC, RunPod); `bs-colmap` fallback.
       - [ ] **E. Overlap of stages** (CPU stages while the GPU works; idle CPU during GPU global positioning), RAM guard.
       Each change goes to Umair as options → D-NNN before it becomes a default.
+      **Results 2026-11-23 (agent for Umair; TRAINING R-101, R-105 – R-116; all scan #6 map stages on copies of R-059's
+      database unless named):** CPU band from three CPU runs (R-059, c6b, R-113): max camera difference ≤ 0.143 cm.
+      | test | reconstruction | GP VRAM peak | accuracy |
+      |---|---|---|---|
+      | CPU only, new binary (R-113) | 67.2 min (GP 2,236.8 s, one thread) | — | reference |
+      | GPU default (r061g6 / R-108 / R-101) | 36.8 – 37.2 min | 13.6 GB (R-101 15.2 at 30 s samples) | inside |
+      | BA on the CPU (R-105 / R-114) | 25.1 / 36.8 min | 13.6 GB | inside |
+      | skip fixed-rotation pass (R-106) / 2 BA rounds (R-107) | 30.6 / 34.0 min | 13.6 GB | p95 a few µm outside |
+      | ≤ 400 k tracks for GP (R-111) | 32.2 min | 8.8 GB | maxima inside |
+      | ≤ 200 k tracks for GP (R-112) | 19.2 min | 5.7 GB | max 0.180 cm (outside, < 2 mm) |
+      | 8.2 GB VRAM free (R-109) / with the fallback (R-116) | fails / 74.9 min incl. 3.2 min failed GPU try | — | none / inside |
+      BA time varies 620 – 1,250 s between identical runs (rounds stop early or not, R-114); per round CPU ≈ GPU. Scan #7
+      GPU (R-110) 46.9 vs 85.0 min, 14.8 GB. Downstream on the T1 map (R-115): render / layout equal to R-059, fixtures 12
+      vs 11 (fan width 1.93 m over the 1.8 m rule). Open for Umair: D-082, D-092 (under review), 8 GB handling, merge of
+      `feature/gpu-oom-fallback` (D-093); T9 / T10 not started.
 - [ ] **[new 2026-11-23] `run_full.sh` exits 1 after "all done"** when its GPU monitor subshell died (R-061 error 11);
       fix = `|| true` on the train.log grep and on the trap's `kill`; ~~waits for Umair's OK~~ **Umair's OK 2026-11-23;
       fix committed `da145a1` on `fix/run-full-exit-code`** (worktree `../BuildScan3D-wt-exitfix`, made there so the running
@@ -726,6 +741,10 @@ Dated milestones; details in [LOG.md](LOG.md), reasons in [DECISIONS.md](DECISIO
   from wall gaps (#9), closed-room check and floor area only for a closed outline (#10), floor plan .svg / .dxf /
   .json as stage 16 (#12), check sheets with rejected candidates (#13); optional `--raised_max`, `--clean_ceiling`,
   `--floor_win`, `--infer_gap`, `--square`: **on in `run_full.sh` since 2026-11-19 (D-075, Umair)**; first full run with them: R-057 (next session).
+- **2026-11-23: GPU COLMAP full run and the CPU / GPU speed tests** (agent for Umair). R-101: scan #6 full pipeline on
+  `bs-colmap2` 148.2 min vs 183.8 (same SfM, layout, fixtures, render score). R-105 – R-116: BA options, VRAM limit,
+  scan #7 VRAM, track caps, all-CPU reference, T1 repeat + downstream, GPU out-of-memory fallback (D-093, branch
+  `feature/gpu-oom-fallback`, works in R-116). Results table: §7.2. Decisions D-082 / D-092 / 8 GB handling wait for Umair.
 
 - **2026-11-19: R-057, the D-075 defaults on four rooms** (agent for Umair, tag `r1119c`, 16.7 min, no errors):
   scans #7 and #8 become closed 4-wall rooms (17.99 / 26.44 m², corners 87.7–89.7°), scan #3 floor tilt 1.95° → 0.29°,
