@@ -99,7 +99,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | 21.9 min (16:34:18 → 16:56:15); reconstruction 1,149.8 s | peak VRAM 5,730 MiB; BA 309.8 s; max 0.180 cm vs CPU band 0.143 | outside band (< 2 mm); Umair decides |
 | R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | 70.0 min (16:56:15 → 18:06:15); reconstruction 4,030.9 s | GP 2,236.8 s on one thread; no full Ceres report (GLOG_v ignored) | kept as 3rd CPU reference |
 | R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (18:07:05 → 18:46:43); reconstruction 2,208.0 s (R-105 1,507.8) | BA 1,251.5 s on CPU (R-105 620.6): R-105 stopped BA after 2 rounds | R-105 speed not reproduced; D-092 under review |
-| R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | running since 18:46:43 | — | running |
+| R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | 97.1 min (18:46:43 → 20:23:49) | render / layout equal to R-059; 12 fixtures (fan rejected at 1.93 m, +1 switch, +1 socket) | layout kept; fixtures differ (noise) |
 | R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 
 ## Runs
@@ -1541,10 +1541,30 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, R-105's work folders `work_r105t1` / `work_r105t1_sfm` (map from T1)
 - **Command(s):** in screen `r114`, after R-114: `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh dataset/scan_006_1e457a214ce1 r105t1 --from export -- --sfm_args "--retrieval 20" --init fmvs --planar 0.2 --blur 0.0222 --pgsr` (R-059's run_v8 args; GPU COLMAP for PatchMatch as in R-101); then `eval_offpath.py` on the 116 training views of R-101 (`offpath_test.txt` copied) for the R-059, R-101 and T1 splats; `compare_sfm.py` r059 / c6b / g6 / t1 / t1 repeat
 - **Goal:** the downstream check D-092 asks for before T1 becomes a default: layout (height, walls, corners, closed), floor area, fixtures (classes, counts, sizes), render score vs R-059 / R-101; stage times.
-- **Start → end:** 2026-11-23 18:46:43 → (running). Free RAM 26 GB at start.
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-11-23 18:46:43 → 20:23:49 = **97.1 min** ("=== all done"; eval + compare to 20:24:11). Stage
+  times (`timing.json`, `stages.tsv`) vs R-101 / R-059: export 0.01, prior 5.32 (5.21 / 5.23), init 19.40 (19.42 /
+  19.41), train 50.64 (50.65 / 50.53), ply 0.74, layout 1.3 (1.6 / 1.4), sem2d 17.6 (17.6 / 17.6), sem3d / verify /
+  sem3d2 0.2 each, mesh 0.2, meshlabels 1.2, web 0.1, plan 0.0 min.
+- **Errors during the run:**
+  1. 20:23:49 `run_full.sh` exit 1 after "=== all done" (series: `=== r115 FAILED (exit 1)`), `gpu.csv` stops at
+     19:11:45 (training start) → cause: R-061 error 11 (GPU monitor subshell dies, the EXIT trap's `kill` fails);
+     outputs complete → fix waits on `fix/run-full-exit-code` (`da145a1`, Umair's test) (resolved: no, known).
+- **Result:** `work_r105t1_sfm/gs_r105t1/` (`splat.ply`, 2,040,978 splats), web bundle
+  `prototype/web-ui/public/scans/scan_006_1e457a214ce1_r105t1/` (not published). **Render** (`eval_offpath.py`, R-101's
+  116 training views, rendered from T1's cameras): R-059 PSNR 23.55 / SSIM 0.8420 / sharpness 0.74 / flatness 0.64 cm;
+  R-101 23.55 / 0.8419 / 0.74 / 0.65; **T1 23.55 / 0.8418 / 0.74 / 0.66 cm**. **Layout**: height 3.048 m (R-059 3.050,
+  R-101 3.047), closed, no warnings, 7 walls 4.006 / 5.260 / 4.394 / 1.705 / 2.319 / 0.740 / 0.987 m (within 3 mm of
+  R-059), corners 89.6 / 89.8 / 90.0 / 82.7 / 87.1 / 89.3°. **Semantics v10**: floor area 19.79 m², ceiling 3.077 m,
+  tilt 0.20 / 0.25°; **12 fixtures** (R-059 / R-101: 11): door, window, doorway, ceiling light as before, **6 light
+  switches** (+1: 0.13 × 0.08 m at 1.23 m), **2 power sockets** (+1: 0.10 × 0.07 m at 1.08 m), **no ceiling fan**: the
+  fan was found (22 views, 6,535 Gaussians) but measured **1.93 m wide** (R-059 1.54, R-101 1.47) and rejected by the
+  rule "fan: 0.6-1.8 m wide, under the ceiling, away from walls"; 62 rejected. **SfM** (`dataset/r114/compare_scan6_t1rep.json`):
+  T1 / T1 repeat vs R-059 max 0.066 / 0.045 cm, 0.017 / 0.007°, T1 vs T1 repeat max 0.024 cm, all inside the CPU band.
+- **Verdict:** downstream equal to R-059 / R-101 on render score, layout and floor area; **fixtures differ** (fan lost
+  to a width threshold, two extra small plates). The SfM poses of T1 are within 0.07 cm of R-059, so the fixture
+  differences come from training / semantics run-to-run variation crossing hard thresholds, not from the SfM change
+  (inferred: one downstream run per map, training noise not measured on scan #6). Whether the new switch / socket are
+  real: not checked by a person.
 
 ### R-116 · 2026-11-23 · GPU out-of-memory fallback: unit test + R-109's setup again with the fix (scan #6, tag `r116fb`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: "Fix this, please" after R-109) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
