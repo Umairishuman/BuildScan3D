@@ -1222,5 +1222,5 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Not in this run (later, separate R-NNN, need the PC to themselves, scan #6 map uses 24–28 GB RAM):** scan #6 BA
   options; what cuDSS does when VRAM runs out (VRAM pre-filled to leave ~8 GB, like the 3070); smaller GP problem
   (`--GlobalMapper.keep_max_num_tracks` / `track_required_tracks_per_view`); Ceres patched for cuDSS hybrid memory.
-- **Start → end:** (waiting for R-071)
+- **Start → end:** screen `r072` started 2026-11-23 11:03:54, waiting for R-071 to end (process check) → (running)
 - **Errors during the run:**

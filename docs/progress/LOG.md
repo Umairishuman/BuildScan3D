@@ -718,3 +718,9 @@ sheet `dataset/newRoomAttemptSadness/work_r1112nr_sfm/gs_r1112nr/semantic_v10/fi
   on R-071). `tests/test_scan_numbers.py` run (no pytest in the envs: a small runner in the scratch folder): 6 / 7 passed;
   the failing new test assumed an empty register, which numbered-upload ordering does not give; test fixed, 7 / 7.
 - Decisions: none recorded (the exit fix is a plain bug fix with Umair's OK; priority of plan 1.15 is Umair's).
+- Later (Umair: faster BA too; GP on as much GPU + CPU as possible when VRAM is short; steps, then test): read the
+  COLMAP / Ceres / cuDSS options (STATUS §7.2 steps A–E: BA's Schur complement is formed on the CPU even with the GPU on;
+  Caspar GPU BA cannot take our OPENCV camera; cuDSS hybrid memory exists but Ceres never enables it). Added
+  `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default) and `scripts/r072_series.sh`; **R-072** queued in screen
+  `r072` at 11:03:54, starts by itself when R-071 has ended (scores R-071 first, then six scan #3 map configurations).
+  Umair: merge nothing; he tests the exit fix himself first.
