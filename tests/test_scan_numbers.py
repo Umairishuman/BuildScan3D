@@ -12,7 +12,16 @@ spec.loader.exec_module(sn)
 def _old(root, *names):
     for n in names:
         (root / n).mkdir()
+        (root / n / "meta.json").write_text("{}")   # a recording has capture files
         time.sleep(0.02)
+
+
+def test_folders_that_are_not_recordings_get_no_number(tmp_path):
+    _old(tmp_path, "scan_aaa")
+    (tmp_path / "r061").mkdir()                       # a test-log folder (R-061), no capture files
+    (tmp_path / "scan_002_abcdef123456").mkdir()      # an upload folder still empty: keeps its number
+    assert sn.numbers(tmp_path) == [(1, "scan_aaa"), (2, "scan_002_abcdef123456")]
+    assert sn.resolve(tmp_path, "latest").endswith("scan_002_abcdef123456")
 
 
 def test_old_folders_are_numbered_oldest_first(tmp_path):

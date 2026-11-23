@@ -37,7 +37,7 @@ Pick a **new** tag for every new run (the old run stays untouched). Reuse a tag 
 | follow a run's progress | `scripts/buildscan watch latest` (or `watch 3 r1112`) | Live view: stage n of 16 and what it does, time in the stage vs R-030, training step and time left, GPU use (not run progress), last message. **Ctrl+C** stops watching only, not the run. `--raw` shows the raw logs |
 | see the full run screen | `scripts/buildscan attach run-mytag` | leave with **Ctrl+A then D** (Ctrl+C would stop the run) |
 | see where the results are + stage times | `scripts/buildscan results latest mytag` | |
-| look at the 3D model | `scripts/buildscan view latest mytag` | then open http://localhost:7010 |
+| look at the 3D model | `scripts/buildscan view` (asks), or `view latest mytag` | then open http://localhost:7010. Without arguments it lists the recordings (how many runs, how many with a 3D model), then **only the runs that have their own 3D model**, newest first, with date, state (finished / RUNNING now / stopped early), the TRAINING.md run (R-NNN) and a note from `dataset/run_notes.tsv` (one line per run: `<scan folder>` TAB `<tag>` TAB `<what it is>`, e.g. "COLMAP on GPU"). An open viewer is closed first |
 | open the web dashboard | `scripts/buildscan web` | http://localhost:3000; a scan shows only with an entry in `prototype/web-ui/src/lib/mockData.ts` |
 | stop something | `scripts/buildscan stop run-mytag` | or `stop viewer`, `stop web`, `stop bs-server`; or just `stop` to choose |
 | GPU use / temperature live | `scripts/buildscan gpu` | Ctrl+C to leave |
