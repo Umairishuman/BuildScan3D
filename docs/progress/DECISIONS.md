@@ -749,6 +749,26 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Umair (option chosen from the agent's three, "renumber ours" recommended) · **Source:** session 2026-11-23 ·
   **Status:** Active
 
+## D-092 · 2026-11-23 · Bundle adjustment on the CPU, global positioning on the GPU (Step 3.19 T1), after two checks
+- **Decision:** the option to make the default is T1: `--GlobalMapper.ba_ceres_use_gpu 0` with the GPU COLMAP
+  (`bs-colmap2`), i.e. global positioning on the GPU and bundle adjustment on the CPU. Before it is built in, two
+  checks run: R-114 (T1 repeated, timing noise and accuracy again) and R-115 (downstream on T1's map: train, layout,
+  fixtures, render score vs R-059 / R-101). The build itself (I2 in COMPLETION_PLAN 3.19) goes on a feature branch and
+  is tested by Umair before any merge. T2 (skip fixed-rotation pass), T3 (2 BA rounds) and T4 (cuDSS CPU threads) are
+  not adopted.
+- **Why:** R-105: BA 620.6 s on the CPU vs 1,073.2 s on the GPU (`r061g6`), reconstruction 25.1 vs 37.2 min (R-059
+  CPU 75.6 min); BA on the CPU is also the only way an 8 GB GPU runs it with GP on the GPU (BA needs < 0.65 GB VRAM).
+- **Evidence:** R-105 – R-108, `dataset/r105/compare_scan6_t1t4.json`: every maximum (0.066 cm, 0.017°), size ratio
+  and ARCore Sim3 inside the R-059-vs-`r061c6b` band; medians against c6b 2 µm and fx 0.003 px outside it (one-pair
+  band). T2 BA 854.9 s, T3 914.9 s, T4 1,115.1 s (all on the GPU).
+- **Rejected:** T2 / T3 / T4 (slower than T1 or no gain); keeping BA on the GPU (slower); adopting T1 from one run
+  without a downstream check (offered, not chosen).
+- **Limits:** one scan (#6); T1 + T2 together not tested; downstream not yet checked (R-115); RTX 3070 / RunPod not
+  tested.
+- **By:** Umair ("Okay than do that gpu + cpu", after the agent's three options with "T1 after a repeat and a
+  downstream check" recommended; the agent read it as that option) · **Source:** session 2026-11-23 · **Status:**
+  Active (default only once R-114 / R-115 pass and Umair has tested the build)
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
