@@ -707,7 +707,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Memory** (agent's watcher, every 10 s; ``ps`` RSS of colmap and ``MemAvailable``): colmap 12.6 GB at 13:50:36, then
   19.8 GB at 13:50:46 and **23.3 GB at 13:50:56 with 2.1 GB available** (the watcher stopped there, so the true peak
   is not measured); swap in use 4.0 of 8.0 GB at 14:02. No OOM kill. At 14:02 colmap 10.4 GB in bundle adjustment.
-- **Errors during the run:** none so far (memory came within ~2 GB of running out at 13:50, see above).
+- **Errors during the run:** none (memory came within ~2 GB of running out at 13:50, see above).
 - **Stage times (min, `timing.json` / `stages.tsv`):** select 0.71, SfM 63.6, export 0.01, prior 4.94, init 17.39,
   train 57.91, ply 0.87 → run_v8 145.4; layout 2.7, sem2d 16.6, sem3d 0.2, verify 0.1, sem3d2 0.2, mesh 0.3,
   meshlabels 1.0, web 0.1. Whole run 13:21:30 → 16:08:11 = 166.7 min.
@@ -976,7 +976,8 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   then (scan #3) the rest of the pipeline under a new tag: PSNR / SSIM / LPIPS (as `run_v8.py` reports them), layout
   (walls, closed, floor area, height), fixture count. Stage times, peak VRAM, peak RAM. **Acceptance:** every GPU-vs-CPU
   difference within the CPU-1-vs-CPU-2 spread; anything worse = no switch. Switching is Umair's decision (D-NNN).
-- **Start → end:** 2026-11-19, preparation only so far (no install, no build): R-059 is in SfM. Order chosen by Umair
+- **Start → end:** 2026-11-19 (preparation) → 2026-11-20 02:41:47 (series end 02:29:37, extra runs 02:41:21, evals
+  02:41:47; see "Final results"). History: preparation only at first (no install, no build) while R-059 was in SfM. Order chosen by Umair
   (2026-11-19): env once R-059 is out of SfM; R-060 (scan #5) next; compile and test runs only after R-060.
   **Changed by Umair later on 2026-11-19:** once R-059 has finished, first the compile and all R-061 test runs (speed
   check), then R-060. Umair (2026-11-19): run the whole R-061 series automatically once R-059 has finished, without
