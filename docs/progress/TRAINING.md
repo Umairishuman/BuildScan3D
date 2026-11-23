@@ -35,7 +35,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 used R-047 – R-052, R-071 – R-100 and D-080 / D-081. Umair chose to renumber ours: **R-071 → R-101** (scan #6 GPU COLMAP;
 tag `r071g6` and screen `run-r071g6` keep the old name), **R-072 → R-102**, the Step 4 session's R-085 / R-086 → R-103 /
 R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-082**. A comment in `sfm_colmap.py` keeps
-"R-072" (not edited while R-101 runs). Next free: R-105, D-092.
+"R-072" (not edited while R-101 runs). Next free: R-109, D-092 (R-105 – R-108: Step 3.19 T1 – T4).
 
 | Run | Date | Name | Machine | Time | Result | Verdict |
 |---|---|---|---|---|---|---|
@@ -89,6 +89,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | running since 10:18:34 (SfM 50.4 min, R-059: 86.1) | — | running |
 | R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
+| R-105 | 2026-11-23 | Step 3.19 T1: scan #6 map stage, GP GPU + BA CPU (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-106 | 2026-11-23 | Step 3.19 T2: scan #6 map stage, BA without fixed-rotation pass (`r105t2`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-107 | 2026-11-23 | Step 3.19 T3: scan #6 map stage, 2 BA rounds (`r105t3`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 
 ## Runs
 
@@ -1257,3 +1261,55 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Result:** none.
 - **Verdict:** not run. The CPU / GPU split tests are re-planned on scan #6 (`66fb096`, plan T0 – T10) and get new run
   IDs when they start; R-102 stays as the record of this stopped attempt.
+
+### R-105 · 2026-11-23 · Step 3.19 T1: global positioning on the GPU, bundle adjustment on the CPU (scan #6 map stage, tag `r105t1`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `43a3b4e` + `scripts/r105_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **References (same database):** R-059 (CPU), `r061c6b` (CPU repeat), `r061g6` (GPU default), R-061. Accuracy rule: every `compare_sfm.py` value inside the R-059-vs-`r061c6b` spread.
+- **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
+  `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t1 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`
+- **Goal:** add `--mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`. Is BA on the GPU worth it (GPU BA 1,073 / 1,232 s vs CPU 1,011 – 1,529 s so far); GP-GPU + BA-CPU is the setting an 8 GB GPU can run.
+- **Start → end:** (queued 2026-11-23 behind R-101)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-106 · 2026-11-23 · Step 3.19 T2: skip BA's fixed-rotation pass (scan #6 map stage, tag `r105t2`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `43a3b4e` + `scripts/r105_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **References (same database):** R-059 (CPU), `r061c6b` (CPU repeat), `r061g6` (GPU default), R-061. Accuracy rule: every `compare_sfm.py` value inside the R-059-vs-`r061c6b` spread.
+- **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
+  `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t2 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_skip_fixed_rotation_stage 1"`
+- **Goal:** time saved in BA and accuracy kept?
+- **Start → end:** (queued 2026-11-23 behind R-101)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-107 · 2026-11-23 · Step 3.19 T3: 2 BA rounds instead of 3 (scan #6 map stage, tag `r105t3`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `43a3b4e` + `scripts/r105_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **References (same database):** R-059 (CPU), `r061c6b` (CPU repeat), `r061g6` (GPU default), R-061. Accuracy rule: every `compare_sfm.py` value inside the R-059-vs-`r061c6b` spread.
+- **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
+  `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t3 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_num_iterations 2"`
+- **Goal:** time saved in BA and accuracy kept?
+- **Start → end:** (queued 2026-11-23 behind R-101)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-108 · 2026-11-23 · Step 3.19 T4: cuDSS with CPU threads (scan #6 map stage, tag `r105t4`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `43a3b4e` + `scripts/r105_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **References (same database):** R-059 (CPU), `r061c6b` (CPU repeat), `r061g6` (GPU default), R-061. Accuracy rule: every `compare_sfm.py` value inside the R-059-vs-`r061c6b` spread.
+- **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
+  ``CUDSS_THREADING_LIB=$HOME/micromamba/envs/bs-colmap2/lib/libcudss_mtlayer_gomp.so.0` scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t4 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
+- **Goal:** does cuDSS's multithreading layer make GP / BA on the GPU faster (vs `r061g6`: GP 358.11 s, BA 1,073.24 s; R-101 GP 298.15 s, BA 1,231.62 s)?
+- **Start → end:** (queued 2026-11-23 behind R-101)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
