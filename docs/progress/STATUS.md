@@ -405,6 +405,19 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       by free VRAM (global positioning needs 12.9 GB on scan #6, BA / retriangulation < 0.65 GB, BA on GPU gave no measured
       gain; R-071), why CPU global positioning uses one of 28 threads (R-059 `ps`), and which stages can overlap (e.g.
       2D semantics while SfM / training run) without the R-058 OOM. Each change measured as an R-NNN, accuracy as in R-061.
+      **Step 1 (read-only, 2026-11-23, agent for Umair; COLMAP 4.2.0 source + env packages + one `top -H` sample):**
+      (a) not a thread setting: global positioning sets `num_threads = -1` → all cores (`global_positioning.cc:62`,
+      `global_mapper.cc:57`); we pass no `--GlobalMapper.random_seed`, so COLMAP's own Schur ordering is used (a seed would
+      turn it off, `global_mapper.cc:58-61`); BLAS is OpenBLAS 0.3.34 `pthreads` (both envs), no OMP / OPENBLAS env
+      variable set. (b) Solver: `SPARSE_SCHUR`; the ordering puts the per-observation scales in group 0 (eliminated),
+      points in group 1 and cameras in group 2, so (inference from Ceres' Schur design, not measured) points + cameras form
+      the reduced system, a very large sparse Cholesky done by SuiteSparse CHOLMOD; CHOLMOD's work on many small supernodes
+      is serial and its BLAS calls are small, which would explain 1 of 28 threads and why cuDSS gave 7.5× (2,241 → 298 s).
+      R-059: 60 iterations, ~37 s each. No `global_mapper` option changes the solver type or ordering (only code). (c)
+      Retriangulation = a serial loop of `TriangulateImage` over all images (no thread pool) + up to 5 global refinements +
+      a final BA through Ceres. (d) Measured on R-071 at 10:47 (BA iteration 3, GPU solver): main thread 97 %, 27 worker
+      threads ~55 % each, 86 threads, RSS 13.8 GB: BA already uses the CPU cores. To confirm (b): one CPU run with
+      `GLOG_v=2` (Ceres full report: threads used, time in linear solver vs evaluation) on a scan #3 copy, after R-071.
 - [ ] **[new 2026-11-23] `run_full.sh` exits 1 after "all done"** when its GPU monitor subshell died (R-061 error 11);
       fix = `|| true` on the train.log grep and on the trap's `kill`; ~~waits for Umair's OK~~ **Umair's OK 2026-11-23;
       fix committed `da145a1` on `fix/run-full-exit-code`** (worktree `../BuildScan3D-wt-exitfix`, made there so the running
