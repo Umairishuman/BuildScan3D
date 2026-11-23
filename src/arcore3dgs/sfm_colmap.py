@@ -17,6 +17,7 @@ Stages (all into <work_sfm>):
   python src/arcore3dgs/sfm_colmap.py --work <dataset>/work --out <dataset>/work_sfm [--stage all]
 """
 import os, json, argparse, subprocess, shutil, struct, importlib.util
+import shlex
 import numpy as np, cv2
 import toolpaths
 from scipy.spatial.transform import Rotation as R
@@ -38,6 +39,9 @@ ap.add_argument("--max_features", type=int, default=0, help="0 = 8192 SIFT / 409
 ap.add_argument("--retrieval", type=int, default=0,
                 help="> 0: also match each frame with its N most similar frames by vocabulary-tree "
                      "retrieval -- loop closures that ARCore-pose neighbours miss after ARCore drift")
+ap.add_argument("--mapper_args", default="",
+                help="extra options for the map step, passed as they are, e.g. "
+                     "\"--GlobalMapper.ba_ceres_use_gpu 0\" (CPU / GPU split tests, R-072); empty = COLMAP's defaults")
 ap.add_argument("--vocab", default="", help="faiss vocabulary tree (default: tools/colmap_dl/vocab/, SIFT or ALIKED)")
 ap.add_argument("--bridge", type=int, default=1,
                 help="if mapping splits into several components, match the frames outside the largest one against "
@@ -140,7 +144,8 @@ if run("map"):
         if os.path.exists(sp):
             shutil.rmtree(sp)
         os.makedirs(sp)
-        colmap(args.mapper, "--database_path", db, "--image_path", os.path.join(WK, "images"), "--output_path", sp)
+        colmap(args.mapper, "--database_path", db, "--image_path", os.path.join(WK, "images"), "--output_path", sp,
+               *shlex.split(args.mapper_args))
         comps = components(sp)
         print(f"mapping round {rnd}: components {[len(c[1]) for c in comps]} of {len(fr)} frames", flush=True)
         if comps and comps[0][0] != "0":                     # export reads sparse/0: make it the largest
