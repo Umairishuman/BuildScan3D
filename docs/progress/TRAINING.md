@@ -100,7 +100,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | 70.0 min (16:56:15 → 18:06:15); reconstruction 4,030.9 s | GP 2,236.8 s on one thread; no full Ceres report (GLOG_v ignored) | kept as 3rd CPU reference |
 | R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (18:07:05 → 18:46:43); reconstruction 2,208.0 s (R-105 1,507.8) | BA 1,251.5 s on CPU (R-105 620.6): R-105 stopped BA after 2 rounds | R-105 speed not reproduced; D-092 under review |
 | R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | 97.1 min (18:46:43 → 20:23:49) | render / layout equal to R-059; 12 fixtures (fan rejected at 1.93 m, +1 switch, +1 socket) | layout kept; fixtures differ (noise) |
-| R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | running since 20:24:22 (unit test 3 / 3 passed) | — | running |
+| R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | 75.8 min (20:24:22 → 21:40:12) | unit test 3 / 3; GPU failed after 191.7 s, CPU rerun gave a full model inside the CPU band | **fix works** (D-093) |
 
 ## Runs
 
@@ -1572,7 +1572,18 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6, copy of R-059's database (`work_r1119b6`); new folders only
 - **Command(s):** `screen -dmS r116 bash -c 'cd ../BuildScan3D-wt-gpufallback && scripts/r116_fallback_test.sh; ...'`; waits for the r105 / r109 / r114 series; 1. `tests/test_sfm_gpu_fallback.py` with a small runner (no pytest in the envs); 2. filler leaving 8 GiB VRAM free + `timeout 150m scripts/sfm_map_test.sh <scan #6> r1119b6 r116fb ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`; `compare_sfm.py` r059 / c6b / t1 / fb
 - **Goal:** where R-109 stopped with no model, the fixed map step must fail on the GPU, rerun on the CPU (`gpu_fallback.json`, `global_mapper_gpu_failed.log`) and give a model inside the CPU band; time of the whole fallback.
-- **Start → end:** 2026-11-23 20:24:22 → (running). Free RAM 26 GB at start. Unit test (20:24:22 – 20:24:23): **3 / 3 passed** (`test_fallback_can_be_switched_off`, `test_gpu_oom_reruns_on_cpu`, `test_other_errors_still_fail`). Filler 20:24:25: "filler holds 10946 MiB; GPU free now 8168 MiB of 20019".
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-11-23 20:24:22 → 21:40:12 = **75.8 min** (map stage wall 1:14:56, peak RSS 27.61 GB; undistort 0:30, export 0:13). Free RAM 26 GB at start. Unit test (20:24:22 – 20:24:23): **3 / 3 passed** (`test_fallback_can_be_switched_off`, `test_gpu_oom_reruns_on_cpu`, `test_other_errors_still_fail`). Filler 20:24:25: "filler holds 10946 MiB; GPU free now 8168 MiB of 20019".
+- **Errors during the run:** none (the GPU failure is the tested event, handled by the fix).
+- **Result:** `work_r116fb_sfm/`. `test.log`: "GPU out of memory in global_mapper after 191.7 s (ALLOC_FAILED):
+  rerunning on the CPU with --GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0 (log kept as
+  global_mapper_gpu_failed.log)"; `gpu_fallback.json` written and copied into `report.json` (`gpu_fallback`, reason
+  `CUDSS_STATUS_ALLOC_FAILED`). CPU rerun: global positioning 2,395.94 s, BA 979.52 s, retriangulation + refinement
+  771.94 s, reconstruction 4,181.88 s = 69.7 min (R-113 all-CPU: 4,030.93 s); whole map stage incl. the failed attempt
+  74.9 min. Peak GPU 16,728 MiB (filler + failed attempt), GPU busy 7 of 2,270 samples. Model: 1,159 / 1,159
+  registered, 585,546 points, reprojection 0.67147 px, fx / fy 1428.7111 / 1445.8188, ARCore Sim3 174 / 4.846 cm.
+  Accuracy (`dataset/r116/compare_r116.json`) vs R-059 / c6b / T1: max 0.041 / 0.102 / 0.050 cm, rotation max 0.0076
+  / 0.0215 / 0.0151°, p95 0.0023 / 0.0025 / 0.0029 cm, size 1.000001 – 1.000002: maxima inside the CPU band (≤ 0.143
+  cm), p95 slightly above (band 0.0018).
+- **Verdict:** **fix works**: where R-109 ended with no model, the map stage now loses 3.2 min on the GPU attempt
+  and finishes on the CPU with a model inside the CPU band. Not tested on a real 8 GB card; merge is Umair's
+  (`feature/gpu-oom-fallback`, D-093).
