@@ -706,3 +706,15 @@ sheet `dataset/newRoomAttemptSadness/work_r1112nr_sfm/gs_r1112nr/semantic_v10/fi
 - Next: R-071 results (time and quality vs R-059) → Umair decides D-080; then the next session's CPU / GPU split and
   parallel-stages work (STATUS §7.2); `run_full.sh` exit-1 fix (R-061 error 11) waits for Umair; run the
   `tests/test_scan_numbers.py` tests after SfM.
+- Later (agent for Umair, R-071 still in SfM at 10:45, so reading and docs only): Umair's OK for the `run_full.sh`
+  exit-1 fix ("fix this too"): committed `da145a1` on a new branch `fix/run-full-exit-code`, made in a separate worktree
+  (`../BuildScan3D-wt-exitfix`) so the script R-071 is executing was not changed under it; reproduced (old: exit 1, monitor
+  dies on the first tick, so `gpu.csv` stops) and verified (new: exit 0) with a minimal script; not yet in a real run, not
+  merged. Umair asked for live walk-through capture guidance (what was missed, what to record next, which way to move;
+  walk the room instead of standing and turning): COMPLETION_PLAN row 1.15 + STATUS §7.7 / §7.8; the code shows the app's
+  "Directions n/8" counts only facing direction, so turning on one spot scores 8/8. Plan rows 1.9, 3.3, 3.19 brought up
+  to date (not yet in the live doc). CPU / GPU split step 1 (read-only): STATUS §7.2 (no thread limit in the options;
+  the reduced system holds points + cameras, solved by serial CHOLMOD work, inferred; BA already uses 28 threads, measured
+  on R-071). `tests/test_scan_numbers.py` run (no pytest in the envs: a small runner in the scratch folder): 6 / 7 passed;
+  the failing new test assumed an empty register, which numbered-upload ordering does not give; test fixed, 7 / 7.
+- Decisions: none recorded (the exit fix is a plain bug fix with Umair's OK; priority of plan 1.15 is Umair's).
