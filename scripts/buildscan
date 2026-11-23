@@ -63,6 +63,23 @@ pick() {   # pick <question> <options...>: numbered menu on the terminal, prints
 
 scan_numbers() { python3 server/scan_numbers.py "$@"; }   # numbered recordings: "<n>\t<folder>", oldest first
 
+latest_run() {   # latest_run <dataset dir>: "latest <tag> <date> [RUNNING now] [map test]" over every work_*_sfm
+                 # folder (full runs and map-stage tests such as R-105 - R-113), newest by its newest file or log
+  local x t ts best=0 bt="" kind
+  for x in "$1"/work_*_sfm; do
+    [[ -d "$x" ]] || continue
+    ts=$(stat -c %Y "$x" "$x"/gs_* "$x"/gs_*/run_full.log "$x"/*.log "$x"/r061/test.log 2>/dev/null | sort -n | tail -1)
+    [[ -n "$ts" && "$ts" -gt "$best" ]] && { best=$ts; bt=${x##*/work_}; bt=${bt%_sfm}; }
+  done
+  [[ -n "$bt" ]] || { echo "no runs yet"; return; }
+  local r; r=$(awk -v t="\`$bt\`" '/^(\| R-[0-9]+ |### R-[0-9]+ )/ {match($0, /R-[0-9]+/); cur = substr($0, RSTART, RLENGTH)}
+        index($0, t) && cur {print cur; exit}' docs/progress/TRAINING.md 2>/dev/null || true)
+  t="latest ${r:+$r }$bt $(date -d "@$best" '+%m-%d %H:%M')"
+  if running "run-$bt" || pgrep -f "work_${bt}_sfm|run_full\.sh [^ ]*$(basename "$1") $bt( |$)" >/dev/null; then
+    t+=" RUNNING now"; fi
+  [[ -d "$1/work_${bt}_sfm/gs_$bt" ]] || t+=" (map test)"
+  echo "$t"
+}
 scan_dir() {   # number / #number / latest / folder name or path / nothing (asks) -> dataset/<name>
   local s=${1:-}
   if [[ -z "$s" ]]; then
@@ -70,7 +87,8 @@ scan_dir() {   # number / #number / latest / folder name or path / nothing (asks
     while IFS=$'\t' read -r n name; do
       runs=$(ls -d "dataset/$name"/work_*_sfm/gs_* 2>/dev/null | wc -l)
       models=$(find "dataset/$name" -mindepth 3 -maxdepth 3 -path '*/work_*_sfm/gs_*/splat.ply' -type f 2>/dev/null | wc -l)
-      all+=("$(printf '#%-3s %-26s %2s runs, %2s with a 3D model' "$n" "$name" "$runs" "$models")")
+      all+=("$(printf '#%-3s %-26s %2s runs, %2s with a 3D model; %s' "$n" "$name" "$runs" "$models" \
+          "$(latest_run "dataset/$name")")")
     done < <(scan_numbers | sort -rn)
     [[ ${#all[@]} -gt 0 ]] || die "no recordings in dataset/ (upload one from the app first)"
     s=$(pick "Which recording? (newest first)" "${all[@]}")
