@@ -1194,7 +1194,8 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   Progress: select + feature extraction + matching 10:18:34 → ~10:28 (`global_mapper` started 10:28); global_mapper
   phases: rotation averaging 1.04 s, track establishment 31.01 s, **global positioning 298.15 s** (R-059 CPU: 2,240.92 s;
   R-061 GPU map-only: 358.11 s). Iterative BA 10:34:08 → 10:54:40, **1,231.62 s** (R-059 CPU 1,528.52 s; R-061 GPU map-only
-  1,073 s); retriangulation + refinement started 10:54:40 (R-059 CPU: 733.86 s). At 10:47 (BA round 3) colmap used the
+  1,073 s); retriangulation + refinement 10:54:40 → 11:08:32, **832.13 s** (R-059 CPU: 733.86 s); reconstruction **2,396.19 s**
+  (R-059: 4,535.88 s); run_v8 `sfm` stage **50.4 min** (R-059: 86.07 min). At 10:47 (BA round 3) colmap used the
   main thread at 97 % + 27 threads at ~55 %, RSS 13.8 GB (`top -H`). During SfM the agent changed only `scripts/buildscan`, `server/scan_numbers.py`, a test
   and docs (no runs, no tests executed; tests wait until SfM is over).
 - **Errors during the run:**
