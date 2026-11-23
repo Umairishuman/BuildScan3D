@@ -730,6 +730,25 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   fails); (C) waiting for conda-forge: no date, nothing before 2026-12-04.
 - **By:** Umair · **Source:** session 2026-11-19 (options by the agent, A recommended) · **Status:** Active
 
+## D-091 · 2026-11-23 · Run / decision IDs that clashed with Tayyab's pushed branch: ours move after his
+- **Decision:** Tayyab's branch `docs/featureless-tracking-plan` (pushed 2026-11-18 – 22, not on `master`) numbers his
+  scan_009 / newRoom runs R-047 – R-052 and R-071 – R-100 and his decisions D-080 / D-081. Ours with the same numbers
+  are renumbered: R-071 (scan #6 on the GPU COLMAP, tag `r071g6`) → **R-101**, R-072 (stopped scan #3 series) →
+  **R-102**, the Step 4 session's R-085 (scan #6 fixture sheet) / R-086 (wall roughness) → **R-103 / R-104**, the
+  pending GPU-COLMAP switch decision D-080 → **D-082**. The speed session's planned R-073 – R-084 are dropped; it takes
+  R-105 and up, decisions D-092 and up. Folder tags, screen names and `scripts/r072_series.sh`'s file name keep their
+  old names; a comment in `sfm_colmap.py` keeps "R-072" until R-101 has finished.
+- **Why:** his runs are pushed and more (36 runs, many references); ours are few and not on `master` yet. Found by
+  checking every branch's TRAINING.md before merging `feature/run-times` (D-090).
+- **Evidence:** `git show origin/docs/featureless-tracking-plan:docs/progress/TRAINING.md` (R-047 – R-052, R-071 –
+  R-100) and `DECISIONS.md` (D-080, D-081), 2026-11-23.
+- **Rejected:** Tayyab renumbers his (needs him, many references); merging first and fixing later (two meanings per ID
+  on `master`).
+- **Limits:** Tayyab has to be told; before taking a number, check every branch, local and remote
+  (`git branch -a`), not just `origin/master` (D-079's rule missed unmerged pushed branches).
+- **By:** Umair (option chosen from the agent's three, "renumber ours" recommended) · **Source:** session 2026-11-23 ·
+  **Status:** Active
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |

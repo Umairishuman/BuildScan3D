@@ -682,46 +682,51 @@ sheet `dataset/newRoomAttemptSadness/work_r1112nr_sfm/gs_r1112nr/semantic_v10/fi
   marginally outside the three-run CPU range; GPU off-path PSNR 27.39 vs CPU 27.36 / 27.32; GPU copy's layout closed the
   room (CPU copies did not). Verdict inconclusive under the strict rule, brought to Umair.
 - Runs: R-061 (done).
-- Decisions: D-080 pending (Umair: switch or not).
+- Decisions: D-082 pending (Umair: switch or not).
 - Problems: R-061 error 11, `run_full.sh` exits 1 after "all done" when its GPU monitor subshell died at the start of
   training (`set -e` + `pipefail` on the train.log grep, then the EXIT trap's `kill` fails); the fix (two `|| true`)
   waits for Umair.
-- Next: D-080; if switch: binary choice in its own commit with `bs-colmap` as fallback (VRAM check for the 8 GB 3070);
+- Next: D-082; if switch: binary choice in its own commit with `bs-colmap` as fallback (VRAM check for the 8 GB 3070);
   then R-060 scan #5; OD-12 layout re-runs.
 
 ## 2026-11-23 · Umair · `exp/colmap-cudss`
 - Done (agent for Umair): explained R-061 to Umair (what was made faster: only the COLMAP map step inside SfM; R-061
-  on scan #6 was map-stage only). Umair asked for a full scan #6 run on the GPU COLMAP before switching: **R-071**
+  on scan #6 was map-stage only). Umair asked for a full scan #6 run on the GPU COLMAP before switching: **R-101**
   (`r071g6`) started 10:18:34 with `BUILDSCAN_COLMAP` → `bs-colmap2` (no code / default changed). Per-phase GPU memory
   from R-061: global positioning 12.9 GB, BA / retriangulation < 0.65 GB; GPU BA gave no measured gain on scan #6
-  (TRAINING R-071). `scripts/buildscan view` menu fixed (`9e3897d`): only runs with their own 3D model, newest first,
-  with date, state, R-number, note from `dataset/run_notes.tsv` (gitignored; notes written for the R-061 / R-059 / R-071
+  (TRAINING R-101). `scripts/buildscan view` menu fixed (`9e3897d`): only runs with their own 3D model, newest first,
+  with date, state, R-number, note from `dataset/run_notes.tsv` (gitignored; notes written for the R-061 / R-059 / R-101
   runs); recordings show runs / models; an open viewer is replaced; re-run tags found in their parent's folder.
   `server/scan_numbers.py`: folders without capture files get no number (the agent's `dataset/r061/` log folder had
   become recording #9; register entry removed, backup `dataset/.scan_numbers.tsv.bak-2026-11-23`; next upload is #9).
-- Runs: R-071 (running).
-- Decisions: none (D-080 waits for R-071).
+- Runs: R-101 (running).
+- Decisions: none (D-082 waits for R-101).
 - Problems: `dataset/r061/` registered as a recording (fixed above). Tests for `scan_numbers.py` not run yet (PC kept
   quiet during SfM).
-- Next: R-071 results (time and quality vs R-059) → Umair decides D-080; then the next session's CPU / GPU split and
+- Next: R-101 results (time and quality vs R-059) → Umair decides D-082; then the next session's CPU / GPU split and
   parallel-stages work (STATUS §7.2); `run_full.sh` exit-1 fix (R-061 error 11) waits for Umair; run the
   `tests/test_scan_numbers.py` tests after SfM.
-- Later (agent for Umair, R-071 still in SfM at 10:45, so reading and docs only): Umair's OK for the `run_full.sh`
+- Later (agent for Umair, R-101 still in SfM at 10:45, so reading and docs only): Umair's OK for the `run_full.sh`
   exit-1 fix ("fix this too"): committed `da145a1` on a new branch `fix/run-full-exit-code`, made in a separate worktree
-  (`../BuildScan3D-wt-exitfix`) so the script R-071 is executing was not changed under it; reproduced (old: exit 1, monitor
+  (`../BuildScan3D-wt-exitfix`) so the script R-101 is executing was not changed under it; reproduced (old: exit 1, monitor
   dies on the first tick, so `gpu.csv` stops) and verified (new: exit 0) with a minimal script; not yet in a real run, not
   merged. Umair asked for live walk-through capture guidance (what was missed, what to record next, which way to move;
   walk the room instead of standing and turning): COMPLETION_PLAN row 1.15 + STATUS §7.7 / §7.8; the code shows the app's
   "Directions n/8" counts only facing direction, so turning on one spot scores 8/8. Plan rows 1.9, 3.3, 3.19 brought up
   to date (not yet in the live doc). CPU / GPU split step 1 (read-only): STATUS §7.2 (no thread limit in the options;
   the reduced system holds points + cameras, solved by serial CHOLMOD work, inferred; BA already uses 28 threads, measured
-  on R-071). `tests/test_scan_numbers.py` run (no pytest in the envs: a small runner in the scratch folder): 6 / 7 passed;
+  on R-101). `tests/test_scan_numbers.py` run (no pytest in the envs: a small runner in the scratch folder): 6 / 7 passed;
   the failing new test assumed an empty register, which numbered-upload ordering does not give; test fixed, 7 / 7.
 - Decisions: none recorded (the exit fix is a plain bug fix with Umair's OK; priority of plan 1.15 is Umair's).
 - Later (Umair: faster BA too; GP on as much GPU + CPU as possible when VRAM is short; steps, then test): read the
   COLMAP / Ceres / cuDSS options (STATUS §7.2 steps A–E: BA's Schur complement is formed on the CPU even with the GPU on;
   Caspar GPU BA cannot take our OPENCV camera; cuDSS hybrid memory exists but Ceres never enables it). Added
-  `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default) and `scripts/r072_series.sh`; **R-072** queued in screen
-  `r072` at 11:03:54, starts by itself when R-071 has ended (scores R-071 first, then six scan #3 map configurations).
+  `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default) and `scripts/r072_series.sh`; **R-102** queued in screen
+  `r072` at 11:03:54, starts by itself when R-101 has ended (scores R-101 first, then six scan #3 map configurations).
   Umair: merge nothing; he tests the exit fix himself first.
-- Later: Umair: do not use scan #3 (not a very good recording), use #5, #6 or #7; R-072 screen stopped at 11:07 before it ran anything; asked for a plain table of what he wants / what it is now / what can be done (given in chat).
+- Later: Umair: do not use scan #3 (not a very good recording), use #5, #6 or #7; R-102 screen stopped at 11:07 before it ran anything; asked for a plain table of what he wants / what it is now / what can be done (given in chat).
+- Later (agent for Umair, Step 4 session): before merging, every branch's TRAINING.md was checked: Tayyab's pushed
+  `docs/featureless-tracking-plan` already uses R-047 – R-052, R-071 – R-100, D-080 / D-081. Umair chose "renumber ours"
+  (**D-091**): R-071 → R-101, R-072 → R-102, D-080 → D-082 here (docs, `dataset/run_notes.tsv`, `scripts/r072_series.sh`
+  comments); speed session told and acknowledged (takes R-105+, D-092+). R-101 (screen `run-r071g6`) not touched.
+

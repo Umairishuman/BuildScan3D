@@ -31,6 +31,12 @@ Backfilled on 2026-11-06 from Problems_and_Solutions.md (P&S), the old TODO ([ar
 branch notes: those runs were not logged at the time, so commands and exact times are only given where the sources
 have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless stated.
 
+**Renumbered runs (2026-11-23, D-091).** Tayyab's branch `docs/featureless-tracking-plan` (pushed 2026-11-18 – 22) already
+used R-047 – R-052, R-071 – R-100 and D-080 / D-081. Umair chose to renumber ours: **R-071 → R-101** (scan #6 GPU COLMAP;
+tag `r071g6` and screen `run-r071g6` keep the old name), **R-072 → R-102**, the Step 4 session's R-085 / R-086 → R-103 /
+R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-082**. A comment in `sfm_colmap.py` keeps
+"R-072" (not edited while R-101 runs). Next free: R-105, D-092.
+
 | Run | Date | Name | Machine | Time | Result | Verdict |
 |---|---|---|---|---|---|---|
 | R-001 | 2026-10-06 | roomAttemptSadness own trainer v1–v3 (7k steps) | 3070 | 5–8 min train | v3: colour-fit 21.37 dB, SSIM 0.769; floaters 10.7 → 7.4% | Superseded |
@@ -81,8 +87,8 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 | R-058 | 2026-11-19 | scan #6 `scan_006_1e457a214ce1` (259.8 s), full pipeline, R-023 recipe + D-075 (`r1119`) | this PC (Ubuntu, RTX 4000 Ada) | 45.5 min, did not finish | 1159 frames, 12.56 M observations; COLMAP `global_mapper` killed by OOM (26.4 GB) at 16:14:39 while the agent ran web work | Failed (OOM in SfM) |
 | R-059 | 2026-11-19 | scan #6 rerun after R-058, same recipe, PC kept quiet (`r1119b6`) | this PC (Ubuntu, RTX 4000 Ada) | 183.8 min (run_v8 162.5) | 1159/1159 frames; height 3.05 m, closed, 7 walls; 11 fixtures, 84 rejected | Kept (not checked by a person) |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
-| R-071 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | running since 10:18:34 (SfM 50.4 min, R-059: 86.1) | — | running |
-| R-072 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-071 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
+| R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | running since 10:18:34 (SfM 50.4 min, R-059: 86.1) | — | running |
+| R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
 
 ## Runs
 
@@ -938,7 +944,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Start → end:** 16:33:50 → 19:37:41 = **183.8 min** ("all done" in `gs_r1119b6/run_full.log`). Stage times (`timing.json`,
   `stages.tsv`): run_v8 162.5 min = select 0.53, SfM 86.07, export 0.01, prior 5.23, init 19.41, train 50.53, ply
   0.73; then layout 1.4, sem2d 17.6, sem3d 0.2, verify 0.2, sem3d2 0.2, mesh 0.3, meshlabels 1.5, web 0.1, plan 0.0 min.
-  Inside SfM (`global_mapper.log`, as quoted in R-071): global positioning 2,240.92 s, iterative BA 1,528.52 s,
+  Inside SfM (`global_mapper.log`, as quoted in R-101): global positioning 2,240.92 s, iterative BA 1,528.52 s,
   retriangulation + refinement 733.86 s, reconstruction 4,535.88 s.
 - **Errors during the run:** none (no traceback in `run_full.log`; only timm `FutureWarning`s). SfM passed in RAM with
   the PC kept quiet (R-058's failure did not repeat).
@@ -1183,9 +1189,9 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   12.9 GB), RunPod, LPIPS. Outputs: `dataset/scan_003_6de634cbb8b2/work_r061{c1,c2,c3,g,g2}_sfm`,
   `dataset/scan_006_1e457a214ce1/work_r061{g6,c6b}_sfm`, `dataset/r061/`.
 
-### R-071 · 2026-11-23 · scan #6 full pipeline with the GPU (cuDSS) COLMAP, same recipe as R-059 (tag `r071g6`)
+### R-101 · 2026-11-23 · (numbered R-071 until 2026-11-23, D-091) scan #6 full pipeline with the GPU (cuDSS) COLMAP, same recipe as R-059 (tag `r071g6`)
 - **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair asked (2026-11-23): before
-  switching, run scan #6 again on the GPU build and compare time and quality with the CPU run; then he switches (D-080).
+  switching, run scan #6 again on the GPU build and compare time and quality with the CPU run; then he switches (D-082).
 - **Branch / commit:** `exp/colmap-cudss` @ `9f067d3` (uncommitted changes: no)
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1` (1,159 frames registered in R-059); fresh work folder
   `work_r071g6` / `work_r071g6_sfm` (select, feature extraction and matching run again, as in R-059). Existing folders
@@ -1199,7 +1205,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   layout 1.4, sem2d 17.6, meshlabels 1.5 min) and quality vs R-059: SfM model (`compare_sfm.py`), layout (height,
   walls, corners, closed, area), fixtures, and a render score. R-059 trained on all frames (no `--split`), so there is
   no held-out set: both splats are scored with `eval_offpath.py` on a list of *training* frames (every 10th exported
-  frame, written into `work_r071g6_sfm/offpath_test.txt` after training), rendered from R-071's cameras (R-061 showed
+  frame, written into `work_r071g6_sfm/offpath_test.txt` after training), rendered from R-101's cameras (R-061 showed
   the metric poses of the two solvers agree to < 0.05 cm on this database). That is a same-views A/B, not an off-path
   score. Training noise alone moved off-path PSNR by 0.04 dB on scan #3 (R-061, CPU-1 vs CPU-2).
 - **Also (Umair's question: offload as much as possible to the GPU, rest to the CPU):** R-061 r061g6 `gpu.csv` vs
@@ -1220,16 +1226,16 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   and docs (no runs, no tests executed; tests wait until SfM is over).
 - **Errors during the run:**
 
-### R-072 · 2026-11-23 · CPU / GPU split step A: where the map-stage time goes, BA options (scan #3 copies) + R-071 score
+### R-102 · 2026-11-23 · (numbered R-072 until 2026-11-23, D-091) CPU / GPU split step A: where the map-stage time goes, BA options (scan #3 copies) + R-101 score
 - **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair (2026-11-23): make bundle adjustment
   faster too; when global positioning does not fit in VRAM, use as much GPU as possible plus the CPU cores; split into
   steps and test next.
 - **Branch / commit:** `exp/colmap-cudss` @ `2c5907f` + `scripts/r072_series.sh` (committed with this entry)
 - **Dataset:** copies of scan #3 R-031 `work_r1112` / `work_r1112_sfm` database (885 frames), new tags `r072a` – `r072f`
-  (as R-061; source folders untouched). Step 0 reads R-071 / R-059 outputs only.
+  (as R-061; source folders untouched). Step 0 reads R-101 / R-059 outputs only.
 - **Command:** `screen -dmS r072 bash -c 'scripts/r072_series.sh; ...'`; waits until no pipeline process is running
-  (R-071), then: 0. `offpath_test.txt` = every 10th frame of R-071's `frames.json`, `eval_offpath.py` on the R-059 and
-  R-071 splats (training views, as R-071's entry says), `compare_sfm.py` r059 vs r071; A. map stage (`sfm_map_test.sh`,
+  (R-101), then: 0. `offpath_test.txt` = every 10th frame of R-101's `frames.json`, `eval_offpath.py` on the R-059 and
+  R-101 splats (training views, as R-101's entry says), `compare_sfm.py` r059 vs r071; A. map stage (`sfm_map_test.sh`,
   `--retrieval 20`, binary `bs-colmap2`): a GPU default with `GLOG_v=2`; b GPU + `CUDSS_THREADING_LIB` (cuDSS's
   `libcudss_mtlayer_gomp`); c `--GlobalMapper.ba_ceres_use_gpu 0` (GP GPU, BA CPU); d GP + BA on the CPU, `GLOG_v=2`;
   e `--GlobalMapper.ba_skip_fixed_rotation_stage 1`; f `--GlobalMapper.ba_num_iterations 2`; then `compare_sfm.py`
@@ -1243,11 +1249,11 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Not in this run (later, separate R-NNN, need the PC to themselves, scan #6 map uses 24–28 GB RAM):** scan #6 BA
   options; what cuDSS does when VRAM runs out (VRAM pre-filled to leave ~8 GB, like the 3070); smaller GP problem
   (`--GlobalMapper.keep_max_num_tracks` / `track_required_tracks_per_view`); Ceres patched for cuDSS hybrid memory.
-- **Start → end:** screen `r072` started 2026-11-23 11:03:54, waiting for R-071 to end (process check) → **stopped 11:07 before it ran anything** (only the wait loop had run): Umair (2026-11-23) does not want scan #3 used (not a very good recording); scans #5, #6 or #7 instead. Scan #5 has no SfM yet (R-060 never ran); scan #6 has 3 map runs (R-059 CPU, r061c6b CPU, r061g6 GPU) + R-071; scan #7 has one (`work_r1118_sfm`, CPU). New plan waits for Umair's choice.
+- **Start → end:** screen `r072` started 2026-11-23 11:03:54, waiting for R-101 to end (process check) → **stopped 11:07 before it ran anything** (only the wait loop had run): Umair (2026-11-23) does not want scan #3 used (not a very good recording); scans #5, #6 or #7 instead. Scan #5 has no SfM yet (R-060 never ran); scan #6 has 3 map runs (R-059 CPU, r061c6b CPU, r061g6 GPU) + R-101; scan #7 has one (`work_r1118_sfm`, CPU). New plan waits for Umair's choice.
 - **Errors during the run:** none (nothing ran: only the wait loop).
 - **Why scan #3:** the series was written for scan #3 copies because its map stage is small (885 frames, a few
   minutes per configuration) and R-061 already has three CPU and two GPU map runs of it, the noise band each
   configuration is judged against. Umair then ruled scan #3 out (poor recording), so the series was stopped.
 - **Result:** none.
 - **Verdict:** not run. The CPU / GPU split tests are re-planned on scan #6 (`66fb096`, plan T0 – T10) and get new run
-  IDs when they start; R-072 stays as the record of this stopped attempt.
+  IDs when they start; R-102 stays as the record of this stopped attempt.

@@ -1,6 +1,6 @@
 # BuildScan3D: Project Status
 
-Last updated: 2026-11-23 by Umair (R-071 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-080; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
+Last updated: 2026-11-23 by Umair (R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
 
 This file is the single place for **where the project stands: what is done and what is left**. It absorbed the old
 `TODO.md` on 2026-11-06 (archived unchanged in [archive/TODO.md](archive/TODO.md)); every open item from it is in
@@ -191,7 +191,7 @@ The goal is that the full pipeline runs the same way on three places: **this PC,
 | Machine | Hardware / OS | State (2026-11-06) |
 |---|---|---|
 | RTX 3070 PC | Windows, RTX 3070 8 GB VRAM, 16 GB RAM | Every run so far. Holds `dataset/`, `saved_models/`, `tools/colmap_dl/` (COLMAP 4.2 CUDA), `tools/cudnn9/`, the three envs (all gitignored) |
-| This PC (`gpu-lab-Precision-3680`) | Ubuntu 26.04.1 LTS (kernel 7.0.0-43), NVIDIA RTX 4000 Ada (20 GB), 28 threads, 30 GB RAM, 366 GB free | Setup in progress (R-027). **NVIDIA driver 595.99.02 working** (installed 2026-11-06, was `nouveau`), Secure Boot enabled; micromamba 2.10.0 in `~/.local/bin`; conda envs `bs-colmap` (COLMAP 4.2.0 CUDA, starts), `bs-ns` (Python 3.10, CUDA 12.1, gcc 11.4, Node 22, ffmpeg) and `bs-system` (Python 3.10, ffmpeg) built 2026-11-06; **`bs-colmap2` [exp, D-078] created 2026-11-19 (R-061): build env with `ceres-solver 2.3.0dev1` (CUDA + cuDSS 0.8, verified in `config.h` / `ldd`), same CUDA 12.9 / SuiteSparse 7.10.1 as `bs-colmap`, 6.1 GB; COLMAP 4.2.0 compiled into it 2026-11-19 (`scripts/build_colmap_cudss.sh`, R-061), GPU solver verified; not used by the pipeline until D-080;** pip packages not installed yet. Still missing system-wide (by design, provided by the envs): no gcc / make / cmake / ninja, no ffmpeg / ffprobe, no Node.js, no Docker, no COLMAP, no conda; system Python 3.14.4 only (torch 2.1.2 needs ≤ 3.11); `sudo` needs Umair's password; git identity configured and GitHub over SSH, `gh` 2.103.3 in `~/.local/bin`, auto-suspend off (2026-11-06); no Tailscale / SSH server yet; no datasets or models |
+| This PC (`gpu-lab-Precision-3680`) | Ubuntu 26.04.1 LTS (kernel 7.0.0-43), NVIDIA RTX 4000 Ada (20 GB), 28 threads, 30 GB RAM, 366 GB free | Setup in progress (R-027). **NVIDIA driver 595.99.02 working** (installed 2026-11-06, was `nouveau`), Secure Boot enabled; micromamba 2.10.0 in `~/.local/bin`; conda envs `bs-colmap` (COLMAP 4.2.0 CUDA, starts), `bs-ns` (Python 3.10, CUDA 12.1, gcc 11.4, Node 22, ffmpeg) and `bs-system` (Python 3.10, ffmpeg) built 2026-11-06; **`bs-colmap2` [exp, D-078] created 2026-11-19 (R-061): build env with `ceres-solver 2.3.0dev1` (CUDA + cuDSS 0.8, verified in `config.h` / `ldd`), same CUDA 12.9 / SuiteSparse 7.10.1 as `bs-colmap`, 6.1 GB; COLMAP 4.2.0 compiled into it 2026-11-19 (`scripts/build_colmap_cudss.sh`, R-061), GPU solver verified; not used by the pipeline until D-082;** pip packages not installed yet. Still missing system-wide (by design, provided by the envs): no gcc / make / cmake / ninja, no ffmpeg / ffprobe, no Node.js, no Docker, no COLMAP, no conda; system Python 3.14.4 only (torch 2.1.2 needs ≤ 3.11); `sudo` needs Umair's password; git identity configured and GitHub over SSH, `gh` 2.103.3 in `~/.local/bin`, auto-suspend off (2026-11-06); no Tailscale / SSH server yet; no datasets or models |
 | Friend's PC | Not recorded yet | Fill in: owner, GPU, OS, what is installed |
 | RunPod | On-demand pod (default "RTX 4090"; an earlier commit set RTX 3090), image `umairishuman/buildscan-gpu:latest` | Integrated in `server/`, works poorly per the user; no recorded end-to-end run |
 
@@ -399,11 +399,11 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       vs GPU. Speed: reconstruction 1.2–1.4× faster on scan #3, **2.0× on scan #6 (75.6 → 37.2 min)**; scan #6 needs
       12.9 GB VRAM. Accuracy: scan #6 within CPU noise on every value; scan #3 within the CPU runs' two clusters with four
       values marginally outside the three-run CPU range; GPU off-path PSNR / SSIM slightly better. Verdict inconclusive
-      under the strict rule; **waiting for Umair's decision (D-080)**. Not done yet: switch (needs D-080), then fix
+      under the strict rule; **waiting for Umair's decision (D-082)**. Not done yet: switch (needs D-082), then fix
       `run_full.sh`'s exit 1 from a dead GPU monitor (R-061 error 11; Umair to approve the change).
-- [ ] **[new 2026-11-23] Best CPU / GPU split and parallel stages (Umair).** After D-080: per COLMAP step GPU or CPU
+- [ ] **[new 2026-11-23] Best CPU / GPU split and parallel stages (Umair).** After D-082: per COLMAP step GPU or CPU
       by free VRAM (global positioning needs 12.9 GB on scan #6, BA / retriangulation < 0.65 GB, BA on GPU gave no measured
-      gain; R-071), why CPU global positioning uses one of 28 threads (R-059 `ps`), and which stages can overlap (e.g.
+      gain; R-101), why CPU global positioning uses one of 28 threads (R-059 `ps`), and which stages can overlap (e.g.
       2D semantics while SfM / training run) without the R-058 OOM. Each change measured as an R-NNN, accuracy as in R-061.
       **Step 1 (read-only, 2026-11-23, agent for Umair; COLMAP 4.2.0 source + env packages + one `top -H` sample):**
       (a) not a thread setting: global positioning sets `num_threads = -1` → all cores (`global_positioning.cc:62`,
@@ -415,16 +415,16 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       is serial and its BLAS calls are small, which would explain 1 of 28 threads and why cuDSS gave 7.5× (2,241 → 298 s).
       R-059: 60 iterations, ~37 s each. No `global_mapper` option changes the solver type or ordering (only code). (c)
       Retriangulation = a serial loop of `TriangulateImage` over all images (no thread pool) + up to 5 global refinements +
-      a final BA through Ceres. (d) Measured on R-071 at 10:47 (BA iteration 3, GPU solver): main thread 97 %, 27 worker
+      a final BA through Ceres. (d) Measured on R-101 at 10:47 (BA iteration 3, GPU solver): main thread 97 %, 27 worker
       threads ~55 % each, 86 threads, RSS 13.8 GB: BA already uses the CPU cores. To confirm (b): one CPU run with
-      `GLOG_v=2` (Ceres full report: threads used, time in linear solver vs evaluation) on a scan #3 copy, after R-071.
+      `GLOG_v=2` (Ceres full report: threads used, time in linear solver vs evaluation) on a scan #3 copy, after R-101.
       **Steps (Umair, 2026-11-23: faster BA too; when GP does not fit in VRAM use as much GPU as possible + the CPU cores):**
       **Test plan T0–T10 with motives: COMPLETION_PLAN "Step 3.19 in detail" (2026-11-23).** Scan #6 (not scan #3, Umair),
-      scan #7 for the VRAM model; test → Umair's D-NNN → build. Next: T0 (R-071 → D-080), then T1–T4 on scan #6.
-      - [ ] **A. Measure (R-072, ~~scan #3~~ obsolete 2026-11-23: Umair does not want scan #3 used; replaced by T1–T4 on scan #6):** where the time goes (Ceres full report), cuDSS host
+      scan #7 for the VRAM model; test → Umair's D-NNN → build. Next: T0 (R-101 → D-082), then T1–T4 on scan #6.
+      - [ ] **A. Measure (R-102, ~~scan #3~~ obsolete 2026-11-23: Umair does not want scan #3 used; replaced by T1–T4 on scan #6):** where the time goes (Ceres full report), cuDSS host
             threads (`CUDSS_THREADING_LIB`), BA on CPU vs GPU, all-CPU, two BA options (skip the fixed-rotation pass;
             2 BA rounds instead of 3). Found while reading: with the GPU on, Ceres still forms the Schur complement on the
-            CPU and only the small camera system goes to cuDSS (why BA gained little; 28 threads busy in R-071's BA); on the
+            CPU and only the small camera system goes to cuDSS (why BA gained little; 28 threads busy in R-101's BA); on the
             CPU above 1,000 images COLMAP switches BA to an iterative solver (scan #6: 1,159), a threshold that
             `global_mapper` does not expose. **Caspar** (COLMAP's all-GPU BA backend, not built: `CASPAR_ENABLED=OFF`)
             supports only SIMPLE_RADIAL / PINHOLE cameras; we use OPENCV, so it would skip every image: not usable
@@ -446,7 +446,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 - [ ] **[new 2026-11-23] `run_full.sh` exits 1 after "all done"** when its GPU monitor subshell died (R-061 error 11);
       fix = `|| true` on the train.log grep and on the trap's `kill`; ~~waits for Umair's OK~~ **Umair's OK 2026-11-23;
       fix committed `da145a1` on `fix/run-full-exit-code`** (worktree `../BuildScan3D-wt-exitfix`, made there so the running
-      R-071 script was not touched); reproduced and verified with a minimal script (old exit 1, new exit 0); not yet run
+      R-101 script was not touched); reproduced and verified with a minimal script (old exit 1, new exit 0); not yet run
       in a real pipeline run; not merged: Umair (2026-11-23) tests it himself first, nothing is merged until he says so.
 - [ ] **[new] Optimise the processing pipeline** end to end; measure each change with `run_v8.py`'s stage times and log it.
 - [ ] Training 42 min (blur ×1.4) and SfM 22 min dominate; fast_mvs 20 min. Ideas: blur only in the last third,

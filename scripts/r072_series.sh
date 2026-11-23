@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# R-072 (CPU / GPU split, step A): where the map-stage time goes and which split is fastest, on scan #3 copies.
-# Waits until no pipeline run is going (R-071), then 0. scores R-071 vs R-059 (eval_offpath on training views, as
-# R-071's entry says), then the map stage of scan #3 six times (one GPU job at a time):
+# R-102 (CPU / GPU split, step A): where the map-stage time goes and which split is fastest, on scan #3 copies.
+# Waits until no pipeline run is going (R-101), then 0. scores R-101 vs R-059 (eval_offpath on training views, as
+# R-101's entry says), then the map stage of scan #3 six times (one GPU job at a time):
 #   a  GPU (cuDSS) default, GLOG_v=2 (Ceres full report: threads, time in linear solver vs evaluation)
 #   b  GPU + CUDSS_THREADING_LIB (cuDSS may use CPU threads for its CPU-side steps)
 #   c  global positioning on the GPU, bundle adjustment on the CPU (what an 8 GB GPU would run)
@@ -27,11 +27,11 @@ step() {   # step <name> <command...>
 }
 busy() { pgrep -f "^[^ ]*colmap (global_mapper|mapper|patch_match_stereo)|^bash scripts/run_full\.sh|^[^ ]*python[^ ]* -u src/arcore3dgs/run_v8\.py" >/dev/null; }
 
-say "R-072 series, commit $(git rev-parse --short HEAD); waiting for running pipeline jobs (R-071) to end"
+say "R-102 series, commit $(git rev-parse --short HEAD); waiting for running pipeline jobs (R-101) to end"
 while busy; do sleep 60; done                      # process check, not screen names (R-061 error 10)
 say "no pipeline job running; free RAM $(free -g | awk '/^Mem/{print $7}') GB, GPU $(nvidia-smi --query-gpu=memory.used --format=csv,noheader)"
 
-# 0. R-071 score: both splats rendered from R-071's cameras at every 10th exported frame (training views)
+# 0. R-101 score: both splats rendered from R-101's cameras at every 10th exported frame (training views)
 W71=$S6/work_r071g6_sfm
 if [[ -f $W71/gs_r071g6/splat.ply && ! -f $W71/offpath_test.txt ]]; then
     "$PY" -c "import json,sys; f=json.load(open('$W71/frames.json'))['frames']; print('\n'.join(x['name'] for x in f[::10]))" > $W71/offpath_test.txt
@@ -52,4 +52,4 @@ step f scripts/sfm_map_test.sh $S3 r1112 r072f "$GPU" --retrieval 20 --mapper_ar
 step cmp "$PY" src/arcore3dgs/compare_sfm.py --out $OUT/compare_scan3.json --runs \
     c1=$S3/work_r061c1_sfm c2=$S3/work_r061c2_sfm c3=$S3/work_r061c3_sfm g=$S3/work_r061g_sfm g2=$S3/work_r061g2_sfm \
     a=$S3/work_r072a_sfm b=$S3/work_r072b_sfm c=$S3/work_r072c_sfm d=$S3/work_r072d_sfm e=$S3/work_r072e_sfm f=$S3/work_r072f_sfm
-say "R-072 series end; ok: ${!OK[*]}"
+say "R-102 series end; ok: ${!OK[*]}"
