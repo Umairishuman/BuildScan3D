@@ -35,7 +35,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 used R-047 – R-052, R-071 – R-100 and D-080 / D-081. Umair chose to renumber ours: **R-071 → R-101** (scan #6 GPU COLMAP;
 tag `r071g6` and screen `run-r071g6` keep the old name), **R-072 → R-102**, the Step 4 session's R-085 / R-086 → R-103 /
 R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-082**. A comment in `sfm_colmap.py` keeps
-"R-072" (not edited while R-101 runs). Next free: R-109, D-092 (R-105 – R-108: Step 3.19 T1 – T4).
+"R-072" (not edited while R-101 runs). Next free: R-114, D-092 (R-105 – R-113: Step 3.19 T1 – T8).
 
 | Run | Date | Name | Machine | Time | Result | Verdict |
 |---|---|---|---|---|---|---|
@@ -93,6 +93,11 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-106 | 2026-11-23 | Step 3.19 T2: scan #6 map stage, BA without fixed-rotation pass (`r105t2`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-107 | 2026-11-23 | Step 3.19 T3: scan #6 map stage, 2 BA rounds (`r105t3`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-109 | 2026-11-23 | Step 3.19 T5: scan #6 GP on the GPU with ~8 GB VRAM free (`r109v8`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-110 | 2026-11-23 | Step 3.19 T6: scan #7 map stage on the GPU, VRAM model (`r110g7`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 
 ## Runs
 
@@ -1336,6 +1341,61 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   ``CUDSS_THREADING_LIB=$HOME/micromamba/envs/bs-colmap2/lib/libcudss_mtlayer_gomp.so.0` scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t4 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
 - **Goal:** does cuDSS's multithreading layer make GP / BA on the GPU faster (vs `r061g6`: GP 358.11 s, BA 1,073.24 s; R-101 GP 298.15 s, BA 1,231.62 s)?
 - **Start → end:** (queued 2026-11-23 behind R-101)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-109 · 2026-11-23 · Step 3.19 T5: global positioning on the GPU with only ~8 GB VRAM free (map stage, tag `r109v8`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `filler (torch tensor in bs-ns, leaves 8 GiB free) + timeout 90m scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r109v8 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
+- **Goal:** what cuDSS / COLMAP do when global positioning needs more VRAM than is free (scan #6 needs 12.9 – 15.2 GB, R-061 / R-101): crash, error or silent CPU fallback. Known before any automatic GPU / CPU choice. `gpu.csv` includes the filler's memory.
+- **Start → end:** (queued 2026-11-23 behind R-105 – R-108)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-110 · 2026-11-23 · Step 3.19 T6: scan #7 global positioning on the GPU (VRAM model) (map stage, tag `r110g7`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #7 `dataset/scan_007_e6d4f090f88e`, copy of R-040's database (`work_r1118`; 12,684,881 observations, 848,461 tracks kept); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_007_e6d4f090f88e r1118 r110g7 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
+- **Goal:** peak VRAM vs observations / tracks, with scan #3 (R-061 `r061g`: 2,400 MiB) and scan #6 (`r061g6`: 12,884 MiB, 12,558,326 obs, 752,167 tracks); accuracy vs R-040 (one CPU run, no noise band for scan #7).
+- **Start → end:** (queued 2026-11-23 behind R-105 – R-108)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-111 · 2026-11-23 · Step 3.19 T7a: global positioning with at most 400,000 tracks (map stage, tag `r111k4`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r111k4 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.keep_max_num_tracks 400000"`
+- **Goal:** peak VRAM and accuracy with 400 k of scan #6's 752,167 tracks: can GP fit an 8 GB GPU without leaving the CPU noise band? (Whether BA / retriangulation still use every point: read from the model.)
+- **Start → end:** (queued 2026-11-23 behind R-105 – R-108)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-112 · 2026-11-23 · Step 3.19 T7b: global positioning with at most 200,000 tracks (map stage, tag `r112k2`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r112k2 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.keep_max_num_tracks 200000"`
+- **Goal:** as R-111 with 200 k tracks.
+- **Start → end:** (queued 2026-11-23 behind R-105 – R-108)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-113 · 2026-11-23 · Step 3.19 T8: all CPU with the Ceres full report (map stage, tag `r113c`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `GLOG_v=2 scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r113c ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0"`
+- **Goal:** confirm why CPU global positioning uses one of 28 threads (inferred: serial sparse factorization) from Ceres's report (linear solver, threads, time in linear solver vs residual evaluation). `GLOG_v=2` slows the run, so its times are not clean timings.
+- **Start → end:** (queued 2026-11-23 behind R-105 – R-108)
 - **Errors during the run:** none so far
 - **Result:** (pending)
 - **Verdict:** (pending)
