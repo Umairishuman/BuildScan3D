@@ -87,9 +87,9 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-058 | 2026-11-19 | scan #6 `scan_006_1e457a214ce1` (259.8 s), full pipeline, R-023 recipe + D-075 (`r1119`) | this PC (Ubuntu, RTX 4000 Ada) | 45.5 min, did not finish | 1159 frames, 12.56 M observations; COLMAP `global_mapper` killed by OOM (26.4 GB) at 16:14:39 while the agent ran web work | Failed (OOM in SfM) |
 | R-059 | 2026-11-19 | scan #6 rerun after R-058, same recipe, PC kept quiet (`r1119b6`) | this PC (Ubuntu, RTX 4000 Ada) | 183.8 min (run_v8 162.5) | 1159/1159 frames; height 3.05 m, closed, 7 walls; 11 fixtures, 84 rejected | Kept (not checked by a person) |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
-| R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | running since 10:18:34 (SfM 50.4 min, R-059: 86.1) | — | running |
+| R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
 | R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
-| R-105 | 2026-11-23 | Step 3.19 T1: scan #6 map stage, GP GPU + BA CPU (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-105 | 2026-11-23 | Step 3.19 T1: scan #6 map stage, GP GPU + BA CPU (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | running since 12:48:13 | — | running |
 | R-106 | 2026-11-23 | Step 3.19 T2: scan #6 map stage, BA without fixed-rotation pass (`r105t2`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-107 | 2026-11-23 | Step 3.19 T3: scan #6 map stage, 2 BA rounds (`r105t3`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
@@ -1218,7 +1218,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   gain from BA on the GPU on this scan; the gain is global positioning (2,241 / 2,322 s CPU vs 358 s GPU). COLMAP 4.2.0
   `global_mapper` has one switch per step (`--GlobalMapper.gp_use_gpu`, `--GlobalMapper.ba_ceres_use_gpu`, plus GPU
   index options); no option was found that splits one solve between GPU and CPU memory.
-- **Start → end:** 2026-11-23 10:18:34 → (running). Checked: the COLMAP processes are
+- **Start → end:** 2026-11-23 10:18:34 → 12:46:47 = **148.2 min** (R-059: 183.8 min; "=== all done" in `gs_r071g6/run_full.log`). Stage times (`timing.json`, `stages.tsv`), R-101 vs R-059: run_v8 **126.9** vs 162.5 min = select 0.53 / 0.53, **SfM 50.37 / 86.07**, export 0.01 / 0.01, prior 5.21 / 5.23, init 19.42 / 19.41, train 50.65 / 50.53, ply 0.72 / 0.73; layout 1.6 / 1.4, sem2d 17.6 / 17.6, sem3d 0.2 / 0.2, verify 0.2 / 0.2, sem3d2 0.2 / 0.2, mesh 0.2 / 0.3, meshlabels 1.2 / 1.5, web 0.1 / 0.1, plan 0.0 / 0.0 min. The whole saving (−35.6 min) is SfM; every other stage is within ±0.3 min. History during the run: Checked: the COLMAP processes are
   `envs/bs-colmap2/bin/colmap` (feature_extractor at 10:19). Differences from R-059: Umair's splat viewer (`viewer`
   screen, `view.py` on `r061c1`, ~1.0 GB RSS) was open from 10:10; nothing else running; 25 GB RAM available at start.
   Progress: select + feature extraction + matching 10:18:34 → ~10:28 (`global_mapper` started 10:28); global_mapper
@@ -1229,6 +1229,32 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   main thread at 97 % + 27 threads at ~55 %, RSS 13.8 GB (`top -H`). During SfM the agent changed only `scripts/buildscan`, `server/scan_numbers.py`, a test
   and docs (no runs, no tests executed; tests wait until SfM is over).
 - **Errors during the run:**
+  1. 11:34:10 run_full.sh GPU monitor — `gpu.csv` stops at 11:34:10 (start of training, 151 samples), the R-061 error 11
+     pattern (monitor subshell dies on the first `train.log` read). Exit status of the script not printed in the
+     screen (only "[finished: press Enter]"); outputs complete through `plan`. → fix on `fix/run-full-exit-code`
+     (`da145a1`), waiting for Umair's test (resolved: no, known).
+- **Result:** `work_r071g6_sfm/gs_r071g6/` (`splat.ply`, 2,041,167 splats), web bundle
+  `prototype/web-ui/public/scans/scan_006_1e457a214ce1_r071g6/` (not published to R2). Peak VRAM (whole GPU, `gpu.csv`,
+  30 s samples) **15,240 MiB at 10:30:36** (global positioning; R-061 `r061g6` map-only 12,884 MiB at 2 s samples;
+  baseline 717 – 735 MiB, the viewer was open). **SfM** (`compare_sfm.py`, `dataset/r105/compare_r059_r071.json`;
+  R-101 re-extracted and re-matched features, so it is its own database, not a copy of R-059's): 1,159 / 1,159
+  registered, 585,544 points (R-059 585,608; c6b 585,523; g6 585,537), 10,919,163 observations, track 18.6479,
+  reprojection 0.6715 px (CPU 0.6712 / 0.6714), fx / fy 1428.716 / 1445.826 (R-059 1428.711 / 1445.820), k1 / k2
+  0.071261 / −0.110212 (0.071264 / −0.110221). Metric poses R-059 vs R-101: median 0.0014 cm, p95 0.0047 cm, max
+  0.071 cm, 0.011° max, size ratio 1.000005 (CPU-vs-CPU R-059 vs c6b: 0.0007 / 0.0018 / 0.126 cm, 0.025°, 0.999999).
+  **Layout** (`layout/layout.json`): height 3.047 m (R-059 3.050), room closed, no warnings, 7 walls 4.007 / 5.258 /
+  4.393 / 1.712 / 2.321 / 0.741 / 0.984 m (R-059 4.006 / 5.261 / 4.394 / 1.708 / 2.320 / 0.741 / 0.984), 6 corners
+  89.6 / 89.8 / 89.9 / 83.3 / 86.8 / 89.3° (R-059 89.6 / 89.8 / 90.0 / 83.0 / 87.0 / 89.3). **Semantics v10**: floor
+  area 19.78 m² (19.79), ceiling height 3.076 m (3.076), floor / ceiling tilt 0.21 / 0.25° (0.21 / 0.24), **11
+  fixtures, same classes and counts** (door, window, 5 light switches, power socket, ceiling light, ceiling fan,
+  doorway), sizes within a few cm (e.g. door 1.22 × 2.62 vs 1.21 × 2.66 m, fan 1.47 vs 1.54 m, doorway 0.90 × 1.70 m
+  at 0.95 vs 0.90 × 1.60 at 0.90); **57 rejected** (R-059: 84; windows 38 vs 62, sockets 9 vs 11, fans 1 vs 4).
+  **Render** (`eval_offpath.py`, `work_r071g6_sfm/eval_trainviews`, 116 frames = every 10th of R-101's `frames.json`,
+  training views rendered from R-101's cameras): R-059 PSNR 23.55 / SSIM 0.8419 / sharpness 0.74 / flatness 0.64 cm;
+  R-101 23.55 / 0.8418 / 0.74 / 0.65 cm. Not measured: LPIPS, tape, a person's fixture check, a held-out split.
+- **Verdict:** kept as the GPU-COLMAP check of scan #6: SfM 1.71× faster (50.4 vs 86.1 min), whole run −35.6 min, and
+  every measured quality value equal to R-059 within its noise (render scores equal to 2 decimals; same fixtures).
+  The rejected-candidate count differs (57 vs 84); the accepted list does not. Switch → D-082 (Umair).
 
 ### R-102 · 2026-11-23 · (numbered R-072 until 2026-11-23, D-091) CPU / GPU split step A: where the map-stage time goes, BA options (scan #3 copies) + R-101 score
 - **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair (2026-11-23): make bundle adjustment
@@ -1270,7 +1296,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
   `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t1 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`
 - **Goal:** add `--mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`. Is BA on the GPU worth it (GPU BA 1,073 / 1,232 s vs CPU 1,011 – 1,529 s so far); GP-GPU + BA-CPU is the setting an 8 GB GPU can run.
-- **Start → end:** (queued 2026-11-23 behind R-101)
+- **Start → end:** 2026-11-23 12:48:13 → (running). Free RAM 25 GB at start (viewer screen open), GPU 717 MiB.
 - **Errors during the run:** none so far
 - **Result:** (pending)
 - **Verdict:** (pending)
