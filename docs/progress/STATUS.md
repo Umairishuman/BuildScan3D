@@ -419,7 +419,9 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       threads ~55 % each, 86 threads, RSS 13.8 GB: BA already uses the CPU cores. To confirm (b): one CPU run with
       `GLOG_v=2` (Ceres full report: threads used, time in linear solver vs evaluation) on a scan #3 copy, after R-071.
       **Steps (Umair, 2026-11-23: faster BA too; when GP does not fit in VRAM use as much GPU as possible + the CPU cores):**
-      - [ ] **A. Measure (R-072, scan #3, queued after R-071):** where the time goes (Ceres full report), cuDSS host
+      **Test plan T0–T10 with motives: COMPLETION_PLAN "Step 3.19 in detail" (2026-11-23).** Scan #6 (not scan #3, Umair),
+      scan #7 for the VRAM model; test → Umair's D-NNN → build. Next: T0 (R-071 → D-080), then T1–T4 on scan #6.
+      - [ ] **A. Measure (R-072, ~~scan #3~~ obsolete 2026-11-23: Umair does not want scan #3 used; replaced by T1–T4 on scan #6):** where the time goes (Ceres full report), cuDSS host
             threads (`CUDSS_THREADING_LIB`), BA on CPU vs GPU, all-CPU, two BA options (skip the fixed-rotation pass;
             2 BA rounds instead of 3). Found while reading: with the GPU on, Ceres still forms the Schur complement on the
             CPU and only the small camera system goes to cuDSS (why BA gained little; 28 threads busy in R-071's BA); on the
@@ -428,7 +430,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
             supports only SIMPLE_RADIAL / PINHOLE cameras; we use OPENCV, so it would skip every image: not usable
             without a camera-model change.
       - [ ] **B. BA on scan #6** (needs the PC to itself, 24–28 GB RAM): the A options that hold accuracy, measured where
-            BA takes 20–25 min.
+            BA takes 20–25 min. (= T1–T4)
       - [ ] **C. GP when VRAM is short:** (1) safe test of what cuDSS does when VRAM runs out (VRAM pre-filled to leave
             ~8 GB, like the 3070); (2) VRAM vs observations on scans #3 / #6 / one more (prediction per GPU); (3) a
             smaller GP problem (`--GlobalMapper.keep_max_num_tracks`, `track_required_tracks_per_view`; BA and

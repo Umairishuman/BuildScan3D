@@ -9,7 +9,7 @@ allows. Owners are left blank for the team to fill in.
 **Live copy:** the shared doc [BuildScan 3D Completion Plan](https://claude.ai/artifact/1V2YG8GSfBEpLXmnTJdctC) holds
 the Owner and Status dropdowns the team edits. This file is a snapshot of that doc taken on 2026-11-12 (written into the
 repo the same day, see LOG.md); when owners or statuses change there, update this file in the same session.
-Rows 1.9, 1.15, 3.3 and 3.19 were changed in this file on 2026-11-23 and are **not yet in the live doc**.
+Rows 1.9, 1.15, 3.3, 3.19 and the 3.19 test table were changed in this file on 2026-11-23 and are **not yet in the live doc**.
 
 ## Weeks and gates
 
@@ -91,6 +91,43 @@ The v9 recipe gives the best model (R-023) but has been tested on one room only 
 | 3.16 | Faster 3DGS methods with their own CUDA rasterizer (FastGS, Taming-3DGS budget), cloud only | Tried on RunPod, or recorded as future work | 2.8 | Could | W3 |  |  |
 | 3.17 | Legacy own-trainer items (block-wise training, `diagnose.py`, Census + SGM, PocketGS, `--near_cam`, 7.4% floaters): confirm obsolete | Each marked obsolete in STATUS with the reason | — | Could | W3 |  |  |
 | 3.18 | Optional: SfM memory for long recordings. Add COLMAP `hierarchical_mapper` (images in overlapping groups, solved one group at a time, then merged) as a `sfm_colmap.py --mapper` choice; test it on newRoomAttemptSadness against R-037 (registered frames 1157 / 1166, Sim3 median 3.3 cm, room 6.63 × 4.37 m, PSNR / SSIM where a split exists) and on scan_008; also compare `--max_features 4096` | Peak RAM, time and quality measured for each option against R-037; kept or rejected in DECISIONS (follows D-073) | — | Could | W1 | Umair | Planned for Thursday 2026-11-19 (Umair). Why: R-038 killed by OOM in `global_mapper` (26.1 GB, 16.2 M observations); scan_008 gives ~4–6× more observations per frame than earlier rooms (R-038 9,877 per frame, R-039 9,638; R-037 1,523, scan #3 `r1112` 2,380); R-039 (window 9, 10.8 M) passed with ~2 GB RAM to spare, global positioning 28.3 min vs 1.7 min in R-037 Issue #35 (2026-11-19). |
+
+### Step 3.19 in detail: CPU / GPU speed tests (2026-11-23, Umair)
+
+**Aim.** Cut processing time by using the GPU wherever it fits and the CPU cores at the same time, **without losing
+accuracy**, on every machine (this PC 20 GB, RTX 3070 8 GB, a friend's PC, RunPod). **Order: test → Umair decides
+(D-NNN) → build** on a feature branch with the old COLMAP (`bs-colmap`) kept as fallback; nothing is merged before
+Umair has tested it himself.
+
+**Test rules.** Scan #6 (`dataset/scan_006_1e457a214ce1`, 1,159 frames), **not scan #3** (Umair: not a very good
+recording); scan #7 where a second scan is needed; scan #5 has no SfM yet. Map-stage tests run on copies of R-059's
+database (`work_r1119b6`) with `scripts/sfm_map_test.sh` and new tags, so the references are R-059 + `r061c6b` (CPU)
+and `r061g6` (GPU) on the same database. **Accuracy rule (R-061):** every `compare_sfm.py` value inside the CPU-vs-CPU
+spread (R-059 vs `r061c6b`); options that pass also get a downstream check (train + layout + fixtures) before adoption.
+One GPU job at a time; the PC stays quiet (a scan #6 map run peaks at 24–28 GB of the 30 GB RAM, R-058 OOM). Each test
+is an R-NNN in TRAINING.md before it starts. Extra COLMAP options go through `sfm_colmap.py --mapper_args` (`2c5907f`).
+
+| # | Test | Why (motive) | How | Time | Answers |
+|---|---|---|---|---|---|
+| T0 | R-071 result: whole scan #6 pipeline on the GPU COLMAP | Is the GPU COLMAP safe to switch to? SfM already 50.4 vs 86.1 min | Fill in R-071: stage times vs R-059, `compare_sfm.py`, layout / fixtures, `eval_offpath.py` on both splats (every 10th frame, training views) | running, ~12:45 | **D-080**: switch to `bs-colmap2` with `bs-colmap` fallback |
+| T1 | Global positioning (GP) on the GPU, bundle adjustment (BA) on the CPU (`--GlobalMapper.ba_ceres_use_gpu 0`) | BA on the GPU gave no clear gain (most BA work stays on the CPU); GP-GPU + BA-CPU is what an 8 GB GPU can run (BA needs < 0.65 GB) | `sfm_map_test.sh` on scan #6 | ~40 min | Is the GPU worth it for BA; the 3070 setting |
+| T2 | Skip BA's fixed-rotation pass (`--GlobalMapper.ba_skip_fixed_rotation_stage 1`) | BA takes 17–25 min; each of its 3 rounds starts with this pass (~3 min a round in R-059) | as T1 | ~40 min | Time saved, accuracy kept? |
+| T3 | 2 BA rounds instead of 3 (`--GlobalMapper.ba_num_iterations 2`) | Same motive as T2 | as T1 | ~40 min | Time saved, accuracy kept? |
+| T4 | cuDSS with CPU threads (`CUDSS_THREADING_LIB=…/libcudss_mtlayer_gomp.so.0`) | Costs nothing (an environment variable); cuDSS's CPU-side steps may use the idle cores | as T1 | ~40 min | Faster GP / BA on the GPU? |
+| T5 | What happens when VRAM is too small: fill the GPU so ~8 GB stays free (like the 3070), then GP on the GPU | Unknown today: crash, error, or silent CPU fallback. Must be known before any automatic GPU / CPU choice | Filler process holds ~12 GB VRAM; stop at the first error; on a copy | ≤ 40 min | Behaviour on small GPUs |
+| T6 | VRAM model: scan #7 GP on the GPU (peak VRAM vs observations), with scan #6 (12.9 GB) | Predict whether a scan fits a given GPU before starting | `sfm_map_test.sh` on scan #7 (`work_r1118`) | ~40 min | VRAM per million observations |
+| T7 | Fewer points for GP (`--GlobalMapper.keep_max_num_tracks N`, `track_required_tracks_per_view`) | Make GP fit an 8 GB GPU; BA and retriangulation still use every point | 2–3 values of N on scan #6 | ~40 min each | VRAM and accuracy per N |
+| T8 | Ceres full report for CPU GP (`GLOG_v=2`, GPU off) | Confirm why CPU GP uses 1 of 28 cores (inferred: serial sparse factorization) before any code patch | as T1, all CPU | ~75 min | Where the CPU time goes |
+| T9 | cuDSS hybrid memory (overflow in RAM, compute on the GPU) | "Use as much GPU as possible" when it does not fit; needs Ceres patched (`cudssConfigSet`) and built in a new env `bs-colmap3` | Only if T5 / T7 are not good enough | build ~hours | GP on small GPUs without CPU fallback |
+| T10 | Stage overlap: CPU-only stages while the GPU works (and during GPU GP, when 27 cores idle) | Whole run ~3 h; stages run one after another | Measure peak RAM / VRAM per stage (sampling during a full run), then one overlapped run vs the sequential one | 1 full run | Which stages can overlap safely, RAM guard |
+
+**Then build (after Umair's D-NNNs):** I1 switch to `bs-colmap2` with fallback (D-080); I2 the kept BA / GP options as
+defaults; I3 automatic choice in `sfm_colmap.py` (free VRAM vs predicted need → GPU / fewer tracks / CPU) for every
+machine; I4 overlap in `run_full.sh` with a RAM guard; each on a feature branch, tested by Umair, then merged.
+
+Findings so far (STATUS §7.2): GP GPU 298 s vs CPU 2,241 s (R-071 / R-059); BA GPU 1,232 s vs CPU 1,011–1,529 s;
+retriangulation 832 vs 734 s; Caspar (all-GPU BA) cannot take our OPENCV camera; Ceres never turns on cuDSS hybrid
+memory; `run_full.sh` exit-1 fix on `fix/run-full-exit-code` (`da145a1`), waiting for Umair's test.
 
 ## Step 4 · Room layout, semantics and mesh
 
