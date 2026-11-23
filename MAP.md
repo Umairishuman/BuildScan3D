@@ -113,7 +113,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 
 | File | Does | Status |
 |---|---|---|
-| `sfm_colmap.py` | COLMAP 4.2: features, ARCore-guided / retrieval pairs, global mapper, lens self-calibration, undistortion, Sim3 to ARCore (levelled with ARCore gravity since D-071), mis-registration filter. COLMAP path from `toolpaths.py`; `tools/cudnn9` only for the rejected ALIKED path | **[v9]** [v3] |
+| `sfm_colmap.py` | COLMAP 4.2: features, ARCore-guided / retrieval pairs, global mapper, lens self-calibration, undistortion, Sim3 to ARCore (levelled with ARCore gravity since D-071), mis-registration filter; if `global_mapper` runs out of GPU memory, reruns the map step on the CPU (`--gpu_fallback`, `gpu_fallback.json`, D-093). COLMAP path from `toolpaths.py`; `tools/cudnn9` only for the rejected ALIKED path | **[v9]** [v3] |
 | `fallback.py` | IMU featureless-tracking fallback: bridge tracking gaps, detect heading jumps | [v3] [legacy]; not in `run_v8.py` (OD-6) |
 | `relocalize_pnp.py` | Re-aligns post-gap segments to the map with PnP | [legacy] |
 | `relocalize.py` | Earlier image-content relocalisation of post-gap segments | [legacy] |
@@ -208,6 +208,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `r072_series.sh` | **[exp]** (file name keeps "r072"; the run is R-102 since D-091) (scan #3 version, never run: stopped 2026-11-23, Umair does not want scan #3; to be rewritten for scan #6 tests T1–T4, COMPLETION_PLAN 3.19) R-102 (CPU / GPU split step A, run in `screen`): waits for running pipeline jobs, scores R-101 vs R-059, then six map-stage configurations of scan #3 via `sfm_map_test.sh` + `compare_sfm.py`; log `dataset/r072/series.log` |
 | `r105_series.sh` | **[exp]** Step 3.19 T0 – T4 on scan #6 (run in `screen r105`): waits for running pipeline jobs, scores R-101 vs R-059 (`eval_offpath.py` on training views, `compare_sfm.py`), then four map-stage tests on copies of R-059's database (R-105 – R-108: BA on CPU, no fixed-rotation pass, 2 BA rounds, cuDSS CPU threads) with a free-RAM guard; log `dataset/r105/series.log` |
 | `r109_series.sh` | **[exp]** Step 3.19 T5 – T8 (run in `screen r109`, after `r105_series.sh`): scan #7 GPU map (VRAM model), scan #6 GP with ~8 GB VRAM free (torch filler), `keep_max_num_tracks` 400 k / 200 k, all-CPU `GLOG_v=2` report (R-109 – R-113) with a free-RAM guard; log `dataset/r109/series.log` |
+| `r116_fallback_test.sh` | **[exp]** R-116 (on `feature/gpu-oom-fallback`, run from its worktree in `screen r116` after the r105 / r109 / r114 series): unit test of the GPU out-of-memory fallback, then R-109's setup (VRAM filled to 8 GB free) with the fixed `sfm_colmap.py`: GP fails on the GPU, reruns on the CPU; `compare_sfm.py`; log `dataset/r116/series.log` |
 | `r114_series.sh` | **[exp]** D-092 checks (run in `screen r114`, after `r109_series.sh`): T1 repeat on scan #6 (R-114), downstream `run_full.sh --from export` on R-105's T1 map + `eval_offpath.py` on R-101's 116 training views + `compare_sfm.py` (R-115); log `dataset/r114/series.log` |
 | `sfm_map_test.sh` | **[exp]** Reruns only map + undistort + export of a processed scan on a copy of its database with a chosen COLMAP binary (new tag, source folders untouched); times, peak RAM / GPU memory, `model_analyzer`. For the CPU-vs-GPU solver test R-061 |
 | `build_colmap_cudss.sh` | **[exp]** Builds COLMAP 4.2.0 against Ceres 2.3.0dev1 (CUDA + cuDSS GPU solver) into env `bs-colmap2` (env from `envs/linux/colmap2.yml`, source + build in gitignored `tools/colmap2-build/`); refuses while a run is going. Not used by the pipeline until Umair decides after R-061 (D-078) |
@@ -331,6 +332,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `tests/test_openings.py`, `tests/test_plan_export.py` | Wall-gap openings and the floor-plan export on synthetic rooms (#9, #12) |
 | `tests/test_changelog.py` | App changelog tool (`.github/android/changelog.py`) and that `android/CHANGELOG.md` has the current version |
 | `tests/test_sources_compile.py` | Every Python file compiles |
+| `tests/test_sfm_gpu_fallback.py` | `sfm_colmap.py --stage map` with a fake COLMAP: GPU out of memory → rerun on the CPU (options replaced, not doubled), other errors and `--gpu_fallback 0` still fail (D-093) |
 | `tests/requirements.txt` | Light test dependencies (no GPU) |
 | `.github/workflows/ci.yml` | CI: lint, tests (Python 3.10–3.12), web build, Android debug + release build, repo hygiene |
 | `.github/workflows/cd.yml` | CD on `master`: version bump + changelog entry (D-068), release APK signed with the private key (D-059), GitHub Release with the changelog as its notes |
