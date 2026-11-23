@@ -1,6 +1,6 @@
 # BuildScan3D: Project Status
 
-Last updated: 2026-11-20 by Umair (R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-080; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
+Last updated: 2026-11-23 by Umair (R-071 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-080; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
 
 This file is the single place for **where the project stands: what is done and what is left**. It absorbed the old
 `TODO.md` on 2026-11-06 (archived unchanged in [archive/TODO.md](archive/TODO.md)); every open item from it is in
@@ -401,6 +401,12 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       values marginally outside the three-run CPU range; GPU off-path PSNR / SSIM slightly better. Verdict inconclusive
       under the strict rule; **waiting for Umair's decision (D-080)**. Not done yet: switch (needs D-080), then fix
       `run_full.sh`'s exit 1 from a dead GPU monitor (R-061 error 11; Umair to approve the change).
+- [ ] **[new 2026-11-23] Best CPU / GPU split and parallel stages (Umair).** After D-080: per COLMAP step GPU or CPU
+      by free VRAM (global positioning needs 12.9 GB on scan #6, BA / retriangulation < 0.65 GB, BA on GPU gave no measured
+      gain; R-071), why CPU global positioning uses one of 28 threads (R-059 `ps`), and which stages can overlap (e.g.
+      2D semantics while SfM / training run) without the R-058 OOM. Each change measured as an R-NNN, accuracy as in R-061.
+- [ ] **[new 2026-11-23] `run_full.sh` exits 1 after "all done"** when its GPU monitor subshell died (R-061 error 11);
+      fix = `|| true` on the train.log grep and on the trap's `kill`; waits for Umair's OK.
 - [ ] **[new] Optimise the processing pipeline** end to end; measure each change with `run_v8.py`'s stage times and log it.
 - [ ] Training 42 min (blur ×1.4) and SfM 22 min dominate; fast_mvs 20 min. Ideas: blur only in the last third,
       photometric-only PatchMatch, ViT-S prior. *(from TODO 2026-10-26)*

@@ -1190,4 +1190,8 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Start → end:** 2026-11-23 10:18:34 → (running). Checked: the COLMAP processes are
   `envs/bs-colmap2/bin/colmap` (feature_extractor at 10:19). Differences from R-059: Umair's splat viewer (`viewer`
   screen, `view.py` on `r061c1`, ~1.0 GB RSS) was open from 10:10; nothing else running; 25 GB RAM available at start.
+  Progress: select + feature extraction + matching 10:18:34 → ~10:28 (`global_mapper` started 10:28); global_mapper
+  phases: rotation averaging 1.04 s, track establishment 31.01 s, **global positioning 298.15 s** (R-059 CPU: 2,240.92 s;
+  R-061 GPU map-only: 358.11 s). During SfM the agent changed only `scripts/buildscan`, `server/scan_numbers.py`, a test
+  and docs (no runs, no tests executed; tests wait until SfM is over).
 - **Errors during the run:**

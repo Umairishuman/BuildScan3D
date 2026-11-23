@@ -688,3 +688,21 @@ sheet `dataset/newRoomAttemptSadness/work_r1112nr_sfm/gs_r1112nr/semantic_v10/fi
   waits for Umair.
 - Next: D-080; if switch: binary choice in its own commit with `bs-colmap` as fallback (VRAM check for the 8 GB 3070);
   then R-060 scan #5; OD-12 layout re-runs.
+
+## 2026-11-23 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): explained R-061 to Umair (what was made faster: only the COLMAP map step inside SfM; R-061
+  on scan #6 was map-stage only). Umair asked for a full scan #6 run on the GPU COLMAP before switching: **R-071**
+  (`r071g6`) started 10:18:34 with `BUILDSCAN_COLMAP` → `bs-colmap2` (no code / default changed). Per-phase GPU memory
+  from R-061: global positioning 12.9 GB, BA / retriangulation < 0.65 GB; GPU BA gave no measured gain on scan #6
+  (TRAINING R-071). `scripts/buildscan view` menu fixed (`9e3897d`): only runs with their own 3D model, newest first,
+  with date, state, R-number, note from `dataset/run_notes.tsv` (gitignored; notes written for the R-061 / R-059 / R-071
+  runs); recordings show runs / models; an open viewer is replaced; re-run tags found in their parent's folder.
+  `server/scan_numbers.py`: folders without capture files get no number (the agent's `dataset/r061/` log folder had
+  become recording #9; register entry removed, backup `dataset/.scan_numbers.tsv.bak-2026-11-23`; next upload is #9).
+- Runs: R-071 (running).
+- Decisions: none (D-080 waits for R-071).
+- Problems: `dataset/r061/` registered as a recording (fixed above). Tests for `scan_numbers.py` not run yet (PC kept
+  quiet during SfM).
+- Next: R-071 results (time and quality vs R-059) → Umair decides D-080; then the next session's CPU / GPU split and
+  parallel-stages work (STATUS §7.2); `run_full.sh` exit-1 fix (R-061 error 11) waits for Umair; run the
+  `tests/test_scan_numbers.py` tests after SfM.
