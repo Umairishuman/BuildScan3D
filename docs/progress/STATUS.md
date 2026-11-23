@@ -418,6 +418,29 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       a final BA through Ceres. (d) Measured on R-071 at 10:47 (BA iteration 3, GPU solver): main thread 97 %, 27 worker
       threads ~55 % each, 86 threads, RSS 13.8 GB: BA already uses the CPU cores. To confirm (b): one CPU run with
       `GLOG_v=2` (Ceres full report: threads used, time in linear solver vs evaluation) on a scan #3 copy, after R-071.
+      **Steps (Umair, 2026-11-23: faster BA too; when GP does not fit in VRAM use as much GPU as possible + the CPU cores):**
+      - [ ] **A. Measure (R-072, scan #3, queued after R-071):** where the time goes (Ceres full report), cuDSS host
+            threads (`CUDSS_THREADING_LIB`), BA on CPU vs GPU, all-CPU, two BA options (skip the fixed-rotation pass;
+            2 BA rounds instead of 3). Found while reading: with the GPU on, Ceres still forms the Schur complement on the
+            CPU and only the small camera system goes to cuDSS (why BA gained little; 28 threads busy in R-071's BA); on the
+            CPU above 1,000 images COLMAP switches BA to an iterative solver (scan #6: 1,159), a threshold that
+            `global_mapper` does not expose. **Caspar** (COLMAP's all-GPU BA backend, not built: `CASPAR_ENABLED=OFF`)
+            supports only SIMPLE_RADIAL / PINHOLE cameras; we use OPENCV, so it would skip every image: not usable
+            without a camera-model change.
+      - [ ] **B. BA on scan #6** (needs the PC to itself, 24–28 GB RAM): the A options that hold accuracy, measured where
+            BA takes 20–25 min.
+      - [ ] **C. GP when VRAM is short:** (1) safe test of what cuDSS does when VRAM runs out (VRAM pre-filled to leave
+            ~8 GB, like the 3070); (2) VRAM vs observations on scans #3 / #6 / one more (prediction per GPU); (3) a
+            smaller GP problem (`--GlobalMapper.keep_max_num_tracks`, `track_required_tracks_per_view`; BA and
+            retriangulation still use every track), accuracy-tested; (4) cuDSS **hybrid memory mode** (factor partly in
+            RAM, compute on the GPU) + host threads: cuDSS 0.8 has them (`CUDSS_CONFIG_HYBRID_MEMORY_MODE`,
+            `HYBRID_DEVICE_MEMORY_LIMIT`, `HOST_NTHREADS`, `HYBRID_EXECUTE_MODE`) but Ceres 2.3.0dev1 never calls
+            `cudssConfigSet` (checked in `libceres.so` symbols), so it needs Ceres patched and built from source in a new
+            env (`bs-colmap3`), `bs-colmap2` untouched.
+      - [ ] **D. Automatic choice in `sfm_colmap.py`:** free VRAM vs predicted need → GPU / hybrid / smaller GP / CPU, per
+            machine (20 GB here, 8 GB 3070 [Windows, no cuDSS build there yet], friend's PC, RunPod); `bs-colmap` fallback.
+      - [ ] **E. Overlap of stages** (CPU stages while the GPU works; idle CPU during GPU global positioning), RAM guard.
+      Each change goes to Umair as options → D-NNN before it becomes a default.
 - [ ] **[new 2026-11-23] `run_full.sh` exits 1 after "all done"** when its GPU monitor subshell died (R-061 error 11);
       fix = `|| true` on the train.log grep and on the trap's `kill`; ~~waits for Umair's OK~~ **Umair's OK 2026-11-23;
       fix committed `da145a1` on `fix/run-full-exit-code`** (worktree `../BuildScan3D-wt-exitfix`, made there so the running

@@ -82,6 +82,7 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 | R-059 | 2026-11-19 | scan #6 rerun after R-058, same recipe, PC kept quiet (`r1119b6`) | this PC (Ubuntu, RTX 4000 Ada) | running | — | running |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | `dataset/r061/`, `work_r061*_sfm` | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-071 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | running | — | running |
+| R-072 | 2026-11-23 | CPU / GPU split step A: map stage of scan #3 in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-071 score | this PC (Ubuntu, RTX 4000 Ada) | waiting for R-071 | — | — |
 
 ## Runs
 
@@ -1196,4 +1197,30 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
   1,073 s); retriangulation + refinement started 10:54:40 (R-059 CPU: 733.86 s). At 10:47 (BA round 3) colmap used the
   main thread at 97 % + 27 threads at ~55 %, RSS 13.8 GB (`top -H`). During SfM the agent changed only `scripts/buildscan`, `server/scan_numbers.py`, a test
   and docs (no runs, no tests executed; tests wait until SfM is over).
+- **Errors during the run:**
+
+### R-072 · 2026-11-23 · CPU / GPU split step A: where the map-stage time goes, BA options (scan #3 copies) + R-071 score
+- **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair (2026-11-23): make bundle adjustment
+  faster too; when global positioning does not fit in VRAM, use as much GPU as possible plus the CPU cores; split into
+  steps and test next.
+- **Branch / commit:** `exp/colmap-cudss` @ `2c5907f` + `scripts/r072_series.sh` (committed with this entry)
+- **Dataset:** copies of scan #3 R-031 `work_r1112` / `work_r1112_sfm` database (885 frames), new tags `r072a` – `r072f`
+  (as R-061; source folders untouched). Step 0 reads R-071 / R-059 outputs only.
+- **Command:** `screen -dmS r072 bash -c 'scripts/r072_series.sh; ...'`; waits until no pipeline process is running
+  (R-071), then: 0. `offpath_test.txt` = every 10th frame of R-071's `frames.json`, `eval_offpath.py` on the R-059 and
+  R-071 splats (training views, as R-071's entry says), `compare_sfm.py` r059 vs r071; A. map stage (`sfm_map_test.sh`,
+  `--retrieval 20`, binary `bs-colmap2`): a GPU default with `GLOG_v=2`; b GPU + `CUDSS_THREADING_LIB` (cuDSS's
+  `libcudss_mtlayer_gomp`); c `--GlobalMapper.ba_ceres_use_gpu 0` (GP GPU, BA CPU); d GP + BA on the CPU, `GLOG_v=2`;
+  e `--GlobalMapper.ba_skip_fixed_rotation_stage 1`; f `--GlobalMapper.ba_num_iterations 2`; then `compare_sfm.py`
+  against R-061's c1 / c2 / c3 (CPU) and g / g2 (GPU). Extra options reach COLMAP through the new
+  `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default).
+- **Goal:** per phase time, peak VRAM / RSS, accuracy against the R-061 CPU-vs-CPU spread. Questions: does the GPU help
+  BA at all on scan #3 (c vs a); do cuDSS host threads speed it up (b vs a); does the Ceres full report confirm that
+  CPU global positioning spends its time in a serial sparse factorization (d, STATUS §7.2 step 1); do e / f cut BA time
+  without leaving the CPU noise band. `GLOG_v=2` prints every Ceres iteration, so a / d times are not clean timings
+  (R-061 g / g2 are the clean GPU references).
+- **Not in this run (later, separate R-NNN, need the PC to themselves, scan #6 map uses 24–28 GB RAM):** scan #6 BA
+  options; what cuDSS does when VRAM runs out (VRAM pre-filled to leave ~8 GB, like the 3070); smaller GP problem
+  (`--GlobalMapper.keep_max_num_tracks` / `track_required_tracks_per_view`); Ceres patched for cuDSS hybrid memory.
+- **Start → end:** (waiting for R-071)
 - **Errors during the run:**
