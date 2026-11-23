@@ -98,7 +98,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | 34.9 min (15:59:23 → 16:34:18); reconstruction 1,930.1 s | peak VRAM 8,808 MiB (full tracks 13,558); maxima inside CPU band | measured |
 | R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | 21.9 min (16:34:18 → 16:56:15); reconstruction 1,149.8 s | peak VRAM 5,730 MiB; BA 309.8 s; max 0.180 cm vs CPU band 0.143 | outside band (< 2 mm); Umair decides |
 | R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | 70.0 min (16:56:15 → 18:06:15); reconstruction 4,030.9 s | GP 2,236.8 s on one thread; no full Ceres report (GLOG_v ignored) | kept as 3rd CPU reference |
-| R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | running since 18:07 | — | running |
 | R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 
@@ -1518,7 +1518,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`); new folders only
 - **Command(s):** in screen `r114` (`scripts/r114_series.sh`, starts after `r109_series.sh` ends; waits for ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r114t1 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`
 - **Goal:** is R-105's time (BA 620.6 s, reconstruction 1,507.8 s) repeatable, and is the model inside the CPU band again (R-105 had a single run).
-- **Start → end:** (queued 2026-11-23 behind R-109 – R-113)
+- **Start → end:** 2026-11-23 18:07 → (running).
 - **Errors during the run:** none so far
 - **Result:** (pending)
 - **Verdict:** (pending)
