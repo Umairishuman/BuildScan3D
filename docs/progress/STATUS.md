@@ -406,7 +406,10 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       gain; R-071), why CPU global positioning uses one of 28 threads (R-059 `ps`), and which stages can overlap (e.g.
       2D semantics while SfM / training run) without the R-058 OOM. Each change measured as an R-NNN, accuracy as in R-061.
 - [ ] **[new 2026-11-23] `run_full.sh` exits 1 after "all done"** when its GPU monitor subshell died (R-061 error 11);
-      fix = `|| true` on the train.log grep and on the trap's `kill`; waits for Umair's OK.
+      fix = `|| true` on the train.log grep and on the trap's `kill`; ~~waits for Umair's OK~~ **Umair's OK 2026-11-23;
+      fix committed `da145a1` on `fix/run-full-exit-code`** (worktree `../BuildScan3D-wt-exitfix`, made there so the running
+      R-071 script was not touched); reproduced and verified with a minimal script (old exit 1, new exit 0); not yet run
+      in a real pipeline run; not merged into `exp/colmap-cudss` yet.
 - [ ] **[new] Optimise the processing pipeline** end to end; measure each change with `run_v8.py`'s stage times and log it.
 - [ ] Training 42 min (blur ×1.4) and SfM 22 min dominate; fast_mvs 20 min. Ideas: blur only in the last third,
       photometric-only PatchMatch, ViT-S prior. *(from TODO 2026-10-26)*
@@ -542,6 +545,12 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 - [ ] **[new] NFR1 not met** (3.3% dropped, 28.9 fps on scan #3 (classroom, 2026-11-12)): find what drops frames (render thread, depth, IQA
       cost from the `iqa_ms` numbers); turning depth off (COMPLETION_PLAN 1.12) is one option.
 - [ ] Tune the IQA thresholds on the phone (predicted-blur warn > 5 px / bad > 10 px is new and untested on device). *(from TODO)*
+- [ ] **[new 2026-11-23] Live walk-through guidance (Umair; COMPLETION_PLAN 1.15).** Tell the user which parts of the
+      room are missed, what to record next and which way to move, and push them to walk the room rather than stand and
+      turn (Umair: walking gives much better results). Found while reading the code (2026-11-23): `QualityMonitor`'s
+      "Directions n/8" counts only where the phone faces, so turning on one spot scores 8/8. Plan: count camera
+      position / parallax as well, a "walk, don't spin" hint, a top-down mini-map of path + seen surfaces, next-step
+      arrows following §7.8, a missing-parts checklist before Stop. Priority (Must / Should) to be set by Umair. Not started.
 - [ ] Coverage overlay and tier-2 guidance: show what is left to scan (few viewpoints, ceiling / floor missing, depth
       holes), blur / dark / overexposed, degraded tracking, as an overlay or heatmap. Device test of the coverage overlay not recorded. *(from TODO)*
 - [ ] Lock exposure / white balance: not possible through the normal ARCore API (needs the Shared Camera API, a larger
@@ -556,6 +565,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 
 ### 7.8 Capture protocol (record the next rooms this way)
 
+- [ ] **[new 2026-11-23] Walk the room, don't stand and rotate** (Umair): turning on one spot gives views without
+      parallax; the app should enforce this (§7.7 live walk-through guidance, COMPLETION_PLAN 1.15).
 - [ ] Loop 1 perimeter at chest height facing the centre; loop 2 at knee height tilted up; 360° turns from 2–3 points in
       the middle of the room (fixes room-centre views). *(from TODO 2026-10-10)*
 - [ ] In plain rooms keep an edge, corner, light or furniture in frame on walls / ceiling; after a tracking loss go back
