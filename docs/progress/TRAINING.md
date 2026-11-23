@@ -93,9 +93,9 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-106 | 2026-11-23 | Step 3.19 T2: scan #6 map stage, BA without fixed-rotation pass (`r105t2`) | this PC (Ubuntu, RTX 4000 Ada) | 33.4 min (13:16:06 → 13:49:29); reconstruction 1,838.7 s | BA 854.9 s (GPU, g6 1,073.2); p95 / points just outside band | inconclusive; → D-092 |
 | R-107 | 2026-11-23 | Step 3.19 T3: scan #6 map stage, 2 BA rounds (`r105t3`) | this PC (Ubuntu, RTX 4000 Ada) | 36.8 min (13:49:29 → 14:26:17); reconstruction 2,039.2 s | BA 914.9 s (GPU, g6 1,073.2); maxima inside band | slower than T1; → D-092 |
 | R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (14:26:17 → 15:05:55); reconstruction 2,205.5 s | no gain (BA 1,115.1 s); maxima inside band | no gain; → D-092 |
-| R-109 | 2026-11-23 | Step 3.19 T5: scan #6 GP on the GPU with ~8 GB VRAM free (`r109v8`) | this PC (Ubuntu, RTX 4000 Ada) | running since 15:56:00 | — | running |
+| R-109 | 2026-11-23 | Step 3.19 T5: scan #6 GP on the GPU with ~8 GB VRAM free (`r109v8`) | this PC (Ubuntu, RTX 4000 Ada) | 3.4 min (15:56:00 → 15:59:23) | `CUDSS_STATUS_ALLOC_FAILED`, hard failure, no CPU fallback | answered |
 | R-110 | 2026-11-23 | Step 3.19 T6: scan #7 map stage on the GPU, VRAM model (`r110g7`) | this PC (Ubuntu, RTX 4000 Ada) | 49.5 min (15:06:28 → 15:56:00); reconstruction 46.9 vs 85.0 min CPU | peak VRAM 14,826 MiB, RSS 27.46 GB | measured |
-| R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | running since 15:59:23 | — | running |
 | R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
@@ -1392,10 +1392,23 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
 - **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `filler (torch tensor in bs-ns, leaves 8 GiB free) + timeout 90m scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r109v8 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
 - **Goal:** what cuDSS / COLMAP do when global positioning needs more VRAM than is free (scan #6 needs 12.9 – 15.2 GB, R-061 / R-101): crash, error or silent CPU fallback. Known before any automatic GPU / CPU choice. `gpu.csv` includes the filler's memory.
-- **Start → end:** 2026-11-23 15:56:00 → (running). Filler (15:56:04): "filler holds 10946 MiB; GPU free now 8168 MiB of 20019"; nvidia-smi 11,852 / 20,475 MiB used.
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-11-23 15:56:00 → 15:59:23 = **3.4 min** (map stage failed after 87.3 s of reconstruction). Filler (15:56:04): "filler holds 10946 MiB; GPU free now 8168 MiB of 20019"; nvidia-smi 11,852 / 20,475 MiB used.
+- **Errors during the run:**
+  1. 15:59:14 global positioning (the expected test outcome, not a set-up error) — `Linear solver fatal error:
+     cudssExecute with CUDSS_PHASE_FACTORIZATION failed Got error: CUDSS_STATUS_ALLOC_FAILED`, then `Terminating: Linear
+     solver failed due to unrecoverable non-numeric causes`, `Ceres Solver Report: Iterations: 1 ... Termination:
+     FAILURE`, `Global mapping failed`, `Failed to create sparse model`; `sfm_colmap.py` exits with
+     `CalledProcessError`, `sfm_map_test.sh` exit 1. → cause: cuDSS factorization needs more VRAM than the 8.2 GB left
+     free; Ceres 2.3.0dev1 does not enable cuDSS hybrid memory (STATUS §7.2) and COLMAP has no fallback to the CPU. →
+     the series stopped the filler and went on to T7 (resolved: yes, the test is answered).
+- **Result:** `work_r109v8_sfm/global_mapper.log`. Rotation averaging and track establishment ran as usual (752,167
+  tracks); global positioning failed at the first factorization, 15:58:36 → 15:59:14. Peak whole-GPU memory 16,728
+  MiB (filler 11,852 MiB incl. its context + ~4.9 GB COLMAP at the failure). **No silent CPU fallback, no hang: a hard
+  error after ~1.5 min of global positioning, and no model.**
+- **Verdict:** answered: with GP on the GPU, a scan that does not fit fails fast. An automatic choice (COMPLETION_PLAN
+  I3) must therefore either predict the VRAM need before starting (T6 / T7) or catch this error and rerun GP on the
+  CPU (`--GlobalMapper.gp_use_gpu 0`; costs ~1.5 min + track establishment). Only on this PC with an artificial
+  limit; not run on a real 8 GB card (RTX 3070).
 
 ### R-110 · 2026-11-23 · Step 3.19 T6: scan #7 global positioning on the GPU (VRAM model) (map stage, tag `r110g7`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
@@ -1421,7 +1434,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
 - **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r111k4 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.keep_max_num_tracks 400000"`
 - **Goal:** peak VRAM and accuracy with 400 k of scan #6's 752,167 tracks: can GP fit an 8 GB GPU without leaving the CPU noise band? (Whether BA / retriangulation still use every point: read from the model.)
-- **Start → end:** (queued 2026-11-23 behind R-105 – R-108)
+- **Start → end:** 2026-11-23 15:59:23 → (running). Free RAM 27 GB at start.
 - **Errors during the run:** none so far
 - **Result:** (pending)
 - **Verdict:** (pending)
