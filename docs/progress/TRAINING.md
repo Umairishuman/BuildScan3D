@@ -98,8 +98,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | 34.9 min (15:59:23 → 16:34:18); reconstruction 1,930.1 s | peak VRAM 8,808 MiB (full tracks 13,558); maxima inside CPU band | measured |
 | R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | 21.9 min (16:34:18 → 16:56:15); reconstruction 1,149.8 s | peak VRAM 5,730 MiB; BA 309.8 s; max 0.180 cm vs CPU band 0.143 | outside band (< 2 mm); Umair decides |
 | R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | 70.0 min (16:56:15 → 18:06:15); reconstruction 4,030.9 s | GP 2,236.8 s on one thread; no full Ceres report (GLOG_v ignored) | kept as 3rd CPU reference |
-| R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | running since 18:07 | — | running |
-| R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
+| R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (18:07:05 → 18:46:43); reconstruction 2,208.0 s (R-105 1,507.8) | BA 1,251.5 s on CPU (R-105 620.6): R-105 stopped BA after 2 rounds | R-105 speed not reproduced; D-092 under review |
+| R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | running since 18:46:43 | — | running |
 | R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 
 ## Runs
@@ -1518,10 +1518,22 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`); new folders only
 - **Command(s):** in screen `r114` (`scripts/r114_series.sh`, starts after `r109_series.sh` ends; waits for ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r114t1 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`
 - **Goal:** is R-105's time (BA 620.6 s, reconstruction 1,507.8 s) repeatable, and is the model inside the CPU band again (R-105 had a single run).
-- **Start → end:** 2026-11-23 18:07 → (running).
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-11-23 18:07:05 → 18:46:43 = **39.6 min** (map stage wall 38:47.92, peak RSS 24.11 GB). Free RAM 26 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r114t1_sfm/`. Global positioning 273.00 s (GPU), **iterative BA 1,251.47 s on the CPU** (R-105,
+  same options: 620.59 s), retriangulation + refinement 649.03 s, **reconstruction 2,207.95 s = 36.8 min** (R-105
+  25.1 min; GPU default g6 37.2 min). Peak GPU 13,558 MiB. Model: 585,616 points, reprojection 0.67124 px.
+  **Why R-105 was faster** (per-round times from `global_mapper.log`, fixed-rotation pass + joint pass, s):
+  R-105 168 + 346 | 53 + 46 | stopped after 2 of 3 rounds (COLMAP ends BA early once a round changes little);
+  R-114 172 + 247 | 180 + 120 | 157 + 370; R-113 (CPU) 170 + 266 | 168 + 335 | 69 + 45; GPU BA: g6 176 + 352 | 157 + 287 |
+  60 + 37, R-108 179 + 308 | 169 + 363 | 52 + 38. Per round, BA on the CPU and on the GPU take about the same time
+  (round 1: CPU 420 – 515 s, GPU 475 – 530 s); the total depends on how many rounds run and how long the last ones
+  take, which varies between identical runs (multithreaded solves are not bit-identical). R-105's 25.1 min was a
+  short-BA run, not an effect of the CPU. Accuracy vs the other runs: `dataset/r114/compare_scan6_t1rep.json` at the
+  end of the series.
+- **Verdict:** **R-105's speed not reproduced**: BA on the CPU is not clearly faster than on the GPU (per round about
+  equal); D-092's main reason (620.6 vs 1,073.2 s) does not hold. BA on the CPU stays useful only where the GPU is too
+  small. Brought to Umair (D-092 under review).
 
 ### R-115 · 2026-11-23 · T1 downstream: train + layout + semantics + mesh on R-105's map (tag `r105t1`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: "do that gpu + cpu", D-092) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
@@ -1529,7 +1541,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, R-105's work folders `work_r105t1` / `work_r105t1_sfm` (map from T1)
 - **Command(s):** in screen `r114`, after R-114: `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh dataset/scan_006_1e457a214ce1 r105t1 --from export -- --sfm_args "--retrieval 20" --init fmvs --planar 0.2 --blur 0.0222 --pgsr` (R-059's run_v8 args; GPU COLMAP for PatchMatch as in R-101); then `eval_offpath.py` on the 116 training views of R-101 (`offpath_test.txt` copied) for the R-059, R-101 and T1 splats; `compare_sfm.py` r059 / c6b / g6 / t1 / t1 repeat
 - **Goal:** the downstream check D-092 asks for before T1 becomes a default: layout (height, walls, corners, closed), floor area, fixtures (classes, counts, sizes), render score vs R-059 / R-101; stage times.
-- **Start → end:** (queued 2026-11-23 behind R-114)
+- **Start → end:** 2026-11-23 18:46:43 → (running). Free RAM 26 GB at start.
 - **Errors during the run:** none so far
 - **Result:** (pending)
 - **Verdict:** (pending)

@@ -768,6 +768,10 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Umair ("Okay than do that gpu + cpu", after the agent's three options with "T1 after a repeat and a
   downstream check" recommended; the agent read it as that option) · **Source:** session 2026-11-23 · **Status:**
   Active (default only once R-114 / R-115 pass and Umair has tested the build)
+- **Update 2026-11-23 18:47 (agent, new evidence; the decision is Umair's):** R-114 (T1 repeated) took BA 1,251.5 s
+  on the CPU, reconstruction 36.8 min, not R-105's 620.6 s / 25.1 min. R-105 had stopped BA after 2 of 3 rounds; per
+  round, CPU and GPU BA take about the same time (R-114 entry). The check D-092 required did not pass on speed.
+  **Status: under review**, waiting for Umair's answer.
 
 ## D-093 · 2026-11-23 · When global positioning runs out of GPU memory, rerun the map step on the CPU
 - **Decision:** `sfm_colmap.py` (branch `feature/gpu-oom-fallback`, `b613bc6`): if `global_mapper` exits with a GPU
