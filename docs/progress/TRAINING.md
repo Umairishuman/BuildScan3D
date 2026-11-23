@@ -95,9 +95,9 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (14:26:17 → 15:05:55); reconstruction 2,205.5 s | no gain (BA 1,115.1 s); maxima inside band | no gain; → D-092 |
 | R-109 | 2026-11-23 | Step 3.19 T5: scan #6 GP on the GPU with ~8 GB VRAM free (`r109v8`) | this PC (Ubuntu, RTX 4000 Ada) | 3.4 min (15:56:00 → 15:59:23) | `CUDSS_STATUS_ALLOC_FAILED`, hard failure, no CPU fallback | answered |
 | R-110 | 2026-11-23 | Step 3.19 T6: scan #7 map stage on the GPU, VRAM model (`r110g7`) | this PC (Ubuntu, RTX 4000 Ada) | 49.5 min (15:06:28 → 15:56:00); reconstruction 46.9 vs 85.0 min CPU | peak VRAM 14,826 MiB, RSS 27.46 GB | measured |
-| R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | 34.9 min (15:59:23 → 16:34:18); reconstruction 1,930.1 s | peak VRAM 8,808 MiB (full tracks 13,558); 585,607 points | measured, accuracy pending |
-| R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | 21.9 min (16:34:18 → 16:56:15); reconstruction 1,149.8 s | peak VRAM 5,730 MiB; BA 309.8 s; 585,600 points | measured, accuracy pending |
-| R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | running since 16:56:15 | — | running |
+| R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | 34.9 min (15:59:23 → 16:34:18); reconstruction 1,930.1 s | peak VRAM 8,808 MiB (full tracks 13,558); maxima inside CPU band | measured |
+| R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | 21.9 min (16:34:18 → 16:56:15); reconstruction 1,149.8 s | peak VRAM 5,730 MiB; BA 309.8 s; max 0.180 cm vs CPU band 0.143 | outside band (< 2 mm); Umair decides |
+| R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | 70.0 min (16:56:15 → 18:06:15); reconstruction 4,030.9 s | GP 2,236.8 s on one thread; no full Ceres report (GLOG_v ignored) | kept as 3rd CPU reference |
 | R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
 | R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | queued | — | pending |
@@ -1424,7 +1424,12 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   1,141.23 s, **reconstruction 2,814.32 s = 46.9 min** vs 5,099.49 s = 85.0 min. **Peak GPU 14,826 MiB** (whole GPU,
   baseline 717 MiB; 848,461 tracks, 12,684,881 observations), busy in 32 of 1,484 samples; **peak RSS 27.46 GB** (of 30;
   the highest of these tests). `model_analyzer`: 673,097 points, 10,567,971 observations, reprojection 0.7845 px.
-  Comparison with R-040: `dataset/r109/compare_scan7.json` at the end of the series. VRAM points so far (peak whole-GPU
+  Vs R-040 (`dataset/r109/compare_scan7.json`): 1,160 / 1,160 registered in both, points 673,097 vs 670,374,
+  observations 10,567,971 vs 10,430,421, reprojection 0.7845 vs 0.7822 px, fx / fy 1427.789 / 1449.593 vs 1427.830 /
+  1449.660, ARCore Sim3 241 / 4.741 vs 241 / 4.732 cm; metric poses median 0.033 cm, p95 0.257 cm, max 0.652 cm,
+  0.161°, size 1.000098. **Not a same-code comparison:** R-040 ran on `feature/viewer-scan-008` @ `b969f49`
+  (2026-11-18) and there is no CPU repeat of scan #7, so no noise band; these differences are not attributed to the
+  GPU. VRAM points so far (peak whole-GPU
   memory, GP phase): scan #3 2,400 MiB (R-061, 1.34 M obs), scan #6 12,884 – 13,558 MiB (12.56 M obs at establishment,
   752 k tracks; R-101 15,240 MiB at 30 s samples), scan #7 14,826 MiB (12.68 M obs, 848 k tracks).
 - **Verdict:** measured (a data point for the VRAM model, no option to adopt). Neither scan #6 nor #7 fits 8 GB with GP on the GPU at full tracks.
@@ -1444,7 +1449,16 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   752 k tracks (R-105 – R-108); peak RSS 23.34 GB. `model_analyzer`: 1,159 / 1,159 registered, **585,607 points**
   (full tracks 585,523 – 585,686: retriangulation restores the dropped tracks), 10,918,864 observations, reprojection
   0.6712 px. Pose / lens comparison: `dataset/r109/compare_scan6_t5t8.json` at the end of the series.
-- **Verdict:** timing / VRAM measured (accuracy at series end): 400 k tracks cut GP VRAM ~40 % but still need ~8.1 GB, just above what an 8 GB card has free; R-112 (200 k) is the candidate for 8 GB.
+- **Accuracy** (`dataset/r109/compare_scan6_t5t8.json`, 1,159 frames, metric poses) vs R-059 / c6b / g6: median
+  0.0010 / 0.0010 / 0.0011 cm, p95 0.0019 / **0.0022** / **0.0021** cm, max 0.019 / 0.109 / 0.041 cm, rotation max
+  0.0039 / 0.0232 / 0.0080°, size 0.999997 – 0.999999; points 585,607, reprojection 0.67122 px, fx / fy 1428.7148 /
+  1445.8208 (**fx +0.0007 above the band**), k1 / k2 0.071263 / −0.110219.
+  Band (CPU vs CPU, now three CPU runs: R-059, c6b, R-113 `r113c`): centre median ≤ 0.0008 cm, p95 ≤ 0.0018 cm, max
+  ≤ **0.143 cm** (c6b – r113c; R-059 – c6b 0.126), rotation max ≤ 0.0285°, size ratio 0.999999 – 1.000002, points
+  585,523 – 585,608, reprojection 0.67121 – 0.67146 px, fx 1428.7107 – 1428.7141, fy 1445.8188 – 1445.8212, k1 / k2
+  0.071260 – 0.071264 / −0.110221 – −0.110217. ARCore Sim3 174 inliers / 4.846 cm in every run.
+  Outside the band: medians by ≤ 0.0003 cm (3 µm), p95 by ≤ 0.0004 cm, fx by 0.0007 px. Maxima inside.
+- **Verdict:** timing / VRAM measured (accuracy: maxima inside the CPU band, medians a few µm outside): 400 k tracks cut GP VRAM ~40 % but still need ~8.1 GB, just above what an 8 GB card has free; R-112 (200 k) is the candidate for 8 GB.
 
 ### R-112 · 2026-11-23 · Step 3.19 T7b: global positioning with at most 200,000 tracks (map stage, tag `r112k2`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
@@ -1459,9 +1473,13 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   so it also works on the 200 k tracks), retriangulation + refinement 611.80 s, **reconstruction 1,149.78 s = 19.2
   min** (g6 2,231.93 s, R-105 T1 1,507.80 s, R-059 CPU 4,535.88 s). **Peak GPU 5,730 MiB** whole GPU at 16:37:01
   (~5.0 GB for COLMAP; 400 k: 8,808, full: 13,558 MiB); peak RSS 19.17 GB (full tracks 23.3 – 26.7 GB).
-  `model_analyzer`: 1,159 / 1,159 registered, 585,600 points, 10,918,774 observations, reprojection 0.6713 px. Pose /
-  lens comparison: `dataset/r109/compare_scan6_t5t8.json` at the end of the series.
-- **Verdict:** timing / VRAM measured (accuracy at series end): the fastest map stage so far and the first scan #6 GP that fits an 8 GB GPU (5.7 GB peak, not tested on a real 8 GB card); adoption only if the accuracy comparison and a downstream check pass (Umair decides).
+  `model_analyzer`: 1,159 / 1,159 registered, 585,600 points, 10,918,774 observations, reprojection 0.6713 px.
+- **Accuracy** (`dataset/r109/compare_scan6_t5t8.json`) vs R-059 / c6b / g6: median 0.0011 / 0.0011 / 0.0010 cm,
+  **p95 0.0037 / 0.0036 / 0.0041 cm** (band ≤ 0.0018: twice the CPU spread), **max 0.157 / 0.180 / 0.180 cm** (band
+  ≤ 0.143), **rotation max 0.0355°** (band ≤ 0.0285), size 0.999996 – 0.999998; points 585,600, track 18.6454,
+  reprojection 0.67127 px (inside), **fx / fy 1428.7160 / 1445.8214** (both above the band, by 0.0019 / 0.0002 px), k1
+  / k2 0.071263 / −0.110219 (inside). Band: see R-111.
+- **Verdict:** **outside the CPU band** on p95, max and rotation (largest camera difference 0.180 cm vs 0.143 cm between CPU runs; every value still < 2 mm / 0.04°). The fastest map stage so far and the first scan #6 GP that fits an 8 GB GPU (5.7 GB peak, not tested on a real 8 GB card); by the strict rule (R-061) not adoptable as it is; whether < 2 mm is acceptable, or whether a downstream check decides, is Umair's call.
 
 ### R-113 · 2026-11-23 · Step 3.19 T8: all CPU with the Ceres full report (map stage, tag `r113c`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
@@ -1469,9 +1487,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
 - **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `GLOG_v=2 scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r113c ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0"`
 - **Goal:** confirm why CPU global positioning uses one of 28 threads (inferred: serial sparse factorization) from Ceres's report (linear solver, threads, time in linear solver vs residual evaluation). `GLOG_v=2` slows the run, so its times are not clean timings.
-- **Start → end:** 2026-11-23 16:56:15 → (running). Free RAM 26 GB at start. Global positioning (CPU) 16:58:35 →
-  17:35:52 = **2,236.77 s** (R-059 2,240.92 s, c6b 2,322.37 s), Ceres: 48 iterations, CONVERGENCE; BA on the CPU from
-  17:35:52.
+- **Start → end:** 2026-11-23 16:56:15 → 18:06:15 = **70.0 min** (map stage wall 1:09:12, peak RSS 27.46 GB). Free RAM
+  26 GB at start.
 - **Errors during the run:**
   1. 17:44 (found while checking) map stage — `GLOG_v=2` had no effect: `global_mapper.log` has 39 lines (4 KB) and
      only Ceres's one-line summary (`Ceres Solver Report: Iterations: 48, ... Termination: CONVERGENCE`), no full
@@ -1483,8 +1500,17 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
      finish as a clean all-CPU timing with the new binary. The full Ceres report would need COLMAP's own verbosity
      option (`--log_level` / `-v`, not checked) or a code change (resolved: partly; cause of the single thread
      confirmed by thread CPU times, not by Ceres's report).
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Result:** `work_r113c_sfm/`, all CPU with the new binary (Ceres 2.3): rotation averaging 0.77 s, track
+  establishment 30.22 s, **global positioning 2,236.77 s** (48 iterations, CONVERGENCE; R-059 old binary 2,240.92, c6b
+  2,322.37 s), **iterative BA 1,057.30 s** (R-105 T1, BA on the CPU after GPU GP: 620.59 s; R-059 / c6b 1,528.52 /
+  1,010.90 s), retriangulation + refinement 703.66 s, **reconstruction 4,030.93 s = 67.2 min** (R-059 75.6, c6b 71.2).
+  GPU unused (717 MiB, 0 of 2,098 samples busy). Model: 585,562 points, reprojection 0.67146 px, fx / fy 1428.7141 /
+  1445.8212. Accuracy vs R-059 / c6b / g6: median 0.0007 / 0.0008 / 0.0006, p95 0.0016 / 0.0018 / 0.0016, max 0.042 /
+  **0.143** / 0.066 cm, rotation max 0.0078 / 0.0285 / 0.0144°: a third CPU run, used to widen the CPU band (R-111).
+  Thread use: see error 1.
+- **Verdict:** kept as the third CPU reference. CPU GP confirmed single-threaded (thread CPU times, not Ceres's
+  report). BA on the CPU varied 620.6 s (R-105) vs 1,057.3 s (here) with the same BA setting: cause not known; R-114
+  repeats R-105.
 
 ### R-114 · 2026-11-23 · T1 repeat: GP on the GPU, BA on the CPU (scan #6 map stage, tag `r114t1`)
 - **Who / machine:** agent for Umair (Umair, 2026-11-23: "do that gpu + cpu", D-092) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
