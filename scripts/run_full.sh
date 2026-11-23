@@ -64,7 +64,8 @@ gpu_monitor() {   # one status line every GPU_EVERY s: GPU use / memory / temper
     tr=""
     if [[ -n "$(find "$M/train.log" -mmin -1 2>/dev/null)" ]]; then   # training is writing its log
       tr=$(tail -c 4000 "$M/train.log" | tr '\r' '\n' | grep -aE '^[0-9]+ \([0-9.]+%\)' | tail -1 |
-           awk '{printf " | train step %s %s, ETA %s %s %s %s", $1, $2, $5, $6, $7, $8}')
+           awk '{printf " | train step %s %s, ETA %s %s %s %s", $1, $2, $5, $6, $7, $8}') || tr=""
+      # (no step line yet: grep exits 1, and with set -e + pipefail that used to end the monitor; R-061 error 11)
     fi
     warn=""; [[ "${t:-0}" =~ ^[0-9]+$ && $t -ge 85 ]] && warn="  << HOT"
     printf '  [gpu %s] %s%% | %s / %s MiB | %s C | %s W%s%s\n' "$(date '+%T')" "$u" "$mu" "$mt" "$t" "${p%.*}" "$tr" "$warn"
@@ -72,7 +73,7 @@ gpu_monitor() {   # one status line every GPU_EVERY s: GPU use / memory / temper
 }
 if [[ "${GPU_EVERY:-30}" != 0 ]]; then
   gpu_monitor & MON=$!
-  trap 'kill $MON 2>/dev/null' EXIT
+  trap 'kill $MON 2>/dev/null || true' EXIT   # a monitor that already ended must not turn the exit code into 1
 fi
 
 stage() {   # stage <name> <command...>: skipped before --from, timed, recorded in stages.tsv
