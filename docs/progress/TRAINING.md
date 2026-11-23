@@ -1222,5 +1222,5 @@ have them. All backfilled runs were on the Windows RTX 3070 PC (8 GB) unless sta
 - **Not in this run (later, separate R-NNN, need the PC to themselves, scan #6 map uses 24–28 GB RAM):** scan #6 BA
   options; what cuDSS does when VRAM runs out (VRAM pre-filled to leave ~8 GB, like the 3070); smaller GP problem
   (`--GlobalMapper.keep_max_num_tracks` / `track_required_tracks_per_view`); Ceres patched for cuDSS hybrid memory.
-- **Start → end:** screen `r072` started 2026-11-23 11:03:54, waiting for R-071 to end (process check) → (running)
+- **Start → end:** screen `r072` started 2026-11-23 11:03:54, waiting for R-071 to end (process check) → **stopped 11:07 before it ran anything** (only the wait loop had run): Umair (2026-11-23) does not want scan #3 used (not a very good recording); scans #5, #6 or #7 instead. Scan #5 has no SfM yet (R-060 never ran); scan #6 has 3 map runs (R-059 CPU, r061c6b CPU, r061g6 GPU) + R-071; scan #7 has one (`work_r1118_sfm`, CPU). New plan waits for Umair's choice.
 - **Errors during the run:**

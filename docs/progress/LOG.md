@@ -724,3 +724,4 @@ sheet `dataset/newRoomAttemptSadness/work_r1112nr_sfm/gs_r1112nr/semantic_v10/fi
   `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default) and `scripts/r072_series.sh`; **R-072** queued in screen
   `r072` at 11:03:54, starts by itself when R-071 has ended (scores R-071 first, then six scan #3 map configurations).
   Umair: merge nothing; he tests the exit fix himself first.
+- Later: Umair: do not use scan #3 (not a very good recording), use #5, #6 or #7; R-072 screen stopped at 11:07 before it ran anything; asked for a plain table of what he wants / what it is now / what can be done (given in chat).
