@@ -1,7 +1,7 @@
 # BuildScan 3D — Build Status & Handoff
 
 **Single source of truth for what is built, what is next, and what has already been decided.**
-Last updated: 2026-11-25 (full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
+Last updated: 2026-11-26 (viewer lag on heavy scans fixed, branch `fix/viewer-perf`); before that 2026-11-25 (full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
 
 ---
 
@@ -132,6 +132,24 @@ real path.** Currently only `/dashboard` has a href.
 ---
 
 ## 4. Completed
+
+### Viewer lag on heavy scans fixed ✅ (2026-11-26, Tayyab: "the web viewer lags when opening heavy scenes like the brick room. it flickers or refreshes sometimes", branch `fix/viewer-perf`)
+- **Cause (measured):** the hover XYZ readout ran a splat raycast on the main thread every 120 ms while the mouse
+  moved, dragging included; on 1.8 – 2.5 M splats each call took 150 – 290 ms. Scan #7 (brick room, 1,840,851
+  splats): a 6 s drag drew 168 frames and lost 5.4 s to long tasks. The GPU was not the limit (idle 5 ms frames).
+  The gizmo angles also re-rendered the whole page on every camera frame that turned more than ~1°.
+- **Modified** `src/components/Viewer3D/SplatCanvas.tsx`: hover raycast only once, 250 ms after the mouse rests with no
+  button pressed (moving clears the readout); gizmo updates at most every 100 ms; pixel ratio capped at 1.5 (was 2);
+  `powerPreference: "high-performance"`; a lost WebGL context (graphics memory) shows "Graphics memory ran out;
+  reloading the scan…" and the scene is rebuilt when the context returns (it used to go blank).
+- **Verification:** `npx tsc --noEmit` silent; eslint on the file clean; `npx next build` ok. Frame-time test through
+  Chrome DevTools protocol, headless with GPU (RTX 3070, D3D11), `next start` with the R2 bucket, 1600 × 900
+  (scratch script `viewer_perf.mjs`): scan #7 drag 168 → 1,174 frames in 6 s, worst frame 195 → 15 ms, long tasks
+  5,379 → 0 ms; hover 133 → 798 frames, 0 long tasks; scan #8 (2,506,236 splats) drag worst frame 290 → 20 ms. Load
+  6.3 – 7.7 s (network). Not yet checked by Tayyab in his browser; not tested on a weaker GPU.
+- **Compression measured, not changed:** re-encoding a bundle group (`walls.spz` of the bedroom, 7.1 MB) with fewer
+  SH bands gives 6.2 MB at SH 0 (−13 %), with an opacity cut 0.05 5.8 MB (−18 %). Spark 2.3.1 also reads its
+  streaming LoD format RAD (paged, coarse first) and PlayCanvas SOG: the candidates for load time (next step).
 
 ### Full-window 3D viewer with floating controls ✅ (2026-11-25, Tayyab's ask, D10, branch `feature/viewer-ui`)
 - **Why:** three bars (navbar 64 px, breadcrumb 44 px, project bar ~40 px) sat above the model, and many controls were
@@ -937,6 +955,7 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 
 ## 8. Changelog
 
+- **2026-11-26** — Viewer lag on heavy scans fixed (hover raycast only at rest, throttled gizmo, pixel ratio 1.5, WebGL context-loss recovery); measured 195 → 15 ms worst frame on scan #7.
 - **2026-11-25** — Full-window 3D viewer with floating controls (D10); placeholders removed from real scans (sample measurements, fake export, sample tabs).
 - **2026-11-23** — `scan-009-poseopt` (R-122, loop-closed cameras refined during training, all frames) added to the project list.
 - **2026-11-22** — `scan-009-loops` (R-099, camera-path loops closed, all frames) added to the project list.
