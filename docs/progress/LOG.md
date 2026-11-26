@@ -1019,3 +1019,9 @@ plan updated (detect path holes; hole-aware loop checks).
   runs.tsv, 22 of Tayyab's rows given their model folder (exact times from `timing.json`); `run_times.py check`: 3 FAIL,
   all Umair's unpushed `exp/colmap-cudss` runs (R-061, R-101, R-102), the same on `master` alone. On Windows the script
   needs `PYTHONIOENCODING=utf-8` (it crashes printing "→" to a cp1252 console). Not touched: `android/CHANGELOG.md`.
+
+## 2026-11-26 · Tayyab (agent, `feature/viewer-ui`)
+
+- Disk: C: 2.0 → 76.0 GB free. Deleted 85 regenerable intermediates (33.6 GB, `dataset/cleanup_2026-11-26.txt`) and
+  moved the old datasets + `outputs/` (47.3 GB, verified) to `G:\Software\FYPDataset\` with junctions at the old paths
+  (`dataset/moved_to_G_2026-11-26.txt`); paths checked by reading files through the junctions. STATUS §6 / §7.

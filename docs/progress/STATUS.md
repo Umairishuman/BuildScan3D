@@ -193,7 +193,7 @@ The goal is that the full pipeline runs the same way on three places: **this PC,
 
 | Machine | Hardware / OS | State (2026-11-06) |
 |---|---|---|
-| RTX 3070 PC | Windows, RTX 3070 8 GB VRAM, 16 GB RAM | Every run so far. Holds `dataset/`, `saved_models/`, `tools/colmap_dl/` (COLMAP 4.2 CUDA), `tools/cudnn9/`, the three envs (all gitignored) |
+| RTX 3070 PC | Windows, RTX 3070 8 GB VRAM, 16 GB RAM | Every run so far. Holds `dataset/`, `saved_models/`, `tools/colmap_dl/` (COLMAP 4.2 CUDA), `tools/cudnn9/`, the three envs (all gitignored). **Since 2026-11-26** the old datasets (newRoomAttemptSadness, roomAttemptSadness, roomAttemptSadness2, scan_3028a4de8fa0, ARCoreAccuracyTest(_2), colmap_baseline, dataset4_colmap) and `outputs/` live on `G:\Software\FYPDataset\` (second internal drive); a junction at each old path points there, so every path still works on this PC (list: `dataset/moved_to_G_2026-11-26.txt`). scan_009 and `saved_models/` stay on C: |
 | This PC (`gpu-lab-Precision-3680`) | Ubuntu 26.04.1 LTS (kernel 7.0.0-43), NVIDIA RTX 4000 Ada (20 GB), 28 threads, 30 GB RAM, 366 GB free | Setup in progress (R-027). **NVIDIA driver 595.99.02 working** (installed 2026-11-06, was `nouveau`), Secure Boot enabled; micromamba 2.10.0 in `~/.local/bin`; conda envs `bs-colmap` (COLMAP 4.2.0 CUDA, starts), `bs-ns` (Python 3.10, CUDA 12.1, gcc 11.4, Node 22, ffmpeg) and `bs-system` (Python 3.10, ffmpeg) built 2026-11-06; pip packages not installed yet. Still missing system-wide (by design, provided by the envs): no gcc / make / cmake / ninja, no ffmpeg / ffprobe, no Node.js, no Docker, no COLMAP, no conda; system Python 3.14.4 only (torch 2.1.2 needs ≤ 3.11); `sudo` needs Umair's password; git identity configured and GitHub over SSH, `gh` 2.103.3 in `~/.local/bin`, auto-suspend off (2026-11-06); no Tailscale / SSH server yet; no datasets or models |
 | Friend's PC | Not recorded yet | Fill in: owner, GPU, OS, what is installed |
 | RunPod | On-demand pod (default "RTX 4090"; an earlier commit set RTX 3090), image `umairishuman/buildscan-gpu:latest` | Integrated in `server/`, works poorly per the user; no recorded end-to-end run |
@@ -755,6 +755,15 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       list in `dataset/scan_009_057ed3beb4fc/cleanup_2026-11-22.txt`. Not touched: Windows Temp (3.4 GB), `outputs/`
       (14 GB of old checkpoints, kept on purpose 2026-11-21). The 13 → 4.2 GB drop on 2026-11-23 was not investigated. Analyzer must detect path
       holes (unplaced keyframes, blur, no ARCore pose).
+    - [x] Disk on the RTX 3070 PC (2026-11-26, Tayyab: "move old archived stuff to G:\Software\FYPDataset, and also
+      delete unneeded stuff that was intermediate stuff"): C: 2.0 → 76.0 GB free. (1) Deleted 85 regenerable
+      intermediates (33.6 GB counted in full; list `dataset/cleanup_2026-11-26.txt`): keyframe image copies, undistorted
+      and text model copies, stereo / COLMAP depth maps and COLMAP databases in the four old room datasets, and the
+      bulk (depth priors, images, undistorted copies, input copies) of the rejected / not adopted scan_009 runs R-121,
+      R-123, R-126, R-127, R-129. Kept: recordings, trained models, camera models, frames.json, reports, evals, logs.
+      (2) Moved the old datasets and `outputs/` (47.3 GB, each checked by file count and bytes before the C: copy was
+      removed) to `G:\Software\FYPDataset\`, junctions at the old paths (`dataset/moved_to_G_2026-11-26.txt`); G: 29.8 GB
+      free after. Regenerating a deleted intermediate means rerunning that stage (e.g. COLMAP features + matching).
     - [ ] Analyzer-driven pipeline (D-095, [PIPELINE_ANALYZER_PLAN.md](PIPELINE_ANALYZER_PLAN.md)), after steps 4 / 3:
       analyzer `analysis.json` on the four test recordings; route decision and the sensor-path chain inside
       `run_v8.py` with per-step checks; test bench vs the reference results; frame weighting by camera trust.
