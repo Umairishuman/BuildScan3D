@@ -86,6 +86,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
     const meshRequestedRef = useRef(false);
     const [load, setLoad] = useState<LoadState>({ phase: "loading" });
     const [meshLoading, setMeshLoading] = useState(false);
+    const [epoch, setEpoch] = useState(0);
 
     // Props read by imperative handlers (synced after every render, never during it).
     const onMeasurementsChangeRef = useRef(onMeasurementsChange);
@@ -193,13 +194,27 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
       cameraRef.current = camera;
       placeCamera("3d");
 
-      // Spark recommends antialias off (splats are already smooth) and handles sorting itself.
-      const renderer = new THREE.WebGLRenderer({ antialias: false });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      // Spark recommends antialias off (splats are already smooth) and handles sorting itself. Pixel ratio capped at
+      // 1.5: splat cost grows with the pixel count (2x = 4x the pixels on high-DPI screens).
+      const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(container.clientWidth, container.clientHeight);
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
       cleanups.push(() => renderer.dispose());
+      // The browser drops the WebGL context when graphics memory runs out (heavy scans, other tabs): the view went
+      // blank or "refreshed". Say so, and rebuild the scene when the context comes back.
+      const onLost = (e: Event) => {
+        e.preventDefault();
+        if (!disposed) setLoad({ phase: "loading", message: "Graphics memory ran out; reloading the scan…" });
+      };
+      const onRestored = () => !disposed && setEpoch((n) => n + 1);
+      renderer.domElement.addEventListener("webglcontextlost", onLost);
+      renderer.domElement.addEventListener("webglcontextrestored", onRestored);
+      cleanups.push(() => {
+        renderer.domElement.removeEventListener("webglcontextlost", onLost);
+        renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
+      });
 
       const measurement = new MeasurementManager(scene, camera, container, false);
       measurementRef.current = measurement;
@@ -281,24 +296,38 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
               onMeasurementsChangeRef.current([...measurement.measurements]);
             }
           };
-          // Hover XYZ readout, throttled: a splat raycast is heavier than a mesh raycast.
-          let lastHover = 0;
-          const onMove = (e: MouseEvent) => {
-            const now = performance.now();
-            if (now - lastHover < 120) return;
-            lastHover = now;
-            toNdc(e);
-            const p = hitPoint();
-            onHoverCoordinateRef.current?.(
-              p ? `X: ${p.x >= 0 ? "+" : ""}${p.x.toFixed(2)}m  Y: ${p.y.toFixed(2)}m  Z: ${p.z >= 0 ? "+" : ""}${p.z.toFixed(2)}m` : null
-            );
+          // Hover XYZ readout. A splat raycast walks every splat on the main thread (150 - 290 ms on 1.8 - 2.5 M
+          // splats, 2026-11-26 measurement): it ran every 120 ms while moving or dragging and froze the view. Now it
+          // runs once, 250 ms after the mouse comes to rest with no button pressed; moving clears the readout.
+          let hoverTimer = 0;
+          let shown = false;
+          const clearHover = () => {
+            window.clearTimeout(hoverTimer);
+            if (shown) {
+              shown = false;
+              onHoverCoordinateRef.current?.(null);
+            }
           };
-          const onLeave = () => onHoverCoordinateRef.current?.(null);
+          const onMove = (e: MouseEvent) => {
+            clearHover();
+            if (e.buttons !== 0 || !onHoverCoordinateRef.current) return;
+            const x = e.clientX, y = e.clientY;
+            hoverTimer = window.setTimeout(() => {
+              toNdc({ clientX: x, clientY: y } as MouseEvent);
+              const p = hitPoint();
+              shown = Boolean(p);
+              onHoverCoordinateRef.current?.(
+                p ? `X: ${p.x >= 0 ? "+" : ""}${p.x.toFixed(2)}m  Y: ${p.y.toFixed(2)}m  Z: ${p.z >= 0 ? "+" : ""}${p.z.toFixed(2)}m` : null
+              );
+            }, 250);
+          };
+          const onLeave = () => clearHover();
           container.addEventListener("mousedown", onDown);
           container.addEventListener("mouseup", onUp);
           container.addEventListener("mousemove", onMove);
           container.addEventListener("mouseleave", onLeave);
           cleanups.push(() => {
+            window.clearTimeout(hoverTimer);
             container.removeEventListener("mousedown", onDown);
             container.removeEventListener("mouseup", onUp);
             container.removeEventListener("mousemove", onMove);
@@ -314,12 +343,22 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             .then(() => !disposed && setLoad({ phase: "ready" }))
             .catch((err: unknown) => !disposed && setLoad({ phase: "error", message: String(err) }));
 
+          // The axis gizmo's angles go to React state: at most ~10 times a second and only after a visible change,
+          // otherwise every camera frame re-rendered the whole viewer page.
           const dir = new THREE.Vector3();
+          let lastOrbit = 0, lastTheta = NaN, lastPhi = NaN;
           const animate = () => {
             frameId = requestAnimationFrame(animate);
             controls.update(camera);
-            camera.getWorldDirection(dir);
-            onOrbitChangeRef.current?.(Math.atan2(dir.x, dir.z), Math.acos(THREE.MathUtils.clamp(-dir.y, -1, 1)));
+            const now = performance.now();
+            if (now - lastOrbit > 100) {
+              camera.getWorldDirection(dir);
+              const theta = Math.atan2(dir.x, dir.z), phi = Math.acos(THREE.MathUtils.clamp(-dir.y, -1, 1));
+              if (!(Math.abs(theta - lastTheta) < 0.02 && Math.abs(phi - lastPhi) < 0.02)) {
+                lastTheta = theta; lastPhi = phi; lastOrbit = now;
+                onOrbitChangeRef.current?.(theta, phi);
+              }
+            }
             renderer.render(scene, camera);
           };
           animate();
@@ -347,8 +386,8 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
         resize.disconnect();
         cleanups.forEach((fn) => fn());
       };
-      // Mount once per source; camera placement helpers only read refs.
-    }, [splatUrl, scanUrl]);
+      // Mount once per source (and again after a lost WebGL context); camera placement helpers only read refs.
+    }, [splatUrl, scanUrl, epoch]);
 
     // The surface mesh (~8 MB) is loaded the first time mesh mode is switched on.
     useEffect(() => {
@@ -398,7 +437,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
                 ? `Could not load the scan: ${load.message}`
                 : meshLoading
                   ? "Loading surface mesh…"
-                  : "Loading Gaussian splat scan…"}
+                  : load.message ?? "Loading Gaussian splat scan…"}
             </div>
           </div>
         )}
