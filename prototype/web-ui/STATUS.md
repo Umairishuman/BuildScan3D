@@ -1,7 +1,7 @@
 # BuildScan 3D — Build Status & Handoff
 
 **Single source of truth for what is built, what is next, and what has already been decided.**
-Last updated: 2026-11-26 (viewer lag on heavy scans fixed, branch `fix/viewer-perf`); before that 2026-11-25 (full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
+Last updated: 2026-11-28 (usability and security pass on the viewer, branch `feature/ux-security`: load progress, recoverable errors, keyboard shortcuts and Controls panel, phone layout, accessibility, security headers, honest sign-in; repo docs/HCI.md, docs/SECURITY.md); before that 2026-11-26 (viewer lag on heavy scans fixed, branch `fix/viewer-perf`); before that 2026-11-25 (full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
 
 ---
 
@@ -132,6 +132,28 @@ real path.** Currently only `/dashboard` has a href.
 ---
 
 ## 4. Completed
+
+### Usability and security pass ✅ (2026-11-28, Tayyab: "refining the web viewer ... in terms of usability, ensure good HCI principles" and "a decent framework of information security principles", branch `feature/ux-security`)
+- **Why / what:** review against Nielsen's heuristics and WCAG 2.2 AA (repo `docs/HCI.md` §2 has every finding and
+  change) and the security framework (repo `docs/SECURITY.md`, controls W1 – W6).
+- **Modified** `src/components/Viewer3D/SplatCanvas.tsx`: download progress (Spark `onProgress`, MB + bar); a failed
+  load explains the cause with Try again / All projects and the raw error under "Technical details" (`scan.json` HTTP
+  status checked); measuring prompt by step with the last distance; controls hint hides after the first interaction,
+  touch wording on touch screens; `role` status / alert / application. `MeasurementTool.ts`: `cancelPending()` (no
+  orphan first point). `src/app/viewer/[id]/page.tsx`: shortcuts M L T R I F ? and Esc (backs out one step), ignored
+  while typing; Controls panel; tools one row lower on phones; on phones the measurements list opens when measuring
+  stops. `ProjectDetail/ViewerChrome.tsx`: `ControlsHelp`, `useDismiss` (outside click / Esc for popups), 44 px
+  targets on coarse pointers, greyed buttons focusable, darker labels, key names in tooltips.
+  `ProjectDetail/FloatingSidePanel.tsx`: fits phone width, `role="dialog"`. `src/app/globals.css`: `:focus-visible`
+  outline, `prefers-reduced-motion`. `next.config.ts`: CSP, X-Frame-Options DENY, nosniff, Referrer-Policy,
+  Permissions-Policy, no X-Powered-By. `src/app/page.tsx`: the "256-bit encrypted" / "SOC 2 compliant" badges
+  replaced by a true note (no accounts; published scans are public).
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` 0 errors, 1 known warning (ExportModal.tsx:29);
+  `npx next build` ok. `next start` on 127.0.0.1:4173 with the R2 bucket, headless Chrome with software rendering
+  (the GPU was training): `/`, `/viewer/sector-4-mep` and `/viewer/run-umair-scan_007_e6d4f090f88e_r1119c` load with
+  the CSP enforced, no violation, exception or console error; scan #7 rendered fully at 1440 × 900; at 390 × 844 with
+  touch emulation: `?` opens Controls, Esc closes it, `m` shows the prompt above the toolbar with the model clear.
+  **Not checked:** a real phone, a screen reader, measuring clicks end to end, Tayyab's browser.
 
 ### Viewer lag on heavy scans fixed ✅ (2026-11-26, Tayyab: "the web viewer lags when opening heavy scenes like the brick room. it flickers or refreshes sometimes", branch `fix/viewer-perf`)
 - **Cause (measured):** the hover XYZ readout ran a splat raycast on the main thread every 120 ms while the mouse
