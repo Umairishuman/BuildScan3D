@@ -43,6 +43,9 @@ final class BottomNav {
     icon.setImageTintList(ColorStateList.valueOf(color));
     label.setTextColor(color);
     label.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+    // screen readers: "Capture tab, selected" (the label is read once; the icon is decorative in the layout)
+    item.setSelected(selected);
+    item.setContentDescription(label.getText() + " tab");
     item.setOnClickListener(v -> {
       if (selected) return;
       Intent i = new Intent(a, target);
