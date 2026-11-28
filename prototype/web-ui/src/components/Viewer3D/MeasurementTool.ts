@@ -20,6 +20,8 @@ export class MeasurementManager {
   private activeMarkersGroup: THREE.Group;
   private previewLine: THREE.Line | null = null;
   private previewMarker: THREE.Mesh | null = null;
+  /** The marker of a first point that has no second point yet. */
+  private pendingMarker: THREE.Mesh | null = null;
 
   constructor(scene: THREE.Scene, camera: THREE.Camera, container: HTMLElement, withDemoMeasurements = true) {
     this.scene = scene;
@@ -75,7 +77,7 @@ export class MeasurementManager {
     if (!this.currentStartPoint) {
       // First point selected
       this.currentStartPoint = point.clone();
-      this.createMarker(point, 0x38bdf8);
+      this.pendingMarker = this.createMarker(point, 0x38bdf8);
       return null;
     } else {
       // Second point selected: complete measurement
@@ -96,9 +98,18 @@ export class MeasurementManager {
       this.measurements.push(record);
       this.renderMeasurementVisuals(record);
       this.currentStartPoint = null;
+      if (this.pendingMarker) this.activeMarkersGroup.remove(this.pendingMarker);
+      this.pendingMarker = null;
 
       return record;
     }
+  }
+
+  /** Drops a half-made measurement (first point placed, second not), e.g. when measuring is stopped with Esc. */
+  public cancelPending() {
+    if (this.pendingMarker) this.activeMarkersGroup.remove(this.pendingMarker);
+    this.pendingMarker = null;
+    this.currentStartPoint = null;
   }
 
   private createMarker(pos: THREE.Vector3, color: number): THREE.Mesh {
@@ -135,6 +146,7 @@ export class MeasurementManager {
   public clearAll() {
     this.measurements = [];
     this.currentStartPoint = null;
+    this.pendingMarker = null;
     while (this.activeMarkersGroup.children.length > 0) {
       const obj = this.activeMarkersGroup.children[0];
       this.activeMarkersGroup.remove(obj);
