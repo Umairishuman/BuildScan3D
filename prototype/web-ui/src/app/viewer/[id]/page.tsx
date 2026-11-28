@@ -180,8 +180,13 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
   const toggleMeasure = () => {
     if (isRealScan) {
       setMeasurementsSubTab("current");
-      setIsMeasureMode((m) => !m);
-      setOpenPanel("measurements");
+      // On a phone the list would cover the model the visitor has to tap: it opens when measuring stops (if there is
+      // a result); each result is also shown in the measuring prompt. Wide screens keep the list open alongside.
+      const wide = window.matchMedia("(min-width: 640px)").matches;
+      if (wide) setOpenPanel("measurements");
+      else if (isMeasureMode && measurements.length > 0) setOpenPanel("measurements");
+      else setOpenPanel((p) => (p === "measurements" ? null : p));
+      setIsMeasureMode(!isMeasureMode);
     } else {
       setOpenPanel((p) => (p === "measurements" ? null : "measurements"));
     }

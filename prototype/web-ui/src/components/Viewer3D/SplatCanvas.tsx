@@ -118,6 +118,8 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
     const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
     // Measuring: 1 = waiting for the first point, 2 = for the second one.
     const [measureStep, setMeasureStep] = useState<1 | 2>(1);
+    // The last finished measurement, shown in the prompt (the list may be closed, e.g. on a phone).
+    const [lastResult, setLastResult] = useState<string | null>(null);
     // The controls hint shows until the visitor first drags / scrolls / presses a key in the view, then hides.
     const [hintVisible, setHintVisible] = useState(true);
     const coarsePointer = useSyncExternalStore(subscribeCoarse, isCoarse, () => false);
@@ -341,9 +343,10 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             }
             const p = hitPoint();
             if (p) {
-              measurement.handlePointClick(p);
+              const done = measurement.handlePointClick(p);
               onMeasurementsChangeRef.current([...measurement.measurements]);
               setMeasureStep(measurement.currentStartPoint ? 2 : 1);
+              if (done) setLastResult(`${done.name}: ${done.distanceMeters.toFixed(2)} m`);
             }
           };
           // The first drag / scroll / key in the view hides the controls hint (it has done its job).
@@ -490,6 +493,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
     if (measureFor !== isMeasureMode) {
       setMeasureFor(isMeasureMode);
       setMeasureStep(1);
+      setLastResult(null);
     }
 
     useEffect(() => {
@@ -572,9 +576,13 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           <div
             role="status"
             aria-live="polite"
-            className="absolute top-16 sm:top-4 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100vw-2rem)] px-4 py-2 rounded-full bg-[#2563eb] text-white shadow-lg text-[12px] font-bold pointer-events-none text-center"
+            className="absolute bottom-20 sm:bottom-auto sm:top-4 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100vw-2rem)] px-4 py-2 rounded-full bg-[#2563eb] text-white shadow-lg text-[12px] font-bold pointer-events-none text-center"
           >
-            {measureStep === 1 ? "Measuring: click the first point on the scan" : "Now click the second point"}
+            {measureStep === 2
+              ? "Now click the second point"
+              : lastResult
+                ? `${lastResult} · click a new first point`
+                : "Measuring: click the first point on the scan"}
             <span className="hidden sm:inline font-medium opacity-80"> · Esc to stop</span>
           </div>
         )}
