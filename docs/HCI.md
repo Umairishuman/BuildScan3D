@@ -3,8 +3,8 @@
 2026-11-28 · written by Tayyab's agent at Tayyab's request ("look into refining the web viewer and the mobile app in
 terms of usability, ensure good HCI principles"). The principles both apps follow, what a review against them found,
 what was changed (branch `feature/ux-security`), and what is still open. Nothing here has been tested with users yet:
-the changes follow established guidelines and were checked in a headless browser (web) or by reading the code (app;
-compiled by CI). The UAT walkthrough (FINAL_PLAN M3) is where they get tested with people.
+the changes follow established guidelines and were checked in a headless browser (web) or by reading the code, a build
+and Android lint (app; not run on a phone). The UAT walkthrough (FINAL_PLAN M3) is where they get tested with people.
 
 ## 1. Principles
 
@@ -57,8 +57,13 @@ measuring clicks end to end (headless), weaker GPUs.
 | Server connection changes were shown only in colour / text, not announced | A1, H1 | Connection line is a polite live region |
 | Already good, kept | | Colour-coded quality banner with words (not colour only), vibration when quality turns bad, coverage overlay, stop dialog with a quality verdict and next actions, delete confirmation, USB steps in plain words |
 
-Checked: code read; **not compiled on this PC yet** (RAM busy with a training run; CI compiles on push), not run on a
-phone, not tested with TalkBack.
+Checked (2026-11-28 17:2x, 3070 PC, JDK 17 as in CI): `gradlew assembleDebug` builds; `gradlew lintDebug` 0 errors,
+125 warnings, none new in kind: 93 hard-coded / concatenated UI text (internationalisation, not planned), and of the
+accessibility / security ones: `InsecureBaseConfiguration` (intended: plain HTTP to the PC server on the LAN, SECURITY
+A8 / OD-20), `DataExtractionRules` (deprecation note; backups are already off, `allowBackup="false"`), `Autofill` (the
+server address field has no autofill hint) and `ClickableViewAccessibility` (`TapHelper`, the ARCore sample's tap
+helper, does not call `performClick`; taps on the camera view are no longer used for anything). **Not checked:** run on
+a phone, TalkBack.
 
 ## 4. Still open
 
