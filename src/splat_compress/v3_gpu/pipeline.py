@@ -16,6 +16,16 @@ def _sync(dev):
         torch.cuda.synchronize()
 
 
+def _peak_gpu_mb(dev, reset=True):
+    """Peak GPU memory allocated by torch since the last reset, in MB (None on CPU)."""
+    if dev.type != "cuda":
+        return None
+    mb = round(torch.cuda.max_memory_allocated(dev) / 1e6, 1)
+    if reset:
+        torch.cuda.reset_peak_memory_stats(dev)
+    return mb
+
+
 def _git_commit():
     try:
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
@@ -44,12 +54,13 @@ def run(cfg, src, out_dir):
     input_bytes = os.path.getsize(src)
     report = dict(input=os.path.abspath(src), device=str(dev), git_commit=_git_commit(), config=cfg,
                   input_file_bytes=input_bytes, input_splats=len(splats["xyz"]), input_sh_degree=sh_degree_of(splats),
-                  load_seconds=round(time.perf_counter() - t0, 3), stages=[])
+                  load_seconds=round(time.perf_counter() - t0, 3), load_peak_gpu_mb=_peak_gpu_mb(dev), stages=[])
     for name in cfg["pipeline"]:
         t = time.perf_counter()
         splats, stats = STAGES[name](splats, cfg[name], ctx)
         _sync(dev)
-        stats.update(stage=name, seconds=round(time.perf_counter() - t, 3), raw_bytes_after=raw_bytes(splats))
+        stats.update(stage=name, seconds=round(time.perf_counter() - t, 3), raw_bytes_after=raw_bytes(splats),
+                     peak_gpu_mb=_peak_gpu_mb(dev))
         report["stages"].append(stats)
     t = time.perf_counter()
     report["outputs"] = write_all(splats, out_dir, cfg["write"], ctx)

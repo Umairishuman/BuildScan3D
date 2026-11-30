@@ -222,3 +222,10 @@ def test_depth_stats_masks_and_units():
     assert d.shape == (2,)
     assert torch.allclose(d, torch.tensor([0.01, 0.04]), atol=1e-6)
     assert torch.allclose(rel, torch.tensor([0.005, 0.01]), atol=1e-6)
+
+
+def test_report_has_peak_gpu_field_none_on_cpu(tmp_path, cfg):
+    src = make_ply(tmp_path / "a.ply")
+    rep, _ = pipeline.run(cfg, src, str(tmp_path / "o"))
+    assert rep["load_peak_gpu_mb"] is None
+    assert all(s["peak_gpu_mb"] is None for s in rep["stages"])      # memory is only counted on CUDA

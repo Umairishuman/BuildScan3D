@@ -31,7 +31,8 @@ def main(argv=None):
     rep, _ = run(cfg, a.src, a.out_dir)
     print(f"device {rep['device']}: splats {rep['input_splats']:,} -> {rep['output_splats']:,}")
     for s in rep["stages"]:
-        print(f"  {s['stage']:10s} {s['seconds']:7.2f}s")
+        peak = f"  peak GPU {s['peak_gpu_mb']:.0f} MB" if s.get("peak_gpu_mb") is not None else ""
+        print(f"  {s['stage']:10s} {s['seconds']:7.2f}s{peak}")
     for f, o in rep["outputs"].items():
         print(f"  {f:7s} {o['bytes'] / 1e6:8.1f} MB  ({o['smaller_percent']}% smaller than input)  {o['path']}")
     return 0
