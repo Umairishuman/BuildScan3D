@@ -1,7 +1,7 @@
 # BuildScan 3D — Build Status & Handoff
 
 **Single source of truth for what is built, what is next, and what has already been decided.**
-Last updated: 2026-11-25 (`scan-009-dense` R-128 and three more scan_009 models added to the project list; same day: full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
+Last updated: 2026-11-30 (measurements are now visible on the scan: markers, line, label, live preview, return-to-view from the side panel; branch `feature/measure-markers`, Zaid's ask); before that: 2026-11-25 (`scan-009-dense` R-128 and three more scan_009 models added to the project list; same day: full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
 
 ---
 
@@ -132,6 +132,31 @@ real path.** Currently only `/dashboard` has a href.
 ---
 
 ## 4. Completed
+
+### Measurements visible on the scan ✅ (2026-11-30, Zaid's ask, branch `feature/measure-markers`)
+- **Why:** after choosing two points the viewer showed only the distance in the side panel: the two points and the line could not be
+  seen on the scan, so a measurement could not be recalled or checked. Cause found: `MeasurementManager` drew opaque spheres and a
+  1-pixel dashed line (`linewidth` is ignored by WebGL); three.js draws opaque objects first and the splats are transparent, so
+  the splats blended over the markers and hid them.
+- **Modified** `src/components/Viewer3D/MeasurementTool.ts` (rewritten, same exports): markers (dot + white ring) and a solid line with a
+  white outline, drawn in the transparent pass (`renderOrder` 100000, no depth test / write) and kept a constant size on screen
+  (`worldPerPixel`, perspective and orthographic); a label "#n · 3.42 m" at the middle of each line, numbered like the side panel
+  (HTML overlay in the canvas container, moved every frame); while measuring a ring follows the cursor and, after the first point, a line
+  with the live distance and "click to place"; a short pulse when a measurement is made or focused; the first point is now removed when
+  measuring is switched off or cancelled (it used to stay behind, and got a second marker on completion); each record also keeps the
+  camera position and target it was made from (`viewPosition`, `viewTarget`); `dispose()` removes labels, objects and geometry.
+  New methods `update()` (once per frame), `setMeasureMode()`, `cancelPending()`, `setPreview()`, `focus()`, `setCamera()`, `dispose()`.
+- **Modified** `SplatCanvas.tsx`: `measurement.update()` in the frame loop, the hover hit (already computed for the XYZ readout) feeds the
+  preview, **Esc** cancels the first point, `focusMeasurement(id)` on the handle (returns to the stored viewpoint; older records: looks at
+  it from the room side), `dispose()` on unmount, banner text. `Canvas3D.tsx` (demo scene): per-frame `update()` with the active
+  camera, `setMeasureMode`, `dispose`; `Canvas3DHandle.focusMeasurement?` added. `ProjectDetail/MeasurementsPanel.tsx`: on real scans a row
+  is clickable ("Look at this measurement in the 3D view") and says so; delete stops the click. `app/viewer/[id]/page.tsx`: wires it.
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` 0 errors, 1 known warning (ExportModal.tsx:29); `npx next build` ok.
+  Headless Chrome (1600 x 900, Intel iGPU, `next start` of the branch's files in a temporary worktree) on `/viewer/run-b003_v2_sog_f00`: Measure
+  on -> ring follows the cursor -> first point -> live line "1.12 m · click to place" -> second point: both markers, the line and the label
+  "#1 · 1.12 m" are drawn on the scan, the panel shows 1.12 m; after turning the camera away, clicking the row returns to the same view with the
+  points, line and label centred. **Not checked:** the demo scene (`/viewer/sector-4-mep`) in a browser, a phone, touch input, several
+  measurements at once, a measurement against tape.
 
 ### Full-window 3D viewer with floating controls ✅ (2026-11-25, Tayyab's ask, D10, branch `feature/viewer-ui`)
 - **Why:** three bars (navbar 64 px, breadcrumb 44 px, project bar ~40 px) sat above the model, and many controls were
@@ -920,6 +945,7 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 | Nav items are inert | `lib/navigation.ts` | Projects/Scans/Reports/Team/Settings have `href: null` by design until built. |
 | ~~Mock-scene controls on real scans~~ | `viewer/[id]/page.tsx` | Resolved 2026-10-24: hidden for splat projects. Bring back once real semantic layers exist. |
 | ~~148 MB PLY over HTTP~~ | `public/splats/` | Resolved 2026-10-24: served as 12.5 MB `.spz`. |
+| Hover / click picking is slow on big scans | `Viewer3D/SplatCanvas.tsx` | `raycastable: true` makes every mouse move (hover readout, and now the measure preview) raycast all splats on the CPU: 0.6 - 0.9 s stalls on a 2.5 M-splat scan on an integrated GPU (measured 2026-11-30: 25 frames in 6 s of dragging, 159 with picking off). The fix is on Tayyab's unpushed `fix/viewer-perf`. |
 | Small fixture markers | `Viewer3D/SplatCanvas.tsx` | Markers are 4.5 cm spheres, so clicking one in 3D needs a close view; the list in Scan Layers is the reliable way. |
 | Scan #8 bundle exists only on the Ubuntu PC | `mockData.ts` (`scan-008`) | `public/scans/scan_008_7b486c855ed6_r1116w9/` is gitignored (D-061), so on any other machine `/viewer/scan-008` cannot load the scan. The scan #8 layout also covers two small rooms next to the main one (see `plan.png`). |
 | Auto-listed scans need a Node server | `src/lib/scanBundles.ts`, `src/app/api/scans/` | The list is read from disk on each request, so it works with `next dev` / `next start`, not a static export. Each machine lists only its own bundles (gitignored, D-061). Cards say "Scan #N · tag" because room names are not recorded anywhere yet. `/viewer/run-<unknown>` answers 200 first and then shows the not-found page on the client. |
@@ -946,6 +972,7 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 
 ## 8. Changelog
 
+- **2026-11-30** — Measurements are drawn on the scan (constant-size markers, line, "#n · distance" label, live preview, Esc to cancel); a side-panel row returns to the viewpoint where it was made.
 - **2026-11-25** — Full-window 3D viewer with floating controls (D10); placeholders removed from real scans (sample measurements, fake export, sample tabs).
 - **2026-11-25** — `scan-009-dense` (R-128), `scan-009-planes` (R-126), `scan-009-planesnap` (R-125), `scan-009-r120` added to the project list.
 - **2026-11-23** — `scan-009-poseopt` (R-122, loop-closed cameras refined during training, all frames) added to the project list.
