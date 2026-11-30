@@ -255,3 +255,25 @@ def test_evaluate_module_still_exposes_reference_and_summary():
                       dict(psnr=40.0, ssim=0.99, depth_mm_median=None, depth_mm_p95=None, depth_rel_median_pct=None)])
     assert r["psnr_mean"] == 35.0 and r["psnr_min"] == 30.0 and r["depth_mm_median"] == 1.0
     assert r["depth_mm_worst_p95"] == 4.0 and hasattr(ev, "Reference")
+
+
+def test_sweep_overlap_and_encoder_overrides():
+    from splat_compress.v3_gpu import sweep
+    c = cfgmod.load_config(overrides=["device=cpu"])
+    assert sweep.overlap(200, dict(stride=5, offset=0, max_views=0), dict(split="every10", max_views=0)) == 20   # shares every 10th
+    assert sweep.overlap(200, dict(stride=10, offset=5, max_views=0), dict(split="every10", max_views=0)) == 0   # disjoint
+    w = sweep.encoder_cfg(c["write"], {"name": "x", "format": "sog", "set": {"sog.sh_color_error": 2}})
+    assert w["sog"]["sh_color_error"] == 2 and c["write"]["sog"]["sh_color_error"] is None   # base config untouched
+    with pytest.raises(KeyError):
+        sweep.encoder_cfg(c["write"], {"name": "x", "format": "sog", "set": {"sog.nope": 1}})
+
+
+def test_sweep_tsv_line_and_needs_cuda(tmp_path):
+    from splat_compress.v3_gpu import sweep
+    line = sweep.tsv_line(dict(scan="s", drop=0.2, encoder="sog", splats=10, bytes=5, mb=0.000005, psnr_mean=35.123456))
+    cells = line.split("\t")
+    assert len(cells) == len(sweep.COLUMNS) and cells[0] == "s" and cells[sweep.COLUMNS.index("psnr_mean")] == "35.12"
+    assert cells[sweep.COLUMNS.index("ssim")] == ""                                        # missing value = empty cell
+    if not torch.cuda.is_available():
+        with pytest.raises(RuntimeError):
+            sweep.run_sweep(cfgmod.load_config(overrides=["device=cpu"]), "a.ply", "f.json", str(tmp_path))

@@ -36,6 +36,16 @@
     "ksplat": {"node": "node", "converter": null, "level": 2, "alpha_threshold": 13,
                "center": "0,0,0", "block_size": 5.0, "bucket_size": 256, "sh_degree": 1}
   },
+  "sweep": {
+    "drop_fractions": [0.0, 0.1, 0.2, 0.3],
+    "sh_degree": null,
+    "encoders": [
+      {"name": "ply", "format": "ply"},
+      {"name": "spz", "format": "spz"},
+      {"name": "sog", "format": "sog"}
+    ],
+    "keep_files": true
+  },
   "evaluate": {
     "enabled": false,
     "frames_json": null,
