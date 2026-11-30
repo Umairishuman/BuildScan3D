@@ -141,6 +141,33 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
       camera.lookAt(target);
     };
 
+    /** Return to where a measurement was made (older records without it: look at it from the room side). */
+    const focusMeasurement = (id: string) => {
+      const camera = cameraRef.current;
+      const manager = measurementRef.current;
+      const m = manager?.measurements.find((x) => x.id === id);
+      if (!camera || !manager || !m) return;
+      if (m.viewPosition && m.viewTarget) {            // the vantage point it was measured from
+        camera.position.copy(m.viewPosition);
+        camera.lookAt(m.viewTarget);
+        manager.focus(id);
+        return;
+      }
+      const a = m.startPoint, b = m.endPoint;
+      const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+      const seg = new THREE.Vector3().subVectors(b, a);
+      seg.y = 0;
+      if (seg.lengthSq() < 1e-6) seg.set(1, 0, 0);
+      seg.normalize();
+      const n = new THREE.Vector3(-seg.z, 0, seg.x);        // horizontal, across the line
+      const start = new THREE.Vector3(...initialRef.current.initialPosition);
+      if (n.dot(new THREE.Vector3(start.x - mid.x, 0, start.z - mid.z)) < 0) n.negate();   // the side the room is on
+      const dist = Math.max(1.5, a.distanceTo(b) * 0.9 + 0.6);
+      camera.position.set(mid.x + n.x * dist, mid.y, mid.z + n.z * dist);
+      camera.lookAt(mid);
+      manager.focus(id);
+    };
+
     useImperativeHandle(
       ref,
       () => ({
@@ -149,6 +176,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
         resetView: () => placeCamera("3d"),
         fitToScreen: () => placeCamera("3d"),
         flyTo,
+        focusMeasurement,
         deleteMeasurement: (id: string) => {
           const m = measurementRef.current;
           if (!m) return;
@@ -289,11 +317,20 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             lastHover = now;
             toNdc(e);
             const p = hitPoint();
+            if (measurement.isMeasureModeActive) measurement.setPreview(p);
             onHoverCoordinateRef.current?.(
               p ? `X: ${p.x >= 0 ? "+" : ""}${p.x.toFixed(2)}m  Y: ${p.y.toFixed(2)}m  Z: ${p.z >= 0 ? "+" : ""}${p.z.toFixed(2)}m` : null
             );
           };
-          const onLeave = () => onHoverCoordinateRef.current?.(null);
+          const onLeave = () => {
+            measurement.setPreview(null);
+            onHoverCoordinateRef.current?.(null);
+          };
+          // Esc drops a first point that was placed by mistake.
+          const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") measurement.cancelPending();
+          };
+          window.addEventListener("keydown", onKey);
           container.addEventListener("mousedown", onDown);
           container.addEventListener("mouseup", onUp);
           container.addEventListener("mousemove", onMove);
@@ -303,6 +340,8 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             container.removeEventListener("mouseup", onUp);
             container.removeEventListener("mousemove", onMove);
             container.removeEventListener("mouseleave", onLeave);
+            window.removeEventListener("keydown", onKey);
+            measurement.dispose();
             groups.forEach(({ mesh }) => {
               scene.remove(mesh);
               mesh.dispose();
@@ -318,6 +357,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           const animate = () => {
             frameId = requestAnimationFrame(animate);
             controls.update(camera);
+            measurement.update();
             camera.getWorldDirection(dir);
             onOrbitChangeRef.current?.(Math.atan2(dir.x, dir.z), Math.acos(THREE.MathUtils.clamp(-dir.y, -1, 1)));
             renderer.render(scene, camera);
@@ -381,7 +421,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
     }, [hiddenGroups, tintByClass, showFixtures]);
 
     useEffect(() => {
-      if (measurementRef.current) measurementRef.current.isMeasureModeActive = isMeasureMode;
+      if (measurementRef.current) measurementRef.current.setMeasureMode(isMeasureMode);
     }, [isMeasureMode]);
 
     useEffect(() => {
@@ -404,7 +444,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
         )}
         {isMeasureMode && (
           <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-[#2563eb] text-white shadow-lg text-[11px] font-bold pointer-events-none">
-            Click two points on the scan to measure metric distance
+            Click two points on the scan to measure · Esc cancels the first point
           </div>
         )}
         <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-white/80 border border-[#e2e8f0] text-[10px] text-[#64748b] pointer-events-none">

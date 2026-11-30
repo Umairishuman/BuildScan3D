@@ -222,6 +222,7 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
   const handleDeleteMeasurement = (id: string) =>
     canvasRef.current?.deleteMeasurement(id);
   const handleClearMeasurements = () => canvasRef.current?.clearMeasurements();
+  const handleFocusMeasurement = (id: string) => canvasRef.current?.focusMeasurement?.(id);
 
   const activeDetailTab = DETAIL_TABS.find((t) => t.id === detailTab);
 
@@ -434,6 +435,7 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
                 isMeasureMode={isMeasureMode}
                 onToggleMeasureMode={handleToggleMeasureMode}
                 onDeleteMeasurement={handleDeleteMeasurement}
+                onFocusMeasurement={isRealScan ? handleFocusMeasurement : undefined}
                 onClearAll={handleClearMeasurements}
               />
             </FloatingSidePanel>
