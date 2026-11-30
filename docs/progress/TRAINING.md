@@ -196,6 +196,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-148 | 2026-11-30 | scan #6: first `--auto` run on this PC, merged branch `feature/final-product`, GPU COLMAP (`auto1`) | this PC (Ubuntu, RTX 4000 Ada) | 2.5 min, stopped in SfM matching (select 0.52) | no model | **Stopped** by Umair |
 | R-158 | 2026-11-30 | scan #6: `--auto` end to end on this PC, GPU COLMAP (`auto2`); decides D-105 (numbered R-149 in the brief; R-149 – R-157 are Zaid's on `feat/splat-compress`) | this PC (Ubuntu, RTX 4000 Ada) | 99.4 min (19:27:49 → 21:07:14; SfM 31.1, train 36.5; R-101 148.2) | height 3.042 m closed, but **4 walls / 2.61 × 4.01 m rectangle** (R-101: 7-wall L), floor 10.7 m² (19.78), **8 fixtures** (11), render not measured | **Inconclusive**: faster, but room shape and fixtures worse; waits for R-159 (layout cause) and a render score |
 | R-159 | 2026-11-30 | scan #6 layout only on R-158's model: is the R-147 free-standing rule what turns the L-shaped room into a rectangle? | this PC (Ubuntu, RTX 4000 Ada), CPU | (running) | (running) | (running) |
+| R-160 | 2026-11-30 | scan #6 render score of R-158's splat vs R-101 / R-059 on the same training views (`eval_offpath.py`) | this PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
 | R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
@@ -4670,6 +4671,17 @@ igs.txt`):
 - **Dataset:** scan #6, R-158's `work_auto2_sfm/gs_auto2/splat.ply` (read only); outputs in new folders `gs_auto2/layout_r159_*` (R-158's own `layout/` untouched)
 - **Command(s):** as run_full.sh line 114: `layout.py --ply <M>/splat.ply --work <S> --out <M>/layout_r159_<variant> --raised_max 1.5 --infer_gap 6` (exact lines from the agent's report)
 - **Goal:** find why R-158's layout is a 2.61 × 4.01 m rectangle with 4 walls when R-101 has the L-shape with 7 walls (R-158 error 2); feeds D-105 / D-115.
+- **Start → end:** (running)
+- **Errors during the run:** (none so far)
+- **Result:** (running)
+- **Verdict:** (running)
+
+### R-160 · 2026-11-30 · scan #6 render score: R-158 (`--auto`) vs R-101 / R-059 on the same training views
+- **Who / machine:** agent (sonnet) for Umair, started by the orchestrator · this PC (Ubuntu, RTX 4000 Ada); GPU free after R-158 (R-159 runs layout on the CPU)
+- **Branch / commit:** agent worktree from `feature/server-auto` (eval code as on that branch)
+- **Dataset:** scan #6; models `work_auto2_sfm/gs_auto2/splat.ply` (R-158), `work_r071g6_sfm/gs_r071g6/splat.ply` (R-101), R-059's if still on the PC; R-101's frame list `work_r071g6_sfm/offpath_test.txt` (116 frames)
+- **Command(s):** `eval_offpath.py` as in R-101 (exact lines from the agent's report); outputs in a new folder `work_auto2_sfm/eval_r160`
+- **Goal:** the render score missing from R-158 (D-105 criterion); R-101: PSNR 23.55 / SSIM 0.8418 / sharpness 0.74 / flatness 0.65 cm
 - **Start → end:** (running)
 - **Errors during the run:** (none so far)
 - **Result:** (running)
