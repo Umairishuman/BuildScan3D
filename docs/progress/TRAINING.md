@@ -211,7 +211,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | 75.8 min (20:24:22 → 21:40:12) | unit test 3 / 3; GPU failed after 191.7 s, CPU rerun gave a full model inside the CPU band | **fix works** (D-093) |
 | R-149 | 2026-11-30 | v3 GPU compression (`src/splat_compress/v3_gpu`) on one real splat (scan #3 `gs_r061c1`): v1-equivalence, CPU vs GPU time, PSNR / SSIM sweep, `.spz` sizes | lab PC (Ubuntu, RTX 4000 Ada, Umair's `gpu-lab-precision-3680`, over Tailscale) | seconds per stage in the entry; session about 1 h incl. setup | v3 defaults = v1 byte for byte; `vq_sh` 0.33 s GPU vs 2.65 s CPU; SH 1 PLY 48.0 MB, 32.89 dB / SSIM 0.9738 vs original; `.spz` 9.1 MB (SH 1) / 10.1 MB (SH 3); `.spz` quality and `.ksplat` not measured | Kept (first GPU run, one scan only) |
 | R-150 | 2026-11-30 | Render-based significance pruning vs opacity x volume pruning (v3 `significance` stage), SH 3 kept, scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | stage 0.6 s for 60 views (GPU) | at equal splat counts: 30% dropped 36.4 dB vs 31.4 dB, 50% dropped 30.4 vs 24.4, 70% dropped 26.4 vs 13.8 (PSNR vs original, 20 views, one scan) | Kept (new stage works; one scan) |
-| R-151 | 2026-11-30 | Delivered size and quality: significance pruning + SH 3 / SH 1 -> `.spz` (existing Spark encoder), decoded and compared with the original (`spz_quality.py`), scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
+| R-151 | 2026-11-30 | Delivered size and quality: significance pruning + SH 3 / SH 1 -> `.spz` (existing Spark encoder), decoded and compared with the original (`spz_quality.py`), scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | stage times in R-150; total wall time not recorded | SH 3: 10.6 MB / 36.95 dB unpruned, 8.5 MB / 35.89 dB at 20% dropped, 7.4 MB / 34.42 dB at 30%; SH 1 unpruned 9.5 MB / 33.94 dB (87 held-out frames, one scan) | Kept |
 
 ## Runs
 
@@ -4679,7 +4679,22 @@ igs.txt`):
 - **Dataset:** `scan_003_6de634cbb8b2/work_r061c1_sfm/gs_r061c1/splat.ply` (550,379 splats, 136.5 MB) and the work folder `work_r061c1_sfm`
 - **Command(s):** `compress_gpu <splat.ply> out/<name> --device cuda --set 'pipeline=["significance","sh_reduce"]' --set significance.drop_fraction=<f> --set significance.stride=10 --set significance.offset=5 --set sh_reduce.sh_degree=<3|1> --set 'write.formats=["ply","spz"]' --set write.spz.script=<Umair checkout>/src/arcore3dgs/to_spz.mjs --set write.spz.cwd=<Umair checkout>/prototype/web-ui`, then `spz_quality.py --ply <original splat.ply> --spz out/<name>/splat.spz --work <work_sfm> --out out/<name>/spzq.json`; f in 0 / 0.2 / 0.3 / 0.4 / 0.5, SH 3 and SH 1
 - **Goal:** the real delivered file: how small is the `.spz` and how far does its render drift from the ORIGINAL splat, as pruning and SH detail vary. Baseline: R-139 (`.spz` of the unpruned model, 92.3 % smaller, ~36 dB) and R-149 (`.spz` 9.1 / 10.1 MB).
-- **Start → end:** 2026-11-30, see result
-- **Errors during the run:** none so far
-- **Result:** (running)
-- **Verdict:** (running)
+- **Start → end:** 2026-11-30, about 13:45 - 14:05 (lab PC clock)
+- **Errors during the run:** none
+- **Result:** `.spz` made by the existing `to_spz.mjs` (Spark encoder, from the PLY that v3 writes), decoded by `spz_quality.py` and rendered against the ORIGINAL `splat.ply` at 87 held-out frames (every 10th): compression loss only, not accuracy against photos. Significance scoring used views disjoint from the held-out frames (`stride` 10, `offset` 5). Scan #3, 550,379 splats, 136.5 MB. The `f 0.0` rows already drop 2,338 splats that no scoring view sees.
+
+  | SH | Dropped | Splats | `.spz` MB | Smaller | PSNR mean / min (dB) | SSIM |
+  |---|---|---|---|---|---|---|
+  | 3 | 0 % | 548,041 | 10.6 | 92.2 % | 36.95 / 34.65 | 0.9860 |
+  | 3 | 20 % | 440,303 | 8.5 | 93.8 % | 35.89 / 33.66 | 0.9814 |
+  | 3 | 30 % | 385,265 | 7.4 | 94.6 % | 34.42 / 32.35 | 0.9731 |
+  | 3 | 40 % | 330,227 | 6.3 | 95.4 % | 32.54 / 30.67 | 0.9593 |
+  | 3 | 50 % | 275,189 | 5.2 | 96.2 % | 30.72 / 28.99 | 0.9410 |
+  | 1 | 0 % | 548,041 | 9.5 | 93.0 % | 33.94 / 29.70 | 0.9749 |
+  | 1 | 20 % | 440,303 | 7.6 | 94.4 % | 33.34 / 29.42 | 0.9702 |
+  | 1 | 30 % | 385,265 | 6.6 | 95.1 % | 32.49 / 28.94 | 0.9621 |
+  | 1 | 40 % | 330,227 | 5.7 | 95.8 % | 31.29 / 28.17 | 0.9489 |
+  | 1 | 50 % | 275,189 | 4.7 | 96.5 % | 29.97 / 27.22 | 0.9314 |
+
+  Reading: `.spz` size is roughly proportional to the splat count (about 19 - 20 kB per 1,000 splats at SH 3, 17 at SH 1). Cutting SH to 1 costs about 3 dB for 1 MB, while pruning 20 % with SH 3 saves 2.1 MB for 1.06 dB: SH 3 + pruning is better than SH 1 at the same size (SH 3, 20 % dropped: 8.5 MB, 35.89 dB vs SH 1, 0 % dropped: 9.5 MB, 33.94 dB; SH 3 30 % dropped 7.4 MB 34.42 dB vs SH 1 20 % dropped 7.6 MB 33.34 dB). The unpruned SH 3 row (10.6 MB, 36.95 dB) agrees with R-139's `.spz` numbers on other models (about 36 dB). The cost of any pruning here is real (-1 dB at 20 %, -2.5 dB at 30 %): how much detail may go is Zaid's choice. `.sog`: not measured (converter not installed on the lab PC); browser load time: not measured yet.
+- **Verdict:** kept as the first size / quality curve of the delivered `.spz` with the new pruning stage; one scan, one camera path. No default changed and no decision made (OD-1 and the preset stay open).

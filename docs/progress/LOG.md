@@ -1312,3 +1312,6 @@ plan updated (detect path holes; hole-aware loop checks).
   vs 13.8), scoring views disjoint from the evaluation views (a first run overlapped and was re-done). The agent also merged
   `origin/master` again (172 commits; master had taken R-148, so this run's first number R-148 became R-149). No decision made.
   Next: combine with SH reduction and `.spz` / `.sog`, decode with `spz_quality.py`, browser load time with `viewer_perf.mjs`.
+- Later: R-151: pruned splats -> `.spz` -> decoded with `spz_quality.py` against the original (87 held-out frames): keep SH 3
+  and prune (20 %: 8.5 MB, 35.89 dB) rather than cut SH (SH 1: 9.5 MB, 33.94 dB). Not measured: `.sog` (npm install on the lab
+  PC was blocked by the permission system and is waiting for Zaid's answer), browser load time of the bundles. No decision made.
