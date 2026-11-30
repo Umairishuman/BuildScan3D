@@ -4769,10 +4769,49 @@ igs.txt`):
 - **Dataset:** scan_003 `gs_r061c1` (550,379 splats, 136 MB), scan_006 `gs_r1119b6` (2,038,998 splats, 506 MB), scan_007 `gs_r1118` (1,840,851 splats, 457 MB), scan_008 `gs_r1116w9` (2,506,236 splats, 621 MB)
 - **Command(s):** (a) bundles: `~/zaid_compress/bundle.sh b<scan>_<format>_f<drop> ... --set bundle.format=sog|spz|ply --set bundle.drop_fraction=0.0|0.1|0.2` = `python -m splat_compress.v3_gpu.bundle <splat.ply> <gs>/semantic_v10 out/<name> --frames-json <frames.json> --device cuda` with `significance.stride=1 max_views=0 exclude_eval_views=true` and `bundle.template` = Umair's existing bundle of that scan (for `scan.json` and `mesh.glb`); (b) matrix: `sweep.sh r154_s<N> ... --config src/splat_compress/v3_gpu/config.matrix.json` (fractions 0 / 0.1 / 0.2 / 0.3 x PLY, `.spz`, `.sog`, `.sog` with `--sh-color-error` 2 and 12, `-H 1`, `-H 0`, `--webp-effort 9`), `batch_r154.sh` on the lab PC
 - **Goal:** (1) size / quality / depth difference per scan for the delivered formats and every dial, with significance scoring over all non-held-out views; (2) per-label-group bundles as the web viewer loads them (what `export_web.py` + `to_spz.mjs` make today) for the browser tests of R-155; (3) which dial is worth its cost.
-- **Start → end:** (a) 2026-11-30 13:17 → 13:35 (lab PC clock); (b) started 13:36, end to be filled in
-- **Errors during the run:** none so far
-- **Result:** (to be filled in)
-- **Verdict:** (to be filled in)
+- **Start → end:** (a) 2026-11-30 13:17 → 13:35 (lab PC clock, 17 bundles of 20 - 24 s each); (b) 13:36 → 13:49, wall per scan 2:57 (003), 5:50 (006), 5:12 (007), 7:03 (008)
+- **Errors during the run:**
+  1. 13:49 (found while reading the results) — `-H 1` and `-H 0` rows were the same size as the default `.sog` on all four scans and nearly the same quality → cause: `splat-transform` takes `-H` as an action that applies to the input file named before it; `writers.sog_command` put it before the input, where it does nothing → fix: moved after the input (commit "fix(compress): splat-transform -H is an action after the input file"), rows re-done in R-156; the `sog_H1` / `sog_H0` rows of this run are **invalid** and not used (resolved: yes)
+  2. none else; no crash, no out-of-memory, no retry
+- **Result:** `~/zaid_compress/out/r154_s{3,6,7,8}/` (`rows.jsonl`, `results.tsv`) and `out/b0*` (bundles) on the lab PC, not in git. Reference = the original `splat.ply`; 20 held-out views (every 10th frame, half resolution); compression loss only, not accuracy against photos. Significance scoring = every non-held-out frame (855 / 1,139 / 1,139 / 1,098 views): **4.4 / 7.0 / 7.5 / 6.2 s**. Peak GPU memory (torch) 1.0 / 2.5 / 2.3 / 3.0 GB, peak host memory 1.6 / 2.6 / 2.6 / 3.0 GB. Encode times: `.sog` default 1.5 - 1.7 s (003) to 3.5 - 4.9 s (008), `.spz` 1.3 - 1.8 s to 5.1 - 7.1 s, `.sog` `--sh-color-error 2` 5 - 35 s, `--webp-effort 9` 14 - 37 s.
+
+  **(a) Per-group web bundles** (all label groups encoded separately, then joined and scored; the mesh.glb is not counted):
+
+  | Scan | `.spz` (what `export_web.py` makes) MB / PSNR (min) / worst-view depth p95 mm | `.sog` 0 % pruned | `.sog` 10 % | `.sog` 20 % |
+  |---|---|---|---|---|
+  | 003 (549 k splats) | 10.6 / 35.93 (33.24) / 8.4 | **7.2** / 38.39 (35.14) / 17.6 | 6.5 / 37.90 / 20.7 | 5.8 / 36.34 / 27.0 |
+  | 006 (2.04 M) | 38.0 / 34.38 (32.91) / 34.8 | **25.3** / 37.48 (33.48) / 36.6 | 22.8 / 36.17 / 49.1 | 20.3 / 33.46 / 75.1 |
+  | 007 (1.84 M) | 36.4 / 33.99 (32.41) / 71.9 | **22.6** / 35.69 (33.11) / 51.3 | 20.6 / 34.99 / 55.9 | 18.3 / 33.33 / 103.0 |
+  | 008 (2.51 M) | 46.9 / 34.82 (33.06) / 4.1 | **30.9** / 37.30 (34.64) / 4.4 | 27.8 / 35.18 / 6.3 | 24.8 / 32.23 / 14.8 |
+
+  Per-group `.sog` is as small as the whole-file `.sog` (scan_008: 30.2 MB whole file, 30.9 MB in six groups) and slightly sharper. The `.spz` column is what the web viewer loads today (only the splats no training view sees are dropped).
+
+  **(b) Matrix** (whole file, MB / PSNR mean dB / median depth change mm; PLY = pruning alone, `.sog` default = `--sh-color-error` 5):
+
+  | Scan | Encoder | 0 % | 10 % | 20 % | 30 % |
+  |---|---|---|---|---|---|
+  | 003 | PLY (pruning only) | 136.3 / exact / 0.00 | 122.8 / 50.0 / 0.00 | 109.2 / 41.3 / 0.00 | 95.5 / 36.6 / 0.00 |
+  | 003 | `.spz` | 10.7 / 35.9 / 0.51 | 9.6 / 35.6 / 0.53 | 8.5 / 34.5 / 0.58 | 7.4 / 33.0 / 0.68 |
+  | 003 | `.sog` | 6.9 / 37.7 / 0.68 | 6.2 / 37.4 / 0.69 | 5.5 / 35.8 / 0.77 | 4.8 / 33.9 / 0.91 |
+  | 003 | `.sog` error 2 | 12.3 / 46.5 / 0.68 | 11.5 / 44.3 | 10.7 / 40.0 | 9.6 / 36.1 |
+  | 006 | PLY | 505.6 / exact | 455.1 / 43.6 | 404.5 / 36.0 | 354.0 / 31.5 |
+  | 006 | `.spz` | 38.7 / 34.4 / 0.14 | 34.8 / 33.7 / 0.15 | 30.9 / 31.8 / 0.19 | 26.9 / 29.6 / 0.30 |
+  | 006 | `.sog` | 24.4 / 36.6 / 0.28 | 22.0 / 35.5 / 0.29 | 19.5 / 33.0 / 0.34 | 17.1 / 30.3 / 0.45 |
+  | 006 | `.sog` error 2 | 35.3 / 40.9 / 0.28 | 31.8 / 38.3 | 28.9 / 34.4 | 25.1 / 31.0 |
+  | 007 | PLY | 456.2 / exact | 410.9 / 47.8 | 365.2 / 39.0 | 319.6 / 33.9 |
+  | 007 | `.spz` | 36.7 / 34.0 / 0.20 | 33.2 / 33.6 / 0.21 | 29.5 / 32.2 / 0.28 | 25.8 / 30.4 / 0.43 |
+  | 007 | `.sog` | 21.7 / 34.6 / 0.65 | 19.6 / 34.3 / 0.67 | 17.4 / 32.8 / 0.73 | 15.3 / 30.8 / 0.87 |
+  | 007 | `.sog` error 2 | 33.8 / 38.2 / 0.65 | 31.4 / 37.2 | 28.9 / 34.8 | 26.6 / 32.0 |
+  | 008 | PLY | 621.4 / exact | 559.4 / 42.4 | 497.2 / 35.1 | 435.1 / 30.9 |
+  | 008 | `.spz` | 47.4 / 34.8 / 0.15 | 42.6 / 33.4 / 0.18 | 37.8 / 31.2 / 0.28 | 33.0 / 29.0 / 0.54 |
+  | 008 | `.sog` | 30.2 / 36.5 / 0.32 | 26.9 / 34.6 / 0.35 | 24.1 / 31.9 / 0.45 | 21.1 / 29.3 / 0.72 |
+  | 008 | `.sog` error 2 | 42.8 / 41.6 / 0.32 | 39.2 / 37.7 | 36.1 / 33.6 | 32.8 / 30.3 |
+
+  `--sh-color-error 12`: 0.3 - 0.4 MB smaller than the default and 0.8 - 1.4 dB worse (not worth it). `--webp-effort 9`: 0.2 - 0.3 MB (about 1 %) smaller at 4 - 7 times the encode time (not worth it). (`-H` rows: invalid, see error 1.)
+  - **Reading (4 scans, one camera path each, 20 held-out views):** (1) **`.sog` default is 35 - 41 % smaller than the `.spz`** the viewer loads today (6.9 vs 10.7, 24.4 vs 38.7, 21.7 vs 36.7, 30.2 vs 47.4 MB) and **0.6 - 2.2 dB sharper** (+1.8, +2.2, +0.6, +1.7 dB). (2) The median depth change is sub-millimetre for both (`.sog` 0.28 - 0.68 mm, `.spz` 0.14 - 0.51 mm; `.sog` about twice `.spz`); the worst-view p95 is large on scan_006 / scan_007 for **both** encoders and already for the current `.spz` (34.8 / 71.9 mm unpruned; PLY pruning alone 0 mm), so it is not new with `.sog`; its cause was not investigated (not measured). (3) **Pruning pays little on scans this size**: 10 % fewer splats = 10 % smaller files for 0.3 - 1.9 dB (`.sog`: -0.3 / -1.1 / -0.3 / -1.9 dB on 003 / 006 / 007 / 008), 20 % for 1.8 - 4.6 dB, and the worst-view depth change keeps growing (scan_008: 6.4 / 8.3 / 14.9 / 24.6 mm at 0 / 10 / 20 / 30 %). (4) The `--sh-color-error` dial is the cheap quality lever (error 2: +4.1 to +8.8 dB for +37 - 57 % size; the intermediate settings are R-156).
+  - **Corrects R-150 / R-152 on one point:** those used 60 scoring views of scan #3 (88 candidates); the all-views scoring (R-153) changes the pruning rows slightly (scan #3, `.sog` 20 % pruned: 35.8 dB now, 35.51 dB in R-152). The ranking did not change.
+  - **Not covered:** off-path viewpoints, a phone, photos as ground truth, any scan other than these four.
+- **Verdict:** kept. `.sog` per label group is the smallest and sharpest bundle measured on every scan; pruning beyond 10 % is not worth its cost on these scans. Nothing decided: the preset (format, palette error, pruning fraction) is Zaid's (options in STATUS §7.10).
 
 ### R-156 · 2026-11-30 · `.sog` dials after the `-H` fix: palette error 3 / 4 and SH bands 2 / 1 / 0, four big scans
 - **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (RTX 4000 Ada), code in `~/zaid_compress`, scans read only
@@ -4780,7 +4819,22 @@ igs.txt`):
 - **Dataset:** scan_003 `gs_r061c1`, scan_006 `gs_r1119b6`, scan_007 `gs_r1118`, scan_008 `gs_r1116w9` (as R-154)
 - **Command(s):** `~/zaid_compress/sweep.sh r156_s<N> <scan> <work> <gs> --config src/splat_compress/v3_gpu/config.dials.json` (fractions 0 / 0.1 x `.sog` default, `--sh-color-error` 3 and 4, `-H` 2 / 1 / 0), `batch_r156.sh`
 - **Goal:** R-154 found that `-H` had no effect (it was placed before the input file); after the fix, how much do SH bands cost / save in the `.sog`, and is there a palette error between 2 (R-154: +5 dB, +40 % size) and 5 (default) that is a better trade.
-- **Start → end:** 2026-11-30, to be filled in
-- **Errors during the run:** none so far
-- **Result:** (to be filled in)
-- **Verdict:** (to be filled in)
+- **Start → end:** 2026-11-30 13:50 → 13:55 (lab PC clock; about 1 - 2 min per scan)
+- **Errors during the run:** none
+- **Result:** `~/zaid_compress/out/r156_s{3,6,7,8}/` on the lab PC (not in git), same reference and views as R-154 (compression loss only; 20 held-out views). Cells: MB / PSNR mean dB.
+
+  | Scan | `.sog` default (error 5) | error 4 | error 3 | `-H 2` | `-H 1` | `-H 0` (colour only) |
+  |---|---|---|---|---|---|---|
+  | 003, 0 % pruned | 6.9 / 37.7 | 7.1 / 40.4 | **8.1 / 43.7** | 6.7 / 34.2 | 6.8 / 32.4 | 6.4 / 30.8 |
+  | 006, 0 % | 24.4 / 36.5 | 25.0 / 38.0 | **26.3 / 39.5** | 24.2 / 34.1 | 24.4 / 32.2 | 23.1 / 30.9 |
+  | 007, 0 % | 21.7 / 34.6 | 22.6 / 36.0 | **25.4 / 37.5** | 21.3 / 32.1 | 21.5 / 30.6 | 20.3 / 29.4 |
+  | 008, 0 % | 30.2 / 36.5 | 31.0 / 38.3 | **32.7 / 40.1** | 30.0 / 34.9 | 30.3 / 33.3 | 28.6 / 32.0 |
+  | 003, 10 % pruned | 6.2 / 37.2 | 6.4 / 39.8 | 7.4 / 42.4 | 6.1 / 34.0 | 6.1 / 32.2 | 5.8 / 30.7 |
+  | 006, 10 % | 22.0 / 35.4 | 22.5 / 36.6 | 23.7 / 37.6 | 21.8 / 33.4 | 22.0 / 31.8 | 20.8 / 30.6 |
+  | 007, 10 % | 19.6 / 34.2 | 20.4 / 35.4 | 23.0 / 36.6 | 19.3 / 31.8 | 19.4 / 30.3 | 18.3 / 29.2 |
+  | 008, 10 % | 27.0 / 34.5 | 27.6 / 35.8 | 29.3 / 36.9 | 26.8 / 33.3 | 27.0 / 32.1 | 25.5 / 31.0 |
+
+  Depth change (median / worst-view p95) is the same for every encoder setting of a scan and pruning level (the palette and the SH bands do not move surfaces): scan_008 0.32 / 6.4 mm at 0 %, 0.35 / 8.3 mm at 10 %. Encode time of error 3 and 4: 1.2 - 9 s.
+  - **Reading:** (1) **cutting SH bands is a bad trade**: `-H 2` saves 0.1 - 0.4 MB (1 - 3 %) for 2.4 - 3.5 dB, `-H 0` saves 0.8 - 1.5 MB (3 - 7 %) for 5 - 6.9 dB (`-H 1` is even 0.1 MB larger than the default on scan_008: the palette codes fewer bands with a different size); the SH palette of the `.sog` is already small (1.6 MB of 30 on scan_008). Keep SH 3. (2) **`--sh-color-error 3` is the best lever**: +2.9 to +6.0 dB for +1.9 to +3.7 MB (+8 % to +17 % size). (3) It is also a better use of bytes than pruning: **error 3 with 10 % pruned is smaller than the default unpruned file and sharper** on 006 (23.7 vs 24.4 MB, 37.6 vs 36.5 dB) and 008 (29.3 vs 30.2 MB, 36.9 vs 36.5 dB); on 003 and 007 it is 7 % and 6 % larger (7.4 vs 6.9 MB, 23.0 vs 21.7 MB) and 4.7 and 2.0 dB sharper. The cost is the depth change from pruning (worst-view p95 from 6.4 to 8.3 mm on scan_008, 45.9 to 61.3 mm on scan_006).
+  - **Not covered:** the same four scans, one path each; no browser involved.
+- **Verdict:** kept: SH stays at 3. Options for the preset: "default error 5, 0 - 10 % pruned" (smallest), "error 3, 10 % pruned" (about the same size as the default unpruned, 0.4 - 1.1 dB sharper on 006 / 008, and 6 - 7 % larger but 2 - 4.7 dB sharper on 003 / 007), "error 2, 0 %" (+37 - 57 % size, +4 - 9 dB). No decision made.
