@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capture screen: live image-quality card (D-107, plan 3.6 / 6). Coloured stripe and round icon (green / amber /
+     red), the reason in large dark text and the fix under it. When the quality is good it shrinks to one line.
+     Filled by CaptureActivity.showQualityCard() on the UI thread, rate-limited by guidance.QualityFeedback. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quality_card"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_hint_card"
+    android:elevation="3dp"
+    android:minHeight="44dp"
+    android:paddingStart="8dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+  <View
+      android:id="@+id/quality_accent"
+      android:layout_width="4dp"
+      android:layout_height="match_parent"
+      android:minHeight="28dp"
+      android:background="@color/bs_good" />
+
+  <TextView
+      android:id="@+id/quality_icon"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:layout_marginStart="10dp"
+      android:background="@drawable/bg_circle"
+      android:gravity="center"
+      android:text="@string/quality_icon_good"
+      android:textColor="#FFFFFF"
+      android:textSize="17sp"
+      android:textStyle="bold"
+      android:importantForAccessibility="no" />
+
+  <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="12dp"
+      android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/tv_quality"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/quality_checking"
+        android:textColor="@color/bs_text"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_quality_fix"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:textColor="@color/bs_text_secondary"
+        android:textSize="15sp"
+        android:visibility="gone" />
+  </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Room done" mark on the capture screen: white tick in a green circle. Drawn for BuildScan 3D. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/bs_good" android:pathData="M1,12A11,11 0,1 1,23 12A11,11 0,1 1,1 12Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10,16.2L5.8,12L7.2,10.6L10,13.4L16.8,6.6L18.2,8Z"/>
+</vector>
