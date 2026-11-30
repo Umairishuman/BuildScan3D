@@ -328,7 +328,9 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `src/app/` | Routes: `/` login, `/dashboard`, `/projects`, `/projects/new`, `/viewer/[id]`, `/floorplan/[id]`, `/workspace/boiler-room` |
 | `src/app/api/scans/route.ts`, `src/app/api/scans/[folder]/plan/route.ts` | Lists every bundle in `public/scans/` as a project (JSON) and serves each run's `layout/plan.png` as its thumbnail (D-074) |
 | `src/lib/scanBundles.ts` | Server side: reads the bundles' `scan.json`, `dataset/.scan_numbers.tsv` and the TRAINING.md headings (run ID, date) into project cards |
-| `src/lib/useAllProjects.ts`, `src/lib/mergeProjects.ts` | Client hook: `mockData.ts` projects + the listed bundles (no duplicates; a hand-written card opens the published copy when its folder is not on the server); used by `/projects` and `/viewer/run-<folder>` |
+| `src/lib/useAllProjects.ts`, `src/lib/mergeProjects.ts` | Client hook: `mockData.ts` projects + the listed bundles (no duplicates; a hand-written card opens the published copy when its folder is not on the server, and that copy's id stays an alias of the card); on the deployed site only openable scans, no demo cards (D-103); used by `/projects`, `/dashboard` and `/viewer/run-<folder>` |
+| `src/app/api/local/route.ts`, `src/lib/siteMode.ts` | `/api/local`: the local splat files (`public/splats/`) and whether demo cards show; `listLocal()` decides local PC vs deployed site (`VERCEL`, `SCANS_LOCAL`) for this route and `/api/scans` (2026-11-30) |
+| `src/components/ScanThumbnail.tsx` | Card picture with a plain placeholder when the image is missing (Projects and Dashboard cards, 2026-11-30) |
 | `src/lib/remoteBundles.ts` | Server side: scans published to the R2 bucket (`SCANS_BASE_URL`: `owners.json`, `scans/<owner>/index.json`) as project cards, id `run-<owner>-<folder>` (D-076) |
 | `src/components/Viewer3D/SplatCanvas.tsx` | **Real scan viewer** (Spark, `.spz`, label groups, mesh mode, measuring) |
 | `src/components/Viewer3D/Canvas3D.tsx`, `SceneBuilder.ts`, `MeasurementTool.ts` | Mock 3D scene (procedural room) and measuring for mock projects |
