@@ -670,7 +670,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 
 - [ ] **[new 2026-11-30] Capture guidance / pathfinding (D-107) + clear quality feedback + upload token field (D-111),
       one app PR, one release** (`feature/app-pathfinding`): 1 design → `docs/progress/PATHFINDING_PLAN.md` (done
-      2026-11-30 night, f6ddda3; scope questions to Umair, plan §11), 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
+      2026-11-30 night, f6ddda3; D-113), 2 planner done 2026-11-30 (`guidance/` package, 70 JUnit tests, CI run
+      46445035321 green incl. APK; D-114), 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
       on a device until Umair records a room with the CI APK.
 - [ ] **[new 2026-11-28] Check the usability pass on a phone** (`feature/ux-security`, docs/HCI.md §3): record button
       double-tap guard, 48 dp buttons, TalkBack labels; and that updates still download (HTTPS-only GitHub, A2). The
@@ -1004,8 +1005,10 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       Umair's Chrome / phone check.
 - [ ] **[new 2026-11-30] Dashboard demo panels** (decided D-110: real data, otherwise hidden on the deployed site;
       2026-11-30 night: coded, [PR #47](https://github.com/Umairishuman/BuildScan3D/pull/47) → `feature/server-auto`, CI green,
-      preview `build-scan-3d-git-fix-303cc2-…vercel.app/dashboard`; to do: headless screenshots deployed + local mode after
-      SfM, Umair's browser look; details prototype/web-ui/STATUS.md §8): the status pills (98.7 % accuracy, 60 FPS, iPad
+      preview `build-scan-3d-git-fix-303cc2-…vercel.app/dashboard`; eslint + `next build` green locally, headless
+      screenshots desktop + 390 px in both modes looked at (deployed: 8 scans, 7 labelled, latest Nov 19; local: demo
+      panels unchanged); phone-width thumbnails blank in the capture (not confirmed why); leftover "FYP demo
+      workspace" under the team chip; to do: Umair's browser look; details prototype/web-ui/STATUS.md §8): the status pills (98.7 % accuracy, 60 FPS, iPad
       Pro), "+2 this month", "Flagged issues 2", Recent Activity (names the demo user), Worker Status (RTX 4090, 68 %)
       and Quick Actions (Sector 4 / Tower A) are fixed demo content. D-102 changed only the header and the counts.
 - [ ] **[new 2026-11-30] End-to-end phone test 2026-12-02 (exit gate a), Umair:** step-by-step checklist in

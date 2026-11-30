@@ -1384,3 +1384,15 @@ plan updated (detect path holes; hole-aware loop checks).
   dry_run, `server/main.py:303`), stage count: job progress over 19 names (`server/pipeline.py:42-43`), a default v9 job
   runs 16, `--auto` adds analyze / sensor / densify; STATUS's "15 stages" corrected by the orchestrator. Not confirmed:
   progress % on a 16-stage job; nothing run. The first token agent's worktree branch is behind (3aa1bb2).
+- Track D step 2 (opus agent, `feature/app-pathfinding`, finished): plain-Java `guidance/` package (CoveragePlanner,
+  FloorGrid, RoomModel, SpinDetector, TargetChooser, TiltAdvisor, HintArbiter, Debouncer, QualityFeedback, …), hooks in
+  CoverageMap (changed voxels; dots green at ≥ 3 / yellow 2 / red 1), QualityMonitor (QualityReason), CaptureActivity
+  (tick on the coverage executor, state not shown yet); 13 test classes + scan #2 pose fixture (472 rows); CI step
+  `testDebugUnitTest`. Commits 308c639 … 7f9c124, pushed, no PR yet. CI run 46445035321 green (checked: 70 tests,
+  0 failed; APK built; lint). Departures → asked Umair → **D-114** (second spin rule, walk 0.8 m, room done 65 %).
+  Not compiled locally (no JDK), nothing on a phone. CI shows old ruff warnings in `src/arcore3dgs/ba.py` (F841, F401).
+- Track B finished (sonnet agent): eslint + `next build` green locally, headless screenshots desktop + 390 px both
+  modes (looked at by the agent and the orchestrator), "1 scan" plural fix 942fcb0, PR #47 description updated, CI
+  green. Turbopack refused a symlinked `node_modules` outside the project; the agent used a hardlinked copy in its
+  worktree (`.claude/worktrees/agent-ac4296a4cd9766663`; shares files with BuildScan3D-final's node_modules, must not
+  be written into). Leftover found: "FYP demo workspace" under the team chip.

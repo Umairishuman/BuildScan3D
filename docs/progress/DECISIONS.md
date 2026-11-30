@@ -1131,6 +1131,19 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** always / never warn; dots at 4; core + "still missing" list; everything in the plan; synthetic tests only.
 - **By:** Umair (all four as the agent recommended) · **Source:** session 2026-11-30 night · **Status:** Active
 
+## D-114 · 2026-11-30 · Pathfinding planner as built: second spin rule, walk 0.8 m from the wall, "room done" at 65 %
+
+- **Decision:** the spin warning has two rules: the plan's (> 90° in 3 s, < 0.3 m moved) and a slow one (> 75° in
+  10 s, < 0.5 m moved). The walk target is 0.8 m from the wall (plan: 1.2 m) and "room done" needs 65 % coverage
+  from ≥ 3 directions (plan: 75 %). All are initial values, to be tuned after Umair's phone test.
+- **Why / evidence:** replaying recorded camera paths, the plan's rule never fired, not even on scan #2 (704° in 97 s
+  inside ~1.1 × 1.3 m); with both rules it warns on 28 % of scan #2 (3 warnings), 0 % of scan #3, 7 % of scan #6 (4);
+  the Java test on the scan #2 fixture gives the same. In a perfect synthetic box room a loop 1.0 m from the walls
+  reaches only 57 % at ≥ 3 directions (0.5 m: 78 %). Real rooms will score lower. Not tested on a phone.
+- **Rejected:** the plan's spin rule only; "room done" at 50 % or at 75 %.
+- **By:** Umair (both as the agent recommended) · **Source:** session 2026-11-30 night, `feature/app-pathfinding`
+  PATHFINDING_PLAN.md §12 · **Status:** Active
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
