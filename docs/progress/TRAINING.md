@@ -212,6 +212,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-149 | 2026-11-30 | v3 GPU compression (`src/splat_compress/v3_gpu`) on one real splat (scan #3 `gs_r061c1`): v1-equivalence, CPU vs GPU time, PSNR / SSIM sweep, `.spz` sizes | lab PC (Ubuntu, RTX 4000 Ada, Umair's `gpu-lab-precision-3680`, over Tailscale) | seconds per stage in the entry; session about 1 h incl. setup | v3 defaults = v1 byte for byte; `vq_sh` 0.33 s GPU vs 2.65 s CPU; SH 1 PLY 48.0 MB, 32.89 dB / SSIM 0.9738 vs original; `.spz` 9.1 MB (SH 1) / 10.1 MB (SH 3); `.spz` quality and `.ksplat` not measured | Kept (first GPU run, one scan only) |
 | R-150 | 2026-11-30 | Render-based significance pruning vs opacity x volume pruning (v3 `significance` stage), SH 3 kept, scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | stage 0.6 s for 60 views (GPU) | at equal splat counts: 30% dropped 36.4 dB vs 31.4 dB, 50% dropped 30.4 vs 24.4, 70% dropped 26.4 vs 13.8 (PSNR vs original, 20 views, one scan) | Kept (new stage works; one scan) |
 | R-151 | 2026-11-30 | Delivered size and quality: significance pruning + SH 3 / SH 1 -> `.spz` (existing Spark encoder), decoded and compared with the original (`spz_quality.py`), scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | stage times in R-150; total wall time not recorded | SH 3: 10.6 MB / 36.95 dB unpruned, 8.5 MB / 35.89 dB at 20% dropped, 7.4 MB / 34.42 dB at 30%; SH 1 unpruned 9.5 MB / 33.94 dB (87 held-out frames, one scan) | Kept |
+| R-152 | 2026-11-30 | `.sog` (PlayCanvas `splat-transform` 3.12.0, GPU palette step) against `.spz` and the PLY: size, picture and depth difference (mm), scan #3, 3 pruning levels | lab PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
 
 ## Runs
 
@@ -4698,3 +4699,14 @@ igs.txt`):
 
   Reading: `.spz` size is roughly proportional to the splat count (about 19 - 20 kB per 1,000 splats at SH 3, 17 at SH 1). Cutting SH to 1 costs about 3 dB for 1 MB, while pruning 20 % with SH 3 saves 2.1 MB for 1.06 dB: SH 3 + pruning is better than SH 1 at the same size (SH 3, 20 % dropped: 8.5 MB, 35.89 dB vs SH 1, 0 % dropped: 9.5 MB, 33.94 dB; SH 3 30 % dropped 7.4 MB 34.42 dB vs SH 1 20 % dropped 7.6 MB 33.34 dB). The unpruned SH 3 row (10.6 MB, 36.95 dB) agrees with R-139's `.spz` numbers on other models (about 36 dB). The cost of any pruning here is real (-1 dB at 20 %, -2.5 dB at 30 %): how much detail may go is Zaid's choice. `.sog`: not measured (converter not installed on the lab PC); browser load time: not measured yet.
 - **Verdict:** kept as the first size / quality curve of the delivered `.spz` with the new pruning stage; one scan, one camera path. No default changed and no decision made (OD-1 and the preset stay open).
+
+### R-152 · 2026-11-30 · `.sog` against `.spz` and PLY: size, picture quality and depth difference in mm (v3 + splat-transform)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (Ubuntu, RTX 4000 Ada); `@playcanvas/splat-transform` 3.12.0 installed in `~/zaid_compress/node` only (`npm install --ignore-scripts`, no sudo, 265 MB; Zaid approved the install; Umair's files untouched)
+- **Branch / commit:** `feat/splat-compress` @ e9c068f (uncommitted changes: only these records)
+- **Dataset:** the PLYs of R-151 (`out/d_sh3-f0.0`, `f0.2`, `f0.3`: significance-pruned, SH 3) from scan #3 `gs_r061c1`, original `splat.ply` (550,379 splats, 136.5 MB) as reference, `frames.json` for the views
+- **Command(s):** per input `splat-transform -w -g 1 splat.ply splat.sog` (GPU adapter 1 = RTX 4000 Ada) and again with `--sh-color-error 2`; the R-151 `.spz` (Spark encoder) and each `.sog` decoded back with `splat-transform x.spz|x.sog x_dec.ply`; every PLY (pruned, decoded spz, decoded sog) scored with `evaluate.py` (original vs file, 20 held-out views, now with the depth difference in mm)
+- **Goal:** (1) is `.sog` smaller than `.spz` and by how much; (2) how much picture quality and, above all, **how many mm does it move surfaces** (the measurement accuracy must not be lost: `.spz` and `.sog` both quantise); (3) how much of any loss comes from pruning and how much from the encoder; (4) conversion time with the GPU.
+- **Start → end:** 2026-11-30, see result
+- **Errors during the run:** none so far
+- **Result:** (running)
+- **Verdict:** (running)
