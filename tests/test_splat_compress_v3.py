@@ -386,7 +386,7 @@ def test_sog_filter_harmonics_is_an_action_after_the_input(tmp_path):
 def test_sog_version_option(tmp_path):
     from splat_compress.v3_gpu import writers
     base = cfgmod.load_config(overrides=["device=cpu"])["write"]
-    assert "--sog-version" not in writers.sog_command(base, "a.ply", "a.sog")
-    w = cfgmod.load_config(overrides=["device=cpu", "write.sog.sog_version=2"])["write"]
-    cmd = writers.sog_command(w, "a.ply", "a.sog")
+    cmd = writers.sog_command(base, "a.ply", "a.sog")                       # default 2: what Spark 2.3.1 renders correctly
     assert cmd[cmd.index("--sog-version") + 1] == "2" and cmd[-1] == os.path.abspath("a.sog")
+    w = cfgmod.load_config(overrides=["device=cpu", "write.sog.sog_version=null"])["write"]
+    assert "--sog-version" not in writers.sog_command(w, "a.ply", "a.sog")  # null = the tool's own default (3)
