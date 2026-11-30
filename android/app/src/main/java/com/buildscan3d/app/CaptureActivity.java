@@ -123,9 +123,17 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
   private volatile boolean coverageClear = false;
   private Shader coverageShader;
   private final VertexBuffer[] coverageBuffers = new VertexBuffer[3];
+  // Live capture guidance (D-107): ticked on coverageExec right after the projection, never on the GL thread.
+  // The UI (arrow, mini-map, cards) reads guidanceLatest; it is added in Track D step 3.
+  private final com.buildscan3d.app.guidance.CoveragePlanner planner =
+      new com.buildscan3d.app.guidance.CoveragePlanner();
+  private final java.util.concurrent.atomic.AtomicReference<com.buildscan3d.app.guidance.GuidanceState>
+      guidanceLatest = new java.util.concurrent.atomic.AtomicReference<>();
+  private volatile int qualitySeverity = 0;   // QualityMonitor.Level ordinal: 0 GOOD, 1 WARN, 2 BAD
+  private final long guidanceT0 = System.nanoTime();
   private final Mesh[] coverageMeshes = new Mesh[3];
   private final int[] coverageCounts = new int[3];
-  // red = seen from 1 direction, yellow = 2-3, green = 4+ (CoverageMap.RED / YELLOW / GREEN, alpha 0xCC)
+  // red = seen from 1 azimuth direction, yellow = 2, green = 3+ (CoverageMap.RED / YELLOW / GREEN, alpha 0xCC; D-113)
   private static final float[][] COVERAGE_COLORS = {
       {0xE5 / 255f, 0x39 / 255f, 0x35 / 255f, 0.8f},
       {0xFD / 255f, 0xD8 / 255f, 0x35 / 255f, 0.8f},
@@ -544,6 +552,7 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
       }
     }
     lastLevel = q.level;
+    qualitySeverity = q.level.ordinal();
     long nowNs = System.nanoTime();
     if (nowNs - lastQualityUiNs < 200_000_000L) return;
     lastQualityUiNs = nowNs;
@@ -589,6 +598,8 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
 
       session.startRecording(recordingConfig);
       qualityMonitor.resetSession();
+      planner.reset();
+      guidanceLatest.set(null);
       isRecording = true;
       BottomNav.setVisible(this, false);  // no tab switching mid-recording (leaving the screen stops it)
       if (coverageText != null) {
@@ -811,10 +822,20 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
       lastCoverageNs = System.nanoTime();
       final float[] mvp = coverageMvp.clone();
       final float[] cam = camera.getPose().getTranslation();
+      final float[] view = viewMatrix.clone();   // display-oriented: rows = camera axes in the world
+      final float nowS = (System.nanoTime() - guidanceT0) / 1e9f;
+      final int severity = qualitySeverity;
       try {
         coverageExec.execute(() -> {
           try {
             coveragePending.set(coverageMap.project(mvp, cam));
+            if (com.buildscan3d.app.guidance.GuidanceConfig.GUIDANCE_ENABLED) {
+              float[] fwd = {-view[2], -view[6], -view[10]};
+              float[] up = {view[1], view[5], view[9]};
+              guidanceLatest.set(planner.tick(nowS, cam, fwd, up, true, severity, coverageMap));
+            }
+          } catch (RuntimeException e) {
+            Log.e(TAG, "Capture guidance tick failed", e);   // guidance must never stop the coverage dots
           } finally {
             coverageBusy.set(false);
           }

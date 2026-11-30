@@ -25,7 +25,7 @@
       android:layout_height="fill_parent"
       android:layout_gravity="top"/>
 
-  <!-- Live coverage overlay: red = seen from 1 direction, yellow = 2-3, green = 4+; no dot = unmapped -->
+  <!-- Live coverage overlay: red = seen from 1 direction, yellow = 2, green = 3+ (azimuth bins, D-113); no dot = unmapped -->
   <com.buildscan3d.app.CoverageOverlayView
       android:id="@+id/coverage_overlay"
       android:layout_width="match_parent"
