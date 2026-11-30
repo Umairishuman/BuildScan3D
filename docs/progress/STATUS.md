@@ -671,7 +671,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 - [ ] **[new 2026-11-30] Capture guidance / pathfinding (D-107) + clear quality feedback + upload token field (D-111),
       one app PR, one release** (`feature/app-pathfinding`): 1 design → `docs/progress/PATHFINDING_PLAN.md` (done
       2026-11-30 night, f6ddda3; D-113), 2 planner done 2026-11-30 (`guidance/` package, 70 JUnit tests, CI run
-      46445035321 green incl. APK; D-114), 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
+      46445035321 green incl. APK; D-114), 3 UI done 2026-11-30 (quality card, walk arrow + hints, tilt line, MiniMapView +
+      coverage % / room done, summary card; CI run 46449256016 green, 70 tests, APK built), 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
       on a device until Umair records a room with the CI APK.
 - [ ] **[new 2026-11-28] Check the usability pass on a phone** (`feature/ux-security`, docs/HCI.md §3): record button
       double-tap guard, 48 dp buttons, TalkBack labels; and that updates still download (HTTPS-only GitHub, A2). The

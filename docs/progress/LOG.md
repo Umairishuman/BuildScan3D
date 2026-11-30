@@ -1400,3 +1400,10 @@ plan updated (detect path holes; hole-aware loop checks).
   on the deployed site (demo text kept locally via `demoMode`); `Navbar.tsx:162` has no demos flag, so it says
   "Final-year project" in both modes. The agent also added a §8 line to prototype/web-ui/STATUS.md on that branch:
   merging #47 into `feature/server-auto` will conflict with the orchestrator's §8 line there (keep both lines). CI green after 1f4ac97 (web build, Python 3.10 – 3.12).
+- Track D step 3 (sonnet agent, `feature/app-pathfinding`, finished): MiniMapView (room-fixed, walls amber < 3
+  directions / green covered, path, target ring, phone triangle), quality card (reason + fix, green / amber / red),
+  guidance card (arrow, walk hint, tilt line; "Tracking paused" when tracking is lost), summary card (badge, quality and
+  coverage bars, ceiling / floor %, loop yes / no, "Not recorded well" list) replacing the text dialog; wiring in
+  CaptureActivity's existing ~5 Hz UI update, `QualityMonitor.notBadPct()`; PATHFINDING_PLAN §12.2 lists departures
+  from the mock-ups. Commits 5f911a8, 7fa4d11, 9e1f778, 66857df; CI run 46449256016 green (checked: 70 tests, 0 failed;
+  APK `app-debug-apk`). Lint report not read. Nothing on a phone. Steps 4 (token field) + 5 (app PR) given to the same agent.
