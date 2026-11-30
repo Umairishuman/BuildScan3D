@@ -15,7 +15,13 @@ const getJson = <T,>(url: string): Promise<T> =>
  * has and whether it shows the demo cards, so on the deployed site only openable scans are listed (D-103). `loading` is true until both
  * lists have arrived; if the scan route fails, only the hand-written projects are returned and `error` says why.
  */
-export function useAllProjects(): { projects: Project[]; loading: boolean; error: string | null } {
+export function useAllProjects(): {
+  projects: Project[];
+  loading: boolean;
+  error: string | null;
+  /** /api/local's `demos`: true on a PC that serves its own scans, false on the deployed site (D-103, D-110). */
+  demos: boolean;
+} {
   const [bundles, setBundles] = useState<Project[]>([]);
   const [local, setLocal] = useState<{ splats: ReadonlySet<string>; demos: boolean }>({ splats: new Set(), demos: true });
   const [loading, setLoading] = useState(true);
@@ -48,5 +54,5 @@ export function useAllProjects(): { projects: Project[]; loading: boolean; error
       hideUnavailable: !loading && !error,
       localSplats: local.splats,
       showDemos: local.demos,
-    }), loading, error };
+    }), loading, error, demos: local.demos };
 }
