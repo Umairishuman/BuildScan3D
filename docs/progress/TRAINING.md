@@ -4629,6 +4629,13 @@ igs.txt`):
   render score and time against R-101 (148.2 min) and R-059 (183.8 min). Deadline 2026-12-01 night (D-105: noon 2026-12-02).
 - **Before the start:** GPU idle (14 MiB used, no compute processes), no pipeline process running, 136 GB disk free.
 - **Start → end:** (running)
-- **Errors during the run:** (none so far)
+- **Progress (written during the run):** select 0.47 min (1,013 frames); SfM 31.11 min (GPU COLMAP, matching then
+  `global_mapper`, ended ~19:58; R-101: 50.4 min); `--auto` analyzer → route **normal SfM**: 1,013 / 1,013 frames
+  placed, 52 textured windows, 0 weak / featureless / holes, ARCore tracked 98.6 %, sim3 148 inliers, median 4.95 cm
+  (`work_auto2_sfm/analysis.json`); export 1,013 frames; prior with DA3-BASE (`--fill_scale --da3_conf_min 1.1`) from ~19:59.
+  Quiet-PC flag removed after SfM.
+- **Errors during the run:**
+  1. 19:59 prior — `Error registering eval resolver: resolver 'eval' is already registered`, once per chunk → cause: the
+     same harmless DA3 / omegaconf message as in R-131 (line ~3538) → no action; the run continues (resolved: not an error).
 - **Result:** (running)
 - **Verdict:** (running)
