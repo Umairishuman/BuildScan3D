@@ -1311,3 +1311,34 @@ plan updated (detect path holes; hole-aware loop checks).
 - Next: Umair looks at the site in his Chrome / phone and says whether to push + PR `fix/site-cards` then
   `feature/server-auto`; Dashboard demo panels (STATUS §7.10); "run it" → R-149 (`run_full.sh … -- --auto`,
   tag not auto1); D-106 app hint (new app version on merge); OD-20 before exposing the server.
+
+## 2026-11-30 (night) · Umair + agents (orchestrator session from NEXT_SESSION_PROMPT.md) · feature/server-auto
+
+**WAITING FOR UMAIR**
+1. RunPod / remote recipe (OD-7, RunPod part): (b) keep v3 there and say so in the docs *(agent's recommendation for
+   the freeze)*, (a) port to v9 (several days, image rebuild, paid pod tests), (c) hide the remote modes. Also: does
+   the image `umairishuman/buildscan-gpu:latest` exist, and is the friend's PC still available?
+2. Check the deployed preview of PR #45 / #46 in Chrome and on the phone (splats, `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9`);
+   headless Chrome here cannot render splats.
+
+- Did: session started 19:2x from the brief (NEXT_SESSION_PROMPT.md); records read, open runs checked
+  (`run_times.py check`: 0 FAIL, 43 WARN, no open run). Run number: the brief's R-149 – R-157 are already Zaid's
+  (`origin/feat/splat-compress`, compression runs of 2026-11-30), so the scan #6 `--auto` run is **R-158** (D-091 /
+  D-096 rule); D-112 is still free. The first `git push` was refused by Claude Code's permission check; Umair then
+  confirmed in the session ("Yes, all branches"): push `fix/site-cards`, `feature/server-auto` and the agents' own
+  branches and open PRs, never merge (as D-108). Pushed both; PRs
+  [#45](https://github.com/Umairishuman/BuildScan3D/pull/45) (`fix/site-cards` → `master`) and
+  [#46](https://github.com/Umairishuman/BuildScan3D/pull/46) (`feature/server-auto` → `fix/site-cards`), CI pending.
+  Agents started (each in its own worktree, branch from `feature/server-auto`): Track D step 1 pathfinding design
+  (opus, `feature/app-pathfinding`), Track C upload token (sonnet, `feature/server-token`), Track B Dashboard panels
+  (sonnet, `fix/dashboard-real-data`), Track F RunPod survey (haiku, read-only, finished). Umair: after these, **at
+  most 2 agents at a time** (usage limit).
+- RunPod survey (checked by the orchestrator against the files): local server = v9 (`server/pipeline.py:62`,
+  `BUILDSCAN_PIPELINE` default v9); RunPod and remote SSH run the v3 `PIPELINE_COMMANDS`
+  (`server/runpod_client.py:314`, image `umairishuman/buildscan-gpu:latest` at line 111); `docker/Dockerfile.gpu`
+  has no bs-colmap2, DA3 weights, semantic env or `run_full.sh`; PROCESSING_GUIDE line 148 already says "not ported".
+  Hub image contents not confirmed.
+- Runs: R-158 scan #6 `run_full.sh … auto2 -- --auto`, GPU COLMAP, started 2026-11-30 19:27:49 in screen `r149`
+  from `BuildScan3D-final` @ 5db49d8 (running; `SFM_RUNNING` flag set for the agents).
+- Decisions: none new (push confirmation falls under D-108).
+- Next: close R-158 and write the D-105 outcome (D-112); agent results → PRs; Track D steps 2 – 5 one after the other.
