@@ -1179,4 +1179,11 @@ plan updated (detect path holes; hole-aware loop checks).
 - Licences read: OD-17 updated, **OD-21** new (CLIP's model card puts deployed use out of scope).
 - Final report: chapter 10 rewritten (the mid report's plan is mostly built; team to confirm), chapter 3 status table,
   chapters 7 / 8 / 8b, PDF rebuilt. Merge rehearsal: only three record files conflict; pytest on the combined code passes.
-- Next: Tayyab: OD-10, OD-16, OD-17, OD-18, OD-19, OD-21; push and PRs. Umair / Zaid: report TODOs, FINAL_PLAN M1 - M4.
+- Later the same day: Tayyab answered the open decisions with "all as recommended": **D-101** (`--auto` default; server and
+  `scripts/buildscan` left to Umair), **D-102** (ALIKED weak-texture only, built as `--weak_aliked`, off until Tayyab settles
+  the licence), **D-103** (R-145 in the demo without its height; local bundle patched in both trees, original kept as
+  `gs_auto4/scan_with_height.json`, `plan.png` renamed because the height is printed on it; viewer change on
+  `feature/ux-security` 9c057b1), **D-104**, **D-105**, **D-106**. **R-149** started (tests `--weak_aliked` on scan_009).
+- Report: app / server / usability section drafted for Umair, security review, stale paths and times in chapters 1, 4, 9, 10
+  and the appendices, long lines. Drafts: `DEMO_SCRIPT.md`, `UAT_SHEET.md`, slides. None reviewed by a person.
+- Next: Tayyab: licence question (OD-17), push and PRs, review the drafts. Umair / Zaid: report TODOs, FINAL_PLAN M1 - M4.

@@ -34,9 +34,9 @@ BuildScan~3D's mission is to make indoor 3D scanning accessible to everyone by s
     \item Automated reconstruction process which includes extraction of keyframes, COLMAP SfM, Sim3 for metric scaling, and splatfacto 3DGS training.
     \item Local and cloud-based GPU serving via FastAPI processing server.
     \item 3D model measurement.
-    \item Structural layer including construction of plane, corners, wall lengths, detection of doors, and making of floor plans (prototype was created in FYP-1; completion in FYP-2).
-    \item Three.js web viewer as model viewing and measurement application (FYP-2).
-    \item 3D mesh production based on the reconstructed model (plan exists, not yet scheduled).
+    \item Structural layer including construction of plane, corners, wall lengths, detection of doors, and making of floor plans (built in FYP-1; limits in Section~\ref{sec:eval-layout}).
+    \item Three.js web viewer as model viewing and measurement application.
+    \item 3D mesh production based on the reconstructed model.
     \item CI/CD pipeline leveraged through GitHub Actions.
 \end{itemize}
 
@@ -48,8 +48,8 @@ BuildScan~3D's mission is to make indoor 3D scanning accessible to everyone by s
     \item \textbf{Pose Prior Module}: Coordinate alignment from ARCore OpenGL coordination system to COLMAP or Nerfstudio reference using conversion of quaternion to rotation matrix and Sim3 metric alignment.
     \item \textbf{Reconstruction Pipeline Module}: COLMAP extracting of features, matching, mapping, undistorting of images, lens self-calibration, and training of Nerfstudio splatfacto 3DGS.
     \item \textbf{Processing Server Module}: FastAPI backend responsible for uploading datasets, managing jobs, tracking and dispatching of the cloud GPU using RunPod API.
-    \item \textbf{Structural Layer Module}: Recreation of the construction of the room next to the splat model (\texttt{structure.py}): the planes of the floors and walls, corners as well as the walls' lengths, doors or any other opening (the floor polygon which is used for providing plans and measurements). Prototype created; finishing shall occur in FYP-2.
-    \item \textbf{Web Viewer Module} (FYP-2): Viewer created in Three.js and WebGPU containing a rendering of the splat and accommodating 1:1 measurements.
+    \item \textbf{Structural Layer Module}: Recreation of the construction of the room next to the splat model (\texttt{layout.py}): the planes of the floors and walls, corners as well as the walls' lengths, doors or any other opening (the floor polygon which is used for providing plans and measurements).
+    \item \textbf{Web Viewer Module}: Viewer created in Three.js (Spark, WebGL) containing a rendering of the splat and accommodating 1:1 measurements.
 \end{enumerate}
 
 \section{Stakeholders and User Classes}
@@ -58,11 +58,11 @@ Main users are construction site supervisors, facility maintenance teams, and ar
 \section{Success Criteria}
 \label{sec:success}
 \begin{enumerate}
-    \item Metric precision: distances taken on the model are within 5\% of the tape-measure actual distance (measured: average 0.19\%, maximum 0.29\%).
+    \item Metric precision: distances taken on the model are within 5\% of the tape-measure actual distance (v3: average 0.19\%, maximum 0.29\%; automatic pipeline: room length $-1.86$\%).
     \item Reconstruction quality: held-out PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85.
-    \item Processing duration: the total time taken from submitting the data to the visible model is under 35 minutes on the NVIDIA RTX 4090 cloud (FYP-2 goal; projected and not yet measured; the present result is 75 minutes on the development RTX 3070).
+    \item Processing duration: the total time taken from submitting the data to the visible model is under 35 minutes on the NVIDIA RTX 4090 cloud (FYP-2 goal; projected and not yet measured; the automatic pipeline takes 72 to 106 minutes on the development RTX 3070).
     \item Capture guidance: the real-time IQA helps users decrease the errors by at least 50\% in the process compared to the case when no interactive process is suggested.
-    \item Structural layer: walls, wall lengths, and doors are extracted automatically with the accuracy being within accepted 5\% (FYP-2; not checked against the tape measure yet).
+    \item Structural layer: walls, wall lengths, and doors are extracted automatically with the accuracy being within accepted 5\% (one room length checked against the tape, $-1.86$\%; other walls and openings not checked).
 \end{enumerate}
 
 \section{Constraints and Assumptions}

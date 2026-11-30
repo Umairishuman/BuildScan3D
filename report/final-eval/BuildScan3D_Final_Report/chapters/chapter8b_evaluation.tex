@@ -9,7 +9,8 @@ rendered at their camera poses. Because training refines the cameras, each held-
 frozen model (six degrees of freedom plus a per-channel colour gain), then PSNR and SSIM are measured at half resolution
 (\texttt{eval\_align.py}); the size of each correction is reported too. Older results use the colour-fitted PSNR
 without pose alignment (\texttt{eval\_offpath.py}); the two are not mixed in one comparison.
-\paragraph{Metric accuracy.} Tape-measured lengths against the same lengths in the model (\texttt{tape\_check.py}).
+\paragraph{Metric accuracy.} Tape-measured lengths against the same lengths in the
+model (\texttt{tape\_check.py}).
 \paragraph{Time.} Every stage of every run writes its own duration (\texttt{timing.json}, \texttt{stages.tsv}); all runs
 are listed in \texttt{docs/progress/runs.tsv} (D-090).
 \paragraph{Machine.} Unless stated, an RTX~3070 with 8\,GB, 16\,GB of RAM, Windows~11.
@@ -56,7 +57,7 @@ v6 (mid report) & 42 & 26.52 & 0.8886 & mid report \\
 v9 end to end & 79 & 25.16$^a$ & 0.8247 & P\&S 4.16 \\
 v9, faster training & 79 & 25.14$^a$ & 0.8251 & R-062 \\
 v9, faster training + photometric init & 79 & 25.16$^a$ & 0.8240 & R-063 \\
-Automatic pipeline (\texttt{--auto}) & 62$^b$ & 24.61$^a$ (25.33 aligned) & 0.8222 (0.8350) & R-136 \\
+Automatic pipeline (\texttt{-{}-auto}) & 62$^b$ & 24.61$^a$ (25.33 aligned) & 0.8222 (0.8350) & R-136 \\
 Automatic, photometric initialisation & 62$^b$ & 24.50$^a$ (25.11 aligned) & 0.8233 (0.8335) & R-144 \\
 Automatic, ALIKED features & 62$^b$ & 24.05$^a$ (25.24 aligned) & 0.8091 (0.8320) & R-146 \\
 \bottomrule
@@ -87,7 +88,7 @@ Sensor chain with scale-drift correction & 22.67 & & R-094 / R-096 \\
 + camera refinement in training & 23.96 & 0.896 & R-120 \\
 + extra video frames in weak stretches & 24.25 & 0.898 & R-128 \\
 Same, Depth Anything 3 priors with confidence cut-off$^c$ & 24.25 & & R-133 \\
-Automatic pipeline (\texttt{--auto}, sensor path chosen by itself) & 23.07$^d$ & & R-135 \\
+Automatic pipeline (\texttt{-{}-auto}, sensor path chosen by itself) & 23.07$^d$ & & R-135 \\
 Same + track directions in the rotation solve (rejected) & 21.81$^h$ & & R-140 \\
 \textbf{Automatic pipeline with ALIKED features} & \textbf{25.68}$^d$ & & R-145 \\
 \bottomrule
@@ -111,7 +112,7 @@ ALIKED is slower (20.5 against 3.9 minutes). The room layout of this recording i
 \section{The Automatic Pipeline}
 \begin{table}[htbp]
 \centering\small
-\caption{Automatic pipeline (\texttt{run\_full.sh -- --auto}): raw video to web bundle, no hand-set option}
+\caption{Automatic pipeline (\texttt{run\_full.sh -{}- -{}-auto}): raw video to web bundle, no hand-set option}
 \label{tab:eval-auto}
 \begin{tabular}{p{2.6cm}p{3.2cm}p{3.6cm}p{4.2cm}}
 \toprule
@@ -127,17 +128,17 @@ Main test room, R-136 & normal SfM (100\,\% placed); 5 of 48 windows densified &
 \section{Processing Time}
 \begin{table}[htbp]
 \centering\small
-\caption{Pipeline time per stage (minutes)}
+\caption{Pipeline time per stage in minutes (s: video length in seconds)}
 \label{tab:eval-time}
-\begin{tabular}{p{3.0cm}p{1.2cm}p{1.0cm}p{1.0cm}p{1.0cm}p{1.0cm}p{1.2cm}p{1.2cm}p{1.2cm}}
+\begin{tabular}{p{2.9cm}p{0.9cm}p{1.2cm}p{0.9cm}p{0.8cm}p{0.8cm}p{0.9cm}p{0.8cm}p{0.9cm}}
 \toprule
-\textbf{Run} & \textbf{video (s)} & \textbf{SfM} & \textbf{priors} & \textbf{init} & \textbf{train} & \textbf{model} & \textbf{after} & \textbf{total} \\
+\textbf{Run} & \textbf{s} & \textbf{SfM} & \textbf{priors} & \textbf{init} & \textbf{train} & \textbf{model} & \textbf{after} & \textbf{total} \\
 \midrule
 v9, main room (3070) & 240 & 22.4 & 8.1 & 20.4 & 42.5 & 96 & & \\
 R-031, classroom (RTX 4000 Ada) & 185 & & & & & 64.7 & & 81.0 \\
-R-134, bedroom, \texttt{--auto} & & 18.2 & 2.3 & 19.3 & 36.6 & 83.5 & 20.5 & 104.0$^f$ \\
-R-135, scan\_009, \texttt{--auto} & 188 & 3.9 + 17.6$^e$ & 1.8 & 1.4 & 27.2 & 56.4 & 15.4 & 71.9 \\
-R-136, main room, \texttt{--auto} & 240 & 28.4 & 1.9 & 17.5 & 32.9 & 86.0 & 20.1 & 106.1 \\
+R-134, bedroom, \texttt{-{}-auto} & & 18.2 & 2.3 & 19.3 & 36.6 & 83.5 & 20.5 & 104.0$^f$ \\
+R-135, scan\_009, \texttt{-{}-auto} & 188 & 3.9 + 17.6$^e$ & 1.8 & 1.4 & 27.2 & 56.4 & 15.4 & 71.9 \\
+R-136, main room, \texttt{-{}-auto} & 240 & 28.4 & 1.9 & 17.5 & 32.9 & 86.0 & 20.1 & 106.1 \\
 \bottomrule
 \end{tabular}
 
@@ -148,7 +149,7 @@ twice. Empty cells: not recorded for that run.
 NFR3 (a 60-second video in 15 minutes on an RTX~4090) is not met and was not measured on a 4090. A known saving not yet
 in the automatic recipe: the photometric initialisation, 17.5 $\rightarrow$ 7.5\,min inside the automatic pipeline
 (7.1\,min net, as training took 2.9\,min longer) at $-0.22$\,dB on the same held-out frames (R-144; R-063 on the older
-recipe: 20.1 $\rightarrow$ 7.5\,min at equal quality); open decision OD-10.
+recipe: 20.1 $\rightarrow$ 7.5\,min at equal quality); it stays out of the default recipe for now (D-106).
 
 \section{Metric Accuracy}
 \label{sec:eval-accuracy}
@@ -168,7 +169,7 @@ R-134), the classroom (2.52\,m, R-035). It fails when the floor is not reconstru
 3.4\,m below the cameras was taken as the floor (7.28\,m room, R-135). A plausibility check (camera 0.5--2.2\,m above
 the floor, room 2--5\,m high) now replaces such a floor and leaves the textured rooms unchanged (R-137), but scan\_009
 still comes out 5.25\,m high: floaters make its walls look 4.4\,m tall and the rule that the ceiling may not lie below
-the wall tops (D-072) raises it again. Its height is reported with a warning and is not trustworthy.
+the wall tops (D-072) raises it again. Its height is not trustworthy and is not shown in the demonstration (D-103).
 
 Furniture standing in the room could be taken for a wall and hide the real wall behind it: two of four models of
 the main room had a wrong plan for this reason (R-144, R-146), although the closed-room check passed. A surface with

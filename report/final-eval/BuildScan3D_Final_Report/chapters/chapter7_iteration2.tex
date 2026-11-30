@@ -28,7 +28,8 @@ that the mesh can use (P\&S~4.17).
 \paragraph{Speed.} Exact TV-loss and colour fixes cut training from 42.5 to 28.2 minutes and a photometric-only
 PatchMatch cut the initialisation from 20.1 to 7.5 minutes at the same held-out quality (R-062, R-063). MCMC
 densification and skipping SfM re-triangulation were tried and rejected on quality (R-070, R-065).
-% TODO(Tayyab): OD-10 (adopt R-063 in --auto) once decided.
+Inside the automatic pipeline the photometric initialisation saved 7.1~minutes net at $-0.22$\,dB (R-144, one room);
+it is not part of the default recipe (D-106).
 
 \section{Room Layout, Semantics, Mesh and Floor Plan}
 \paragraph{Room layout.} \texttt{layout.py} finds the floor, the ceiling and any number of walls from planar regions of
@@ -86,12 +87,12 @@ stretch, the best so far (R-133).
 The remaining model pages were read on 30~November~2026: Grounding~DINO tiny and SAM ViT-B are marked Apache~2.0,
 LightGlue releases code and weights under Apache~2.0, and the ALIKED repository is BSD 3-Clause without a separate
 statement on its weights. The CLIP ViT-B/16 card declares any deployed use out of scope, so the fixture check needs
-a different model before deployment (open decision OD-21).
+a different model before deployment; it is kept for the demonstration only (D-105).
 
 \section{The Automatic Pipeline}
 \label{sec:auto}
 Until November every recording needed hand choices: which recipe, which keyframe window, which stretches to treat
-specially. \texttt{run\_v8.py --auto} (D-099) makes these choices from the recording itself and writes every choice and
+specially. \texttt{run\_v8.py -{}-auto} (D-099) makes these choices from the recording itself and writes every choice and
 its reason to \texttt{auto.json}:
 \begin{itemize}
     \item one recipe for all recordings (pose-free keyframes, retrieval pairs, planar prior, blur model, PGSR-lite,
@@ -102,11 +103,30 @@ its reason to \texttt{auto.json}:
           Section~\ref{sec:featureless} (\texttt{sensor\_path.py}, the chain in one script);
     \item extra video frames in the weak and featureless windows, and Depth Anything~3 priors with the confidence cut-off.
 \end{itemize}
-\texttt{scripts/run\_full.sh <recording> <tag> -- --auto} then runs the layout, semantics, mesh, web bundle and floor plan.
-The results are in Chapter~\ref{ch:evaluation}.
+\texttt{scripts/run\_full.sh <recording> <tag> -{}- -{}-auto} then runs the layout, semantics, mesh, web bundle and floor plan.
+Since 30~November~2026 this is the default for a new recording (D-101). Learned ALIKED features are meant only for
+recordings that normal SfM cannot place (D-102); repeating SfM with them is an option that stays off until the licence
+of the ALIKED weights is settled. The results are in Chapter~\ref{ch:evaluation}.
 % TODO(Umair): the server runs this command for phone uploads (COMPLETION_PLAN 2.3).
 
 \section{Capture App and Server}
-% TODO(Umair): app v0.3.5 - v0.3.7 (USB upload, new UI, update prompts, numbered scans, iqa_ms), server on Linux,
-% online site (Vercel + R2, D-076), CI/CD. Source: STATUS.md section 8 (2026-11-06 to 2026-11-23).
-\textit{To be written by the app and server owner.}
+% DRAFT 2026-11-30 (Tayyab's agent, from STATUS.md section 8 and DECISIONS.md). TODO(Umair): check every sentence, add
+% what is missing (device tests, server on --auto, screenshots).
+\paragraph{Capture app.} Between 6 and 12~November the app got its own package name, signed releases and in-app updates
+(D-058 to D-060), moved to \texttt{android/} (D-063), and uploads the camera, anchor and lens files as well (v0.3.5).
+Version 0.3.6 added uploading over a USB cable with a connection bar, speed display and automatic restart (D-062) and
+a light interface with bottom navigation, a Server tab, upload checks and a Stop button (D-064). Version 0.3.7 added
+update prompts with the release notes (D-068), numbered recordings (D-065) and a per-frame timing of the quality check
+(NFR2); it was not tested on a device before release. The first recording with v0.3.6, a classroom, was uploaded over
+USB and processed on the Ubuntu PC in 81~minutes (R-031).
+\paragraph{Upload server.} The FastAPI server runs on Linux, reports devices, upload progress and failures, and answers
+the app's network search (D-057). It can run the v9 pipeline instead of the v3 recipe by a setting; running the
+automatic pipeline for phone uploads is the next step.
+\paragraph{Online site.} The web interface is deployed on Vercel and reads scan bundles from a Cloudflare~R2 bucket
+(D-076); publishing refuses any upload that would pass 9.5\,GB, inside the 10\,GB free tier (D-077).
+\paragraph{Usability review.} The viewer and the app were reviewed against Nielsen's ten heuristics, WCAG~2.2~AA and the
+Android touch-target guidelines (\texttt{docs/HCI.md}, D-100). Viewer: loading progress, error messages with a way
+forward, measuring prompts, keyboard shortcuts with a Controls panel, a phone layout, visible focus and contrast. App:
+48\,dp touch targets, a labelled record button that ignores accidental double taps, and error messages that say what to
+do. The web changes were checked in a headless browser, the app changes by a build and Android lint (0~errors); neither
+has been tested with users, a screen reader or on a phone.
