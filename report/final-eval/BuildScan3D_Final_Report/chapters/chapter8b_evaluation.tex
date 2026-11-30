@@ -1,6 +1,5 @@
 % DRAFT 2026-11-28 (Tayyab's agent, from the project records). Only measured values; sources in brackets
 % (R-NNN = docs/progress/TRAINING.md, D-NNN = DECISIONS.md, P&S = Problems_and_Solutions.md).
-% TODO(agent, 2026-11-28 night): R-136 rows, layout fallback, viewer load times, .spz quality.
 \chapter{Evaluation}
 \label{ch:evaluation}
 
@@ -59,6 +58,7 @@ v9, faster training & 79 & 25.14$^a$ & 0.8251 & R-062 \\
 v9, faster training + photometric init & 79 & 25.16$^a$ & 0.8240 & R-063 \\
 Automatic pipeline (\texttt{--auto}) & 62$^b$ & 24.61$^a$ (25.33 aligned) & 0.8222 (0.8350) & R-136 \\
 Automatic, photometric initialisation & 62$^b$ & 24.50$^a$ (25.11 aligned) & 0.8233 (0.8335) & R-144 \\
+Automatic, ALIKED features & 62$^b$ & 24.05$^a$ (25.24 aligned) & 0.8091 (0.8320) & R-146 \\
 \bottomrule
 \end{tabular}
 
@@ -67,7 +67,10 @@ Automatic, photometric initialisation & 62$^b$ & 24.50$^a$ (25.11 aligned) & 0.8
 (49 of 79 identical, the rest at most 0.2\,s away).
 \end{table}
 The v6 and v9 rows use different held-out lists and are not directly comparable: the v9 list holds out off-path
-views, which are harder.
+views, which are harder. On this textured room learned ALIKED features gave no gain over SIFT (25.24 against
+25.33\,dB aligned on the same 62 frames) and a slower SfM (52.6 against 28.4~minutes): feature extraction took 25.2
+instead of 0.6 and matching 18.4 instead of 1.0~minutes, while the mapper was faster (5.8 instead of 21.4; R-146).
+Other software was running on the PC during R-146, so its times are indicative.
 
 \section{Featureless Walls}
 \begin{table}[htbp]
@@ -153,7 +156,8 @@ On the v3 model, six tape-measured lengths from 0.46 to 6.70\,m differed by 4.8\
 0.29\,\%, well inside NFR6 ($\leq$\,5\,\%). The faster v9 SfM made the main room 6.617\,m long (v9 end to end; 6.60\,m in the all-frames model) against
 6.70\,m on the tape ($-1.24$ to $-1.5$\,\%), still inside NFR6; its scale changes between SfM runs (known limit).
 With the automatic pipeline (R-136) the main room comes out as a closed room of 6.575 $\times$ 4.380\,m; the tape
-gives 6.700\,m for its length ($-1.86$\,\%, inside NFR6; the hand-set v9: 6.617\,m, $-1.24$\,\%).
+gives 6.700\,m for its length ($-1.86$\,\%, inside NFR6; the hand-set v9: 6.617\,m, $-1.24$\,\%). With ALIKED features it is 6.553\,m ($-2.2$\,\%, R-146 with the
+layout of R-148).
 % TODO(Umair): tape sheets for scans #3, #6, #7, #8 (issue #20).
 
 \section{Room Layout}
@@ -165,6 +169,14 @@ R-134), the classroom (2.52\,m, R-035). It fails when the floor is not reconstru
 the floor, room 2--5\,m high) now replaces such a floor and leaves the textured rooms unchanged (R-137), but scan\_009
 still comes out 5.25\,m high: floaters make its walls look 4.4\,m tall and the rule that the ceiling may not lie below
 the wall tops (D-072) raises it again. Its height is reported with a warning and is not trustworthy.
+
+Furniture standing in the room could be taken for a wall and hide the real wall behind it: two of four models of
+the main room had a wrong plan for this reason (R-144, R-146), although the closed-room check passed. A surface with
+20 to 80\,\% of the cameras alongside it on either side, and whose top is below 75\,\% of the room height, is no
+longer a wall. Both plans then give the room (6.582 $\times$ 4.367 and 6.553 $\times$ 4.374\,m; tape length
+6.700\,m), five other models are unchanged, and on scan\_009, whose outline stays open, some wall pieces disappear
+(R-148). The thresholds were chosen on this room and no L-shaped room was tested. A short slanted wall piece at one
+corner of the main room remains.
 
 \section{Semantic Labels}
 On the main test room, 15 of 15 detected fixtures were correct and 15 of 17 visible fixtures were found (v10, P\&S

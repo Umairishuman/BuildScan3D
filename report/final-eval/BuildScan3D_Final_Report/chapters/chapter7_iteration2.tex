@@ -37,7 +37,7 @@ export (D-071); the ceiling may not lie below the wall tops (D-072); open-to-the
 a closed-room check and floor area only for closed outlines were added in the Step~4 work (R-053 to R-057, D-075). A
 floor or ceiling that a handheld recording cannot have (camera more than 2.2\,m above the floor) now falls back to a
 plausible plane with a warning (2026-11-28, after R-135).
-% TODO(agent): numbers of the layout fallback test once measured.
+The test of this rule is reported in Section~\ref{sec:eval-layout}.
 \paragraph{Semantics v10.} Grounding DINO proposals with SAM masks on keyframes, decoy classes to absorb look-alikes,
 votes on the Gaussians with class-specific geometry rules, and a CLIP check of small fixtures (switches, sockets).
 On the room it was developed on, 15 of 15 detections were correct and 15 of 17 visible fixtures were found
@@ -83,7 +83,10 @@ commercial use. Metric3D (depth priors) does not; Depth Anything~3 BASE (Apache~
 five times more consistent between neighbouring frames (R-131); with a cut-off on its own confidence (no prior where
 it is unsure, as on the blank wall) the model scores 24.25\,dB, the same as with Metric3D, and 26.56\,dB on the blank-wall
 stretch, the best so far (R-133).
-% TODO(team): licence audit of the remaining models (Grounding DINO, SAM, CLIP) - STATUS 7.9.
+The remaining model pages were read on 30~November~2026: Grounding~DINO tiny and SAM ViT-B are marked Apache~2.0,
+LightGlue releases code and weights under Apache~2.0, and the ALIKED repository is BSD 3-Clause without a separate
+statement on its weights. The CLIP ViT-B/16 card declares any deployed use out of scope, so the fixture check needs
+a different model before deployment (open decision OD-21).
 
 \section{The Automatic Pipeline}
 \label{sec:auto}
