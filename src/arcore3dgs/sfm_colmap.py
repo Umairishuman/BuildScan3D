@@ -9,7 +9,8 @@ images; ARCore is used here only for metric scale + gravity (Sim3 alignment of c
 Stages (all into <work_sfm>):
   extract   SIFT on the keyframes, one OPENCV camera initialised from ARCore intrinsics
   match     exhaustive GPU matching (592 frames ~ 20 min)
-  map       global_mapper (GLOMAP) -> sparse/0, refines poses + focal + distortion
+  map       global_mapper (GLOMAP) -> sparse/0, refines poses + focal + distortion; if the GPU runs out of memory,
+            reruns on the CPU (--gpu_fallback, gpu_fallback.json, R-109)
   undistort image_undistorter -> undistorted PINHOLE images
   export    Sim3-align to the ARCore/BA poses, write frames.json (same format as prepare.py),
             images/, init_points.ply (SfM points), report.json
@@ -17,7 +18,7 @@ Stages (all into <work_sfm>):
   python src/arcore3dgs/sfm_colmap.py --work <dataset>/work --out <dataset>/work_sfm [--stage all]
 """
 import os, json, argparse, subprocess, shutil, struct, importlib.util
-import shlex
+import re, shlex, time
 import numpy as np, cv2
 import toolpaths
 from scipy.spatial.transform import Rotation as R
@@ -42,6 +43,10 @@ ap.add_argument("--retrieval", type=int, default=0,
 ap.add_argument("--mapper_args", default="",
                 help="extra options for the map step, passed as they are, e.g. "
                      "\"--GlobalMapper.ba_ceres_use_gpu 0\" (CPU / GPU split tests, R-072); empty = COLMAP's defaults")
+ap.add_argument("--gpu_fallback", type=int, default=1,
+                help="1 = if global_mapper runs out of GPU memory (e.g. CUDSS_STATUS_ALLOC_FAILED: the scan does not fit "
+                     "the GPU, R-109), rerun the map step with global positioning and bundle adjustment on the CPU; "
+                     "0 = fail as before")
 ap.add_argument("--vocab", default="", help="faiss vocabulary tree (default: tools/colmap_dl/vocab/, SIFT or ALIKED)")
 ap.add_argument("--bridge", type=int, default=1,
                 help="if mapping splits into several components, match the frames outside the largest one against "
@@ -138,14 +143,64 @@ def components(sp):
     return sorted(comps, key=lambda c: -len(c[1]))
 
 
+# GPU out of memory in global_mapper (cuDSS / CUDA): COLMAP stops with no model and no CPU fallback (R-109)
+GPU_OOM = re.compile(r"ALLOC_FAILED|out of memory|cudaErrorMemoryAllocation", re.I)
+CPU_OPTS = ["--GlobalMapper.gp_use_gpu", "0", "--GlobalMapper.ba_ceres_use_gpu", "0"]
+MAP_ON_CPU = False      # set after a fallback, kept for later bridge rounds
+
+
+def without(tokens, names):
+    """Drop '--name value' and '--name=value' for the given option names (COLMAP refuses an option given twice)."""
+    out, skip = [], False
+    for tk in tokens:
+        if skip:
+            skip = False; continue
+        name = tk.split("=", 1)[0]
+        if name in names:
+            skip = "=" not in tk; continue
+        out.append(tk)
+    return out
+
+
+def map_step(sp):
+    global MAP_ON_CPU
+    extra = shlex.split(args.mapper_args)
+    base = (args.mapper, "--database_path", db, "--image_path", os.path.join(WK, "images"), "--output_path", sp)
+    if MAP_ON_CPU:
+        return colmap(*base, *without(extra, CPU_OPTS[0::2]), *CPU_OPTS)
+    t0 = time.time()
+    try:
+        return colmap(*base, *extra)
+    except subprocess.CalledProcessError:
+        logf = os.path.join(OUT, f"{args.mapper}.log")
+        text = open(logf, errors="replace").read() if os.path.exists(logf) else ""
+        hit = GPU_OOM.search(text)
+        if args.mapper != "global_mapper" or not args.gpu_fallback or not hit:
+            raise
+        failed = os.path.join(OUT, f"{args.mapper}_gpu_failed.log")
+        shutil.move(logf, failed)
+        line = next((l.strip() for l in text.splitlines() if hit.group(0) in l), hit.group(0))
+        note = dict(reason=line[-300:], failed_after_s=round(time.time() - t0, 1), failed_log=os.path.basename(failed),
+                    rerun_with=" ".join(CPU_OPTS))
+        json.dump(note, open(os.path.join(OUT, "gpu_fallback.json"), "w"), indent=1)
+        print(f"GPU out of memory in {args.mapper} after {note['failed_after_s']} s ({hit.group(0)}): "
+              f"rerunning on the CPU with {note['rerun_with']} (log kept as {note['failed_log']})", flush=True)
+        if os.path.exists(sp):
+            shutil.rmtree(sp)
+        os.makedirs(sp)
+        MAP_ON_CPU = True
+        return colmap(*base, *without(extra, CPU_OPTS[0::2]), *CPU_OPTS)
+
+
 if run("map"):
     sp = os.path.join(OUT, "sparse")
+    if os.path.exists(os.path.join(OUT, "gpu_fallback.json")):     # from an earlier map of this folder
+        os.remove(os.path.join(OUT, "gpu_fallback.json"))
     for rnd in range(args.bridge + 1):
         if os.path.exists(sp):
             shutil.rmtree(sp)
         os.makedirs(sp)
-        colmap(args.mapper, "--database_path", db, "--image_path", os.path.join(WK, "images"), "--output_path", sp,
-               *shlex.split(args.mapper_args))
+        map_step(sp)
         comps = components(sp)
         print(f"mapping round {rnd}: components {[len(c[1]) for c in comps]} of {len(fr)} frames", flush=True)
         if comps and comps[0][0] != "0":                     # export reads sparse/0: make it the largest
@@ -332,5 +387,7 @@ if run("export"):
                  "property float z\nproperty uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n").encode())
         f.write(el.tobytes())
     rep = m2["sfm"]; rep.update(points=len(X), undistorted_size=[cam[1], cam[2]], pinhole=[fx, fy, cx, cy])
+    if os.path.exists(os.path.join(OUT, "gpu_fallback.json")):   # map step fell back to the CPU (GPU out of memory)
+        rep["gpu_fallback"] = json.load(open(os.path.join(OUT, "gpu_fallback.json")))
     json.dump(rep, open(os.path.join(OUT, "report.json"), "w"), indent=1)
     print(json.dumps(rep, indent=1))
