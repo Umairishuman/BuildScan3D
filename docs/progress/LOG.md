@@ -1399,4 +1399,4 @@ plan updated (detect path holes; hole-aware loop checks).
 - "FYP demo workspace" fix (haiku agent, PR #47, 1f4ac97): `DashboardHome/TopBar.tsx:187` shows "Final-year project"
   on the deployed site (demo text kept locally via `demoMode`); `Navbar.tsx:162` has no demos flag, so it says
   "Final-year project" in both modes. The agent also added a §8 line to prototype/web-ui/STATUS.md on that branch:
-  merging #47 into `feature/server-auto` will conflict with the orchestrator's §8 line there (keep both lines). CI pending.
+  merging #47 into `feature/server-auto` will conflict with the orchestrator's §8 line there (keep both lines). CI green after 1f4ac97 (web build, Python 3.10 – 3.12).
