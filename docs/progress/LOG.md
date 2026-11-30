@@ -1287,3 +1287,27 @@ plan updated (detect path holes; hole-aware loop checks).
   thumbnails that are not deployed (10 URLs, HTTP 400); (3) the Projects header shows demo numbers and a demo user.
   Not tested: phone browser, measuring, size cards, the APK on a phone.
 - Next: fix (1) – (3); server runs the new recipe (2.3); full `--auto` test (new run ID, R-149) when Umair says so.
+- Later (agent for Umair, worktree `../BuildScan3D-final`; Umair: finished product by 2026-12-06, report parked; no
+  GPU run until he says "run it"): Tayyab's `fix/viewer-perf` / `feature/ux-security` are not on origin, so nothing
+  to merge first. Website problems reproduced on the deployed site with headless Chrome screenshots: (a) the 404
+  page on `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9`; (b) the error cards are local-only `/splats/*.spz`
+  (newroom-v9e2e: "Failed to fetch … newroom_v9e2e.spz: 404"); (c) the 10 HTTP 400 thumbnails were never committed
+  (only `scan_008_plan.png` exists anywhere), the cards showed their alt text; (d) demo header. Fixed on
+  `fix/site-cards`: alias id for the replaced copy, `/api/local` (local splats + demo switch), `ScanThumbnail`
+  placeholder, Dashboard on `useAllProjects`, team chip (D-102), demo cards hidden on the deployed site (D-103), real
+  featured card. Checked in a local production build in deployed mode (`SCANS_LOCAL=0` + the R2 URL): Projects lists
+  the 8 published scans, 8 / 8 ready / 0 / 0; local mode keeps the demo cards. **Not checked:** splat rendering
+  (headless Chrome here stays on "Loading" for every scan, also scan #7 on the unchanged site; the GPU flag crashed
+  Chrome), phone layout. Umair answered eight questions (all as recommended except scan #8, where no recommendation
+  was given): D-082, D-092 rejected, D-102 – D-106; R-148's `work_auto1` / `work_auto1_sfm` (3.1 GB) kept for now.
+  Server (#31 / #32) on `feature/server-auto` (fast-forwarded onto `fix/site-cards`): v9 default, `BUILDSCAN_RECIPE`
+  v9 / auto, tag per job, GPU queue, `=== all done` check, results in `/status` / `/jobs`, read-only recipe in
+  `/config`, `BUILDSCAN_AUTOPUBLISH` (off); `toolpaths.colmap()` prefers `bs-colmap2` (D-082). Tests in a scratch
+  venv from `tests/requirements.txt` (bs-server's Python; the system Python has no venv module): 346 passed,
+  1 skipped (keytool); ruff clean; `next build` + eslint clean (one old warning in `ExportModal.tsx`); server started
+  in dry_run on port 8917, `/config` answers `pipeline v9, recipe v9`.
+- Runs: none (R-149 waits for Umair's "run it"). Decisions: D-082, D-092 (rejected), D-102 – D-106; OD-7 / OD-16
+  settled by D-105. Nothing pushed, `master` untouched.
+- Next: Umair looks at the site in his Chrome / phone and says whether to push + PR `fix/site-cards` then
+  `feature/server-auto`; Dashboard demo panels (STATUS §7.10); "run it" → R-149 (`run_full.sh … -- --auto`,
+  tag not auto1); D-106 app hint (new app version on merge); OD-20 before exposing the server.
