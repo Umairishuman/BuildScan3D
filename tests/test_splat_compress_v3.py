@@ -332,3 +332,15 @@ def test_concat_joins_groups_and_normals_rule(tmp_path):
     assert torch.equal(c["xyz"][30:], b["xyz"])
     with pytest.raises(ValueError):
         concat([])
+
+
+def test_matrix_config_is_valid_over_the_defaults():
+    from splat_compress.v3_gpu import sweep
+    path = os.path.join(ROOT, "src", "splat_compress", "v3_gpu", "config.matrix.json")
+    c = cfgmod.load_config(path, ["device=cpu"])
+    assert c["significance"]["exclude_eval_views"] is True and c["sweep"]["keep_files"] is False
+    names = [e["name"] for e in c["sweep"]["encoders"]]
+    assert len(names) == len(set(names)) and "ply" in names                  # the pruning-only control is part of the matrix
+    for e in c["sweep"]["encoders"]:                                         # every override must name a real setting
+        w = sweep.encoder_cfg(c["write"], e)
+        assert e["format"] in ("ply", "spz", "sog") and isinstance(w, dict)
