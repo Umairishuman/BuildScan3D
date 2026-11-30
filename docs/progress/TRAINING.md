@@ -211,6 +211,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | 75.8 min (20:24:22 → 21:40:12) | unit test 3 / 3; GPU failed after 191.7 s, CPU rerun gave a full model inside the CPU band | **fix works** (D-093) |
 | R-149 | 2026-11-30 | v3 GPU compression (`src/splat_compress/v3_gpu`) on one real splat (scan #3 `gs_r061c1`): v1-equivalence, CPU vs GPU time, PSNR / SSIM sweep, `.spz` sizes | lab PC (Ubuntu, RTX 4000 Ada, Umair's `gpu-lab-precision-3680`, over Tailscale) | seconds per stage in the entry; session about 1 h incl. setup | v3 defaults = v1 byte for byte; `vq_sh` 0.33 s GPU vs 2.65 s CPU; SH 1 PLY 48.0 MB, 32.89 dB / SSIM 0.9738 vs original; `.spz` 9.1 MB (SH 1) / 10.1 MB (SH 3); `.spz` quality and `.ksplat` not measured | Kept (first GPU run, one scan only) |
 | R-150 | 2026-11-30 | Render-based significance pruning vs opacity x volume pruning (v3 `significance` stage), SH 3 kept, scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | stage 0.6 s for 60 views (GPU) | at equal splat counts: 30% dropped 36.4 dB vs 31.4 dB, 50% dropped 30.4 vs 24.4, 70% dropped 26.4 vs 13.8 (PSNR vs original, 20 views, one scan) | Kept (new stage works; one scan) |
+| R-151 | 2026-11-30 | Delivered size and quality: significance pruning + SH 3 / SH 1 -> `.spz` (existing Spark encoder), decoded and compared with the original (`spz_quality.py`), scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
 
 ## Runs
 
@@ -4671,3 +4672,14 @@ igs.txt`):
 
   The first run scored on frames that evaluation also uses (stride 5 includes every 10th frame), which could flatter the result; the disjoint re-run (code change: `significance.offset`, commit 45d4042) lowers it by 0.3 - 1.0 dB and the gap to opacity x volume stays 5 - 13 dB. Evaluation still uses the capture's own camera path, and other viewpoints (the room seen from places the camera never went) were not tested; one scan only.
 - **Verdict:** kept: the significance score is much better than opacity x volume at removing splats (the `importance_quantile` rule, v1-style pruning is not changed). Not yet combined with SH reduction or the `.spz` / `.sog` encoders (next run); no default changed, no decision made (the preset is Zaid's choice).
+
+### R-151 · 2026-11-30 · `.spz` size and decoded quality after significance pruning, SH 3 and SH 1 (v3 + `spz_quality.py`)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (Ubuntu, RTX 4000 Ada), code in `~/zaid_compress`, scan and `to_spz.mjs` / Spark read from Umair's checkout (read only)
+- **Branch / commit:** `feat/splat-compress` @ 55d21bd (uncommitted changes: no); `src/arcore3dgs/spz_quality.py` from the same tree
+- **Dataset:** `scan_003_6de634cbb8b2/work_r061c1_sfm/gs_r061c1/splat.ply` (550,379 splats, 136.5 MB) and the work folder `work_r061c1_sfm`
+- **Command(s):** `compress_gpu <splat.ply> out/<name> --device cuda --set 'pipeline=["significance","sh_reduce"]' --set significance.drop_fraction=<f> --set significance.stride=10 --set significance.offset=5 --set sh_reduce.sh_degree=<3|1> --set 'write.formats=["ply","spz"]' --set write.spz.script=<Umair checkout>/src/arcore3dgs/to_spz.mjs --set write.spz.cwd=<Umair checkout>/prototype/web-ui`, then `spz_quality.py --ply <original splat.ply> --spz out/<name>/splat.spz --work <work_sfm> --out out/<name>/spzq.json`; f in 0 / 0.2 / 0.3 / 0.4 / 0.5, SH 3 and SH 1
+- **Goal:** the real delivered file: how small is the `.spz` and how far does its render drift from the ORIGINAL splat, as pruning and SH detail vary. Baseline: R-139 (`.spz` of the unpruned model, 92.3 % smaller, ~36 dB) and R-149 (`.spz` 9.1 / 10.1 MB).
+- **Start → end:** 2026-11-30, see result
+- **Errors during the run:** none so far
+- **Result:** (running)
+- **Verdict:** (running)
