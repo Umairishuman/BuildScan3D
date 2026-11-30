@@ -5,6 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   Bell,
+  Box,
+  Calendar,
   Command,
   Loader2,
   Menu,
@@ -14,6 +16,8 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import type { Project } from "@/lib/mockData";
+import { newestFirst } from "./Overview";
 
 interface StatusPillDef {
   label: string;
@@ -61,11 +65,29 @@ const TONE_STYLES: Record<
   slate: { bg: "bg-slate-100", fg: "text-[#334155]", dot: "bg-[#94a3b8]", border: "border-slate-200" },
 };
 
+/**
+ * Pills from the listed scans only (D-110): how many are online and the newest one's date. Nothing while the list
+ * is loading or empty; no accuracy, frame rate or device, since the site does not know them.
+ */
+const realPills = (projects: Project[], loading: boolean): StatusPillDef[] => {
+  if (loading || projects.length === 0) return [];
+  const latest = newestFirst(projects)[0];
+  const n = projects.length;
+  return [
+    { label: "Scans Online", value: `${n} room${n === 1 ? "" : "s"} to open in 3D`, Icon: Box, tone: "green" },
+    { label: "Latest Scan", value: latest.dateCaptured, Icon: Calendar, tone: "blue" },
+  ];
+};
+
 interface DashboardTopBarProps {
   isMenuOpen: boolean;
   onToggleMenu: () => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  /** true: the demo pills and badge of a local PC (D-103); false: only real values (deployed site, D-110). */
+  demoMode: boolean;
+  projects: Project[];
+  loading: boolean;
 }
 
 export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
@@ -73,7 +95,12 @@ export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
   onToggleMenu,
   searchQuery,
   onSearchChange,
-}) => (
+  demoMode,
+  projects,
+  loading,
+}) => {
+  const pills = demoMode ? PILLS : realPills(projects, loading);
+  return (
   <header className="h-16 shrink-0 px-4 sm:px-6 flex items-center gap-4 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-md sticky top-0 z-30">
     {/* Menu + brand */}
     <div className="flex items-center gap-3 shrink-0">
@@ -129,7 +156,7 @@ export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
 
     {/* Status pills */}
     <div className="hidden xl:flex items-center gap-2 flex-1 justify-center">
-      {PILLS.map((pill) => (
+      {pills.map((pill) => (
         <StatusPill key={pill.label} pill={pill} />
       ))}
     </div>
@@ -141,9 +168,12 @@ export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
         className="relative p-2 rounded-xl text-[#64748b] hover:text-[#0f172a] hover:bg-slate-100 transition-colors cursor-pointer"
       >
         <Bell className="w-4 h-4" />
+        {/* the count is demo content: no badge on the deployed site */}
+        {demoMode && (
         <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
           3
         </span>
+        )}
       </button>
 
       <div className="h-6 w-px bg-[#e2e8f0]" />
@@ -159,7 +189,8 @@ export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
       </div>
     </div>
   </header>
-);
+  );
+};
 
 const StatusPill: React.FC<{ pill: StatusPillDef }> = ({ pill }) => {
   const tone = TONE_STYLES[pill.tone];
