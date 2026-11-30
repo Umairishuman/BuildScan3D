@@ -1,7 +1,7 @@
 # BuildScan 3D — Build Status & Handoff
 
 **Single source of truth for what is built, what is next, and what has already been decided.**
-Last updated: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
+Last updated: 2026-11-25 (full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
 
 ---
 
@@ -84,6 +84,7 @@ purpose.** Do not "fix" them back.
 | D6 | **Keep Geist + Geist Mono.** Do **not** switch to Inter / JetBrains Mono. | The spec §1 asks for Inter + JetBrains Mono. The user explicitly declined. |
 | D7 | **Floor-plan artwork is hand-authored inline SVG.** Do not scrape or download a blueprint image. | Licensing risk on an FYP submission, and SVG lets status nodes anchor to real room geometry. |
 | D8 | **`/dashboard` is an Operations Overview**, not a project-workspace hero and not a project list. It shows portfolio KPIs, a featured active scan, quick actions, recent projects, an activity feed, and worker status. The full project grid lives at `/projects` (Projects nav item). | The initial "workspace hero" redesign duplicated the flow already covered by `/projects → /viewer/[id]`, leaving the landing page without genuine dashboard value. Keeps the bespoke top bar (search + four status pills) built in the previous iteration. Hamburger still opens the drawer `Sidebar` so nav is preserved. |
+| D10 | **The 3D viewer fills the whole browser window; its controls float over the model** (2026-11-25, Tayyab: the navbar + breadcrumb + project bar took ~150 px above the model, "overcrowded", "way too many placeholder stuff that doesnt work"; "floating options that dont completely block the model … whatever you think is more fluid"). Top left: menu, back, name, status dot, details card; top right: icon buttons (Layers, Measure, Download, Full screen); bottom centre: one slim toolbar that dims when the mouse is idle; bottom right: coordinates + axis gizmo. Real scans show only working controls; the demo projects keep their sample tabs behind a "…" menu. | Supersedes the viewer part of D2 (the tab bar stays only for the demo projects' Overview / History / Files / Report). |
 | D9 | **The featured project card on `/dashboard` uses the static hero PNG** (`/images/dashboard background.png`) as its render, small. | The reference render is a marketing-grade isometric that the WebGL scene can't match yet; the real 3D viewer stays at `/viewer/[id]`. |
 
 ---
@@ -131,6 +132,40 @@ real path.** Currently only `/dashboard` has a href.
 ---
 
 ## 4. Completed
+
+### Full-window 3D viewer with floating controls ✅ (2026-11-25, Tayyab's ask, D10, branch `feature/viewer-ui`)
+- **Why:** three bars (navbar 64 px, breadcrumb 44 px, project bar ~40 px) sat above the model, and many controls were
+  placeholders on real scans: the Export dialog (says "Downloaded!", writes nothing), the Measurements "Saved" list
+  (sample data) and "Tools" chips (inert), Orbit / Pan buttons (not wired for splats), the Overview / History / Files /
+  Report tabs (sample content), and two sample measurements ("Main HVAC Duct Width", "Chilled Water Pipe Header Clear
+  Height") drawn at made-up spots inside every real scan.
+- **New** `src/components/ProjectDetail/ViewerChrome.tsx`: `ViewerTitleChip` (menu, back to `/projects`, status dot,
+  name, details toggle, "…" menu for the demo tabs), `ViewerInfoCard` (description, status, splats, accuracy, date,
+  device, location), `ChromeIconButton` (icon-only, tooltip, optional count badge or download link), `ViewerToolbar`
+  (views, zoom out / in, reset, render-mode dropdown, extra toggles; dims to 40 % while the mouse is idle, full on
+  hover), `CoordinateReadout` (only while hovering the model).
+- **Modified** `src/app/viewer/[id]/page.tsx`: the viewer tab renders full-window (no AppShell); the app menu (Sidebar)
+  opens from the chip. Real scans: views 3D / Top (the splat viewer has no side / front views), Splats / Mesh only for
+  labelled bundles, Download = the real `.spz` (single-file scans), Measure toggles measuring and opens the live list
+  (no sample tabs), no Export dialog. Demo projects: five views, Splats / Mesh / Points, X-Ray, the sample panels and
+  the Export dialog (marked "demo"). The other tabs (demo only) keep the AppShell + `ProjectDetailTopBar` layout.
+  `src/components/Viewer3D/MeasurementTool.ts`: the two sample measurements only when asked (`withDemoMeasurements`,
+  default true; `SplatCanvas.tsx` passes false). `SplatCanvas.tsx`: its help pill moved up (`bottom-16`) above the
+  toolbar.
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` 0 errors, 1 known warning (ExportModal.tsx:29).
+  Headless Chrome (1440 × 860) on `next dev` 127.0.0.1:4173: `/viewer/sector-4-mep` renders the demo scene with the
+  new chrome; `/viewer/scan-009-loops` shows the chrome and "Loading Gaussian splat scan…" (software rendering does
+  not finish loading splats, as before). `npx next build` ok after both changes (2026-11-25, all routes compile).
+  Tayyab looked at it in his browser: "this looks neat for now".
+- **Follow-up 2026-11-25 (Tayyab: "add the mesh view and have it grayed out in case it's not available, also
+  semantic options ... greyed out if not available"):** the render menu always lists Splats and Mesh; Mesh is greyed
+  out with its reason on single-file scans (no `mesh.glb`). The Semantic layers button is always shown; on scans
+  without labels it is greyed out ("no semantic labels … come from the semantics stage"). Download is greyed out on
+  labelled bundles (several files, no single-file download). `ChromeIconButton.disabledReason`,
+  `ViewerToolbar.renderOptions` (mode + unavailable reason). Checked: tsc silent, eslint 1 known warning; headless
+  screenshots of `/viewer/scan-009-poseopt` (Layers greyed, Download active) and `/viewer/newroom-scan` (Layers
+  active, Download greyed), both with the Splats menu; the greyed Mesh entry inside the menu not seen (headless cannot
+  open it).
 
 ### Published scans from the R2 bucket (online site) ✅ code, not deployed yet (2026-11-19, repo D-076, issues #27 / #28 / #29)
 - **Why:** Umair wants Tayyab and evaluators to see the scans on `https://build-scan-3d.vercel.app/` without sharing
@@ -219,6 +254,57 @@ real path.** Currently only `/dashboard` has a href.
 - **Verification:** `npx tsc --noEmit` silent; `npx eslint src --max-warnings=0` → 0 errors, 1 known warning
   (ExportModal.tsx:29); `npx next build` compiled + prerendered all routes (run through `micromamba run -n bs-ns`,
   where Node lives on the Ubuntu PC). **Not checked in a browser**, and no size checked against tape yet.
+
+### Pose-refined scan_009 model in the project list ✅ (2026-11-23, session for Tayyab)
+- **Modified** `src/lib/mockData.ts`: `scan-009-poseopt` (`/splats/scan009_v9plq.spz`, R-122: R-096's cameras +
+  `--pose_opt`, all 581 frames, 521,715 splats, 9.9 MB, status draft, start pose frame_00001 as `scan-009-loops`).
+  File local only (git-ignored), converted with `src/arcore3dgs/to_spz.mjs` (2.2 s).
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` → 0 errors, 1 known warning (ExportModal.tsx:29).
+  `next build` not re-run; dev server on 127.0.0.1:4173 for Tayyab.
+
+### Loop-closed (11.d) scan_009 model in the project list ✅ (2026-11-22, night session for Tayyab)
+- **Modified** `src/lib/mockData.ts`: `scan-009-loops` (`/splats/scan009_v9plf.spz`, R-099: R-096's cameras, i.e. the
+  camera path re-solved with image pairs that see the same place at different times (`loop_path.py` +
+  `prior_ba.py --pair_priors`), R-096's recipe, all 581 exported keyframes, 513,603 splats, 9.8 MB, status draft,
+  start pose frame_00001 [-0.47, 0.06, -0.41] → [-0.51, -0.12, 0.57] from `frames.json` (same rule as the earlier
+  scan_009 entries: position, position − camera z); thumbnail reused from `scan009_v9pgsr.jpg`). File local only
+  (git-ignored), converted with `src/arcore3dgs/to_spz.mjs` (1.9 s).
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` → 0 errors, 1 known warning (ExportModal.tsx:29).
+  `next build` not re-run; dev server not started; not looked at in a browser (start pose not checked).
+
+### Depth-filled scan_009 model in the project list ✅ (2026-11-21, Tayyab's ask)
+- **Modified** `src/lib/mockData.ts`: `scan-009-depthfill` (`/splats/scan009_v9pfu.spz`, R-092: R-081's cameras,
+  `mono_prior.py --fill_scale` depth priors for the 77 frames without SfM points, `--path_prune 0.1`; 553 training
+  keyframes (69 held out), 591,387 splats, 11.1 MB, status draft, start pose frame_00001 [-0.15, -0.03, -0.11] →
+  [-0.22, -0.21, 0.87] from `transforms_fmvs.json` (same as `scan-009-tracks`); thumbnail reused from
+  `scan009_v9pgsr.jpg`). File local only (git-ignored), converted with `src/arcore3dgs/to_spz.mjs` (2.3 s).
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` → 0 errors, 1 known warning (ExportModal.tsx:29);
+  dev server on 127.0.0.1:4173 (port 3000 is inside a Windows-reserved port range on this PC now):
+  `/viewer/scan-009-depthfill` 200, the `.spz` 200 (11,102,068 bytes). `next build` not re-run; not looked at in a
+  browser by me (Tayyab inspects it).
+
+### Track-corrected scan_009 model in the project list ✅ (2026-11-20, Tayyab's ask)
+- **Modified** `src/lib/mockData.ts`: `scan-009-tracks` (`/splats/scan009_v9pfz.spz`, R-081: R-080's camera path,
+  622 keyframes, 542,469 splats, 10.3 MB, status draft, start pose frame_00001 [-0.15, -0.03, -0.11] → [-0.22, -0.21,
+  0.87], computed from `transforms_fmvs.json` the same way that reproduces `scan-009-loop`'s pose; thumbnail reused
+  from `scan009_v9pgsr.jpg`). File local only (git-ignored), converted with `src/arcore3dgs/to_spz.mjs` (2.0 s).
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` → 0 errors, 1 known warning (ExportModal.tsx:29).
+  `next build` not re-run; dev server started for Tayyab to look at it (start pose not checked by me).
+
+### Loop-closed scan_009 model in the project list ✅ (2026-11-19, night session for Tayyab)
+- **Modified** `src/lib/mockData.ts`: `scan-009-loop` (`/splats/scan009_v9pfl.spz`, R-071: gyro + accelerometer camera
+  path with the loop closed, 680 keyframes, 454,442 splats, 8.6 MB, status draft, start pose frame_00001
+  [0.09, -0.02, -0.11] → [0.0, -0.19, 0.87], thumbnail reused from `scan009_v9pgsr.jpg`). File local only (git-ignored
+  like the other `.spz`), converted with `src/arcore3dgs/to_spz.mjs` (1.7 s).
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` → 0 errors, 1 known warning (ExportModal.tsx:29).
+  `next build` not re-run; not looked at in a browser (start pose not checked).
+
+### Best scan_009 model in the project list ✅ (2026-11-18, night session for Tayyab)
+- **Modified** `src/lib/mockData.ts`: `scan-009-gyro` (`/splats/scan009_v9pfg.spz`, R-047: R-046's model with the gyro
+  rotation check, 562,769 splats, 10.5 MB, status draft, start pose frame_05437 [0.22, -0.04, 1.82] → [-0.33, -0.07,
+  0.99], thumbnail reused from `scan009_v9pgsr.jpg`). File local only (git-ignored like the other `.spz`).
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` → 0 errors, 1 known warning (ExportModal.tsx:29).
+  `next build` not re-run; not looked at in a browser.
 
 ### More real models in the project list ✅ (partly, 2026-11-15, user ask: "add other splats as an option to be viewed too which exist")
 - **Modified** `src/lib/mockData.ts`: `bedroom-scan` (labelled bundle `/scans/roomAttemptSadness2_v9pgsr8/`, R-069,
@@ -814,6 +900,7 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 | **List view does nothing** | `dashboard/page.tsx` | `viewMode` state drives only button styling; the grid is always 3-col. Either implement the list layout or remove the toggle. |
 | **`globals.css` conflicts** | `src/app/globals.css` | Duplicate `--background` declaration, plus a `prefers-color-scheme: dark` block setting `#0a0a0a`. Currently inert because `layout.tsx` hardcodes `bg-[#f8fafc]` on `<body>` — but it is a live trap. |
 | Hand-written scan cards on Vercel | `src/lib/mockData.ts` | `scan-008` opens the published `r1116w9`; `newroom-scan` (git-tracked `newroom/`, not published) is hidden there by design. Published card dates come from TRAINING.md headings naming the tag; scan #1 (`umair`, R-029 has no tag in its heading) shows the publish date. |
+| Unused viewer overlays | `ProjectDetail/ViewportOverlays.tsx` | Since D10 (2026-11-25) only `AxisGizmo` is used; `ViewModeToggle`, `ViewportToolRail`, `ViewportBottomBar` are dead code (kept; ask before removing). |
 | 1 pre-existing lint warning | `ExportModal.tsx:29` | Unused `filename` param. Harmless; clean up when touching the file. (FloorPlanView deleted — its 3 warnings gone with it.) |
 | Non-functional controls | dashboard date-range button, `View all activity →` footer link in the notifications panel, "Export as PDF" in `ReportTab.tsx` | Bell is now wired (Step 5); the rest stay stubs. `Generate Report` in ReportTab shows a spinner + updates the timestamp but doesn't produce a file. |
 | Search is shallow | `dashboard/page.tsx` | Filters name/block/floor only. |
@@ -850,9 +937,16 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 
 ## 8. Changelog
 
+- **2026-11-25** — Full-window 3D viewer with floating controls (D10); placeholders removed from real scans (sample measurements, fake export, sample tabs).
+- **2026-11-23** — `scan-009-poseopt` (R-122, loop-closed cameras refined during training, all frames) added to the project list.
+- **2026-11-22** — `scan-009-loops` (R-099, camera-path loops closed, all frames) added to the project list.
+- **2026-11-21** — `scan-009-depthfill` (R-092, filled depth priors + path pruning) added to the project list.
+- **2026-11-20** — `scan-009-tracks` (R-081, camera path corrected with video point tracks) added to the project list.
 - **2026-11-19** — Wall-gap openings (`doorway`, `window opening`) and no-roof / open-outline flags shown in cards and Scan Layers.
 - **2026-11-19** — Projects tab lists every processed scan bundle in `public/scans/` (`/api/scans`, `/viewer/run-<folder>`).
 - **2026-11-18** — Scan #8 (R-039) added as its own project `scan-008`; the plan image is its thumbnail.
+- **2026-11-19** — `scan-009-loop` (R-071, loop-closed sensor camera path) added to the project list.
+- **2026-11-18** — `scan-009-gyro` (R-047, gyro-checked cameras) added to the project list.
 - **2026-11-15** — Real models added to the project list: `bedroom-scan` (labelled), `lecture-hall-scan`, `scan-009` (partial), `scan-009-posefree` (R-046), `newroom-v9e2e`, `newroom-v6`, `newroom-v3`; local model files git-ignored.
 - **2026-11-12** — Fixture size card in Scan Layers (width, height, area, heights above floor, wall) and clickable fixture markers (FR10).
 - **2026-11-06** — `newroom-scan` no longer points at the unused `/splats/newroom_v6.spz`; the file is out of git (CI 10 MB limit).
