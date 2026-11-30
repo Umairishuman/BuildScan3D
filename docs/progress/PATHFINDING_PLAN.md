@@ -1,11 +1,13 @@
 # Live capture guidance ("pathfinding") in the app: plan
 
-Status: **design only, no code yet** (2026-11-30, Track D step 1, written by an agent for Umair). Decision: **D-107**
-(supersedes D-106). Branch: `feature/app-pathfinding`. Related: COMPLETION_PLAN.md row 1.15 (a) – (e), STATUS §7.7 /
-§7.8 (capture protocol), D-064 (light theme), D-111 (upload token ships in the same app release).
+Status: designed 2026-11-30 (Track D step 1); **planner logic and tests built 2026-11-30 (step 2)**, on-screen UI not
+yet (step 3). Decisions: **D-107** (supersedes D-106), **D-113** (Umair's answers to section 11: spin warning only
+until the loop is closed, green dots at >= 3 directions, minimal core only before the freeze, scan #2 pose trace
+allowed as a test fixture). Branch: `feature/app-pathfinding`. Related: COMPLETION_PLAN.md row 1.15 (a) – (e),
+STATUS §7.7 / §7.8 (capture protocol), D-064 (light theme), D-111 (upload token ships in the same app release).
 
 Nothing in this file is measured on a phone. Every threshold is an **initial value to tune** and every cost is an
-**estimate**; both are marked where they appear.
+**estimate**; both are marked where they appear. Where the code departs from this design, section 12 says so.
 
 ---
 
@@ -560,3 +562,41 @@ is Umair's call (it is recording data, though only a few hundred lines of text).
 4. **`guidance.csv`** (G11) would need a new upload field on the server to reach the PC; worth it for the with /
    without guidance comparison, but it is a server change in a different track.
 5. **Pose-trace fixture** from scan #2 in the tests (§9.1): allowed in git?
+
+---
+
+## 12. As built (Track D step 2, 2026-11-30) and where it departs from the design
+
+Code: `android/app/src/main/java/com/buildscan3d/app/guidance/` (plain Java), hooks in `CoverageMap`,
+`QualityMonitor`, `CaptureActivity`. Tests: `android/app/src/test/java/com/buildscan3d/app/guidance/`, run by the
+Android CI job (`./gradlew testDebugUnitTest`). Scope per D-113: minimal core only (no "still missing" list before
+Stop, no `guidance.csv`, no BFS distance, no line fitting, no offline replay tool). Not compiled or run on this PC
+(no JDK / Android SDK); CI is the only compiler. Nothing tested on a phone.
+
+| Topic | Design (above) | As built | Why / evidence |
+|---|---|---|---|
+| Spin rule | 3 s window, > 90°, < 0.3 m; leave after > 0.5 m or < 20°/s | **Two enter rules**: fast (3 s, > 90°, < 0.3 m) **or slow** (10 s, > 75°, < 0.5 m). Leave after > 0.6 m from where the spin started, or < 10° turned in 3 s; after leaving only samples from then on count | Replayed in Python on the recorded pose traces at 5 Hz: the design's rule **never fires**, not even on scan #2 (max 74° in any 3 s; scan #2 turned slowly, 704° in 97 s within ~1.1 × 1.3 m). With the as-built rules the warning is on 28 % of scan #2 (3 times), 0 % of scan #3, 7 % of scan #6 (4 times). Without the "only samples from then on" clause it switched on again right after ending (12 warnings on scan #2) |
+| Covered column | `popcount(azMask) ≥ 3` | same | — |
+| Coverage dots | red 1 / yellow 2–3 / green ≥ 4 of 16 bins | red 1 / yellow 2 / **green ≥ 3 of the 8 azimuth bins** (`VoxelKey.azimuthCount`) | D-113 (green at 3); azimuth bins so the dots and the % use the same measure |
+| Stand-off | walk point 1.2 m from the wall | **0.8 m** | With 45° azimuth bins, "≥ 3 directions" needs > 90° of viewing angle on a surface. Synthetic 4 × 5 m box room, every voxel visible and confident, perimeter loop at d from the walls: d = 1.0 m → 57 %, 0.8 → 66 %, 0.7 → 70 %, 0.6 → 75 %, 0.5 → 78 % (Python check of the same rules; the 4 m walls stay at 2 bins when walked at 1 m) |
+| Room done: coverage | ≥ 75 % | **≥ 65 %** | same simulation: 75 % needs a loop 0.6 m from the walls with perfect depth; real rooms (occlusion, plain walls) will score lower. **To tune on the phone** |
+| Ceiling / floor in a column | seen when ceiling / floor voxels exist | same, plus footprints | — |
+| "No walls yet" | not specified | hint kind `START`: "Walk slowly along a wall, about 1 m from it", no arrow | needed before the first walls are mapped |
+| Quality reasons | 12 values | + `CAMERA_UNAVAILABLE` (QualityMonitor already had that case) | — |
+| Quality card first state | — | the first message shows at once; later changes are rate-limited | nothing to flicker against at the start |
+| Planner time base | `nowS` | `System.nanoTime()` since the activity was created, taken on the GL thread when the task is scheduled | — |
+| GL-thread cost | clone of the view matrix | clone of the view matrix + one volatile read; `planner.tick` runs in the coverage task after `project()`, wrapped so an exception there cannot stop the coverage dots | — |
+
+### 12.1 Tests (all JVM, synthetic data except the scan #2 trace)
+
+`VoxelKeyTest` (key layout unchanged, direction bit same as before, azimuth fold), `FloorGridTest` (column / level,
+noise and out-of-grid ignored, resync = incremental, footprint, visited), `RoomModelTest` (floor / ceiling within
+10 cm, fallback, noise, walls vs table vs cupboard, coverage: loop ≥ 70 %, spin on one spot ≤ 5 %, half walked 25 –
+60 %, unseen half < 60 %, formula, ceiling / floor %, loop sectors, room-done criteria and stickiness),
+`SpinDetectorTest` (fast spin, slow turning, walking, slow pan, sway hysteresis, stop turning, loop closed),
+`Scan2FixtureTest` (scan #2's path: warning on ≥ 15 % of ticks and ≥ 2 times; the path in a box room never reaches
+"done" and shows the spin hint), `TargetChooserTest` (heading incl. steep pitch, side words, distances, score, behind,
+loop direction, switch hysteresis, nearest wall + "turn around", follow the wall, covered target moves on, unseen
+sectors, empty room), `TiltAdvisorTest`, `DebouncerTest`, `QualityFeedbackTest`, `CoveragePlannerTest` (loop walk →
+room done after 60 s and not at 30 s, spin hint, bad quality / tracking lost first, walk hint with arrow and mini-map,
+path bounded, summary names), `NoAndroidImportsTest`.
