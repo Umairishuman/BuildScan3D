@@ -1,6 +1,6 @@
 # BuildScan3D: Project Status
 
-Last updated: 2026-11-23 by Umair (speed session: R-101 closed, 148 vs 184 min; T1 – T8 + checks R-105 – R-116 run and closed; D-092 under review, D-093 GPU-memory fallback on `feature/gpu-oom-fallback`; D-082 open. Earlier: R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
+Last updated: 2026-11-30 by Umair (agent; plan for the last week: WEEK_PLAN_2026-11-30.md). Before that: 2026-11-23 by Umair (speed session: R-101 closed, 148 vs 184 min; T1 – T8 + checks R-105 – R-116 run and closed; D-092 under review, D-093 GPU-memory fallback on `feature/gpu-oom-fallback`; D-082 open. Earlier: R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
 
 This file is the single place for **where the project stands: what is done and what is left**. It absorbed the old
 `TODO.md` on 2026-11-06 (archived unchanged in [archive/TODO.md](archive/TODO.md)); every open item from it is in
@@ -433,8 +433,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
             BA takes 20–25 min. (= T1–T4)
       - [ ] **C. GP when VRAM is short:** (1) – (3) measured 2026-11-23 (R-109, R-110, R-111, R-112; fallback R-116, D-093); (4) open. (1) safe test of what cuDSS does when VRAM runs out (VRAM pre-filled to leave
             ~8 GB, like the 3070); (2) VRAM vs observations on scans #3 / #6 / one more (prediction per GPU); (3) a
-            smaller GP problem (`--GlobalMapper.keep_max_num_tracks`, `track_required_tracks_per_view`; BA and
-            retriangulation still use every track), accuracy-tested; (4) cuDSS **hybrid memory mode** (factor partly in
+            smaller GP problem (`--GlobalMapper.keep_max_num_tracks`, `track_required_tracks_per_view`; BA
+            gets the kept tracks only, retriangulation all of them; corrected 2026-11-30), accuracy-tested; (4) cuDSS **hybrid memory mode** (factor partly in
             RAM, compute on the GPU) + host threads: cuDSS 0.8 has them (`CUDSS_CONFIG_HYBRID_MEMORY_MODE`,
             `HYBRID_DEVICE_MEMORY_LIMIT`, `HOST_NTHREADS`, `HYBRID_EXECUTE_MODE`) but Ceres 2.3.0dev1 never calls
             `cudssConfigSet` (checked in `libceres.so` symbols), so it needs Ceres patched and built from source in a new

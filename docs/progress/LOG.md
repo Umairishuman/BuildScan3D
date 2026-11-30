@@ -753,3 +753,9 @@ sheet `dataset/newRoomAttemptSadness/work_r1112nr_sfm/gs_r1112nr/semantic_v10/fi
   8 GB GPUs (200 k tracks slightly outside the band / CPU fallback / prediction), whether to merge
   `feature/gpu-oom-fallback`; T9 (Ceres hybrid memory) and T10 (stage overlap) not started.
 
+## 2026-11-30 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): state of all branches read; [WEEK_PLAN_2026-11-30.md](WEEK_PLAN_2026-11-30.md) written. Agent's
+  2026-11-23 claim that BA uses every point when tracks are limited was wrong; corrected in STATUS / COMPLETION_PLAN.
+- Runs: none. No open run entries found by a text search of TRAINING.md here and on `origin/feature/auto-pipeline`.
+- Decisions: none (six brought to Umair). Problems: `master` CI red (`test_changelog` only); disk 92 % full.
+- Next: Umair's answers, then the Monday row of the plan.
