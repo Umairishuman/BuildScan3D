@@ -210,6 +210,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | 97.1 min (18:46:43 → 20:23:49) | render / layout equal to R-059; 12 fixtures (fan rejected at 1.93 m, +1 switch, +1 socket) | layout kept; fixtures differ (noise) |
 | R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | 75.8 min (20:24:22 → 21:40:12) | unit test 3 / 3; GPU failed after 191.7 s, CPU rerun gave a full model inside the CPU band | **fix works** (D-093) |
 | R-149 | 2026-11-30 | v3 GPU compression (`src/splat_compress/v3_gpu`) on one real splat (scan #3 `gs_r061c1`): v1-equivalence, CPU vs GPU time, PSNR / SSIM sweep, `.spz` sizes | lab PC (Ubuntu, RTX 4000 Ada, Umair's `gpu-lab-precision-3680`, over Tailscale) | seconds per stage in the entry; session about 1 h incl. setup | v3 defaults = v1 byte for byte; `vq_sh` 0.33 s GPU vs 2.65 s CPU; SH 1 PLY 48.0 MB, 32.89 dB / SSIM 0.9738 vs original; `.spz` 9.1 MB (SH 1) / 10.1 MB (SH 3); `.spz` quality and `.ksplat` not measured | Kept (first GPU run, one scan only) |
+| R-150 | 2026-11-30 | Render-based significance pruning vs opacity x volume pruning (v3 `significance` stage), SH 3 kept, scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
 
 ## Runs
 
@@ -4650,3 +4651,14 @@ igs.txt`):
 
   - **`.spz`** (existing `to_spz.mjs`, Spark encoder): from the SH 1 PLY **9.1 MB** (93.4% smaller than the input), from the SH 3 PLY **10.1 MB** (92.6%). So for `.spz` delivery SH reduction saves only 1 MB while costing the quality in the table; quality of the `.spz` files not measured. `.ksplat`: not measured.
 - **Verdict:** kept as the first GPU measurement of v3; inconclusive for OD-1 (`.spz` vs `.ksplat`): needs the `.spz` quality number, `.ksplat` on the same scan, and a second scan. Nothing was decided (no D-entry).
+
+### R-150 · 2026-11-30 · Significance pruning against opacity x volume pruning, same drop fractions (v3)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (Ubuntu, RTX 4000 Ada), code in `~/zaid_compress`, scan read from Umair's dataset (read only)
+- **Branch / commit:** `feat/splat-compress` @ 891399a (uncommitted changes: no)
+- **Dataset:** `scan_003_6de634cbb8b2/work_r061c1_sfm/gs_r061c1/splat.ply` (550,379 splats, 136.5 MB, SH 3) and its `frames.json`
+- **Command(s):** `python -m splat_compress.v3_gpu.compress_gpu <splat.ply> out/<name> --device cuda --set 'pipeline=["significance","sh_reduce"]' --set sh_reduce.sh_degree=3 --set sh_reduce.drop_normals=false --set significance.frames_json=<frames.json> --set significance.drop_fraction=<f>` against `--set 'pipeline=["prune","sh_reduce"]' --set prune.min_opacity=0 --set prune.importance_quantile=<f>`, f in 0.1 / 0.3 / 0.5 / 0.7; each scored with `evaluate.py` (20 held-out views, original vs compressed)
+- **Goal:** does the render-based score (gradient of the rendered image sum w.r.t. each splat's opacity, 60 views) keep more quality than opacity x volume when the same number of splats is removed? Also: time of the new stage on the GPU, and its first correctness check (it was never run before).
+- **Start → end:** 2026-11-30, see result
+- **Errors during the run:** none so far
+- **Result:** (running)
+- **Verdict:** (running)
