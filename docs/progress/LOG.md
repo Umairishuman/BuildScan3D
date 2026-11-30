@@ -1318,3 +1318,21 @@ plan updated (detect path holes; hole-aware loop checks).
 - Later: Zaid approved the `npm install` on the lab PC (own folder, `--ignore-scripts`). R-152: `.sog` vs `.spz` vs PLY with the
   new depth-difference check (`evaluate.py`, commit e9c068f): `.sog` 35 % smaller than `.spz`, sub-millimetre median depth
   change, pruning moves surfaces more than the encoders do. Not measured: browser load time of `.sog`. No decision made.
+
+## 2026-11-30 (compression, second session) · Zaid · `feat/splat-compress`
+- Did (agent for Zaid): worked from Zaid's instruction that all compression and evaluation run on the lab GPU and that the result must be judged in the real web viewer.
+  New code in `src/splat_compress/v3_gpu/`: `.sog` writer and decoder (splat-transform, config-driven), `sweep.py` (pruning fraction x encoder, each file decoded and scored against the
+  original), `bundle.py` (per-label-group web bundle like `export_web.py`, with `scan.json` / `mesh.glb` from a template, merged-bundle quality, optional depth / PSNR budget for the
+  pruning fraction), `evaluate.Reference` (renders of the original cached), significance scoring over all non-held-out views (`exclude_eval_views`), peak GPU memory in `report.json`,
+  config files for the sweeps; 33 unit tests (CPU and lab PC). New scripts: `viewer_loadtime.mjs`, `viewer_shots.mjs`, `throttle_proxy.mjs`. Built the real viewer in a temporary
+  git worktree outside the repo (`npm ci`, `next build`, `next start`) and measured bundles of scans 003 / 007 / 008 in headless Chrome. MAP.md, PLAN.md, STATUS §7.10 / §8 updated.
+- Runs: R-153 (stress test, scan_008 621 MB), R-154 (matrix on four big scans, 17 bundles), R-155 (browser load times, found SOG v3 renders wrongly), R-156 (`.sog` dials after the `-H`
+  fix), R-157 (SOG v2: bundles, matrix, pictures, load times). All closed; `scripts/run_times.py check`: 0 FAIL.
+- Decisions: none made (format, palette error and pruning fraction are Zaid's; options and a recommendation are in STATUS §7.10).
+- Problems found: (1) scoring significance over 60 of 112 views drops splats other views need (unpruned PLY 82 dB): fixed, all views are used; (2) splat-transform's `-H` is an action after
+  the input file, it was silently ignored (R-154 error 1); (3) **Spark 2.3.1 cannot display SOG v3** (the splat-transform default): needles in the viewer; `.sog` is now written as v2;
+  (4) my first browser harness missed the Spark worker's downloads and Chrome's network emulation hung it: replaced by a throttling proxy; (5) a broad `taskkill` of Chrome was refused by the
+  permission system (it would have closed Zaid's own browser) and a later clean-up matched only my own shells: test processes are now stopped by PID only.
+- Next: Zaid chooses the format / preset; integration as a `webc` step in `scripts/run_full.sh` (needs Zaid's go-ahead, files are Umair's / Tayyab's); phone test; LoD; why the worst-view
+  depth is 35 – 70 mm on scans 006 / 007 for every encoder; Umair to change the lab PC password. Nothing pushed.
+
