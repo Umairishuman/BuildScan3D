@@ -8,6 +8,7 @@ Entries up to v0.3.6 were written on 2026-11-12 from the git history and docs/pr
 
 ## Unreleased
 
+- New "Upload token" field in the Server tab: if the server has an upload token set, type the same token here and the app sends it with every request (hidden like a password, with "Show token"). Leave it empty when the server has none; then nothing changes.
 - While recording, a card above the record button tells you where to walk next: an arrow that turns toward the next wall to record, a short hint ("Walk to the wall on your left · 2 m", "Keep walking along this wall", "Walk, don't spin") and a second line when to tilt the phone up to the ceiling or down to the floor.
 - A small map of the room from above (top right, the direction you started in points up) shows the walls already recorded well in green, the ones that need more directions in amber, the path you walked and where you are; under it the room coverage in %, which turns into "Room done" (with one short vibration) when the room is complete.
 - The quality banner at the top is now a card that says what is wrong and what to do (for example "Moving too fast: Slow down", "Too dark: Turn on more light", "Tracking lost: move slowly back to an area you already recorded"); it changes calmly instead of flickering, and shrinks to a small "Good" when all is well.

@@ -42,6 +42,16 @@
   <string translatable="false" name="minimap_desc">Map of the room from above</string>
   <string translatable="false" name="coverage_pct">Room %1$d %%</string>
   <string translatable="false" name="coverage_done">Room done ✓</string>
+  <!-- Server tab: upload token (D-111) -->
+  <string translatable="false" name="token_header">UPLOAD TOKEN</string>
+  <string translatable="false" name="token_explain">Only needed when the server has an upload token set (BUILDSCAN_UPLOAD_TOKEN in the server\'s .env). Type the same token here; leave it empty if the server has none.</string>
+  <string translatable="false" name="token_hint">Token (empty = none)</string>
+  <string translatable="false" name="token_show">Show token</string>
+  <string translatable="false" name="token_save">Save token</string>
+  <string translatable="false" name="token_state_set">A token is saved and sent with every request to the server.</string>
+  <string translatable="false" name="token_state_none">No token saved: requests are sent without one.</string>
+  <string translatable="false" name="token_saved">Token saved.</string>
+  <string translatable="false" name="token_cleared">Token removed.</string>
   <!-- End-of-recording summary card -->
   <string translatable="false" name="summary_title_ok">Room recorded</string>
   <string translatable="false" name="summary_title_again">Record again?</string>

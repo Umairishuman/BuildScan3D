@@ -62,6 +62,30 @@ public class ServerActivity extends AppCompatActivity {
     findViewById(R.id.btn_save_url).setOnClickListener(v -> saveAndTest());
     btnSearch.setOnClickListener(v -> search());
     findViewById(R.id.btn_updates).setOnClickListener(v -> new UpdateChecker(this).check(true));
+    setUpToken();
+  }
+
+  /** Upload token (D-111): masked field with a show toggle; saved in the preferences, never logged. */
+  private void setUpToken() {
+    EditText etToken = findViewById(R.id.et_upload_token);
+    android.widget.CheckBox cbShow = findViewById(R.id.cb_show_token);
+    TextView tvState = findViewById(R.id.tv_token_state);
+    etToken.setText(UploadToken.get(this));
+    tvState.setText(UploadToken.get(this).isEmpty() ? R.string.token_state_none : R.string.token_state_set);
+    cbShow.setOnCheckedChangeListener((b, show) -> {
+      int sel = etToken.getSelectionEnd();
+      etToken.setInputType(android.text.InputType.TYPE_CLASS_TEXT | (show
+          ? android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+          : android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD));
+      etToken.setSelection(Math.max(0, Math.min(sel, etToken.length())));
+    });
+    findViewById(R.id.btn_save_token).setOnClickListener(v -> {
+      UploadToken.save(this, etToken.getText().toString());
+      String t = UploadToken.get(this);
+      etToken.setText(t);
+      tvState.setText(t.isEmpty() ? R.string.token_state_none : R.string.token_state_set);
+      Toast.makeText(this, t.isEmpty() ? R.string.token_cleared : R.string.token_saved, Toast.LENGTH_SHORT).show();
+    });
   }
 
   @Override
