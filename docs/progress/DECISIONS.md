@@ -970,6 +970,8 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   on the CPU, reconstruction 36.8 min, not R-105's 620.6 s / 25.1 min. R-105 had stopped BA after 2 of 3 rounds; per
   round, CPU and GPU BA take about the same time (R-114 entry). The check D-092 required did not pass on speed.
   **Status: under review**, waiting for Umair's answer.
+- **Update 2026-11-30:** Umair: "No, keep BA as is" (agent recommended no, citing R-114). **Status: Rejected**
+  (not built in; BA stays where the GPU COLMAP puts it). The 8 GB case is covered by the D-093 fallback (D-082).
 
 ## D-093 · 2026-11-23 · When global positioning runs out of GPU memory, rerun the map step on the CPU
 - **Decision:** `sfm_colmap.py` (branch `feature/gpu-oom-fallback`, `b613bc6`): if `global_mapper` exits with a GPU
@@ -1002,6 +1004,63 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** archiving everything (no second disk offered).
 - **By:** Umair ("delete the test copies of scan 6", 2026-11-30) · **Status:** Active
 
+## D-082 · 2026-11-30 · GPU COLMAP (`bs-colmap2`) is the default on this PC, with the D-093 CPU fallback
+
+- **Decision:** on this PC the pipeline runs COLMAP from `~/micromamba/envs/bs-colmap2/bin/colmap` (cuDSS GPU build,
+  R-061) by default; when global positioning runs out of GPU memory, D-093 reruns the map step on the CPU. Other
+  machines keep their COLMAP until tested. (Number reserved for this choice since 2026-11-19, D-091.)
+- **Why:** R-101: scan #6 end to end 148.2 min vs R-059 183.8, SfM 50.4 vs 86.1 min, same layout, 11 fixtures and
+  render score. R-116: the fallback works (GPU failed after 191.7 s, CPU rerun, model inside the CPU band).
+- **Rejected:** staying on the CPU `bs-colmap` (slower); GPU without fallback (R-109: no model on 8.2 GB free).
+- **Limits:** one scan (#6) end to end; not tested on the RTX 3070 or RunPod; the merged `--auto` pipeline has not run
+  with it yet (R-149 will).
+- **By:** Umair ("Yes, with fallback", agent recommended yes) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-102 · 2026-11-30 · Website header: real counts from the listed scans, "BuildScan team" instead of the demo user
+
+- **Decision:** the Projects header counts (sites, ready, processing, signed off) and the Dashboard tiles are computed
+  from the projects the page lists; the user chip shows "BuildScan team" (there is no login, so no real user).
+- **Why:** the header showed fixed demo numbers ("32 sites captured · 12 ready") and a demo person, which a visitor
+  of the deployed site reads as real.
+- **Rejected:** real counts with the demo user; leaving the demo header.
+- **By:** Umair ("Real counts, team name", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-103 · 2026-11-30 · Demo cards hidden on the deployed site, kept on local PCs
+
+- **Decision:** the six demo projects without a real scan (Sector 4 MEP Room, Tower A, West Wing, Parking Garage,
+  North Tower, East Wing) are not listed on the deployed site; on a PC that serves its own scans they stay. Nothing is
+  removed from `mockData.ts`.
+- **Why:** the deployed site shows only what it can open (Umair, 2026-11-19); their pictures were never committed
+  (the 10 HTTP 400 thumbnails found 2026-11-30).
+- **Rejected:** keeping them with a placeholder picture; removing them everywhere.
+- **By:** Umair ("Hide on deployed site", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-104 · 2026-11-30 · Scan #8 stays public
+
+- **Decision:** both published copies of scan #8 (`r1116w9`, `r1119c`) stay in the R2 bucket and on the site,
+  although a person is visible in the recording.
+- **Rejected:** unpublishing both; deciding later.
+- **By:** Umair ("Keep public"; the agent gave no recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-105 · 2026-11-30 · Server recipe for new rooms: `--auto` if R-149 passes by Wednesday noon, otherwise v9 (settles OD-7, OD-16)
+
+- **Decision:** the processing server runs the v9 pipeline (OD-7: yes). It uses `run_v8.py --auto` (D-099) for new
+  rooms if R-149 (scan #6, `--auto`, GPU COLMAP) passes by 2026-12-02 12:00 against R-101 / R-059: room height,
+  closed walls, fixtures, render score, time; otherwise the hand-set v9 recipe. Both stay selectable on the server.
+- **Why:** `--auto` is kept on R-134 / R-136 / R-145 (OD-16) but has never run on this PC (R-148 stopped in matching).
+- **Rejected:** v9 now with `--auto` only as an option; `--auto` now without R-149.
+- **Limits:** R-149 compares a different keyframe selection (1,013 frames) with R-101; one room.
+- **By:** Umair ("--auto if R-149 passes", agent's recommendation) · **Source:** session 2026-11-30 · **Status:**
+  Active (choice of recipe pending R-149)
+
+## D-106 · 2026-11-30 · Capture guidance for this submission: the "walk, don't spin" hint and the position count only
+
+- **Decision:** of COMPLETION_PLAN 1.15 only the "walk, don't spin" hint and the position count are built before the
+  feature freeze (2026-12-03 evening); mini-map and arrows go to future work. The change is under `android/`, so its
+  merge releases a new app version.
+- **Rejected:** nothing more from 1.15; the full 1.15 (risk for the freeze).
+- **By:** Umair ("Hint + position count", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
@@ -1012,7 +1071,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-4 | Merge, keep or close `origin/feat/splat-compress` and `origin/exp/trainer-arkitscenes`? | Both by Zaid, unmerged |
 | OD-5 | Re-implement any of the app overlay features reverted on 2026-10-23? | Notes in archive/TODO.md; the patch is lost |
 | OD-6 | Should the v9 pipeline use the IMU fallback (the stated novelty)? | SfM now registers 1165/1166 frames on newRoom |
-| OD-7 | Server / RunPod: wire in the v9/v10 pipeline? | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) |
+| ~~OD-7~~ | ~~Server / RunPod: wire in the v9/v10 pipeline?~~ Settled by D-105 (2026-11-30) for this PC's server; RunPod not decided. | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) |
 | OD-8 | Archive (never delete, D-049) `train_fixed2_backup.py`, `train_v3_backup.py`, the old `run_*.bat`, `scratch/`, `ViewerHUD.tsx`? Into which folder? | Owners must agree |
 | OD-9 | Update README / AGENTS.md content that no longer matches (MEP layers, ~75 min, `structure.py`)? | Facts changed by D-023, D-024, D-033 |
 | OD-10 | Adopt the fast recipe (normal SfM + `--init_args=--photometric` + the `geo_splatfacto.py` speed-ups) as the default? | Same quality on newRoom's SfM (TRAINING R-062, R-063); ~67 min instead of 96 end to end (estimate from measured stages); 48.8 min on the new room (R-066). The SfM shortcut was rejected (R-065). Recommended: yes. Tayyab to decide |
@@ -1021,7 +1080,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | ~~OD-13~~ | ~~Step 4 defaults from 2026-11-19 (issues #8 – #18)~~ | Settled by D-075 (2026-11-19, Umair: all options on) |
 | ~~OD-14~~ | Closed 2026-11-18 by D-080 (Tayyab): option 1, then continue | — |
 | OD-15 | scan_009 / captures where SfM fails: (a) add the sensor-path recipe (`gyro_loop_bias.py` → `rot_sfm.py --bg_json --max_dt 300` → `prior_ba.py`) as a pipeline option used when the SfM scale check fails; (b) keep it as a manual experiment; (c) drop it and re-record such rooms. Also: which scan_009 model to show (`scan-009-gyro` R-047 or `scan-009-loop` R-071)? | R-071: loop closed, 680 frames, scale check ok, training-view PSNR ≈ R-047 (370 frames), scale ~2× off; R-072: position error 72 → 31 cm median on newRoom, still far worse than normal SfM. Recommended: (a) as an opt-in fallback, with the scale shown as unknown; show R-071. 2026-11-22 (R-096): with the loops closed (`loop_path.py` + `prior_ba.py --pair_priors`) the recipe gains +0.96 dB aligned on scan_009's held-out frames; if (a), the loop step belongs in it. Show R-099 (R-096's recipe on all frames). Tayyab to decide |
-| OD-16 | Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)? | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
+| ~~OD-16~~ | Settled by D-105 (2026-11-30): yes if R-149 passes. ~~Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)?~~ | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
 | OD-17 | ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (partly CPU contention). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). Licence check still first (D-098) |
 | OD-18 | Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
 | OD-19 | Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
