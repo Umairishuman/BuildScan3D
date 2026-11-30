@@ -11,6 +11,7 @@
     "frames_json": null,
     "stride": 5,
     "offset": 0,
+    "exclude_eval_views": false,
     "max_views": 60,
     "scale": 2,
     "near": 0.05,

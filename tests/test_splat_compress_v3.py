@@ -260,8 +260,8 @@ def test_evaluate_module_still_exposes_reference_and_summary():
 def test_sweep_overlap_and_encoder_overrides():
     from splat_compress.v3_gpu import sweep
     c = cfgmod.load_config(overrides=["device=cpu"])
-    assert sweep.overlap(200, dict(stride=5, offset=0, max_views=0), dict(split="every10", max_views=0)) == 20   # shares every 10th
-    assert sweep.overlap(200, dict(stride=10, offset=5, max_views=0), dict(split="every10", max_views=0)) == 0   # disjoint
+    assert sweep.overlap(200, dict(stride=5, offset=0, max_views=0, exclude_eval_views=False), dict(split="every10", max_views=0)) == 20   # shares every 10th
+    assert sweep.overlap(200, dict(stride=10, offset=5, max_views=0, exclude_eval_views=False), dict(split="every10", max_views=0)) == 0   # disjoint
     w = sweep.encoder_cfg(c["write"], {"name": "x", "format": "sog", "set": {"sog.sh_color_error": 2}})
     assert w["sog"]["sh_color_error"] == 2 and c["write"]["sog"]["sh_color_error"] is None   # base config untouched
     with pytest.raises(KeyError):
@@ -277,3 +277,15 @@ def test_sweep_tsv_line_and_needs_cuda(tmp_path):
     if not torch.cuda.is_available():
         with pytest.raises(RuntimeError):
             sweep.run_sweep(cfgmod.load_config(overrides=["device=cpu"]), "a.ply", "f.json", str(tmp_path))
+
+
+def test_significance_exclude_and_scoring_views():
+    from splat_compress.v3_gpu import significance as sig, sweep
+    assert sig.pick_frames(10, 1, 0, exclude=[0, 5]) == [1, 2, 3, 4, 6, 7, 8, 9]
+    assert sig.pick_frames(10, 1, 3, exclude=[0, 9]) == [1, 5, 8]           # exclusion first, then thinning over what is left
+    sc = dict(stride=1, offset=0, max_views=0, exclude_eval_views=True)
+    ev = dict(split="every10", max_views=0)
+    s, e = sweep.scoring_views(100, sc, ev)
+    assert set(e) == set(range(0, 100, 10)) and not set(s) & set(e) and len(s) == 90
+    assert sweep.overlap(100, sc, ev) == 0
+    assert sweep.overlap(100, dict(sc, exclude_eval_views=False), ev) == 10  # stride 1 without exclusion shares the held-out views

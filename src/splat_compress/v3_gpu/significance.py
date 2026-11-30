@@ -19,12 +19,14 @@ from .splat_io import subset
 GL_TO_CV = np.diag([1, -1, -1, 1.0])
 
 
-def pick_frames(n_frames, stride, max_views, offset=0):
-    """Evenly spread frame indices: every `stride`-th frame from `offset`, thinned to at most `max_views` (0 = no cap).
-    `offset` lets the scoring views avoid the cameras that evaluate.py measures on (stride 10, offset 5)."""
+def pick_frames(n_frames, stride, max_views, offset=0, exclude=()):
+    """Evenly spread frame indices: every `stride`-th frame from `offset`, without the frames in `exclude`, thinned to
+    at most `max_views` (0 = no cap). `offset` / `exclude` keep the scoring views away from the cameras that
+    evaluate.py measures on (e.g. stride 1 + exclude = every frame that is not held out)."""
     if stride < 1:
         raise ValueError(f"significance.stride must be >= 1, got {stride}")
-    ids = list(range(offset, n_frames, stride))
+    skip = set(exclude)
+    ids = [i for i in range(offset, n_frames, stride) if i not in skip]
     if max_views and len(ids) > max_views:
         ids = [ids[i] for i in np.linspace(0, len(ids) - 1, max_views).round().astype(int)]
     return ids
@@ -43,7 +45,13 @@ def select_drop(scores, drop_fraction, min_score):
     return keep
 
 
-def score_splats(splats, frames_json, cfg, dev):
+def eval_view_ids(n_frames, eval_cfg):
+    """The frames evaluate.py measures on (the held-out views), so scoring can leave them out."""
+    from .evaluate import pick_views
+    return pick_views(n_frames, eval_cfg["split"], eval_cfg["max_views"])
+
+
+def score_splats(splats, frames_json, cfg, dev, exclude=()):
     """Accumulated per-splat significance over the selected views (see module doc)."""
     from gsplat import rasterization          # here so the helpers above import and test without gsplat / CUDA
     with open(frames_json, encoding="utf-8") as f:
@@ -57,7 +65,7 @@ def score_splats(splats, frames_json, cfg, dev):
     base_op = torch.sigmoid(splats["opacity"])
     white = torch.ones(len(means), 3, device=dev)
     total = torch.zeros(len(means), device=dev)
-    ids = pick_frames(len(meta["frames"]), cfg["stride"], cfg["max_views"], cfg["offset"])
+    ids = pick_frames(len(meta["frames"]), cfg["stride"], cfg["max_views"], cfg["offset"], exclude)
     for i in ids:
         w2c = torch.tensor(np.linalg.inv(np.array(meta["frames"][i]["c2w"]) @ GL_TO_CV), dtype=torch.float32,
                            device=dev)[None]
@@ -76,7 +84,11 @@ def significance(splats, cfg, ctx):
     if not cfg["frames_json"]:
         raise ValueError("significance.frames_json is not set (path to the scan's frames.json)")
     n = len(splats["xyz"])
-    scores, n_views = score_splats(splats, cfg["frames_json"], cfg, dev)
+    exclude = ()
+    if cfg["exclude_eval_views"]:
+        with open(cfg["frames_json"], encoding="utf-8") as f:
+            exclude = eval_view_ids(len(json.load(f)["frames"]), ctx["cfg"]["evaluate"])
+    scores, n_views = score_splats(splats, cfg["frames_json"], cfg, dev, exclude)
     keep = select_drop(scores, cfg["drop_fraction"], cfg["min_score"])
     q = torch.quantile(scores[torch.randperm(n, device=dev)[:min(n, 1_000_000)]], torch.tensor([0.1, 0.5, 0.9], device=dev))
     return subset(splats, keep), dict(splats_in=n, splats_out=int(keep.sum()), views=n_views,
