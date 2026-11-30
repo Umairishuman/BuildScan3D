@@ -195,7 +195,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
 | R-148 | 2026-11-30 | scan #6: first `--auto` run on this PC, merged branch `feature/final-product`, GPU COLMAP (`auto1`) | this PC (Ubuntu, RTX 4000 Ada) | 2.5 min, stopped in SfM matching (select 0.52) | no model | **Stopped** by Umair |
 | R-158 | 2026-11-30 | scan #6: `--auto` end to end on this PC, GPU COLMAP (`auto2`); decides D-105 (numbered R-149 in the brief; R-149 – R-157 are Zaid's on `feat/splat-compress`) | this PC (Ubuntu, RTX 4000 Ada) | 99.4 min (19:27:49 → 21:07:14; SfM 31.1, train 36.5; R-101 148.2) | height 3.042 m closed, but **4 walls / 2.61 × 4.01 m rectangle** (R-101: 7-wall L), floor 10.7 m² (19.78), **8 fixtures** (11), render 22.83 dB / SSIM 0.803 vs 23.55 / 0.849 (R-160) | **Inconclusive**: faster, but room shape and fixtures worse; waits for R-159 (layout cause) and a render score |
-| R-159 | 2026-11-30 | scan #6 layout only on R-158's model: is the R-147 free-standing rule what turns the L-shaped room into a rectangle? | this PC (Ubuntu, RTX 4000 Ada), CPU | (running) | (running) | (running) |
+| R-159 | 2026-11-30 | scan #6 layout only on R-158's model: is the R-147 free-standing rule what turns the L-shaped room into a rectangle? | this PC (Ubuntu, RTX 4000 Ada), GPU (layout.py needs CUDA) | 20:59:11 → 21:33:05 (layout runs 1.4 – 2.9 min) | R-147 rule drops nothing; cause: an 8.16 m "phantom wall" of 5 small patches (gap 4.14 m, 0.4 % of the strongest wall) cuts the L; fix 4ff52d4 → R-158 model 6 walls / 6 corners closed, R-101 unchanged | **Kept** as diagnosis; fix on `exp/r159-layout-lshape`, Umair decides |
 | R-160 | 2026-11-30 | scan #6 render score of R-158's splat vs R-101 / R-059 on the same training views (`eval_offpath.py`) | this PC (Ubuntu, RTX 4000 Ada) | 21:09:31 → 21:10:53 (4 evaluations, 8 – 19 s each) | own cameras, same 64 frames: R-101 23.55 dB / SSIM 0.849, **R-158 22.83 / 0.803**; R-101's protocol is not valid across SfMs (R-158 20.72 / 0.596) | **Kept** as R-158's render score |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
@@ -4666,15 +4666,42 @@ igs.txt`):
   R-159 checks whether the layout code (R-147 rule) or the model causes the shape. D-105 outcome (D-115) waits for R-159; deadline 2026-12-02 12:00, otherwise v9.
 
 ### R-159 · 2026-11-30 · scan #6 layout only on R-158's model, with and without the R-147 free-standing rule
-- **Who / machine:** agent (opus, geometry) for Umair, started by the orchestrator · this PC (Ubuntu, RTX 4000 Ada), CPU only, while R-158 runs semantics on the GPU
-- **Branch / commit:** agent worktree from `feature/server-auto` (layout.py at f811c0f, R-147); a variant without the rule only in the agent's worktree, not committed unless Umair agrees
+- **Who / machine:** agent (opus, geometry) for Umair, started by the orchestrator · this PC (Ubuntu, RTX 4000 Ada), **GPU** (not CPU as planned: layout.py hard-codes CUDA, `layout.py:52`), one process at a time next to R-158's semantics
+- **Branch / commit:** agent worktree, `exp/r159-layout-lshape` from `feature/server-auto` @ 4ac8a3f (layout.py = f811c0f); fix committed as 4ff52d4 (pushed, no PR, not merged)
 - **Dataset:** scan #6, R-158's `work_auto2_sfm/gs_auto2/splat.ply` (read only); outputs in new folders `gs_auto2/layout_r159_*` (R-158's own `layout/` untouched)
-- **Command(s):** as run_full.sh line 114: `layout.py --ply <M>/splat.ply --work <S> --out <M>/layout_r159_<variant> --raised_max 1.5 --infer_gap 6` (exact lines from the agent's report)
+- **Command(s):** `~/.local/bin/micromamba run -n bs-ns python -u -W ignore <layout.py> --ply <M>/splat.ply --work <S> --out
+  <M>/layout_r159_<v> --raised_max 1.5 --infer_gap 6 --debug` (run_full.sh:114 + `--debug`): (a) current code on
+  `gs_auto2` → `layout_r159_current` 20:59:11 – 21:00:46; (b) `git show f811c0f^:src/arcore3dgs/layout.py` (no R-147 rule)
+  on `gs_auto2` → `layout_r159_pre147` 21:01:08 – 21:02:44; (c) current on `gs_r071g6` → `layout_r159_current` 21:02:44 –
+  21:04:41; cluster dumps 21:05:25 – 21:07:20 (scratch); fix v1 → `layout_r159_fix` on both (21:08:12 – 21:11:30); fix v2
+  (committed) → `layout_r159_fix2` on `gs_r071g6` 21:12:02 – 21:13:40 and `gs_auto2` 21:13:47 – 21:15:12; then the fix vs
+  current code on 7 more models of this PC into the agent's scratchpad (`r159/reg_*`, `cur_*`). GPU total peak 5,751 MiB.
 - **Goal:** find why R-158's layout is a 2.61 × 4.01 m rectangle with 4 walls when R-101 has the L-shape with 7 walls (R-158 error 2); feeds D-105 / D-115.
-- **Start → end:** (running)
-- **Errors during the run:** (none so far)
-- **Result:** (running)
-- **Verdict:** (running)
+- **Start → end:** 2026-11-30 20:59:11 → 21:33:05 (layout runs 1.4 – 2.9 min each); exit 0 for every run.
+- **Errors during the run:**
+  1. 20:59 — the plan said CPU only, but layout.py cannot run on the CPU (CUDA hard-coded, gsplat) → ran on the GPU next to
+     R-158's sem2d (+~0.4 GB), one process at a time (resolved: deviation noted).
+  2. 21:11 — fix v1 broke R-101's model (4 walls): a 9.65 m phantom formed only in the merge step → check repeated after
+     merging (fix v2) (resolved).
+- **Result:** the R-147 rule drops nothing on either model: (b) is byte-identical to (a) and to R-158's stored layout (4 walls /
+  4 corners, 2.614 × 4.012 m, closed, 3.042 m; checked by the orchestrator with `cmp`). (c) R-101's model with current code:
+  7 / 6, closed, 3.047 m, spans 4.397 / 5.289 / 4.025 / 2.361 / 1.757 m (as stored). **Cause:** wall clustering joins plane
+  patches by angle and offset only (`layout.py:191-199`) and takes the extent as the 2 – 98 % point percentile (`:211`), so
+  small patches metres apart on one line become one long candidate. On R-158's splat an 8.16 m "phantom" of 5 regions
+  (area 12,588 = 0.4 % of the strongest wall, largest gap 4.14 m, 39 % of its length covered) crosses the open floor of
+  the L and, as a ≥ 2 m wall, makes the "outside" step (`:288-299`) drop the real L walls behind it. R-101's splat has
+  phantoms too (9.64 m, gap 4.08 m), but they lie outside the room. Real walls on both models: coverage 1.00, gaps ≤ 0.14 m.
+  **Fix 4ff52d4** (`drop_phantoms()`: drop a candidate with largest gap > 1.5 m AND area < 5 % of the strongest, before and
+  after merging): R-158's model 6 walls / 6 corners, closed, 3.042 m, spans 4.383 / 5.271 / 4.012 / 2.363 m, walls 3.997 /
+  5.233 / 4.380 / 1.708 / 2.256 / 0.903 m (R-101: 0.74 + 0.98 m with a jog where this has one 0.90 m wall); R-101's model
+  byte-identical (checked). Other models: tape room `gs_r1112nr`, scan_001 `gs_umair`, scan_002 `gs_r1106lev` nothing
+  dropped; scan_006 `gs_r1119b6` identical; scan_007 `gs_r1118` / scan_008 `gs_r1116w9` ≤ 2 mm change, still closed;
+  scan_003 `gs_r1112lev` still not closed, one free wall end 3.69 → 4.33 m. Not tested: R-147's tape-room models (R-146,
+  R-144, R-136, v9_e2e) and scan_009, which are on Tayyab's RTX 3070 PC; a long real wall that is both weakly seen and
+  broken; the alcove with tape. R-158's stored layout and later stages (sem3d, mesh, plan) still use the 4-wall layout.
+- **Verdict:** **kept** as the diagnosis: the different splat (`--auto` / DA3) exposes a layout weakness (phantom lines); the
+  R-147 rule is not the cause. The fix stays on `exp/r159-layout-lshape` until Umair decides (D-115 question); before a
+  merge Tayyab should run it on R-146 / R-144 on the RTX 3070 PC.
 
 ### R-160 · 2026-11-30 · scan #6 render score: R-158 (`--auto`) vs R-101 / R-059 on the same training views
 - **Who / machine:** agent (sonnet) for Umair, started by the orchestrator · this PC (Ubuntu, RTX 4000 Ada); GPU free after R-158 (R-159 runs layout on the CPU)

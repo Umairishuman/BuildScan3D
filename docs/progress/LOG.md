@@ -1425,3 +1425,9 @@ plan updated (detect path holes; hole-aware loop checks).
   SfMs (R-158 on R-101's cameras 20.72 / 0.596; same metric frame, 0.34 cm / 0.12° median offset, own photos). Own
   cameras, same 64 frames: R-101 23.55 dB / SSIM 0.849, **R-158 22.83 / 0.803** (−0.72 dB). Added to R-158's result.
   Verified by the orchestrator against `eval_r160/*/metrics.json`. Kept.
+- **R-159 closed** (opus agent, 20:59 → 21:33, GPU because layout.py needs CUDA): R-147 rule not the cause (with and
+  without it byte-identical). Cause: an 8.16 m "phantom wall" of 5 small patches on one line (gap 4.14 m, 0.4 % of the
+  strongest wall) crosses the L and drops its real walls (`layout.py:191-199`, `:288-299`). Fix 4ff52d4 on
+  `exp/r159-layout-lshape` (pushed, no PR): R-158's model → 6 walls / 6 corners, closed; R-101 byte-identical; 7 other
+  models unchanged or ≤ 2 mm, scan_003 one free wall end longer. Not tested on Tayyab's tape-room models. Verified by
+  the orchestrator with `cmp` and the layout.json files. Questions to Umair: the fix, and D-115.
