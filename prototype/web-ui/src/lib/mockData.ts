@@ -23,6 +23,11 @@ export interface Project {
    * (written by src/arcore3dgs/export_web.py). Takes precedence over splatUrl.
    */
   scanUrl?: string;
+  /**
+   * Set by mergeProjects: ids of listed bundles this project stands for (a hand-written card that opens the
+   * published copy of its folder). The viewer accepts these ids too, so a direct link to the listed copy works.
+   */
+  aliases?: string[];
 }
 
 export const MOCK_PROJECTS: Project[] = [
