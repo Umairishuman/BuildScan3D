@@ -8,7 +8,7 @@
 3. splits what is left into the groups of `bundle.groups` (class names or `prefix*` patterns, from the semantic folder's
    `labels.npy` + `semantic.json`), encodes every group as `bundle.format` (`sog`, `spz`, `ply`),
 4. copies `scan.json` (group urls and counts updated) and `mesh.glb` from `bundle.template`, an existing bundle of the
-   same scan, so the web viewer can open the result unchanged,
+   same scan, so the web viewer can open the result unchanged (template == out_dir rewrites the bundle in place),
 5. optionally decodes every group again, joins them and scores the result against the original (`bundle.evaluate`).
 `report.json` has bytes, splats and encode seconds per group. Quality = compression loss against the original splat.
 """
@@ -56,7 +56,7 @@ def write_scan_json(template_dir, out_dir, report):
     scan["groups"] = groups
     with open(os.path.join(out_dir, "scan.json"), "w", encoding="utf-8") as f:
         json.dump(scan, f, indent=1)
-    if scan.get("mesh"):
+    if scan.get("mesh") and os.path.abspath(template_dir) != os.path.abspath(out_dir):   # in place: the mesh is already there
         shutil.copy(os.path.join(template_dir, scan["mesh"]), os.path.join(out_dir, scan["mesh"]))
 
 

@@ -344,3 +344,12 @@ def test_matrix_config_is_valid_over_the_defaults():
     for e in c["sweep"]["encoders"]:                                         # every override must name a real setting
         w = sweep.encoder_cfg(c["write"], e)
         assert e["format"] in ("ply", "spz", "sog") and isinstance(w, dict)
+
+
+def test_bundle_scan_json_in_place_keeps_the_mesh(tmp_path):
+    from splat_compress.v3_gpu import bundle
+    (tmp_path / "mesh.glb").write_bytes(b"glb")
+    (tmp_path / "scan.json").write_text(json.dumps(dict(mesh="mesh.glb", groups=[dict(key="floor", url="floor.spz", splats=10)])))
+    bundle.write_scan_json(str(tmp_path), str(tmp_path), dict(groups=dict(floor=dict(file="floor.sog", splats=9))))
+    scan = json.loads((tmp_path / "scan.json").read_text())
+    assert scan["groups"][0]["url"] == "floor.sog" and (tmp_path / "mesh.glb").read_bytes() == b"glb"
