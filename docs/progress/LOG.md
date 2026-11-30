@@ -1360,3 +1360,11 @@ plan updated (detect path holes; hole-aware loop checks).
   orchestrator: web lint / types / build, Python 3.10 – 3.12). Deployed mode: real scan count, labelled rooms, latest
   scan, recently processed; worker card, New Capture and demo quick actions hidden. Local eslint / build and the
   headless screenshots are not done (SfM flag): to do after SfM. Not checked in a real browser or on a phone.
+- PR #48 CI green (Python 3.10 – 3.12 lint + tests, so the 18 new security tests and ruff ran there; not locally).
+- Track D step 1 (agent, opus, `feature/app-pathfinding`, finished): `docs/progress/PATHFINDING_PLAN.md` + MAP row,
+  f6ddda3, not pushed. Floor grid 20 cm (128 × 128) from CoverageMap's changed voxels on the ~5 Hz coverage task (GL
+  thread only copies the view matrix); wall column covered when seen from ≥ 3 of 8 azimuth bins; coverage % over 16
+  sectors; spin warning (> 90° in 3 s, < 0.3 m moved); nearest uncovered wall as target with a loop bias; tilt hint from
+  ceiling / floor footprints; "room done" rule; message debouncing; 18 plain-Java classes in
+  `com.buildscan3d.app.guidance` + 14 JUnit tests; minimal core vs nice-to-have. All thresholds are initial values, all
+  costs estimates; nothing measured. Five scope questions (plan §11) asked to Umair.
