@@ -564,7 +564,7 @@ const MiniProjectCard: React.FC<{ project: Project }> = ({ project }) => {
           <Calendar className="w-3 h-3" />
           <span>{project.dateCaptured}</span>
           <span>·</span>
-          <span>{project.scansCount} scans</span>
+          <span>{project.scansCount} scan{project.scansCount === 1 ? "" : "s"}</span>
         </div>
       </div>
     </>
