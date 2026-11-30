@@ -297,3 +297,19 @@ def test_v9_job_reports_a_missing_bash(monkeypatch, tmp_path):
     monkeypatch.setattr(pl.subprocess, "Popen", boom)
     job = pl.Job(job_id="j2", dataset_dir=str(tmp_path)); pl.run_pipeline(job)
     assert job.status == pl.JobStatus.FAILED and "not found" in job.error
+
+
+# ---------------------------------------------------------------- COLMAP choice (D-082)
+def test_colmap_prefers_the_gpu_build_where_it_is_installed(monkeypatch, tmp_path):
+    tp = pl.toolpaths
+    monkeypatch.delenv("BUILDSCAN_COLMAP", raising=False)
+    monkeypatch.setattr(tp, "WINDOWS", False)
+    monkeypatch.setattr(tp, "MAMBA", str(tmp_path))
+    cpu = tmp_path / "envs" / "bs-colmap" / "bin" / "colmap"
+    gpu = tmp_path / "envs" / "bs-colmap2" / "bin" / "colmap"
+    cpu.parent.mkdir(parents=True); cpu.write_text("")
+    assert tp.colmap() == str(cpu)                    # other machines: no bs-colmap2, unchanged
+    gpu.parent.mkdir(parents=True); gpu.write_text("")
+    assert tp.colmap() == str(gpu)                    # this PC
+    monkeypatch.setenv("BUILDSCAN_COLMAP", "/x/colmap")
+    assert tp.colmap() == "/x/colmap"                 # an explicit choice always wins
