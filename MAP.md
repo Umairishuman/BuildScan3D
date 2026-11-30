@@ -52,9 +52,10 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `.github/` | CI (`ci.yml`), CD (`cd.yml`), Docker build (`docker-gpu.yml`), APK checks (`android/`), PR template |
 | `docs/` | Records, guides, proposal, papers (section 8) |
 | `report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
+| `report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside |
 | `UI designs/` | Two design reference images for the web UI |
 | `scratch/` | One-off Python scripts that once patched web-UI files (dashboard, logo, login image). Not used; to be archived once the owner agrees (D-049) |
-| `envs/linux/` | Linux micromamba env files (`colmap.yml` → `bs-colmap`, `nerfstudio.yml` → `bs-ns`, `system.yml` → `bs-system`) `requirements-nerfstudio.txt` (the Windows freeze minus Windows-only packages) and `bs-ns-activate.sh` (CUDA paths for gsplat's JIT build, copied into the env's `activate.d`). Used by this PC and, later, the Docker image (D-047, D-048) |
+| `envs/linux/` | Linux micromamba env files (`colmap.yml` → `bs-colmap`, `colmap2.yml` → `bs-colmap2` [exp, D-078: Ceres 2.3 cuDSS build env for `scripts/build_colmap_cudss.sh`], `nerfstudio.yml` → `bs-ns`, `system.yml` → `bs-system`) `requirements-nerfstudio.txt` (the Windows freeze minus Windows-only packages) and `bs-ns-activate.sh` (CUDA paths for gsplat's JIT build, copied into the env's `activate.d`). Used by this PC and, later, the Docker image (D-047, D-048) |
 | `requirements.txt` | `nerfstudio-env` (Windows `pip freeze`) |
 | `requirements-system.txt` | System Python 3.10: `run_v8.py`, COLMAP wrappers, Metric3D |
 | `requirements-semantic.txt` | `semantic-env`: Grounding DINO, SAM, CLIP |
@@ -75,8 +76,11 @@ phone app (android/) ──── dataset/<capture>/  (dataset.mp4, poses.csv, .
 run_v8.py  [system Python; calls nerfstudio-env for export/train]
    select   select_sharp.py      gyro-aware sharpest frame per 0.2 s            -> dataset/<c>/work_v9/
    sfm      sfm_colmap.py        COLMAP 4.2 SfM, lens, undistort, Sim3 to ARCore -> dataset/<c>/work_v9_sfm/
+   analyze  analyze_recording.py 5 s windows textured / weak / featureless / hole, route   (--auto only, D-099)
+   sensor   sensor_path.py       camera chain from gyro / IMU + tracks when SfM fails      (--auto, sensor route)
+   densify  densify_frames.py    extra video frames in weak windows, SfM export again     (--auto only)
    export   export_nerfstudio.py transforms.json for nerfstudio
-   prior    mono_prior.py        Metric3D depth + normals aligned to SfM points
+   prior    mono_prior.py        Metric3D depth + normals aligned to SfM points (--auto: DA3-BASE + confidence cut-off)
             plane_seg.py         planar regions (CPU, in parallel)               (--planar)
             blur_motion.py       camera motion during exposure (in parallel)     (--blur)
    init     fast_mvs.py          fast PatchMatch dense init (or mono_init.py)    (--init fmvs)
@@ -114,7 +118,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 
 | File | Does | Status |
 |---|---|---|
-| `sfm_colmap.py` | COLMAP 4.2: features, ARCore-guided / retrieval pairs, global mapper, lens self-calibration, undistortion, Sim3 to ARCore (levelled with ARCore gravity since D-071), mis-registration filter. COLMAP path from `toolpaths.py`; `tools/cudnn9` only for the rejected ALIKED path | **[v9]** [v3] |
+| `sfm_colmap.py` | COLMAP 4.2: features, ARCore-guided / retrieval pairs, global mapper, lens self-calibration, undistortion, Sim3 to ARCore (levelled with ARCore gravity since D-071), mis-registration filter; if `global_mapper` runs out of GPU memory, reruns the map step on the CPU (`--gpu_fallback`, `gpu_fallback.json`, D-093). COLMAP path from `toolpaths.py`; `tools/cudnn9` only for the rejected ALIKED path | **[v9]** [v3] |
 | `fallback.py` | IMU featureless-tracking fallback: bridge tracking gaps, detect heading jumps | [v3] [legacy]; not in `run_v8.py` (OD-6) |
 | `relocalize_pnp.py` | Re-aligns post-gap segments to the map with PnP | [legacy] |
 | `relocalize.py` | Earlier image-content relocalisation of post-gap segments | [legacy] |
@@ -125,8 +129,8 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 
 | File | Does | Status |
 |---|---|---|
-| `mono_prior.py` | Metric3D depth + normals per frame, aligned to SfM points (fp16 default); `--fill_scale`: frames with < 5 SfM points get a time-interpolated scale instead of no prior (R-092) | **[v9]** |
-| `plane_seg.py` | Per-frame planar regions for the planar prior | **[v9]** |
+| `mono_prior.py` | Metric3D depth + normals per frame, aligned to SfM points (fp16 default); `--fill_scale`: frames with < 5 SfM points get a time-interpolated scale instead of no prior (R-092); `--da3 <weights>`: Depth Anything 3 (DA3-BASE, Apache 2.0, D-098) in overlapping chained chunks instead of Metric3D, `--da3_conf_min` (R-133: 1.1) no prior where DA3 is unsure, `--da3_poses` (tested, not used) | **[v9]** |
+| `plane_seg.py` | Per-frame planar regions for the planar prior (empty refit skipped, R-132) | **[v9]** |
 | `blur_motion.py` | Per-frame camera motion during exposure for the blur model; `--source gyro --gyro_calib --per_frame_exposure` for captures without ARCore (`run_v8.py --blur_gyro`, FEATURELESS 10.f) | **[v9]** |
 | `fast_mvs.py` | Fast dense init: PatchMatch on every 7th frame at 640 px | **[v9]** |
 | `mono_init.py` | Dense init from aligned mono depth (12 s, loses few-view detail) | [exp] option `--init mono` |
@@ -141,8 +145,8 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 
 | File | Does | Status |
 |---|---|---|
-| `run_v8.py` | One-command driver for the v9 pipeline, times every stage. Finds the nerfstudio env through `toolpaths.py`; `--pose_opt`, `--train_args`, `--blur_gyro`, `--prior_args` (FEATURELESS 10.d – 10.f) | **[v9]** |
-| `geo_splatfacto.py` | Splatfacto subclass: DashGaussian, depth / normal / planar priors, blur model, PGSR-lite, checkpoints + `--resume`; `--pose_opt` (SO3xR3, applied once per view incl. blur / PGSR passes); `--path_prune <r>` (removes Gaussians reaching into the camera path every 500 steps) | **[v9]** |
+| `run_v8.py` | One-command driver for the v9 pipeline, times every stage. Finds the nerfstudio env through `toolpaths.py`; `--pose_opt`, `--train_args`, `--blur_gyro`, `--prior_args` (FEATURELESS 10.d – 10.f); **`--auto`** (D-099): the recipe + stages `analyze` / `densify`, DA3 priors, frame budget, choices in `gs_<tag>/auto.json` | **[v9]** |
+| `geo_splatfacto.py` | Splatfacto subclass: DashGaussian, depth / normal / planar priors, blur model, PGSR-lite, checkpoints + `--resume`; `--pose_opt` (SO3xR3, applied once per view incl. blur / PGSR passes); `--path_prune <r>` (removes Gaussians reaching into the camera path every 500 steps) | **[v9]** `--plane_anchor` (R-126), `--blur_learn` (R-129). |
 | `export_nerfstudio.py` | Writes `transforms.json` for nerfstudio | **[v9]** [v3] |
 | `train.py` | Own gsplat trainer (experiments only, D-010) | [exp] |
 | `train_fixed2_backup.py`, `train_v3_backup.py` | Old copies of `train.py` | [dead] |
@@ -178,13 +182,24 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `prior_consistency.py` | Switches off depth-prior pixels that other views contradict (free space in front of them in time neighbours / loop partners); each frame keeps its own depth (FEATURELESS §11.c second form, R-098) | [v9] experiment |
 | `scale_drift.py` | Corrects the scale drift of a sensor camera path with the room height (floor / ceiling distances per frame), re-triangulates the points (R-094); its `read_model` / `write_model` are used by loop_path.py | [v9] experiment |
 | `loop_path.py` | Closes the loops of a camera path: camera centres solved again from the path's steps + the direction of verified image pairs >= 5 s apart (validation on held-out pairs), points re-triangulated, `loop_pairs.json` for `prior_ba.py --pair_priors` (FEATURELESS §11.d, R-096) | [v9] experiment |
+| `analyze_recording.py` | Analyzer, first part (D-095): per 5 s window placed share, 3D observations, blur, ARCore; labels textured / weak / featureless / hole; path holes; suggested camera route; writes `analysis.json` (R-124); the `analyze` stage of `run_v8.py --auto` (D-099) | **[v9]** |
+| `plane_snap.py` | Room-plane anchoring preview: one shared plane per wall / floor / ceiling from the trained splats (copies merged by footprint), splats near it snapped on, no training (R-125) | [exp] |
+| `plane_anchor.py` | Room-plane anchoring during training (`geo_splatfacto.py --plane_anchor`): planes refitted from the splats (copies merged by footprint, one floor / ceiling), splats moved onto them every 100 steps (R-126) | [exp] |
+| `arcore_fill.py` | Places unplaced ARCore-tracked keyframes in path holes with a local ARCore → model Sim3 per ARCore segment, checked by image matches (R-127: rejected on scan_009, ARCore positions unreliable); also `sampson_check`, `write_with_new` helpers | [exp] |
+| `direction_fill.py` | Places unplaced keyframes in path holes from image-pair directions with gyro rotations, checked by Sampson error (R-127: 29 placed, model −0.74 dB) | [exp] |
+| `densify_frames.py` | Adds video frames between placed keyframes in weak / featureless windows (gyro rotation, interpolated position) (R-128: +0.29 dB, +3.6 min, kept); the `densify` stage of `run_v8.py --auto` (D-099) | **[v9]** |
+| `sensor_path.py` | The scan_009 camera chain as one stage (gyro bias, gyro rotations, prior BA, video tracks, mid export, scale drift, loop closure; R-071 → R-096) for recordings normal SfM cannot place; `--track_dirs` adds R-079's track-direction rot_sfm (R-140); the `sensor` stage of `run_v8.py --auto` (D-099, R-135) | **[v9]** |
+| `sem2d_empty.py` | Stand-in for `semantic2d.py` when fixture detection is skipped (`run_full.sh` with `SEMANTICS=0`): an empty detections file, so `semantic3d.py` labels the structure only | **[v9]** |
+| `da3_loader.py` | Imports Depth Anything 3 from outside the repo with stand-ins for its unused export modules (D-097); numpy Umeyama in place of DA3's evo-based pose alignment | **[v9]** (`mono_prior.py --da3`) |
+| `prior_vs_model.py` | Depth-prior variants against a trained model's rendered depth, or (`--consistency`) neighbour agreement with our cameras (R-133) | [eval] |
 | `loop_match.py` | Second loop round: picks pairs that see the same surfaces at different times with the corrected cameras + depth priors, matches them (ALIKED + LightGlue, copy of the database), pair directions in the model's world (R-097) | [v9] experiment |
 | `offpath_views.py` | Fixed off-path views of trained splats: 8 views from the room centre (colour + depth) and a top view of a horizontal slice (walls as lines vs ghost copies) (FEATURELESS §11.e) | [eval] |
-| `vggt_chunk.py` | VGGT (downloaded, outside the repo, D-081) on a chunk of keyframes or dense video frames: rotation vs the gyro / an SfM model, positions vs the model, depth consistency vs the Metric3D priors (R-093) | [experiment] |
+| `vggt_chunk.py` | VGGT (downloaded, outside the repo, D-081) on a chunk of keyframes or dense video frames: rotation vs the gyro / an SfM model, positions vs the model, depth consistency vs the Metric3D priors (R-093) | [experiment] `--da3`: Depth Anything 3 instead of VGGT (R-130). |
 | `eval_perframe.py` | Per held-out frame: PSNR of a held-out model vs a model that saw the frame, 3D support, time (R-084's per-stretch table) | [eval] current |
 | `stretch_stats.py` | Per SfM model: 3D observations per camera, path smoothness, overall and in time stretches; movement vs a reference model | [eval] current |
 | `track_dir_check.py` | Agreement of video-track pair directions with a model's path, by support and time stretch (R-077 – R-079) | [eval] current |
 | `render_compare.py` | Two models on their common training views: PSNR per model and a photo / A / B sheet (R-081) | [eval] current |
+| `compare_sfm.py` | Compares SfM runs of the same database (R-061, CPU vs GPU solver): registered images, points, observations, track length, reprojection error, lens, ARCore Sim3, and per pair the camera-pose differences after a Sim3 alignment and of the exported metric poses; writes a JSON | [eval] current |
 | `fixture_checklist.py` | Fixture check sheet for one room from `semantic.json` (+ layout): every accepted fixture with height, size, wall, a real / wrong class / false column, a missed table and per-class summary; `--rejected` also lists the rule-rejected candidates (plan 4.2, E3) | [eval] current |
 | `make_split.py` | Writes the held-out list for `run_v8.py --split` / `eval_offpath.py`: 6 × 3 s stretches of the walk (D-070); `--add` merges another held-out list (still frames) | [eval] current |
 | `sfm_scale_check.py` | Finds parts of an SfM model rebuilt at the wrong scale ("mini room"): per-frame SfM depth / Metric3D depth from `mono_prior` (TRAINING R-066, R-067) | [eval] diagnostic |
@@ -203,6 +218,8 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `vggt_poses.py` | VGGT (learned poses) on chunks of keyframes, chained, checked against gyro / accelerometer / ARCore, written in the export layout. Needs VGGT outside the repo; **never run** (needs Tayyab's OK) | [experiment] not run |
 | `gap_test.py` | Cut-gap test: removes windows of keyframes from a trusted model and predicts their rotation from the gyro (plan step 0 / 3) | [eval] |
 | `tape_check.py` | Model vs tape table for a room (`<dataset>/tape.csv`: layout room length / width / height or values measured in the viewer), mean / max error, NFR6 (≤ 5%) check (COMPLETION_PLAN E2) | [eval] current |
+| `spz_quality.py` | Web `.spz` splats against the trained `.ply`: decodes Spark's spz (v2 / v3), renders both from the same cameras, PSNR / SSIM of the compression alone and the size (COMPLETION_PLAN 5.4, E6; R-139) | [eval] current |
+| `sfm_compare.py` | Two SfM models of the same keyframes: frames placed (overall and per 15 s) and camera disagreement after a Sim3 fit; E1 visual-only vs ARCore-guided (`sfm_colmap.py --pairs visual`, R-142) | [eval] current |
 | `fair_compare.py` | Compares models from different SfM runs (trimmed Sim3 + test-pose refinement) | [eval] current |
 | `compare_models.py` | Photometric + geometric metrics and sheets on held-out frames | [eval] |
 | `compare.py` | Older held-out comparison | [eval] [legacy] |
@@ -217,7 +234,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | File | Does |
 |---|---|
 | `main.py` | FastAPI app: `/upload`, `/status`, `/jobs`, `/logs`, `/retry`, `/datasets`, `/reprocess`, `/download`, `/config`, `/health`; modes local / runpod / remote / dry_run. Logs devices that connect, uploads while they arrive and every failed request; answers the app's server search on UDP 8001 (D-057). Saves uploads as `dataset/scan_<NNN>_<id>` and answers with the scan number (D-065) |
-| `scan_numbers.py` | Scan numbers: every recording in `dataset/` numbered 1, 2, 3 in arrival order, register `dataset/.scan_numbers.tsv`; used by `main.py` and `scripts/buildscan` (D-065) |
+| `scan_numbers.py` | Scan numbers: every recording in `dataset/` numbered 1, 2, 3 in arrival order, register `dataset/.scan_numbers.tsv`; folders without capture files (e.g. `dataset/r061/` test logs) get no number; used by `main.py` and `scripts/buildscan` (D-065) |
 | `pipeline.py` | Local runner: fallback → prepare → sfm_colmap → export_nerfstudio → ns-train splatfacto → ns-export (the **v3** recipe). Windows paths (`nerfstudio-env\Scripts\*.exe`) |
 | `runpod_client.py` | RunPod API: create pod from `umairishuman/buildscan-gpu:latest`, setup script (skipped if nerfstudio exists), SCP up, run, SCP down, always terminate, watchdog |
 | `remote_gpu.py` | Same flow over SSH to an always-on machine (a friend's GPU) |
@@ -228,16 +245,27 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 
 | File | Does |
 |---|---|
-| `buildscan` | **Linux: one command for everything**: `status`, `server start/stop/log`, `datasets`, `check`, `run` (calls `run_full.sh` in screen `run-<tag>`), `watch`, `results`, `view` (port 7010), `web` (port 3000), `publish` / `unpublish` / `published` (online site, D-076), `attach`, `stop`, `ip`, `gpu`. `latest` = newest recording |
-| `watch_run.py` | Live view behind `buildscan watch`: stage n of 15 and what it does, time vs R-030, training step, GPU, last message without paths (reads `run_full.log` / `train.log`; standard library only) |
+| `buildscan` | **Linux: one command for everything**: `status`, `server start/stop/log`, `datasets`, `check`, `run` (calls `run_full.sh` in screen `run-<tag>`), `watch`, `results`, `view` (port 7010; lists only runs with their own `splat.ply`, with date, state, R-number and the note from gitignored `dataset/run_notes.tsv`; replaces an open viewer), `web` (port 3000), `publish` / `unpublish` / `published` (online site, D-076), `attach`, `stop`, `ip`, `gpu`. `latest` = newest recording. The recording menu shows each recording's latest run (R-number, tag, date, "RUNNING now", "(map test)" for map-stage tests without a `gs_` folder) |
+| `watch_run.py` | Live view behind `buildscan watch`: stage n of 15 and what it does, time vs R-030, training step, GPU, last message without paths (reads `run_full.log` / `train.log`; standard library only); also a map-stage test folder (`work_<tag>_sfm` with `r061/test.log`: the sfm stage only) |
 | `run_full.sh` | **Linux: the whole pipeline in one command**, recording → 3DGS → layout → semantics → mesh → web bundle, each stage in its env; `--from <stage>` restarts; prints GPU use / temperature / training progress every 30 s (`gpu.csv`). Guide: [docs/RUN_PIPELINE.md](docs/RUN_PIPELINE.md) |
 | `setup_linux.sh` | **Linux setup** (no sudo): micromamba, envs `bs-colmap` / `bs-ns` / `bs-system`, `semantic-env`, vocabulary tree, web-ui packages, then checks (GPU, COLMAP, gsplat, Open3D). `--check` = checks only. Same script for the Docker image (D-048) |
+| `r061_extra.sh` | **[exp]** R-061 follow-up after `r061_series.sh`: a third CPU and a second GPU map run on scan #3, then `compare_sfm.py` on all five; log `dataset/r061/extra.log` |
+| `r061_evals.sh` | **[exp]** R-061 error 11 workaround: `eval_offpath.py` on the three scan #3 downstream runs (`r061c1`, `r061c2`, `r061g`) after `r061_extra.sh` ends; log `dataset/r061/evals.log` |
+| `r061_series.sh` | **[exp]** The R-061 test series in one go (run in `screen`): scan #3 map stage CPU ×2 + GPU, scan #6 GPU, scan #3 downstream + `eval_offpath.py` on the three copies, scan #6 CPU repeat, `compare_sfm.py`; log `dataset/r061/series.log` |
+| `r072_series.sh` | **[exp]** (file name keeps "r072"; the run is R-102 since D-091) (scan #3 version, never run: stopped 2026-11-23, Umair does not want scan #3; to be rewritten for scan #6 tests T1–T4, COMPLETION_PLAN 3.19) R-102 (CPU / GPU split step A, run in `screen`): waits for running pipeline jobs, scores R-101 vs R-059, then six map-stage configurations of scan #3 via `sfm_map_test.sh` + `compare_sfm.py`; log `dataset/r072/series.log` |
+| `r105_series.sh` | **[exp]** Step 3.19 T0 – T4 on scan #6 (run in `screen r105`): waits for running pipeline jobs, scores R-101 vs R-059 (`eval_offpath.py` on training views, `compare_sfm.py`), then four map-stage tests on copies of R-059's database (R-105 – R-108: BA on CPU, no fixed-rotation pass, 2 BA rounds, cuDSS CPU threads) with a free-RAM guard; log `dataset/r105/series.log` |
+| `r109_series.sh` | **[exp]** Step 3.19 T5 – T8 (run in `screen r109`, after `r105_series.sh`): scan #7 GPU map (VRAM model), scan #6 GP with ~8 GB VRAM free (torch filler), `keep_max_num_tracks` 400 k / 200 k, all-CPU `GLOG_v=2` report (R-109 – R-113) with a free-RAM guard; log `dataset/r109/series.log` |
+| `r116_fallback_test.sh` | **[exp]** R-116 (on `feature/gpu-oom-fallback`, run from its worktree in `screen r116` after the r105 / r109 / r114 series): unit test of the GPU out-of-memory fallback, then R-109's setup (VRAM filled to 8 GB free) with the fixed `sfm_colmap.py`: GP fails on the GPU, reruns on the CPU; `compare_sfm.py`; log `dataset/r116/series.log` |
+| `r114_series.sh` | **[exp]** D-092 checks (run in `screen r114`, after `r109_series.sh`): T1 repeat on scan #6 (R-114), downstream `run_full.sh --from export` on R-105's T1 map + `eval_offpath.py` on R-101's 116 training views + `compare_sfm.py` (R-115); log `dataset/r114/series.log` |
+| `sfm_map_test.sh` | **[exp]** Reruns only map + undistort + export of a processed scan on a copy of its database with a chosen COLMAP binary (new tag, source folders untouched); times, peak RAM / GPU memory, `model_analyzer`. For the CPU-vs-GPU solver test R-061 |
+| `build_colmap_cudss.sh` | **[exp]** Builds COLMAP 4.2.0 against Ceres 2.3.0dev1 (CUDA + cuDSS GPU solver) into env `bs-colmap2` (env from `envs/linux/colmap2.yml`, source + build in gitignored `tools/colmap2-build/`); refuses while a run is going. Not used by the pipeline until Umair decides after R-061 (D-078) |
 | `run_arcore3dgs.bat` | [v3] pipeline: fallback → prepare → sfm_colmap → export_nerfstudio → ns-train → ns-export |
 | `run_arcore3dgs_legacy.bat` | [legacy] ARCore-pose pipeline: fallback → prepare → ba → relocalize_pnp → ba → mvs → pocket_prior → train.py |
 | `view_splat.bat` | Starts `view.py` (http://localhost:7010) |
 | `start_server.bat` | Loads `.env`, starts the FastAPI server on port 8000, prints the IP for the phone |
 | `start_server.sh` | Linux twin of `start_server.bat`: loads `.env`, mode defaults to `dry_run`, runs uvicorn on port 8000 in the small `bs-server` micromamba env (not the pipeline envs), prints the phone URLs. Detached: `screen -dmS bs-server scripts/start_server.sh` |
 | `run_times.py` | **Run times table**: `update` fills `docs/progress/runs.tsv` from each run's `timing.json` / `stages.tsv` / `global_mapper.log`; `check` tests it against the files and TRAINING.md (open runs, totals that do not add up, runs without a row, run folders without a row); `show <text>` prints a comparison; standard library only (D-090) |
+| `viewer_perf.mjs` | Web viewer load time and frame times through the Chrome DevTools protocol (headless Chrome on the GPU): load, idle, drag, hover; frame intervals, long tasks, context losses, a screenshot (viewer lag fix 2026-11-26, R-143) |
 | `publish_scan.py` | Puts a run's web bundle + plan.png on the online site: R2 bucket `scans/<owner>/<capture>_<tag>/` + that owner's `index.json`; `unpublish` archives in the bucket, `list`; Python + boto3 (Linux and Windows), keys from `.env`; `--target dir:` for tests (D-076). Linux: `scripts/buildscan publish / unpublish / published` |
 | `jobs.bat` / `jobs.py` | Job manager CLI (list, watch, logs, retry, reprocess, mode) |
 | `release.bat` | Bumps the app version and tags a release |
@@ -321,9 +349,11 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `progress/PIPELINE_ANALYZER_PLAN.md` | **current** · Plan (2026-11-22, D-095, not started): analyzer stage that labels a recording and picks the camera route, self-checking correction steps, four-recording test bench, processing-time rules |
 | `progress/FEATURELESS_TRACKING_PLAN.md` | **current** · Draft plan (2026-11-18) for placing cameras in featureless stretches: gyro rotation, lines / junctions, the room layout as a map, dense matchers; measurements, steps, options (OD-14) |
 | `progress/COMPLETION_PLAN.md` | **current** · Plan to finish by 2026-12-04: every open task by pipeline step, with done-when, dependencies, priority, week; snapshot of the shared doc (link inside) |
+| `progress/FINAL_PLAN.md` | **current** · Plan to the final submission (2026-12-06), 2026-11-28: state of each part, work by person and day, branches to merge, choices for Tayyab (follows COMPLETION_PLAN) |
 | `progress/archive/NOTICE_TAYYAB_2026-11-23.md` | **archived** 2026-11-23 · Umair's notice for Tayyab's agent (D-091 renumbering, D-090 runs.tsv, merge advice); acted on in the merge of 2026-11-23 (D-096) |
 | `progress/runs.tsv` | **current** · One row per run and room with start / end, wall, model and after-model minutes, every stage's minutes and COLMAP map phase seconds; filled from the run's files by `scripts/run_times.py update`, older / other-PC runs by hand from TRAINING.md (`source` column); empty = not measured (D-090) |
 | `progress/CHECKS_FOR_UMAIR.md` | **current** · Step 4 checks only Umair can do, on one page (room names #23, fixture sheets #21, newRoom detections #22, tape #20, browser #24, scan #3 platform #17), with the pipeline values to compare; written 2026-11-23 |
+| `progress/WEEK_PLAN_2026-11-30.md` | Umair's plan for 2026-11-30 → 2026-12-06 (proposal) |
 | `progress/Problems_and_Solutions.md` | Technical evidence for every problem and fix (P&S §x) |
 | `progress/Research_Notes_2026-10-24.md` | Literature behind v8/v9 |
 | `progress/archive/` | Retired files (old TODO, Training_Analysis, early notes) |
@@ -364,6 +394,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `tests/test_splat_compress_v3.py` | `src/splat_compress/v3_gpu` on CPU torch with synthetic splats (skipped where torch / plyfile are missing, so CI without torch skips it) |
 | `tests/test_changelog.py` | App changelog tool (`.github/android/changelog.py`) and that `android/CHANGELOG.md` has the current version |
 | `tests/test_sources_compile.py` | Every Python file compiles |
+| `tests/test_sfm_gpu_fallback.py` | `sfm_colmap.py --stage map` with a fake COLMAP: GPU out of memory → rerun on the CPU (options replaced, not doubled), other errors and `--gpu_fallback 0` still fail (D-093) |
 | `tests/requirements.txt` | Light test dependencies (no GPU) |
 | `.github/workflows/ci.yml` | CI: lint, tests (Python 3.10–3.12), web build, Android debug + release build, repo hygiene |
 | `.github/workflows/cd.yml` | CD on `master`: version bump + changelog entry (D-068), release APK signed with the private key (D-059), GitHub Release with the changelog as its notes |
@@ -372,6 +403,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `envs/linux/` | Linux env files (section 1) |
 | `docker/` | `Dockerfile.gpu` (out of date, STATUS §6) |
 | `report/mid-eval/` | FYP-1 mid evaluation: LaTeX report, fix notes (frozen) |
+| `report/final-eval/` | FYP-1 final evaluation: LaTeX report draft (`BuildScan3D_Final_Report/`), not frozen until submitted |
 | `UI designs/`, `.vscode/`, `scratch/` | Design images, editor settings, old one-off scripts (section 1) |
 
 ## 10. Reorganisation plan (agreed 2026-11-06, DECISIONS D-049)
@@ -393,7 +425,7 @@ tell what is current. **Nothing is ever deleted: retired files are archived** (`
      train/      run_v8.py geo_splatfacto.py export_nerfstudio.py
      scene/      layout.py semantic2d.py semantic3d.py verify_fixtures.py mesh.py mesh_labels.py
      export/     export_web.py to_spz.mjs
-     eval/       eval_offpath.py eval_align.py prune_near_path.py make_split.py sfm_scale_check.py tape_check.py fair_compare.py compare_models.py fit_diag.py diagnose.py view.py ...
+     eval/       eval_offpath.py eval_align.py prune_near_path.py make_split.py sfm_scale_check.py tape_check.py spz_quality.py fair_compare.py compare_models.py fit_diag.py diagnose.py view.py ...
      legacy/     ba.py mvs.py align_fuse.py pocket_prior.py make_init.py colmap_mvs.py train.py prepare.py ...
    ```
 

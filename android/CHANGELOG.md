@@ -8,11 +8,13 @@ Entries up to v0.3.6 were written on 2026-11-12 from the git history and docs/pr
 
 ## Unreleased
 
+## v0.3.10 · 2026-11-30
+
 - On plain walls the quality banner asks you to keep a room corner or edge in view (where walls, floor and ceiling meet): that is what processing can still track there.
 
 ## v0.3.9 · 2026-11-19
 
-No changes listed for this version.
+- Nothing you will notice: only a comment in the app's code changed.
 
 ## v0.3.8 · 2026-11-15
 

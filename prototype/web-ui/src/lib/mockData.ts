@@ -238,6 +238,138 @@ export const MOCK_PROJECTS: Project[] = [
     splatStart: { position: [-0.15, -0.03, -0.11], target: [-0.22, -0.21, 0.87] },
   },
   {
+    // R-133 (2026-11-26): R-132 with DA3's confidence cut-off (no depth prior where DA3 is unsure, e.g. the blank
+    // wall). File is local only (git-ignored).
+    id: "scan-009-conf",
+    name: "Scan 009 · DA3 depth where confident (R-133)",
+    floor: "—",
+    block: "Residence",
+    area: "Not measured",
+    location: "scan_009_057ed3beb4fc • R-132 without DA3 depth where DA3 itself is unsure (blank wall)",
+    dateCaptured: "Nov 15, 2026",
+    status: "draft",
+    statusLabel: "Experimental · 787 training frames · scale not measured",
+    thumbnail: "/thumbnails/scan009_v9pgsr.jpg",
+    scansCount: 1,
+    gaussianCount: "398,401",
+    accuracy: "Scale not measured",
+    captureDevice: "realme RMX5111 (ARCore)",
+    description:
+      "R-132 with a confidence cut-off: frames and pixels where Depth Anything 3 is unsure (the blank wall, far views) get no depth guidance, as in R-128. Held-out frames 24.25 dB, the same as R-128 (R-132 23.78), with a commercial-use depth model and 2.6 min less processing.",
+    splatUrl: "/splats/scan009_v9pdc.spz",
+    splatStart: { position: [-0.47, 0.06, -0.41], target: [-0.51, -0.12, 0.57] },
+  },
+  {
+    // R-132 (2026-11-26): R-128 with Depth Anything 3 (DA3-BASE, Apache 2.0, D-098) depth priors instead of
+    // Metric3D; frames without SfM points get a chained-scale prior. File is local only (git-ignored).
+    id: "scan-009-da3",
+    name: "Scan 009 · DA3 depth priors (R-132)",
+    floor: "—",
+    block: "Residence",
+    area: "Not measured",
+    location: "scan_009_057ed3beb4fc • R-128 with Depth Anything 3 (BASE) depth guidance on every frame",
+    dateCaptured: "Nov 15, 2026",
+    status: "draft",
+    statusLabel: "Experimental · 787 training frames · scale not measured",
+    thumbnail: "/thumbnails/scan009_v9pgsr.jpg",
+    scansCount: 1,
+    gaussianCount: "409,397",
+    accuracy: "Scale not measured",
+    captureDevice: "realme RMX5111 (ARCore)",
+    description:
+      "R-128 (same frames, cameras and settings) with depth guidance from Depth Anything 3 (BASE, Apache 2.0) instead of Metric3D, including the 338 frames that had none before. Held-out frames 23.76 dB (R-128 24.25): equal or better everywhere except 134–140 s (15.98 vs 18.30). From off-path viewpoints the walls and door look cleaner.",
+    splatUrl: "/splats/scan009_v9pda.spz",
+    splatStart: { position: [-0.47, 0.06, -0.41], target: [-0.51, -0.12, 0.57] },
+  },
+  {
+    // R-128 (2026-11-25): R-120's recipe plus 266 extra video frames between keyframes in weak / featureless
+    // windows (densify_frames.py), 69 frames held out. Best held-out score so far. File is local only (git-ignored).
+    id: "scan-009-dense",
+    name: "Scan 009 · more frames in weak stretches (R-128)",
+    floor: "—",
+    block: "Residence",
+    area: "Not measured",
+    location: "scan_009_057ed3beb4fc • loop-closed cameras + extra video frames where tracking is weak",
+    dateCaptured: "Nov 15, 2026",
+    status: "draft",
+    statusLabel: "Experimental · 787 training frames · scale not measured",
+    thumbnail: "/thumbnails/scan009_v9pgsr.jpg",
+    scansCount: 1,
+    gaussianCount: "415,966",
+    accuracy: "Scale not measured",
+    captureDevice: "realme RMX5111 (ARCore)",
+    description:
+      "R-120's recipe, plus extra video frames (one between each pair of keyframes) in the stretches the analyzer marks weak or featureless: fast pans, blur, little texture. Held-out frames match the photos best of all scan_009 models so far (24.25 dB after pose alignment, R-120 23.96), most in the featureless 30–60 s stretch. Processing time +3.6 min. The bathroom doorway is still not reconstructed.",
+    splatUrl: "/splats/scan009_v9pld.spz",
+    splatStart: { position: [-0.47, 0.06, -0.41], target: [-0.51, -0.12, 0.57] },
+  },
+  {
+    // R-126 (2026-11-24): R-120's recipe with room-plane anchoring during training (plane_anchor.py,
+    // --plane_anchor), 69 frames held out. File is local only (git-ignored).
+    id: "scan-009-planes",
+    name: "Scan 009 · plane anchoring in training (R-126)",
+    floor: "—",
+    block: "Residence",
+    area: "Not measured",
+    location: "scan_009_057ed3beb4fc • walls / floor / ceiling held on shared planes while training",
+    dateCaptured: "Nov 15, 2026",
+    status: "draft",
+    statusLabel: "Experimental · 518 training keyframes · scale not measured",
+    thumbnail: "/thumbnails/scan009_v9pgsr.jpg",
+    scansCount: 1,
+    gaussianCount: "413,544",
+    accuracy: "Scale not measured",
+    captureDevice: "realme RMX5111 (ARCore)",
+    description:
+      "Same cameras and recipe as R-120, but while training, the splats near each wall, the floor and the ceiling are moved onto one shared plane per surface every 100 steps, so copies of a wall merge. Walls are flatter (3.8 cm vs 6.1 cm) and straighter from above; held-out frames match the photos less well (−1.9 dB). Compare it with R-120.",
+    splatUrl: "/splats/scan009_v9pla.spz",
+    splatStart: { position: [-0.47, 0.06, -0.41], target: [-0.51, -0.12, 0.57] },
+  },
+  {
+    // R-125 (2026-11-24): preview, no training. R-120's model (69 frames held out) with the splats near one shared
+    // plane per wall / floor / ceiling snapped onto it (plane_snap.py). File is local only (git-ignored).
+    id: "scan-009-planesnap",
+    name: "Scan 009 · plane-snap preview (R-125)",
+    floor: "—",
+    block: "Residence",
+    area: "Not measured",
+    location: "scan_009_057ed3beb4fc • R-120 with walls / floor snapped to shared planes",
+    dateCaptured: "Nov 15, 2026",
+    status: "draft",
+    statusLabel: "Preview · no training · scale not measured",
+    thumbnail: "/thumbnails/scan009_v9pgsr.jpg",
+    scansCount: 1,
+    gaussianCount: "521,417",
+    accuracy: "Scale not measured",
+    captureDevice: "realme RMX5111 (ARCore)",
+    description:
+      "A preview of room-plane anchoring, made without retraining: in the camera-refined model (R-120), the splats lying along a wall, the floor or the ceiling are moved onto one shared plane per surface, so copies of the same wall merge into one thin layer. Furniture and other splats are unchanged. Compare it with 'loops closed + camera refinement (R-120)'.",
+    splatUrl: "/splats/scan009_r125snap.spz",
+    splatStart: { position: [-0.47, 0.06, -0.41], target: [-0.51, -0.12, 0.57] },
+  },
+  {
+    // R-120 (2026-11-22): R-096's cameras + --pose_opt, 69 frames held out; the model R-125's preview starts from.
+    // File is local only (git-ignored).
+    id: "scan-009-r120",
+    name: "Scan 009 · loops closed + camera refinement (R-120)",
+    floor: "—",
+    block: "Residence",
+    area: "Not measured",
+    location: "scan_009_057ed3beb4fc • loop-closed cameras, refined in training, 69 frames held out",
+    dateCaptured: "Nov 15, 2026",
+    status: "draft",
+    statusLabel: "Experimental · 518 training keyframes · scale not measured",
+    thumbnail: "/thumbnails/scan009_v9pgsr.jpg",
+    scansCount: 1,
+    gaussianCount: "521,417",
+    accuracy: "Scale not measured",
+    captureDevice: "realme RMX5111 (ARCore)",
+    description:
+      "The camera-refined model as trained for scoring (69 frames held out). Shown next to the plane-snap preview (R-125), which starts from exactly this model.",
+    splatUrl: "/splats/scan009_v9plo.spz",
+    splatStart: { position: [-0.47, 0.06, -0.41], target: [-0.51, -0.12, 0.57] },
+  },
+  {
     // R-122 (2026-11-23): R-096's loop-closed cameras plus camera refinement during training (--pose_opt, R-120's
     // recipe), trained on all 581 frames. File is local only (git-ignored).
     id: "scan-009-poseopt",

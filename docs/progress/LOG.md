@@ -1019,6 +1019,265 @@ plan updated (detect path holes; hole-aware loop checks).
   runs.tsv, 22 of Tayyab's rows given their model folder (exact times from `timing.json`); `run_times.py check`: 3 FAIL,
   all Umair's unpushed `exp/colmap-cudss` runs (R-061, R-101, R-102), the same on `master` alone. On Windows the script
   needs `PYTHONIOENCODING=utf-8` (it crashes printing "→" to a cp1252 console). Not touched: `android/CHANGELOG.md`.
+- PR #43 (`docs/featureless-tracking-plan` → `master`) merged by Tayyab on 2026-11-23 (`3165033`). CI red only on the
+  known `test_changelog` failure that `master` already had (v0.3.9 has no line in `android/CHANGELOG.md`, Umair's notice
+  §3); ruff and every other test passed locally, coverage 39.9 %. Umair to be told.
+
+## 2026-11-24 · Tayyab (agent, `exp/featureless-holes`)
+
+- R-125: room-plane anchoring preview (`plane_snap.py`) on R-120: planes found from the model, copies merged by
+  footprint (the room's rectangle shows); snapping after training costs 3.6 dB and misses the non-flat splats: the
+  anchoring must act in training. Floor is stepped (two levels 0.56 units apart). R-120 and the preview in the viewer.
+- Disk: C: at 2.1 GB (about 3 GB used since 2026-11-23 by something other than these runs). Tayyab approved hard
+  links for exact duplicates: 55 copies of files > 20 MB (md5-checked) in `dataset/`, `saved_models/`, `outputs/`,
+  `public/` now share storage, 9.59 GB freed (2.1 → 11 GB); list `dataset/hardlinks_2026-11-24.txt`. Left out: the
+  COLMAP databases still read by current work (`work_v9pfy_sfm`, `work_v9pfm_sfm`). Caveat: a program that edits one
+  linked file in place changes all its paths.
+- Next: plane anchoring inside training (b), Tayyab's go.
+
+## 2026-11-25 · Tayyab (agent, `exp/featureless-holes`)
+
+- Tayyab on R-126 / R-120 in the viewer: "these both suck". Literature search on featureless tracking (DA3,
+  MapAnything, NopeRoomGS, PlanarGS, visual-inertial GS); DA3 feasibility test proposed (not started).
+- Inspected the 45 – 60 s and 125 – 133 s keyframes (`dataset/scan_009_057ed3beb4fc/inspect_*`), confirmed by Tayyab:
+  45 – 60 s is a wooden panel / ceiling light (textured) then a smooth surface with a lamp, and 55 – 60 s a plain wall
+  with an LED cove strip above (the featureless part); 125 – 129 s looks from the room into the bathroom. **Correction:**
+  the 125 – 133 s frames have ARCore poses and are only mildly blurred (earlier records said "no ARCore pose", a
+  misread field): TRAINING R-121 correction, STATUS, PIPELINE_ANALYZER_PLAN fixed.
+- Tayyab: "complete these" (the open list). Results (TRAINING R-127 – R-130): hole frames placed from ARCore
+  rejected by its own checks (ARCore positions unreliable: 3.48 m jump at 127.5 s), placed from image directions +
+  gyro (`direction_fill.py`, 29 frames) but the model got worse (R-127, −0.74 dB); **denser frames in weak windows
+  (`densify_frames.py`, R-128): 24.25 vs 23.96, +3.6 min, kept, best so far** (viewer `scan-009-dense`); learnable
+  blur (`--blur_learn`, R-129): no gain; Depth Anything 3 (D-097, R-130): fails on the blank wall like VGGT, tracks
+  the doorway, depth 3 – 16× more consistent than Metric3D. Disk 1.9 GB free.
+- Next: Tayyab to choose (DA3 depth priors; DA3 for the doorway frames; analyzer + densify into `run_v8.py`).
+- Tayyab on the viewer (2026-11-25): R-120 looks good from some angles; R-128 (`scan-009-dense`) looks better in some
+  places and worse in others. Featureless work paused; next: the web viewer layout (`feature/viewer-ui`).
+
+## 2026-11-26 · Tayyab (agent, `exp/featureless-holes`)
+
+- Featureless work resumed. Tayyab: DA3-LARGE is not usable because the project has to be deployed; only models whose
+  weights allow commercial use (D-098). Metric3D, the current depth prior, is non-commercial too (its README), so it
+  has to be replaced as well.
+- R-131: R-130's checks with the Apache-2.0 DA3-BASE / DA3-SMALL: depth still 2 – 5× more consistent than Metric3D;
+  doorway rotations 13° median (LARGE 2.6°), so not usable alone for the doorway frames; blank wall fails (all models).
+- `mono_prior.py --da3` (DA3 in overlapping chunks, chained to one scale; frames without SfM points get a scale from
+  their neighbours, leave-one-out 1.1 % median vs 5.3 % for Metric3D in R-092). In R-128, 338 of 850 frames had no
+  depth prior at all. `plane_seg.py` fix (empty refit crashed on the new priors).
+- R-132 (R-128 + DA3-BASE priors): **23.76 vs 24.25**, all of the loss in the 134 – 140 s held-out block (15.98 vs
+  18.30), equal or better elsewhere (26.20 vs 26.12 outside it); off-path views visibly cleaner (no floating blobs in
+  front of the door / wall). Inconclusive. Prior stage 1.5 min instead of 5.7. Three restarts (copied junction,
+  missing `init_points.ply`, the `plane_seg` crash), all in the R-132 entry.
+- Next: Tayyab to look at R-132 in the viewer; then either keep DA3 everywhere or only for the unsupported frames,
+  MapAnything (Apache) with ARCore poses for the doorway.
+- Later the same day: Tayyab in the viewer: R-132 has fewer holes but the blank wall at 55 – 60 s is much worse.
+  Offline prior checks (no training): DA3 given our cameras (`--da3_poses`) not better; the trained R-128 is no usable
+  depth reference (its depth at training views is near floaters); DA3's confidence is at its minimum on the blank wall.
+  **R-133** (DA3 + confidence cut-off 1.1): **24.25 = R-128**, best 60 – 90 s, 31.4 min total; viewer `scan-009-conf`.
+- Tayyab paused the featureless work: viewer lag, the new viewer on master, a generic pipeline. Viewer: the new
+  full-window viewer was already on `master` (fast-forward to 991f21d). Lag cause measured with a Chrome GPU frame-time
+  test: the hover readout raycast (150 – 290 ms per call on 1.8 – 2.5 M splats) ran while dragging; fixed on
+  `fix/viewer-perf` (scan #7 worst frame 195 → 15 ms; prototype/web-ui/STATUS.md). Push blocked for the agent.
+
+## 2026-11-27 · Tayyab (agent, night, `feature/auto-pipeline`)
+
+- Tayyab: "ok continue and keep working over this night" (the automatic-pipeline design of 2026-11-26): D-099.
+- `run_v8.py --auto`: fixed recipe, stages `analyze` (analyzer) / `sensor` (`sensor_path.py`, the scan_009 camera chain
+  R-071 – R-096 as one stage, for recordings SfM cannot place) / `densify` (weak windows), DA3 priors with the cut-off,
+  frame budget (keyframe window from the video length: RAM), choices in `gs_<tag>/auto.json`. `run_full.sh`: the new
+  stages, `--auto` implies the unbiased mesh depth, sem2d frame step capped at ~300 frames. `origin/master` merged in.
+- R-134: bedroom (`roomAttemptSadness2`) raw video → web bundle with `--auto` (running; window 8 chosen by itself,
+  as R-069 set by hand).
+- Evening 2026-11-27: R-134 resumed 20:37 (Tayyab "ok you can resume the training work on 134 and 135") as a process
+  independent of the agent session (the first attempt died with the session at ~04:48); paused 20:49:57 at Tayyab's
+  request ("pause all processing by 9 pm"); resumed 23:18 (Tayyab "resume").
+
+## 2026-11-28 · Tayyab (agent, night, `feature/auto-pipeline`)
+
+- Tayyab: final deadline 2026-12-06, a finished product; Umair and Zaid away until Monday 2026-11-30; plan and work
+  through the night; close the servers (none of the agent's were running). Plan: [FINAL_PLAN.md](FINAL_PLAN.md).
+- **R-134 closed** (23:21, kept): bedroom raw video → web bundle with `--auto`, no hand choice; 104.0 min of stages;
+  5 walls, 19 fixtures; outline not closed. Its "6 % higher ceiling than R-069" is the layout code version (R-137).
+- **R-135 closed** (00:33, inconclusive): scan_009 `--auto`, the analyzer chose the sensor path by itself (41 → 81 %
+  placed), 71.9 min end to end (sensor chain 17.6 min, first time measured), but 23.07 vs the hand chain's 24.46 dB on
+  61 common held-out frames, layout 7.28 m (no floor reconstructed). Diagnosis: positions drift from ~45 s, loop solve
+  with half the pair directions; `sensor_path.py` had left out R-079's track-direction step: `--track_dirs` (R-140).
+- `run_times.py check` taught the `--auto` stages (analyze / sensor / densify in `timing.json`).
+- **R-136** (running): `--auto` on newRoomAttemptSadness (tape room) with the v9_e2e split mapped to its window-7 frames
+  (one restart at 01:24, see the entry).
+- **R-137** (kept): `layout.py` floor / ceiling fallback when the first pick cannot be right (camera 0.5 - 2.2 m above
+  the floor, room 2 - 5 m): R-135 7.28 → 5.25 m (first pick 3.56 m, raised again by D-072's wall-top rule on
+  floater walls), 2 → 9 walls; R-134 / R-069 / v9_e2e choices unchanged.
+- **R-141**: ARCore's path vs our cameras (E1 part): median 0.25 / 0.14 / 1.33 m, ARCore tracked 100 / 88 / 26 % of
+  the keyframes (newRoom / bedroom / scan_009).
+- New tools: `spz_quality.py` (decoder checked; R-139 queued), `sfm_colmap.py --pairs visual` + `sfm_compare.py` (E1,
+  R-142 queued), `scripts/viewer_perf.mjs` (R-143 queued, viewer from `fix/viewer-perf` in a temporary worktree).
+- Final report: `report/final-eval/BuildScan3D_Final_Report/` (copy of the mid report source; new chapters Iteration 2
+  and Evaluation, abstract and conclusion drafted, `TODO(name)` markers; 123 pages).
+- Queue (one GPU job at a time, each chain waits for the one before): R-136 → R-138 (scan_009 downstream with the new
+  layout) + R-139 (`.spz` quality) → R-140 (`--track_dirs`) → R-142 (E1 visual-only SfM) → R-143 (viewer times).
+- Next: Tayyab to push the three branches and decide the section 4 choices of FINAL_PLAN.md.
+- **R-136 closed** (03:08, kept): `--auto` on the tape room: held-out (62) 24.61 / aligned 25.33 dB, SSIM 0.835; closed
+  room 6.575 x 4.380 m, tape room length -1.86 % (v9_e2e -1.24 %); 106.1 min of stages. The v9_e2e reference images
+  were deleted on 2026-11-26: its 79 held-out frames rebuilt from the video, same-tool evaluation queued after R-143.
+- For Umair: `server/pipeline.py` `V9_STAGES` / `V9_LABELS` got the `analyze` / `sensor` / `densify` stages of
+  `run_full.sh` (D-099), or `test_v9_stages_match_run_full_sh` fails (it did on this branch since 2026-11-27).
+  `tests/test_changelog.py` fails on `master` too (not touched).
+- `run_times.py check`: a run restarted with `--from <stage>` compares its run_v8 line with the stages it ran (R-136).
+- Later the night (the agent session was suspended from ~05:00 to 12:00; the queued chains ran on their own):
+  **R-140** `--track_dirs` rejected (21.81 vs R-135 23.03 on 56 common frames); R-145 changed to ALIKED only before
+  it started. **R-142** (E1): visual-only and ARCore-guided SfM place the same frames. **R-143**: viewer loads 2.2 -
+  7.6 s, worst frame 15 ms (3 scans; 4 linked bundles did not load). v9_e2e reference rebuilt and evaluated: 25.44
+  aligned (unaligned 25.16 = October's); R-136 25.35 vs v9_e2e 25.51 on 49 common frames. **R-144** (OD-10):
+  photometric init -10 min init, -7.1 min net, -0.22 dB. **R-145: `--auto` with ALIKED matching = best scan_009 model,
+  25.68 vs 24.46 (best hand-made, 61 common frames)**, automatic.
+- `run_full.sh` exit status fixed (exited 1 after finished long runs; the server reads it). `server/pipeline.py` stage
+  list updated for `--auto` (for Umair). Temporary viewer worktree removed (links first).
+- Next: Tayyab: push `fix/viewer-perf` and `feature/auto-pipeline`, PRs; answer OD-10, OD-16, OD-17, OD-18, OD-19;
+  look at `scan_009_057ed3beb4fc_auto4` (R-145) and `newRoomAttemptSadness_auto1` (R-136) in the viewer.
+- Day 2026-11-28 (Tayyab): viewer server started for Tayyab (R-145 vs R-128 / R-133, R-136, R-134 links), stopped at
+  his request. R-146 (ALIKED on the textured tape room, OD-17) started 12:45, paused 13:02 in SfM at his request.
+  `run_full.sh` `SEMANTICS=0` (Tayyab: "skip the semantic labelling for now"): no fixture detection (sem2d / verify /
+  sem3d2), `sem2d_empty.py` writes an empty detections file, sem3d labels the structure from the layout; tested on
+  R-136's model into the scratchpad (floor 29.82 m2, ceiling 2.838 m, 5 walls, web bundle 12.2 MB). `semantic3d.py`:
+  the views picture is skipped when there are fewer than 4 frames (it crashed with none).
+- Afternoon 2026-11-28 (Tayyab): **R-146 resumed** 14:53 from SfM with `SEMANTICS=0` (Tayyab: "ok resume").
+  Tayyab asked for a usability pass on the web viewer and the app and an information security framework for the
+  pipeline and apps: **branch `feature/ux-security`** (worktree `../FYP-ux`, from `fix/viewer-perf`, so R-146's code
+  stayed untouched), 6 commits: viewer load progress, error card with retry, measuring prompt by step, Esc and
+  shortcuts M L T R I F ?, Controls panel, phone layout, focus / reduced motion / contrast; CSP and security headers;
+  the sign-in page's false "256-bit encrypted" / "SOC 2 compliant" badges replaced; app 48 dp buttons, labelled
+  record button with a 1 s double-tap guard, actionable messages, TalkBack fixes, network security config
+  (GitHub HTTPS-only); `vggt_poses.py` `weights_only=True`; v0.3.9 changelog line (`test_changelog` passes).
+  New [docs/SECURITY.md](../SECURITY.md) and [docs/HCI.md](../HCI.md) (on that branch); **D-100**, **OD-20** (server
+  has no authentication: findings S1 – S8 for Umair). Checks: tsc, eslint (1 known warning), `next build`; headless
+  Chrome (software rendering, GPU busy) on scan #7 from R2 at 1440 x 900 and 390 x 844: CSP enforced, no violations
+  or errors. Python tests all pass with `PYTHONUTF8=1` (without it four `test_run_times.py` tests fail on the Windows
+  console encoding only). App not compiled yet (3.5 GB RAM free during R-146).
+- Next: Tayyab: push `fix/viewer-perf`, `feature/ux-security`, `feature/auto-pipeline`; look at the viewer changes in
+  his browser; OD-20 for Umair on Monday.
+- Evening 2026-11-28 (Tayyab, agent: "after it ends you may continue"): **R-146 closed** (16:45, eval 16:54): ALIKED on
+  the textured tape room 25.24 vs SIFT R-136 25.33 aligned on the same 62 frames, SfM 52.6 vs 28.4 min (partly CPU
+  contention from the web-UI checks); inconclusive, OD-17 updated. Its layout was wrong (far wall dropped as `outside`
+  behind a free-standing face in the middle of the room). **R-147** (layout only, nine models): new rule in `layout.py`,
+  a face with cameras on both sides that stops below 75 % of the room height is no wall; R-146 → 6.553 x 4.374 m
+  closed, R-144 (also wrong before) → 6.582 x 4.367 m closed, five models identical, scan_009 two fewer walls (still
+  open). Not tested on an L-shaped room (scan #6 is not on this PC; its walls reach the ceiling, so the rule should
+  not touch them). App on `feature/ux-security` compiled (`bash ./gradlew assembleDebug`, JDK 17; the Android Studio
+  JDK 25 fails) and linted: 0 errors (docs/HCI.md §3). pytest 327 passed, 1 known (`test_changelog`, fixed on
+  `feature/ux-security`). `run_times.py check`: R-146 / R-147 pass; R-061 / R-101 / R-102 FAIL as before (their entries
+  are on Umair's `exp/colmap-cudss`, not on this PC).
+- Next: Tayyab: OD-17 (ALIKED only for weak-texture recordings?), push the three branches; Umair: run
+  `run_times.py check --training git:exp/colmap-cudss`; layout: the slanted wall at the tape room's near-end corner
+  (STATUS §7).
+
+## 2026-11-19 (cuDSS, merge to master) · Umair · `exp/colmap-cudss`, `feature/vercel-deploy`, `docs/renumber-3070-runs`
+- Done (agent for Umair): cuDSS GPU COLMAP path searched (STATUS §7.2, step 1); Umair chose build path A (**D-078**).
+  `envs/linux/colmap2.yml` + `scripts/build_colmap_cudss.sh` (env `bs-colmap2`, Ceres 2.3.0dev1 GPU, cuDSS 0.8,
+  COLMAP 4.2.0 from source, 3.0 min compile); test scripts `scripts/sfm_map_test.sh`, `r061_series.sh`, `r061_extra.sh`,
+  `src/arcore3dgs/compare_sfm.py` (MAP rows). Umair: run the whole R-061 series automatically after R-059.
+- Merge: Umair asked to put everything except the cuDSS work on `master`: Tayyab's 9 runs on `master` renumbered
+  R-032..R-040 → R-062..R-070 (Umair's choice; branch `docs/renumber-3070-runs`, table in the TRAINING run index),
+  `feature/vercel-deploy` merged with `master` (conflicts resolved, both ceiling rules kept, **D-079**, OD-12 IDs
+  settled), CI fix (`server/pipeline.py` V9_STAGES lacked "plan"), **PR #39 merged** (`7e5ff85`). Scan #6 `r1119b6`
+  published to R2 (8 bundles, 0.28 GB of the 9.5 GB cap).
+- Runs: R-059 (scan #6) finished; R-061 started 20:49:01.
+- Problems: R-061 errors 1–10 (env downloads, missing build deps, a CMake flag that dropped the CUDA includes, a
+  waiter that matched a finished screen session and lost ~55 min, a non-robust Umeyama in compare_sfm). On the deployed
+  site Tayyab's hand-written scan cards point at local-only files (`/splats/hall_v10inc.spz` 404), from before the merge;
+  not fixed.
+- Next: tell Tayyab about the renumbering; re-run the R-057 rooms and R-030 layout for OD-12 (both ceiling rules now run
+  in sequence); R-060 scan #5. `exp/colmap-cudss` is not rebased on the new `master` (will conflict on merge).
+
+## 2026-11-20 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): R-061 finished (series end 02:29, extra runs 02:41, evals 02:41). `scripts/r061_evals.sh`
+  added for error 11. Results and verdict in TRAINING R-061: GPU reconstruction 1.2–1.4× faster (scan #3), 2.0× (scan
+  #6, 75.6 → 37.2 min); scan #6 within CPU noise on every value; scan #3 inside the CPU runs' two clusters, four values
+  marginally outside the three-run CPU range; GPU off-path PSNR 27.39 vs CPU 27.36 / 27.32; GPU copy's layout closed the
+  room (CPU copies did not). Verdict inconclusive under the strict rule, brought to Umair.
+- Runs: R-061 (done).
+- Decisions: D-082 pending (Umair: switch or not).
+- Problems: R-061 error 11, `run_full.sh` exits 1 after "all done" when its GPU monitor subshell died at the start of
+  training (`set -e` + `pipefail` on the train.log grep, then the EXIT trap's `kill` fails); the fix (two `|| true`)
+  waits for Umair.
+- Next: D-082; if switch: binary choice in its own commit with `bs-colmap` as fallback (VRAM check for the 8 GB 3070);
+  then R-060 scan #5; OD-12 layout re-runs.
+
+## 2026-11-23 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): explained R-061 to Umair (what was made faster: only the COLMAP map step inside SfM; R-061
+  on scan #6 was map-stage only). Umair asked for a full scan #6 run on the GPU COLMAP before switching: **R-101**
+  (`r071g6`) started 10:18:34 with `BUILDSCAN_COLMAP` → `bs-colmap2` (no code / default changed). Per-phase GPU memory
+  from R-061: global positioning 12.9 GB, BA / retriangulation < 0.65 GB; GPU BA gave no measured gain on scan #6
+  (TRAINING R-101). `scripts/buildscan view` menu fixed (`9e3897d`): only runs with their own 3D model, newest first,
+  with date, state, R-number, note from `dataset/run_notes.tsv` (gitignored; notes written for the R-061 / R-059 / R-101
+  runs); recordings show runs / models; an open viewer is replaced; re-run tags found in their parent's folder.
+  `server/scan_numbers.py`: folders without capture files get no number (the agent's `dataset/r061/` log folder had
+  become recording #9; register entry removed, backup `dataset/.scan_numbers.tsv.bak-2026-11-23`; next upload is #9).
+- Runs: R-101 (running).
+- Decisions: none (D-082 waits for R-101).
+- Problems: `dataset/r061/` registered as a recording (fixed above). Tests for `scan_numbers.py` not run yet (PC kept
+  quiet during SfM).
+- Next: R-101 results (time and quality vs R-059) → Umair decides D-082; then the next session's CPU / GPU split and
+  parallel-stages work (STATUS §7.2); `run_full.sh` exit-1 fix (R-061 error 11) waits for Umair; run the
+  `tests/test_scan_numbers.py` tests after SfM.
+- Later (agent for Umair, R-101 still in SfM at 10:45, so reading and docs only): Umair's OK for the `run_full.sh`
+  exit-1 fix ("fix this too"): committed `da145a1` on a new branch `fix/run-full-exit-code`, made in a separate worktree
+  (`../BuildScan3D-wt-exitfix`) so the script R-101 is executing was not changed under it; reproduced (old: exit 1, monitor
+  dies on the first tick, so `gpu.csv` stops) and verified (new: exit 0) with a minimal script; not yet in a real run, not
+  merged. Umair asked for live walk-through capture guidance (what was missed, what to record next, which way to move;
+  walk the room instead of standing and turning): COMPLETION_PLAN row 1.15 + STATUS §7.7 / §7.8; the code shows the app's
+  "Directions n/8" counts only facing direction, so turning on one spot scores 8/8. Plan rows 1.9, 3.3, 3.19 brought up
+  to date (not yet in the live doc). CPU / GPU split step 1 (read-only): STATUS §7.2 (no thread limit in the options;
+  the reduced system holds points + cameras, solved by serial CHOLMOD work, inferred; BA already uses 28 threads, measured
+  on R-101). `tests/test_scan_numbers.py` run (no pytest in the envs: a small runner in the scratch folder): 6 / 7 passed;
+  the failing new test assumed an empty register, which numbered-upload ordering does not give; test fixed, 7 / 7.
+- Decisions: none recorded (the exit fix is a plain bug fix with Umair's OK; priority of plan 1.15 is Umair's).
+- Later (Umair: faster BA too; GP on as much GPU + CPU as possible when VRAM is short; steps, then test): read the
+  COLMAP / Ceres / cuDSS options (STATUS §7.2 steps A–E: BA's Schur complement is formed on the CPU even with the GPU on;
+  Caspar GPU BA cannot take our OPENCV camera; cuDSS hybrid memory exists but Ceres never enables it). Added
+  `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default) and `scripts/r072_series.sh`; **R-102** queued in screen
+  `r072` at 11:03:54, starts by itself when R-101 has ended (scores R-101 first, then six scan #3 map configurations).
+  Umair: merge nothing; he tests the exit fix himself first.
+- Later: Umair: do not use scan #3 (not a very good recording), use #5, #6 or #7; R-102 screen stopped at 11:07 before it ran anything; asked for a plain table of what he wants / what it is now / what can be done (given in chat).
+- Later (agent for Umair, Step 4 session): before merging, every branch's TRAINING.md was checked: Tayyab's pushed
+  `docs/featureless-tracking-plan` already uses R-047 – R-052, R-071 – R-100, D-080 / D-081. Umair chose "renumber ours"
+  (**D-091**): R-071 → R-101, R-072 → R-102, D-080 → D-082 here (docs, `dataset/run_notes.tsv`, `scripts/r072_series.sh`
+  comments); speed session told and acknowledged (takes R-105+, D-092+). R-101 (screen `run-r071g6`) not touched.
+- Later (agent for Umair, speed session, 12:47 – 21:41; Umair: "once this run finishes run the next stuff yourself"):
+  **R-101 closed** (148.2 min vs R-059 183.8; SfM 50.4 vs 86.1; same SfM, layout, 11 fixtures, render score). Test
+  series on scan #6 copies of R-059's database (`scripts/r105_series.sh`, `r109_series.sh`, `r114_series.sh`; T0 – T8 of
+  COMPLETION_PLAN 3.19): **R-105** T1 BA on the CPU (25.1 min reconstruction), **R-106** T2 no fixed-rotation pass,
+  **R-107** T3 2 BA rounds, **R-108** T4 cuDSS threads (no gain), **R-109** T5 8.2 GB VRAM free → `CUDSS_STATUS_ALLOC_FAILED`,
+  no model, no CPU fallback, **R-110** T6 scan #7 GPU (46.9 vs 85.0 min, 14.8 GB VRAM), **R-111** 400 k tracks (8.8 GB),
+  **R-112** 200 k tracks (5.7 GB, 19.2 min, slightly outside the CPU band: max 0.180 vs 0.143 cm), **R-113** all CPU new
+  binary (67.2 min, third CPU reference; `GLOG_v=2` ignored by absl logging, so no Ceres full report; thread times show
+  CPU GP on one thread), **R-114** T1 repeated: BA 1,251.5 s, not 620.6 s: R-105 had stopped BA after 2 of 3 rounds; per
+  round CPU and GPU BA take about the same time, **R-115** T1 downstream: render / layout equal, 12 fixtures (fan rejected
+  at 1.93 m width, +1 switch, +1 socket), **R-116** GPU out-of-memory fallback test: works (GPU failed after 191.7 s, CPU
+  rerun, model inside the CPU band). Umair: "do that gpu + cpu" → **D-092** (T1 after two checks; now under review after
+  R-114); "fix this" (R-109) → **D-093** fallback in `sfm_colmap.py` on `feature/gpu-oom-fallback` (`b613bc6`, worktree
+  `../BuildScan3D-wt-gpufallback`, unit test `tests/test_sfm_gpu_fallback.py` 3 / 3, not merged). `scripts/buildscan
+  watch`: recording menu shows each recording's latest run; a latest map-stage test is shown in the usual watch view
+  (`5d400ac`, `5ed63f3`; the separate view `96b8b15` was replaced at Umair's request).
+- Runs: R-101 closed; R-105 – R-116 (all closed).
+- Decisions: D-092 (under review after R-114), D-093 (on the branch, not merged); D-082 still open.
+- Problems: R-105's speed was a short-BA run (found by R-114); `GLOG_v` has no effect on COLMAP 4.2 (R-113 error 1);
+  `run_full.sh` exit 1 again in R-101 / R-115 (R-061 error 11, fix waits for Umair).
+- Next: Umair decides D-082 (switch to `bs-colmap2` + fallback), D-092 (BA on CPU: no speed reason left), how to handle
+  8 GB GPUs (200 k tracks slightly outside the band / CPU fallback / prediction), whether to merge
+  `feature/gpu-oom-fallback`; T9 (Ceres hybrid memory) and T10 (stage overlap) not started.
+
+## 2026-11-30 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): state of all branches read; [WEEK_PLAN_2026-11-30.md](WEEK_PLAN_2026-11-30.md) written. Agent's
+  2026-11-23 claim that BA uses every point when tracks are limited was wrong; corrected in STATUS / COMPLETION_PLAN.
+- Runs: none. No open run entries found by a text search of TRAINING.md here and on `origin/feature/auto-pipeline`.
+- Decisions: none (six brought to Umair). Problems: `master` CI red (`test_changelog` only); disk 92 % full.
+- Next: Umair's answers, then the Monday row of the plan.
+- Later (Umair: "delete the test copies of scan 6 and merge the optimized pipeline and test it"; he leaves report and
+  slides for later, product first): 12 test runs deleted (D-101); `feature/auto-pipeline` and our speed work merged on
+  the new local branch `feature/final-product` (not pushed, `master` untouched); DA3 installed here; R-105 – R-116
+  added to `runs.tsv` (the agent had left them out on 2026-11-23). Started: R-148.
+- Later: R-148 stopped at 12:21:52 at Umair's request, no model; nothing is started again until he asks.
 
 ## 2026-11-23 (compression) · Zaid · `feat/splat-compress`
 - Did (agent for Zaid): found the compression work (`feat/splat-compress`, v1 / v2 notes) and the remaining tasks in
@@ -1040,10 +1299,10 @@ plan updated (detect path holes; hole-aware loop checks).
   Tailscale SSH rule failed (`User in dst are only allowed from same user`); Tailscale SSH was switched off there and the
   login is by password (no key installed, Umair did not want account changes; the password is stored encrypted for this
   Windows user outside the repo). Code is developed on Zaid's PC, copied to `~/zaid_compress` on the lab PC and run there
-  with Umair's `bs-ns` env; Umair's repo is only read. First GPU run of `src/splat_compress/v3_gpu`: R-148 (v3 equals v1
+  with Umair's `bs-ns` env; Umair's repo is only read. First GPU run of `src/splat_compress/v3_gpu`: R-149 (v3 equals v1
   byte for byte, GPU k-means 8x faster than CPU, `evaluate.py` works, quality / size table, `.spz` sizes).
-- Runs: R-148 (kept, one scan).
-- Decisions: none made (OD-1 `.spz` vs `.ksplat` and OD-4 still open; R-148 adds numbers for them).
+- Runs: R-149 (kept, one scan).
+- Decisions: none made (OD-1 `.spz` vs `.ksplat` and OD-4 still open; R-149 adds numbers for them).
 - Problems: Umair should change the account password (it was shared in a chat). `evaluate.py` needs the activated `bs-ns`
   env (compiler for gsplat). `.spz` quality needs a decoder; no `.ksplat` converter on the lab PC.
 - Next: decode `.spz` for a quality number; get `create-ksplat.js` and measure `.ksplat` on the same scan; second scan;
