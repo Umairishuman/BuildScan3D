@@ -194,9 +194,9 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-146 | 2026-11-28 | newRoomAttemptSadness: `--auto` with ALIKED matching (`auto5`), R-136's split, + tape | 3070 | 12:45 → paused 13:02 → resumed 14:53 → 16:45 (eval 16:54); run_v8 109.9 (sfm 52.6 vs 28.4), after 4.2 min (`SEMANTICS=0`) | aligned 25.24 vs R-136 25.33 (same 62 frames); layout wrong (far wall dropped as `outside`), end walls about 6.56 m apart by hand (-2.2 %) | Inconclusive (OD-17: same quality, slower SfM); layout bug found |
 | R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
 | R-148 | 2026-11-30 | scan #6: first `--auto` run on this PC, merged branch `feature/final-product`, GPU COLMAP (`auto1`) | this PC (Ubuntu, RTX 4000 Ada) | 2.5 min, stopped in SfM matching (select 0.52) | no model | **Stopped** by Umair |
-| R-158 | 2026-11-30 | scan #6: `--auto` end to end on this PC, GPU COLMAP (`auto2`); decides D-105 (numbered R-149 in the brief; R-149 – R-157 are Zaid's on `feat/splat-compress`) | this PC (Ubuntu, RTX 4000 Ada) | 99.4 min (19:27:49 → 21:07:14; SfM 31.1, train 36.5; R-101 148.2) | height 3.042 m closed, but **4 walls / 2.61 × 4.01 m rectangle** (R-101: 7-wall L), floor 10.7 m² (19.78), **8 fixtures** (11), render not measured | **Inconclusive**: faster, but room shape and fixtures worse; waits for R-159 (layout cause) and a render score |
+| R-158 | 2026-11-30 | scan #6: `--auto` end to end on this PC, GPU COLMAP (`auto2`); decides D-105 (numbered R-149 in the brief; R-149 – R-157 are Zaid's on `feat/splat-compress`) | this PC (Ubuntu, RTX 4000 Ada) | 99.4 min (19:27:49 → 21:07:14; SfM 31.1, train 36.5; R-101 148.2) | height 3.042 m closed, but **4 walls / 2.61 × 4.01 m rectangle** (R-101: 7-wall L), floor 10.7 m² (19.78), **8 fixtures** (11), render 22.83 dB / SSIM 0.803 vs 23.55 / 0.849 (R-160) | **Inconclusive**: faster, but room shape and fixtures worse; waits for R-159 (layout cause) and a render score |
 | R-159 | 2026-11-30 | scan #6 layout only on R-158's model: is the R-147 free-standing rule what turns the L-shaped room into a rectangle? | this PC (Ubuntu, RTX 4000 Ada), CPU | (running) | (running) | (running) |
-| R-160 | 2026-11-30 | scan #6 render score of R-158's splat vs R-101 / R-059 on the same training views (`eval_offpath.py`) | this PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
+| R-160 | 2026-11-30 | scan #6 render score of R-158's splat vs R-101 / R-059 on the same training views (`eval_offpath.py`) | this PC (Ubuntu, RTX 4000 Ada) | 21:09:31 → 21:10:53 (4 evaluations, 8 – 19 s each) | own cameras, same 64 frames: R-101 23.55 dB / SSIM 0.849, **R-158 22.83 / 0.803**; R-101's protocol is not valid across SfMs (R-158 20.72 / 0.596) | **Kept** as R-158's render score |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
 | R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
@@ -4657,13 +4657,13 @@ igs.txt`):
   (error 2). **Semantics v10** (`semantic_v10/semantic.json`): floor area **10.7 m²** (R-101 19.78), ceiling 3.073 m
   (3.076), **8 fixtures**: 3 light switches, 1 power socket, 2 ceiling lights, 1 ceiling fan, 1 doorway (R-101: 11 = door,
   window, 5 light switches, power socket, ceiling light, ceiling fan, doorway); 62 rejected (57). The missing door, window
-  and two switches and the halved floor area fit the missing part of the L. **Render score: not measured** (R-101's
-  `eval_offpath.py` comparison needs a run of its own on R-158's model; R-158 used 1,013 frames, R-101 1,159).
+  and two switches and the halved floor area fit the missing part of the L. **Render score** (R-160, own cameras, same 64
+  frames): R-158 PSNR 22.83 / SSIM 0.803 vs R-101 23.55 / 0.849 (−0.72 dB, −0.046); R-158 used 1,013 frames, R-101 1,159.
   Not measured: tape, a person's fixture check, LPIPS, a held-out split.
 - **Verdict:** **inconclusive** for D-105. `--auto` ran end to end on this PC without a crash (first time) and took
   99.4 vs 148.2 min (R-101), with the same height and a closed room, but the room shape (4 walls instead of the L) and
-  the fixtures (8 vs 11) are worse. R-159 checks whether the layout code (R-147 rule) or the model causes it; a render
-  score is still missing. D-105 outcome (D-115) waits for both; deadline 2026-12-02 12:00, otherwise v9.
+  the fixtures (8 vs 11) are worse. Render score (R-160): 0.72 dB / 0.046 SSIM lower on its own training views.
+  R-159 checks whether the layout code (R-147 rule) or the model causes the shape. D-105 outcome (D-115) waits for R-159; deadline 2026-12-02 12:00, otherwise v9.
 
 ### R-159 · 2026-11-30 · scan #6 layout only on R-158's model, with and without the R-147 free-standing rule
 - **Who / machine:** agent (opus, geometry) for Umair, started by the orchestrator · this PC (Ubuntu, RTX 4000 Ada), CPU only, while R-158 runs semantics on the GPU
@@ -4680,9 +4680,30 @@ igs.txt`):
 - **Who / machine:** agent (sonnet) for Umair, started by the orchestrator · this PC (Ubuntu, RTX 4000 Ada); GPU free after R-158 (R-159 runs layout on the CPU)
 - **Branch / commit:** agent worktree from `feature/server-auto` (eval code as on that branch)
 - **Dataset:** scan #6; models `work_auto2_sfm/gs_auto2/splat.ply` (R-158), `work_r071g6_sfm/gs_r071g6/splat.ply` (R-101), R-059's if still on the PC; R-101's frame list `work_r071g6_sfm/offpath_test.txt` (116 frames)
-- **Command(s):** `eval_offpath.py` as in R-101 (exact lines from the agent's report); outputs in a new folder `work_auto2_sfm/eval_r160`
+- **Command(s):** from the agent worktree (`exp/r160-render-score` = `feature/server-auto`, `eval_offpath.py` unmodified), with
+  `D=dataset/scan_006_1e457a214ce1`, `E=$D/work_auto2_sfm/eval_r160`, `M="r059=$D/work_r1119b6_sfm/gs_r1119b6/splat.ply
+  r101=$D/work_r071g6_sfm/gs_r071g6/splat.ply r158=$D/work_auto2_sfm/gs_auto2/splat.ply"`:
+  A `micromamba run -n bs-ns python -u -W ignore src/arcore3dgs/eval_offpath.py --work $D/work_r071g6_sfm --out $E/a_r101cams_116 --models $M`;
+  B `--work $E/work_r101cams_shared64 --out $E/r101cams_shared64 --models $M`; C `--work $E/work_r158cams_shared64 --out
+  $E/r158cams_shared64 --models $M`; D `--work $E/work_r158cams_own10th --out $E/r158cams_own10th --models r158=…`. Work
+  folders B – D hold only symlinks (frames.json, images/, planes/) and a new `offpath_test.txt` (B / C: the 64 of R-101's
+  116 frames that R-158 also selected; D: every 10th of R-158's frames.json, 102). Frame check `eval_r160/cmpframes.py`.
 - **Goal:** the render score missing from R-158 (D-105 criterion); R-101: PSNR 23.55 / SSIM 0.8418 / sharpness 0.74 / flatness 0.65 cm
-- **Start → end:** (running)
-- **Errors during the run:** (none so far)
-- **Result:** (running)
-- **Verdict:** (running)
+- **Start → end:** 2026-11-30 21:09:31 → 21:10:53 (A 21:09:31 – 21:09:50, 18.5 s, peak RAM 2.46 GB; B 21:10:01 – 21:10:13;
+  C 21:10:13 – 21:10:27; D 21:10:45 – 21:10:53), GPU.
+- **Errors during the run:** none (exit 0 ×4). Finding (wrong output for the protocol): R-101's protocol (R-101's
+  cameras and photos) gives R-158 20.72 / 0.596, not a valid score: R-158's own SfM is in the same metric frame (648 shared
+  frames: centres median 0.34 / max 0.80 cm, rotation median 0.12°, sim3 scale 1.000052) but not pixel-identical, its
+  photos are undistorted with its own intrinsics (fx 1428.354 vs 1428.716, width 1893 vs 1892), and 52 of the 116 frames
+  are not R-158 training frames. Cross-rendering the other way gives R-101 20.26 / 0.569 on R-158's cameras. `eval_offpath.py`
+  has no alignment option. Resolved: each model scored on its own cameras and photos (B, C, D).
+- **Result:** `work_auto2_sfm/eval_r160/` (`*/metrics.json`, contact sheets). Splats: R-059 2,038,998, R-101 2,041,167,
+  R-158 2,163,891; 0 blocked views. A reproduces R-101's recorded values exactly (R-059 23.55 / 0.8419 / 0.74 / 0.64 cm,
+  R-101 23.55 / 0.8418 / 0.74 / 0.65 cm). **Same 64 frames, own cameras:** R-101 23.55 / 0.8491 (B), **R-158 22.83 /
+  0.8030** (C). Own every-10th: R-101 23.55 / 0.8418 (116), R-158 22.83 / 0.7963 (102). Sharpness / flatness not
+  comparable across the two photo / plane sets (sharpness ≈ 0.75 with R-101's photos, ≈ 0.84 with R-158's, for every
+  model; flatness 0.66 – 0.74 cm everywhere). Not measured: held-out split, LPIPS, pose-aligned cross-rendering, the
+  cause of the lower fit (R-158 trained 36.5 min on 1,013 frames, R-101 50.7 min on 1,159; not tested).
+- **Verdict:** **kept** as R-158's render score: on its own training views R-158 fits 0.72 dB PSNR and 0.046 SSIM worse
+  than R-101 (R-059 = R-101). Lesson: R-101's render protocol compares only models from one SfM; models from different
+  SfMs need own-camera scores or a held-out split.

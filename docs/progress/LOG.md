@@ -1421,3 +1421,7 @@ plan updated (detect path holes; hole-aware loop checks).
   Verdict **inconclusive**. R-159 opened (opus agent, layout only, CPU): current code vs pre-R-147 code on R-158's model,
   current code on R-101's model. runs.tsv: R-101's missing stage times filled from its files by `run_times.py
   update`; `check` 0 FAIL.
+- **R-160 closed** (sonnet agent, 21:09:31 → 21:10:53, GPU): render score of R-158. R-101's protocol is not valid across
+  SfMs (R-158 on R-101's cameras 20.72 / 0.596; same metric frame, 0.34 cm / 0.12° median offset, own photos). Own
+  cameras, same 64 frames: R-101 23.55 dB / SSIM 0.849, **R-158 22.83 / 0.803** (−0.72 dB). Added to R-158's result.
+  Verified by the orchestrator against `eval_r160/*/metrics.json`. Kept.
