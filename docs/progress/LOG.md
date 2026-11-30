@@ -1278,3 +1278,12 @@ plan updated (detect path holes; hole-aware loop checks).
   the new local branch `feature/final-product` (not pushed, `master` untouched); DA3 installed here; R-105 – R-116
   added to `runs.tsv` (the agent had left them out on 2026-11-23). Started: R-148.
 - Later: R-148 stopped at 12:21:52 at Umair's request, no model; nothing is started again until he asks.
+- Later (Umair: "merge it ... test the deployed app and ci stuff make sure it clears"; Zaid works on compression):
+  **PR #44 merged** to `master` (`6450098`) with every check green; CD green; app **v0.3.10** released (pending change
+  217101b; v0.3.9 changelog line added, the condition Umair set on 2026-11-23). The merged pipeline has still not run end to end.
+  Deployed site tested in Chrome 158 (Intel GPU, desktop): CORS and files of all 8 published scans fine, 7 of 8 direct
+  viewer links render. Problems: (1) `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9` shows a 404 page (with HTTP 200):
+  `mergeProjects.ts` replaces the listed copy by the hand-written `scan-008`; (2) Projects and Dashboard request
+  thumbnails that are not deployed (10 URLs, HTTP 400); (3) the Projects header shows demo numbers and a demo user.
+  Not tested: phone browser, measuring, size cards, the APK on a phone.
+- Next: fix (1) – (3); server runs the new recipe (2.3); full `--auto` test (new run ID, R-149) when Umair says so.
