@@ -1008,6 +1008,13 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       `feature/server-auto`, off by default; Umair decides when (every finished job would go online).
 - [ ] **[new 2026-11-30] OD-20 before the server is reachable from outside Umair's network** (upload token etc.).
       Settled by D-111; server part by an agent on `feature/server-token` (2026-11-30 night), app part in the D-107 app PR.
+      2026-11-30 night: server part coded, [PR #48](https://github.com/Umairishuman/BuildScan3D/pull/48) → `feature/server-auto`
+      (CI pending): token `BUILDSCAN_UPLOAD_TOKEN` / header `X-BuildScan-Token` on every changing POST (open + warning when
+      unset), `POST /config` from 127.0.0.1 / ::1 only, name check on `/reprocess` and `/run-on-pod`,
+      `BUILDSCAN_MAX_UPLOAD_MB` default 4096 (largest measured recording 815 MB); 18 tests in
+      `tests/test_server_security.py`, not run locally (SfM). **Keep the token unset until the new app is installed.**
+      Still open: docs/SECURITY.md S1 – S4 status (file only on Tayyab's unpushed `feature/ux-security`); no limit on
+      the unpacked size of `depth.zip`; GET `/logs` and `/datasets` stay open. Not tested with the phone or a real server.
 - [ ] **[new 2026-11-19] Next steps as issues** (#31 – #38): server runs `run_full.sh` (#31, OD-7 for Umair), auto-publish
       finished jobs within the 10 GB cap (#32), job progress to app / dashboard (#33), signing key backup (#34, Umair),
       SfM memory on long recordings (#35, R-038 / R-058), processing-time table and repeat runs (#36), `.spz` vs

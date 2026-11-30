@@ -1346,3 +1346,11 @@ plan updated (detect path holes; hole-aware loop checks).
   build; Android skipped, no app change); Vercel previews in STATUS §7.10. Umair: **at most 2 agents at a time**
   → D-112, CLAUDE.md §6 (Umair) and NEXT_SESSION_PROMPT.md updated; the brief's next-number line corrected (R-158).
   OD-7 row: RunPod options added. STATUS §7.1 / §7.7 / §7.10 and "Last updated" updated.
+- Track C (agent, sonnet, `feature/server-token`, finished): D-111 server part in `server/main.py` (token middleware,
+  `/config` from the PC only, name check, size limit 4096 MB default), `scripts/jobs.py` and `server/test_upload.py`
+  send the token, 18 tests in `tests/test_server_security.py`, PROCESSING_GUIDE "Server security", MAP rows; commits
+  45bef46, cf11243, c9856f2, 3aa1bb2. Not run locally (SfM flag; ruff not installed on this PC); the agent's own push
+  was refused by the permission check, the orchestrator pushed it under Umair's "Yes, all branches":
+  [PR #48](https://github.com/Umairishuman/BuildScan3D/pull/48), CI pending. docs/SECURITY.md is not on this PC
+  (Tayyab's `feature/ux-security`), so its S1 – S4 lines wait for him. Umair: orchestrator's job is assignments,
+  logging and tracking; agents do the work.
