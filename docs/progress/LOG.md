@@ -1315,3 +1315,6 @@ plan updated (detect path holes; hole-aware loop checks).
 - Later: R-151: pruned splats -> `.spz` -> decoded with `spz_quality.py` against the original (87 held-out frames): keep SH 3
   and prune (20 %: 8.5 MB, 35.89 dB) rather than cut SH (SH 1: 9.5 MB, 33.94 dB). Not measured: `.sog` (npm install on the lab
   PC was blocked by the permission system and is waiting for Zaid's answer), browser load time of the bundles. No decision made.
+- Later: Zaid approved the `npm install` on the lab PC (own folder, `--ignore-scripts`). R-152: `.sog` vs `.spz` vs PLY with the
+  new depth-difference check (`evaluate.py`, commit e9c068f): `.sog` 35 % smaller than `.spz`, sub-millimetre median depth
+  change, pruning moves surfaces more than the encoders do. Not measured: browser load time of `.sog`. No decision made.

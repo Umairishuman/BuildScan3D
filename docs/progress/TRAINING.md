@@ -212,7 +212,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-149 | 2026-11-30 | v3 GPU compression (`src/splat_compress/v3_gpu`) on one real splat (scan #3 `gs_r061c1`): v1-equivalence, CPU vs GPU time, PSNR / SSIM sweep, `.spz` sizes | lab PC (Ubuntu, RTX 4000 Ada, Umair's `gpu-lab-precision-3680`, over Tailscale) | seconds per stage in the entry; session about 1 h incl. setup | v3 defaults = v1 byte for byte; `vq_sh` 0.33 s GPU vs 2.65 s CPU; SH 1 PLY 48.0 MB, 32.89 dB / SSIM 0.9738 vs original; `.spz` 9.1 MB (SH 1) / 10.1 MB (SH 3); `.spz` quality and `.ksplat` not measured | Kept (first GPU run, one scan only) |
 | R-150 | 2026-11-30 | Render-based significance pruning vs opacity x volume pruning (v3 `significance` stage), SH 3 kept, scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | stage 0.6 s for 60 views (GPU) | at equal splat counts: 30% dropped 36.4 dB vs 31.4 dB, 50% dropped 30.4 vs 24.4, 70% dropped 26.4 vs 13.8 (PSNR vs original, 20 views, one scan) | Kept (new stage works; one scan) |
 | R-151 | 2026-11-30 | Delivered size and quality: significance pruning + SH 3 / SH 1 -> `.spz` (existing Spark encoder), decoded and compared with the original (`spz_quality.py`), scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | stage times in R-150; total wall time not recorded | SH 3: 10.6 MB / 36.95 dB unpruned, 8.5 MB / 35.89 dB at 20% dropped, 7.4 MB / 34.42 dB at 30%; SH 1 unpruned 9.5 MB / 33.94 dB (87 held-out frames, one scan) | Kept |
-| R-152 | 2026-11-30 | `.sog` (PlayCanvas `splat-transform` 3.12.0, GPU palette step) against `.spz` and the PLY: size, picture and depth difference (mm), scan #3, 3 pruning levels | lab PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
+| R-152 | 2026-11-30 | `.sog` (PlayCanvas `splat-transform` 3.12.0, GPU palette step) against `.spz` and the PLY: size, picture and depth difference (mm), scan #3, 3 pruning levels | lab PC (Ubuntu, RTX 4000 Ada) | `.sog` conversion 1.5 - 2.0 s (default), 5.5 - 6.7 s (`--sh-color-error 2`) | unpruned: `.sog` 6.9 MB / 37.72 dB / depth median 0.67 mm vs `.spz` 10.6 MB / 35.93 dB / 0.51 mm; pruning 20 %: `.sog` 5.5 MB, depth p95 8.5 mm (20 views, one scan; browser load time not measured) | Kept |
 
 ## Runs
 
@@ -4706,7 +4706,29 @@ igs.txt`):
 - **Dataset:** the PLYs of R-151 (`out/d_sh3-f0.0`, `f0.2`, `f0.3`: significance-pruned, SH 3) from scan #3 `gs_r061c1`, original `splat.ply` (550,379 splats, 136.5 MB) as reference, `frames.json` for the views
 - **Command(s):** per input `splat-transform -w -g 1 splat.ply splat.sog` (GPU adapter 1 = RTX 4000 Ada) and again with `--sh-color-error 2`; the R-151 `.spz` (Spark encoder) and each `.sog` decoded back with `splat-transform x.spz|x.sog x_dec.ply`; every PLY (pruned, decoded spz, decoded sog) scored with `evaluate.py` (original vs file, 20 held-out views, now with the depth difference in mm)
 - **Goal:** (1) is `.sog` smaller than `.spz` and by how much; (2) how much picture quality and, above all, **how many mm does it move surfaces** (the measurement accuracy must not be lost: `.spz` and `.sog` both quantise); (3) how much of any loss comes from pruning and how much from the encoder; (4) conversion time with the GPU.
-- **Start → end:** 2026-11-30, see result
-- **Errors during the run:** none so far
-- **Result:** (running)
-- **Verdict:** (running)
+- **Start → end:** 2026-11-30, about 14:30 - 14:45 (lab PC clock)
+- **Errors during the run:** none (see the process note in the result)
+- **Result:** `~/zaid_compress/out/r152/` on the lab PC (not in git). Reference = the original `splat.ply` (550,379 splats); every row is a PLY rendered with gsplat at the same 20 held-out views as R-150 (compression loss only, not accuracy against photos; depth = rendered expected depth where both renders are solid, in the splat's units = metres in this pipeline). The scoring views of the significance stage are disjoint from these views.
+
+  | Variant | Size | Convert (GPU) | PSNR mean / min (dB) | SSIM | Depth difference vs original: median / p95 / worst view p95 (mm) | Median depth, % |
+  |---|---|---|---|---|---|---|
+  | PLY, 0 % pruned (control; only the 2,338 never-seen splats gone) | 129.3 MB | - | 111.6 / 52.5 | 1.0000 | 0.00 / 0.0 / 0.0 | 0.000 |
+  | `.spz` (Spark), 0 % | 10.6 MB | - | 35.93 / 33.24 | 0.9840 | 0.51 / 3.70 / 8.38 | 0.017 |
+  | `.sog` default (`--sh-color-error` 5), 0 % | **6.9 MB** | 1.96 s | **37.72 / 34.42** | 0.9858 | 0.67 / 5.58 / 18.81 | 0.024 |
+  | `.sog` `--sh-color-error 2`, 0 % | 12.3 MB | 6.74 s | 46.52 / 44.56 | 0.9971 | 0.67 / 5.58 / 18.81 | 0.024 |
+  | PLY, 20 % pruned | 103.9 MB | - | 40.98 / 32.28 | 0.9925 | 0.00 / 3.54 / 22.48 | 0.000 |
+  | `.spz`, 20 % | 8.5 MB | - | 34.35 / 31.26 | 0.9764 | 0.59 / 6.23 / 23.88 | 0.020 |
+  | `.sog` default, 20 % | **5.5 MB** | 1.74 s | 35.51 / 31.34 | 0.9776 | 0.81 / 8.48 / 28.51 | 0.030 |
+  | `.sog` `--sh-color-error 2`, 20 % | 10.8 MB | 5.95 s | 39.67 / 32.22 | 0.9898 | 0.81 / 8.48 / 28.51 | 0.030 |
+  | PLY, 30 % pruned | 90.9 MB | - | 36.37 / 29.86 | 0.9819 | 0.01 / 9.99 / 42.67 | 0.000 |
+  | `.spz`, 30 % | 7.4 MB | - | 32.84 / 29.33 | 0.9660 | 0.70 / 11.28 / 43.54 | 0.024 |
+  | `.sog` default, 30 % | **4.8 MB** | 1.49 s | 33.72 / 29.38 | 0.9674 | 1.00 / 13.68 / 46.02 | 0.038 |
+  | `.sog` `--sh-color-error 2`, 30 % | 9.4 MB | 5.55 s | 35.92 / 29.81 | 0.9793 | 1.00 / 13.68 / 46.02 | 0.038 |
+
+  Reading (one scan, 20 views):
+  - **Size:** `.sog` default is 35 % smaller than `.spz` at every pruning level (6.9 vs 10.6, 5.5 vs 8.5, 4.8 vs 7.4 MB), 95 % smaller than the PLY at 0 % pruning and 96.5 % at 30 %. It is the colour palette that drives it: tightening it (`--sh-color-error 2`) makes `.sog` larger than `.spz` (12.3 MB) and lifts PSNR to 46.5 dB, so there is a size / colour-detail dial.
+  - **Picture:** at 0 % pruning `.sog` default is 1.8 dB better than `.spz` (37.72 vs 35.93 dB); at 20 / 30 % pruning it is 1.2 / 0.9 dB better, because the PLY loss from pruning is what both inherit.
+  - **Geometry (measurement guard):** positions are quantised by both formats and move surfaces by about half a millimetre at the median (`.spz` 0.51, `.sog` 0.67 mm, 0.02 - 0.04 % of the depth), p95 3.7 vs 5.6 mm; the worst single view's p95 is 8.4 mm (`.spz`) and 18.8 mm (`.sog`). The depth difference does not depend on the colour palette setting (the same 0.67 / 5.58 / 18.81 for both `.sog` settings). **Pruning, not the encoder, is what moves surfaces more:** the pruned PLY alone (no quantisation) has p95 3.5 mm at 20 % and 10.0 mm at 30 %, worst view p95 22.5 and 42.7 mm. The median stays near 0 because most pixels are untouched; the p95 outliers are at depth edges and thin structures, not checked pixel by pixel. For orientation only: 1 % of a 4 m wall is 40 mm.
+  - **What this does not cover:** the measurements in `scan.json` (wall lengths, areas, fixtures) are computed from the original model before compression and are not changed by it; only the viewer's click-to-measure sees the compressed splats. Not measured: `.sog` loading and decoding in the browser (Spark decodes WebP in the browser, which may cost time that the download saves), a phone, a second scan, viewpoints off the camera path.
+  - Process note: one stray `evaluate` call on a not-yet-decoded file ran inside the script and its output was discarded; it did not affect any row.
+- **Verdict:** kept: `.sog` default is the smallest and sharpest delivered format measured so far, at sub-millimetre median depth change, but its worst-view depth outliers (18.8 mm unpruned) are larger than `.spz`'s (8.4 mm) and pruning beyond about 20 % moves surfaces more than either encoder. Nothing is decided: OD-1 (format) and the preset (pruning fraction, palette setting) are Zaid's; the browser load time must be measured first.

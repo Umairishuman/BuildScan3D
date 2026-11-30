@@ -160,3 +160,4 @@ R-148	scan_006_1e457a214ce1	auto1	2026-11-30	Umair (agent)	this PC (Ubuntu, RTX 
 R-149	scan_003_6de634cbb8b2		2026-11-30	Zaid (agent)	lab PC (Ubuntu, RTX 4000 Ada)	done																											TRAINING	v3 compression on one splat (read from Umair's dataset on the lab PC), GPU; stage times in the entry (vq_sh 0.33 s cuda, 2.65 s cpu); total wall time not recorded (index)
 R-150	scan_003_6de634cbb8b2		2026-11-30	Zaid (agent)	lab PC (Ubuntu, RTX 4000 Ada)	done																											TRAINING	significance stage 0.6 s for 60 views; total wall time not recorded (index)
 R-151	scan_003_6de634cbb8b2		2026-11-30	Zaid (agent)	lab PC (Ubuntu, RTX 4000 Ada)	done																											TRAINING	10 pipeline + .spz + decode runs; total wall time not recorded (index)
+R-152	scan_003_6de634cbb8b2		2026-11-30	Zaid (agent)	lab PC (Ubuntu, RTX 4000 Ada)	done																											TRAINING	sog conversion 1.5 - 6.7 s per file; total wall time not recorded (index)
