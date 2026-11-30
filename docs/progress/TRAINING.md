@@ -194,7 +194,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-146 | 2026-11-28 | newRoomAttemptSadness: `--auto` with ALIKED matching (`auto5`), R-136's split, + tape | 3070 | 12:45 → paused 13:02 → resumed 14:53 → 16:45 (eval 16:54); run_v8 109.9 (sfm 52.6 vs 28.4), after 4.2 min (`SEMANTICS=0`) | aligned 25.24 vs R-136 25.33 (same 62 frames); layout wrong (far wall dropped as `outside`), end walls about 6.56 m apart by hand (-2.2 %) | Inconclusive (OD-17: same quality, slower SfM); layout bug found |
 | R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
 | R-148 | 2026-11-30 | scan #6: first `--auto` run on this PC, merged branch `feature/final-product`, GPU COLMAP (`auto1`) | this PC (Ubuntu, RTX 4000 Ada) | 2.5 min, stopped in SfM matching (select 0.52) | no model | **Stopped** by Umair |
-| R-158 | 2026-11-30 | scan #6: `--auto` end to end on this PC, GPU COLMAP (`auto2`); decides D-105 (numbered R-149 in the brief; R-149 – R-157 are Zaid's on `feat/splat-compress`) | this PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
+| R-158 | 2026-11-30 | scan #6: `--auto` end to end on this PC, GPU COLMAP (`auto2`); decides D-105 (numbered R-149 in the brief; R-149 – R-157 are Zaid's on `feat/splat-compress`) | this PC (Ubuntu, RTX 4000 Ada) | 99.4 min (19:27:49 → 21:07:14; SfM 31.1, train 36.5; R-101 148.2) | height 3.042 m closed, but **4 walls / 2.61 × 4.01 m rectangle** (R-101: 7-wall L), floor 10.7 m² (19.78), **8 fixtures** (11), render not measured | **Inconclusive**: faster, but room shape and fixtures worse; waits for R-159 (layout cause) and a render score |
 | R-159 | 2026-11-30 | scan #6 layout only on R-158's model: is the R-147 free-standing rule what turns the L-shaped room into a rectangle? | this PC (Ubuntu, RTX 4000 Ada), CPU | (running) | (running) | (running) |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
@@ -4629,7 +4629,12 @@ igs.txt`):
 - **Goal:** decide D-105 (`--auto` or hand-set v9 for the server's new rooms): room height, closed walls, fixtures,
   render score and time against R-101 (148.2 min) and R-059 (183.8 min). Deadline 2026-12-01 night (D-105: noon 2026-12-02).
 - **Before the start:** GPU idle (14 MiB used, no compute processes), no pipeline process running, 136 GB disk free.
-- **Start → end:** (running)
+- **Start → end:** 2026-11-30 19:27:49 → 21:07:14 = **99.4 min** (`=== all done`, exit 0). Stage times (`timing.json`,
+  `stages.tsv`): select 0.47, SfM 31.11, analyze 0.0, export 0.01, prior 1.61, init 17.01, train 36.54, ply 0.77 (model
+  87.5 min); layout 1.4, sem2d 8.2, sem3d 0.1, verify 0.2, sem3d2 0.1, mesh 0.3, meshlabels 1.1, web 0.1, plan 0.0
+  (after the model 11.5 min). COLMAP map (`global_mapper.log`): global positioning 304.8 s, BA 489.0 s, retriangulation
+  508.4 s, total 1,329.2 s. R-101 for the same stages: 148.2 min (model 126.9: SfM 50.37, prior 5.21, init 19.42,
+  train 50.65; sem2d 17.6); R-059 183.8 min.
 - **Progress (written during the run):** select 0.47 min (1,013 frames); SfM 31.11 min (GPU COLMAP, matching then
   `global_mapper`, ended ~19:58; R-101: 50.4 min); `--auto` analyzer → route **normal SfM**: 1,013 / 1,013 frames
   placed, 52 textured windows, 0 weak / featureless / holes, ARCore tracked 98.6 %, sim3 148 inliers, median 4.95 cm
@@ -4644,8 +4649,20 @@ igs.txt`):
      frame and scale); the far part of the L is missing. Suspected cause (not confirmed): the R-147 rule "free-standing
      furniture is no wall" on this branch drops a real wall of the L. To check after the run: layout-only rerun on this
      model with and without that rule (new run ID). (resolved: no)
-- **Result:** (running)
-- **Verdict:** (running)
+- **Result:** model `work_auto2_sfm/gs_auto2/splat.ply`; web bundle
+  `prototype/web-ui/public/scans/scan_006_1e457a214ce1_auto2` (in the BuildScan3D-final checkout, not published to R2).
+  **Layout** (`layout/layout.json`): height 3.042 m (R-101 3.047), closed, no warnings, but **4 walls 4.00 / 2.61 / 2.72 /
+  4.03 m, 4 corners 89.6 / 89.7 / 88.2 / 88.9°, a 2.61 × 4.01 m rectangle**; R-101: 7 walls / 6 corners, the L-shape
+  (error 2). **Semantics v10** (`semantic_v10/semantic.json`): floor area **10.7 m²** (R-101 19.78), ceiling 3.073 m
+  (3.076), **8 fixtures**: 3 light switches, 1 power socket, 2 ceiling lights, 1 ceiling fan, 1 doorway (R-101: 11 = door,
+  window, 5 light switches, power socket, ceiling light, ceiling fan, doorway); 62 rejected (57). The missing door, window
+  and two switches and the halved floor area fit the missing part of the L. **Render score: not measured** (R-101's
+  `eval_offpath.py` comparison needs a run of its own on R-158's model; R-158 used 1,013 frames, R-101 1,159).
+  Not measured: tape, a person's fixture check, LPIPS, a held-out split.
+- **Verdict:** **inconclusive** for D-105. `--auto` ran end to end on this PC without a crash (first time) and took
+  99.4 vs 148.2 min (R-101), with the same height and a closed room, but the room shape (4 walls instead of the L) and
+  the fixtures (8 vs 11) are worse. R-159 checks whether the layout code (R-147 rule) or the model causes it; a render
+  score is still missing. D-105 outcome (D-115) waits for both; deadline 2026-12-02 12:00, otherwise v9.
 
 ### R-159 · 2026-11-30 · scan #6 layout only on R-158's model, with and without the R-147 free-standing rule
 - **Who / machine:** agent (opus, geometry) for Umair, started by the orchestrator · this PC (Ubuntu, RTX 4000 Ada), CPU only, while R-158 runs semantics on the GPU

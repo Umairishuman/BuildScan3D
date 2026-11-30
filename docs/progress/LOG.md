@@ -1415,3 +1415,9 @@ plan updated (detect path holes; hole-aware loop checks).
   (`feature/app-pathfinding` → `feature/server-auto`, 12 commits, body with "Not tested on a device"). Track D code is
   complete; nothing tested on a phone; lint report not read.
 - PR #50 CI green (all jobs incl. Android debug build; APK in Actions run 46450714672, artifact `app-debug-apk`).
+- **R-158 closed** (21:07:14, 99.4 min, exit 0; `--auto` analyzer chose normal SfM): SfM 31.1 / train 36.5 / model 87.5
+  min vs R-101 148.2 min total; height 3.042 m, closed, but 4 walls (2.61 × 4.01 m rectangle) instead of R-101's
+  7-wall L, floor 10.7 vs 19.78 m², 8 vs 11 fixtures (door, window, 2 switches missing); render score not measured.
+  Verdict **inconclusive**. R-159 opened (opus agent, layout only, CPU): current code vs pre-R-147 code on R-158's model,
+  current code on R-101's model. runs.tsv: R-101's missing stage times filled from its files by `run_times.py
+  update`; `check` 0 FAIL.

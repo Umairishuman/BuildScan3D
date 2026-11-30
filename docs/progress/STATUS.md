@@ -281,8 +281,9 @@ script, step 3 RunPod and the friend's PC.**
     `/status` and `/jobs`; COLMAP from D-082. Tested without a GPU only (346 tests). Still to do: one real phone
     upload end to end (exit gate a, Wednesday); RunPod / remote modes still run v3.
   - **2026-11-30 night:** pushed, PR #46 (→ #45), CI green (Python 3.10 – 3.12, web build). **R-158** (scan #6
-    `--auto`, GPU COLMAP, tag `auto2`) running since 19:27; its result picks the server recipe (D-105, deadline
-    2026-12-02 12:00). RunPod / remote: options a / b / c in DECISIONS OD-7 row, Umair to decide.
+    `--auto`, GPU COLMAP, tag `auto2`) closed 21:07: 99.4 min (R-101 148.2), height 3.042 m closed, but a 4-wall
+    rectangle instead of the L, floor 10.7 vs 19.78 m², 8 vs 11 fixtures, render not measured → **inconclusive**;
+    R-159 (layout cause) and a render score decide D-115 (D-105 outcome, deadline 2026-12-02 12:00, else v9). RunPod / remote: options a / b / c in DECISIONS OD-7 row, Umair to decide.
 - [x] **[new] 1g. All of 1b–1f as one script** — done 2026-11-06: `scripts/setup_linux.sh` (+ `--check`); run here OK, fresh-machine run not yet tested. (`scripts/setup_linux.sh` + env files), so step 2 and the friend's PC reuse it (D-048).
 - [x] **[new] 1h(a). First complete run here** — done 2026-11-06 (R-029): Umair's corridor-end recording
       `scan_056fe94d3399` through `scripts/run_full.sh`, all 15 stages, 34.7 min, no errors after the `imu.npz` fix (R-028).
