@@ -4732,3 +4732,14 @@ igs.txt`):
   - **What this does not cover:** the measurements in `scan.json` (wall lengths, areas, fixtures) are computed from the original model before compression and are not changed by it; only the viewer's click-to-measure sees the compressed splats. Not measured: `.sog` loading and decoding in the browser (Spark decodes WebP in the browser, which may cost time that the download saves), a phone, a second scan, viewpoints off the camera path.
   - Process note: one stray `evaluate` call on a not-yet-decoded file ran inside the script and its output was discarded; it did not affect any row.
 - **Verdict:** kept: `.sog` default is the smallest and sharpest delivered format measured so far, at sub-millimetre median depth change, but its worst-view depth outliers (18.8 mm unpruned) are larger than `.spz`'s (8.4 mm) and pruning beyond about 20 % moves surfaces more than either encoder. Nothing is decided: OD-1 (format) and the preset (pruning fraction, palette setting) are Zaid's; the browser load time must be measured first.
+
+### R-153 · 2026-11-30 · Big-scan stress test of the v3 stages and the new sweep (scan_008, 621 MB)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (Ubuntu, RTX 4000 Ada 20 GB); code in `~/zaid_compress`, scan read from Umair's dataset (read only)
+- **Branch / commit:** `feat/splat-compress` @ 50e3f49 (uncommitted changes: only these records)
+- **Dataset:** `scan_008_7b486c855ed6/work_r1116w9_sfm/gs_r1116w9/splat.ply` (621,548,122 bytes) and the `frames.json` of `work_r1116w9_sfm`
+- **Command(s):** `python -m splat_compress.v3_gpu.sweep <splat.ply> out/r153_scan008 --frames-json <frames.json> --device cuda --set significance.stride=10 --set significance.offset=5 --set significance.max_views=60 --set write.sog.bin=~/zaid_compress/node/node_modules/.bin/splat-transform --set write.sog.gpu=1 --set write.spz.script=<Umair checkout>/src/arcore3dgs/to_spz.mjs --set write.spz.cwd=<Umair checkout>/prototype/web-ui` (default sweep: fractions 0 / 0.1 / 0.2 / 0.3 x PLY, `.spz`, `.sog`)
+- **Goal:** do `significance`, `evaluate` (Reference), the PLY writer and both encoders work on a 621 MB model (about 2.4 M splats?) inside 20 GB; time and peak GPU memory per step; size / quality / depth table for scan_008 (first big scan; before this only scan #3, 136 MB). Baseline for comparison: R-150 – R-152 on scan #3.
+- **Start → end:** (to be filled in)
+- **Errors during the run:** (none so far; each one is written here as it happens)
+- **Result:** (to be filled in)
+- **Verdict:** (to be filled in)
