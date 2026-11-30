@@ -4612,5 +4612,5 @@ igs.txt`):
 - **Command(s):** in screen `run-auto1`: `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh /home/i230662/Desktop/BuildScan3D/dataset/scan_006_1e457a214ce1 auto1 -- --auto`
 - **Goal:** does raw video → web bundle work end to end here; time vs R-101 (148.2 min) and R-059 (183.8); layout (3.05 m, 7 walls, closed) and fixtures (11) vs both; R-147's layout rule on an L-shaped room; render score.
 - **Set-up:** `depth_anything_3` 0.1.1 (wheel sha256 d7de119f…6542 = PyPI) in `~/.cache/buildscan/da3`, dependencies `--no-deps` in `da3_deps`, DA3-BASE at HF revision f4a6c9b3, sha256 e01067dc…78b5 (as in R-131). Smoke test: 32 frames, finite, 1.4 s, 2.8 GB VRAM. Tests before the run: one failure (`test_changelog`, known), ruff clean.
-- **Start → end:** (running)
+- **Start → end:** 2026-11-30 12:19:22 → (running)
 - **Errors during the run:**
