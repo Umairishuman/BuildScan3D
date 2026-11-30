@@ -193,6 +193,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-145 | 2026-11-28 | scan_009: `--auto` with ALIKED matching (`auto4`), R-128's split | 3070 | 06:24 → 07:56 (eval 08:02); run_v8 73.2 (sfm 20.5, sensor 20.7), 91.5 min wall | **25.68 vs R-128 24.46 / R-133 24.47 / R-135 23.07 (61 common)**; blank wall 28.66; 134 - 140 s 22.05 | Kept (best scan_009 model, automatic) |
 | R-146 | 2026-11-28 | newRoomAttemptSadness: `--auto` with ALIKED matching (`auto5`), R-136's split, + tape | 3070 | 12:45 → paused 13:02 → resumed 14:53 → 16:45 (eval 16:54); run_v8 109.9 (sfm 52.6 vs 28.4), after 4.2 min (`SEMANTICS=0`) | aligned 25.24 vs R-136 25.33 (same 62 frames); layout wrong (far wall dropped as `outside`), end walls about 6.56 m apart by hand (-2.2 %) | Inconclusive (OD-17: same quality, slower SfM); layout bug found |
 | R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
+| R-148 | 2026-11-30 | scan #6: first `--auto` run on this PC, merged branch `feature/final-product`, GPU COLMAP (`auto1`) | this PC (Ubuntu, RTX 4000 Ada) | running | — | — |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
 | R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
@@ -4604,3 +4605,12 @@ igs.txt`):
   and finishes on the CPU with a model inside the CPU band. Not tested on a real 8 GB card; merge is Umair's
   (`feature/gpu-oom-fallback`, D-093).
 
+### R-148 · 2026-11-30 · scan #6: first `--auto` run on this PC, merged branch, GPU COLMAP (tag `auto1`)
+- **Who / machine:** agent for Umair ("merge the optimized pipeline and test it") · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `feature/final-product` (worktree `../BuildScan3D-final`): `feature/auto-pipeline` `e554fd8` + speed work, merge `949c50c`
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, from the raw video; new folders only
+- **Command(s):** in screen `run-auto1`: `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh /home/i230662/Desktop/BuildScan3D/dataset/scan_006_1e457a214ce1 auto1 -- --auto`
+- **Goal:** does raw video → web bundle work end to end here; time vs R-101 (148.2 min) and R-059 (183.8); layout (3.05 m, 7 walls, closed) and fixtures (11) vs both; R-147's layout rule on an L-shaped room; render score.
+- **Set-up:** `depth_anything_3` 0.1.1 (wheel sha256 d7de119f…6542 = PyPI) in `~/.cache/buildscan/da3`, dependencies `--no-deps` in `da3_deps`, DA3-BASE at HF revision f4a6c9b3, sha256 e01067dc…78b5 (as in R-131). Smoke test: 32 frames, finite, 1.4 s, 2.8 GB VRAM. Tests before the run: one failure (`test_changelog`, known), ruff clean.
+- **Start → end:** (running)
+- **Errors during the run:**

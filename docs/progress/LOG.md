@@ -1273,4 +1273,7 @@ plan updated (detect path holes; hole-aware loop checks).
 - Runs: none. No open run entries found by a text search of TRAINING.md here and on `origin/feature/auto-pipeline`.
 - Decisions: none (six brought to Umair). Problems: `master` CI red (`test_changelog` only); disk 92 % full.
 - Next: Umair's answers, then the Monday row of the plan.
-
+- Later (Umair: "delete the test copies of scan 6 and merge the optimized pipeline and test it"; he leaves report and
+  slides for later, product first): 12 test runs deleted (D-101); `feature/auto-pipeline` and our speed work merged on
+  the new local branch `feature/final-product` (not pushed, `master` untouched); DA3 installed here; R-105 – R-116
+  added to `runs.tsv` (the agent had left them out on 2026-11-23). Started: R-148.

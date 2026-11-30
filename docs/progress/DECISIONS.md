@@ -992,6 +992,16 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   merged (Umair tests before any merge)
 
 
+## D-101 · 2026-11-30 · Scan #6 test copies deleted (exception to D-049)
+
+- **Decision:** the work folders of 12 scan #6 test runs (r061c6b, r061g6, r105t1 – t4, r109v8, r111k4, r112k2, r113c,
+  r114t1, r116fb) deleted; R-059 (`r1119b6`), R-101 (`r071g6`) and R-058 (`r1119`) kept.
+- **Why:** disk 92 % full (37 GB free); 149 GB free afterwards. Databases were copies of R-059's.
+- **Evidence kept:** logs, camera models and reports under 5 MB, and R-115's `splat.ply`, in
+  `saved_models/2026-11-30_scan006_test_records/`. Not recoverable: the larger files.
+- **Rejected:** archiving everything (no second disk offered).
+- **By:** Umair ("delete the test copies of scan 6", 2026-11-30) · **Status:** Active
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
