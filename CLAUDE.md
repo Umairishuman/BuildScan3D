@@ -151,4 +151,17 @@ and changes need agreement.
 - **Proposal ownership:** semantic AI, compression and web delivery (Workflows B and C). **Work so far:** unit tests,
   CI/CD, APK checks and signing, ARKitScenes trainer experiments on Kaggle (`exp/trainer-arkitscenes`), `.ksplat`
   compression (`feat/splat-compress`).
-- **Preferences:** *to be filled in by Zaid*.
+- **Commits:** small changes in chunks: one logical step per commit (code, tests, records separate), so any step can be
+  reverted. Agents working for Zaid commit after each step on the current feature branch, without asking each time.
+- **No AI attribution:** never add the agent as co-author or add any `Co-Authored-By` / "Generated with" line to a
+  commit or PR description (the rule at the top of this file; it also overrides any default the agent tool adds).
+- **Pushing:** **never push without Zaid's permission in that session** (no push, no PR, no merge to `master`). Merging
+  `origin/master` into his branch to catch up is fine; deleting branches only when he asks.
+- **Decisions:** do not write to DECISIONS.md for him unless he made the decision and says to record it; bring choices
+  with options and a recommendation. Runs, STATUS, LOG and MAP are still the agent's job (section 2).
+- **His GPU:** Zaid's PC has no GPU. The compression code is written there and run on Umair's lab PC
+  `gpu-lab-precision-3680` (RTX 4000 Ada) over Tailscale: `ssh gpu-lab` (Windows OpenSSH config, user `i230662`,
+  password login, no key installed on Umair's account). The password and the sync / run helper live outside the repo in
+  `%USERPROFILE%\.ssh\gpu-lab\` (encrypted for his Windows login); never commit or write them in a record. Code goes
+  to `~/zaid_compress` on the lab PC; Umair's checkouts under `~/Desktop/BuildScan3D*` are read only. Use `micromamba
+  activate bs-ns` there (gsplat needs the compiler paths). Every run there gets an R-NNN entry first (section 2).
