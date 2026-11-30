@@ -35,9 +35,23 @@ COLMAP 4.2 CUDA build in `tools\colmap_dl\`.
 
 ### 1. Start the server
 
+Set the processing mode first. The default is `dry_run` (uploads are saved, nothing is processed), so for real
+processing on this PC put `PROCESSING_MODE=local` in `.env` (see [Environment Variables](#environment-variables)).
+
 ```bash
-scripts\start_server.bat
+scripts\start_server.bat          # Windows
 ```
+
+```bash
+scripts/start_server.sh           # Linux, foreground (Ctrl+C stops it)
+scripts/buildscan server start    # Linux, detached in the screen session bs-server
+scripts/buildscan server log      # Linux: attach to that session (leave with Ctrl+A then D)
+scripts/buildscan server stop     # Linux: stop it
+```
+
+`start_server.sh` is the Linux twin of `start_server.bat`. It loads `.env`, defaults to `dry_run`, and runs the
+server in the micromamba env `bs-server` (created once; the steps are in the header of `scripts/start_server.sh`).
+`scripts/buildscan server` only wraps it in a `screen` session (`scripts/buildscan` help: `server start|stop|log`).
 
 This will show:
 - The processing mode (Dry Run / RunPod / Local)
@@ -48,7 +62,12 @@ This will show:
 Open the **Job Manager** in another terminal:
 
 ```bash
-scripts\jobs.bat
+scripts\jobs.bat                  # Windows
+```
+
+```bash
+python3 scripts/jobs.py           # Linux (same menu; needs no other setup, it talks to localhost:8000)
+python3 scripts/jobs.py mode      # Linux: show the current mode and settings only
 ```
 
 Pick option **7) Processing mode**, then choose:
@@ -59,6 +78,9 @@ Pick option **7) Processing mode**, then choose:
 | **runpod** | Use RunPod cloud GPUs (costs credits, needs `RUNPOD_API_KEY` in `.env`) |
 | **remote** | SSH into a friend's GPU machine (prompts for IP, port, user) |
 | **dry_run** | Just save uploads, don't process (for testing the app) |
+
+Option 7 changes the mode only while the server runs. For the mode to survive a restart, set `PROCESSING_MODE` in
+`.env` as well (see below). Without it, a restart goes back to `dry_run`.
 
 ### 3. Record a scan
 
@@ -108,11 +130,14 @@ beginning: the server does not keep partial uploads.
 
 ### 4. Monitor processing
 
-In the Job Manager (`scripts\jobs.bat`):
+In the Job Manager (`scripts\jobs.bat`, or `python3 scripts/jobs.py` on Linux):
 
 - **1) List jobs** — see all jobs and their status
 - **3) Watch job** — live-tail the logs as processing happens
 - **5) Full logs** — dump everything if something went wrong
+
+On Linux, `scripts/buildscan watch <scan>` shows the stage a run in `dataset/<scan>/` is on (server jobs use tags
+that start with `srv`; see the stage count under Processing Pipeline).
 
 ### 5. View the result
 
@@ -147,6 +172,13 @@ reprocess never overwrites an earlier result: model in `dataset/<scan>/work_<tag
 with `scripts/buildscan run`). No end-to-end time is given here: it depends on the recording (R-101: 148.2 min for
 scan #6 with the GPU COLMAP).
 
+**Stage count.** The job's progress (`progress_pct`, `total_steps` in `/status`) is counted over the 19 names in
+`V9_STAGES` (`server/pipeline.py`, lines 42-43; `total_steps` set at line 280). Those are the stages of
+`scripts/run_full.sh` (its `ALL` list, line 47). A default local job (recipe v9, no `--auto`) runs 16 of them:
+`analyze`, `sensor` and `densify` run only with `--auto` (`run_full.sh` header; `src/arcore3dgs/run_v8.py`). So
+the progress bar counts out of 19 while a default job emits 16 stage markers. The 16-stage list is the one
+`scripts/buildscan watch` uses (`scripts/watch_run.py`, `STAGES`, lines 19-36).
+
 RunPod and remote modes still run the old **v3** steps below (not ported yet); so does `BUILDSCAN_PIPELINE=v3`:
 
 | Step | What it does | Typical time |
@@ -162,7 +194,8 @@ RunPod and remote modes still run the old **v3** steps below (not ported yet); s
 
 ## Job Manager Reference
 
-Run `scripts\jobs.bat` for the interactive menu, or use direct commands:
+Run `scripts\jobs.bat` for the interactive menu, or use direct commands. Linux: the same commands with
+`python3 scripts/jobs.py` in place of `scripts\jobs.bat` (`scripts/jobs.py` is the one program; the `.bat` only calls it).
 
 ```
 scripts\jobs.bat                    Interactive menu
@@ -173,6 +206,19 @@ scripts\jobs.bat watch <job_id>     Live-tail a job
 scripts\jobs.bat retry <job_id>     Retry a failed job
 scripts\jobs.bat mode               Show current processing mode
 ```
+
+```bash
+python3 scripts/jobs.py                    # Interactive menu
+python3 scripts/jobs.py list               # List all jobs
+python3 scripts/jobs.py status <job_id>    # Show status + recent logs
+python3 scripts/jobs.py logs <job_id>      # Full log dump
+python3 scripts/jobs.py watch <job_id>     # Live-tail a job
+python3 scripts/jobs.py retry <job_id>     # Retry a failed job
+python3 scripts/jobs.py mode               # Show current processing mode and settings
+```
+
+`scripts/jobs.py mode` only shows the settings. Changing the mode is done in the menu (option 7); the command
+form with an argument also opens that menu.
 
 ---
 
@@ -201,10 +247,11 @@ Interactive API docs: http://localhost:8000/docs
 
 ## Environment Variables
 
-Set these in `.env` (loaded automatically by `start_server.bat`):
+Set these in `.env` (loaded automatically by `start_server.bat` and `scripts/start_server.sh`):
 
 ```env
-PROCESSING_MODE=dry_run          # dry_run, local, runpod, or remote
+PROCESSING_MODE=local            # REQUIRED for real processing. dry_run (the default if unset: uploads are only
+                                 # saved), local, runpod, or remote. The server reads it at start-up (server/main.py)
 RUNPOD_API_KEY=rpa_xxxxx         # Required for runpod mode
 RUNPOD_GPU_TYPE=NVIDIA RTX 3090  # GPU to request from RunPod
 REMOTE_GPU_HOST=192.168.1.50     # Friend's GPU machine IP (for remote mode)
