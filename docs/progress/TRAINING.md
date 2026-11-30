@@ -194,6 +194,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-146 | 2026-11-28 | newRoomAttemptSadness: `--auto` with ALIKED matching (`auto5`), R-136's split, + tape | 3070 | 12:45 → paused 13:02 → resumed 14:53 → 16:45 (eval 16:54); run_v8 109.9 (sfm 52.6 vs 28.4), after 4.2 min (`SEMANTICS=0`) | aligned 25.24 vs R-136 25.33 (same 62 frames); layout wrong (far wall dropped as `outside`), end walls about 6.56 m apart by hand (-2.2 %) | Inconclusive (OD-17: same quality, slower SfM); layout bug found |
 | R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
 | R-148 | 2026-11-30 | scan #6: first `--auto` run on this PC, merged branch `feature/final-product`, GPU COLMAP (`auto1`) | this PC (Ubuntu, RTX 4000 Ada) | 2.5 min, stopped in SfM matching (select 0.52) | no model | **Stopped** by Umair |
+| R-158 | 2026-11-30 | scan #6: `--auto` end to end on this PC, GPU COLMAP (`auto2`); decides D-105 (numbered R-149 in the brief; R-149 – R-157 are Zaid's on `feat/splat-compress`) | this PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
 | R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
 | R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
 | R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
@@ -4616,3 +4617,18 @@ igs.txt`):
 - **Errors during the run:** none (stopped by hand).
 - **Result:** no model. 1,013 frames selected; partial `work_auto1`, `work_auto1_sfm` (3.0 GB) kept.
 - **Verdict:** stopped, nothing concluded: `--auto` is still untested on this PC past frame selection. A new run needs a new ID and tag.
+
+### R-158 · 2026-11-30 · scan #6: `--auto` end to end on this PC, GPU COLMAP (tag `auto2`)
+- **Number:** the brief (NEXT_SESSION_PROMPT.md, D-109) called this run R-149; Zaid's `origin/feat/splat-compress` already
+  uses R-149 – R-157 (compression runs, 2026-11-30), so it takes the next free number (rule of D-091 / D-096).
+- **Who / machine:** agent (orchestrator session) for Umair, "run it" given in D-109 · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `feature/server-auto` @ 2a4060b in `../BuildScan3D-final` (uncommitted changes: no, apart from this entry); no agent edits that checkout during the run
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, from the raw video; new folders `work_auto2*` only (`work_auto1*` kept)
+- **Command(s):** in screen `r149`, from `BuildScan3D-final`: `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh /home/i230662/Desktop/BuildScan3D/dataset/scan_006_1e457a214ce1 auto2 -- --auto`
+- **Goal:** decide D-105 (`--auto` or hand-set v9 for the server's new rooms): room height, closed walls, fixtures,
+  render score and time against R-101 (148.2 min) and R-059 (183.8 min). Deadline 2026-12-01 night (D-105: noon 2026-12-02).
+- **Before the start:** GPU idle (14 MiB used, no compute processes), no pipeline process running, 136 GB disk free.
+- **Start → end:** (running)
+- **Errors during the run:** (none so far)
+- **Result:** (running)
+- **Verdict:** (running)
