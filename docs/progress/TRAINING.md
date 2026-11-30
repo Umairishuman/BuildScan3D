@@ -58,6 +58,11 @@ they became **R-120** (pose refinement), **R-121** (gated second loop round), **
 (analyzer plan). Scripts / logs in the dataset folder keep `r101` – `r103`. Next free on Tayyab's side: R-123, D-097;
 Umair's side continues at R-105.
 
+**Speed session (from `exp/colmap-cudss`, 2026-11-23):** tag `r071g6` and screen `run-r071g6` keep the old name), **R-072 → R-102**, the Step 4 session's R-085 / R-086 → R-103 /
+R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-082**. A comment in `sfm_colmap.py` keeps
+"R-072" (not edited while R-101 runs). Next free: R-117, D-094 (R-105 – R-113: Step 3.19 T1 – T8; R-114 / R-115: T1 checks, D-092; R-116: GPU fallback test, D-093).
+
+
 | Run | Date | Name | Machine | Time | Result | Verdict |
 |---|---|---|---|---|---|---|
 | R-001 | 2026-10-06 | roomAttemptSadness own trainer v1–v3 (7k steps) | 3070 | 5–8 min train | v3: colour-fit 21.37 dB, SSIM 0.769; floaters 10.7 → 7.4% | Superseded |
@@ -163,6 +168,47 @@ Umair's side continues at R-105.
 | R-120 | 2026-11-22 | scan_009: R-096 plus camera refinement in training (`--pose_opt`, `v9plo`) | 3070 | 30.4 min (train 24.3, R-096 22.5) | aligned 23.96 vs R-096 23.63 (63 frames), SSIM 0.896 vs 0.888; 35 frames > 0.5 dB better, 13 worse; doorway (125 s) unchanged | Kept (modest gain, +1.8 min training) |
 | R-121 | 2026-11-22 | scan_009: second loop round with a pair check (`loop_path.py --gate 10`), R-096's recipe (`v9plg`) | 3070 | 28.5 min + 1.5 min solve / BA | aligned 22.91 vs R-096 23.58 on 60 common frames; 30 – 90 s +1.6 – 1.8 dB, 134 – 140 s broken again (20.10 → 15.83); path hole 125.4 – 133.2 s found | Rejected (the hole, not the pairs, breaks 134 – 140 s) |
 | R-122 | 2026-11-23 | scan_009: R-120's recipe (R-096 cameras + `--pose_opt`) on all frames, for the viewer (`v9plq`) | 3070 | 32.8 min (train 25.95) | no held-out score (all frames); 521,715 splats | Kept (viewer `scan-009-poseopt`) |
+| R-123 | 2026-11-23 | scan_009: R-121's gated loop round with path holes held (`loop_path.py --hole_dt 2.5`), R-120's recipe (`v9plh`) | 3070 | 35.1 min (train 28.66) + 2 min solve / BA | aligned 22.83 vs R-120 23.97 (60 frames); 134 – 140 s still broken (15.52); R-121's 30 – 90 s gains lost | Rejected (the holes are not why 134 – 140 s breaks) |
+| R-124 | 2026-11-23 | Analyzer, first part (`analyze_recording.py`) on the four test recordings (read-only, CPU) | 3070 | < 10 s per recording | newRoom / bedroom textured → normal SfM; lecture hall 68 % placed, 34 % holes → sensor path; scan_009 normal SfM 37 % placed → sensor path; labels match the known stretches | Kept (first thresholds by hand, not tuned) |
+| R-125 | 2026-11-24 | scan_009: room-plane anchoring preview, splats near one shared plane per wall / floor snapped onto it (`plane_snap.py`) on R-120's model, no training | 3070 | snap 8 s, evaluation 11 min | aligned 20.32 vs R-120 23.96 (63 frames); 20 % of splats snapped onto 68 planes; planes form the room outline; glittery walls; two floor levels 0.56 units apart | Preview only: snapping must happen in training |
+| R-126 | 2026-11-24 | scan_009: R-120's recipe with room-plane anchoring in training (`--plane_anchor`, `v9pla`) | 3070 | 31.5 min (train 24.93) | aligned 22.07 vs R-120 23.96 (63 frames); flatness 3.81 vs 6.12 cm; straight walls from above; 134 – 140 s broken (15.87); ~95 % of splats moved | Inconclusive: flatter walls, −1.9 dB; anchoring too broad |
+| R-127 | 2026-11-25 | scan_009: unplaced keyframes in path holes placed from image directions + gyro (`direction_fill.py`; `arcore_fill.py` rejected), R-120's recipe (`v9plb`) | 3070 | 33.4 min (train 26.46) + fill 1 min | aligned 23.22 vs R-120 23.96 (63 frames); 60 – 90 s −1.1, 134 – 140 s −2.1, 30 – 60 s +1.1 dB; 19 of 29 added frames survived the export jump filter | Rejected (added frames conflict) |
+| R-128 | 2026-11-25 | scan_009: R-120 plus extra video frames between keyframes in weak / featureless windows (`densify_frames.py`, `v9pld`) | 3070 | 34.0 min (R-120 30.4; prior +2.1, init +1.0, train +0.8) | **aligned 24.25 vs R-120 23.96**, SSIM 0.898; 30 – 60 s +4.7 dB (4 frames), 0 – 30 s +0.9, 134 – 140 s −1.5; 266 frames added | **Kept** (new best, +3.6 min) |
+| R-129 | 2026-11-25 | scan_009: R-128 plus learnable blur motion (`--blur_learn`, `v9plk`) | 3070 | 37.1 min (train 27.7, R-128 25.07) | aligned 24.09 vs R-128 24.25 (63 frames), SSIM 0.892 vs 0.898; 60 – 90 s +0.7, 134 – 140 s −1.2 | Not adopted (no gain, +2.6 min) |
+| R-130 | 2026-11-25 | scan_009: Depth Anything 3 (DA3-LARGE) feasibility on four chunks, same checks as VGGT in R-093 (no training) | 3070 | 7 – 15 s per chunk, peak GPU 5.5 – 5.9 GB | blank wall: rotations fail (113° / 64° median vs gyro); doorway 124 – 134 s: 2.6° median (tracks); depth consistency 0.5 – 5.5 % vs Metric3D 8.2 – 15.1 % | Kept (finding): DA3 depth as priors, DA3 for the doorway frames |
+| R-131 | 2026-11-26 | scan_009: R-130's checks with the Apache-2.0 DA3-BASE / DA3-SMALL (no training, D-098) | 3070 | 19:17 → 19:22; 2 – 4 s per chunk, peak GPU 1.3 – 3.1 GB | depth consistency BASE 1.5 – 3.9 % / SMALL 1.9 – 2.9 % vs Metric3D 8.2 – 15.1 % (keyframe chunks); doorway rotation median 13.5° / 12.8° (LARGE 2.6°); blank wall fails | Kept (finding): BASE usable for depth priors, not for doorway poses alone |
+| R-132 | 2026-11-26 | scan_009: R-128 with DA3-BASE depth priors (chained chunks, 338 unsupported frames filled) instead of Metric3D (`v9pda`) | 3070 | 19:27 → 20:31; prior 1.5, init 2.5, train 29.1, total 33.7 min (3 restarts, see entry) | 23.76 vs R-128 24.25; outside 134 – 140 s 26.20 vs 26.12; 134 – 140 s 15.98 vs 18.30; off-path views cleaner | Inconclusive (Tayyab to look) |
+| R-133 | 2026-11-26 | scan_009: R-132 with DA3's confidence cut-off 1.1 (81 unsure frames without prior) (`v9pdc`) | 3070 | ~21:16 → 22:30; prior 1.6, init 2.5, train 26.7, total 31.4 min | 24.25 (= R-128; R-132 23.78); 60 – 90 s 26.56 (best); 134 – 140 s 17.11; off-path views cleaner than R-128 | Kept (DA3 candidate); Tayyab to look; work paused |
+| R-134 | 2026-11-27 | roomAttemptSadness2: first `--auto` run, raw video → web bundle, no hand-set option (`auto1`, D-099) | 3070 | 03:10 → 23:21 in three parts (session end, 9 pm pause); run_v8 83.5, layout 5.0, sem2d 12.7, rest 2.8 min | end to end, exit 0; 1.43 M Gaussians, 5 walls, 19 fixtures, mesh 892 k triangles, bundle 33 MB; outline not closed, ceiling 3.00 m vs R-069 2.82 m | Kept (auto pipeline works on a textured room); Tayyab to look |
+| R-135 | 2026-11-27 | scan_009: `--auto` from the raw video, sensor-path stage, R-128's split (`auto1`) | 3070 | 23:21 → 00:33 (+ eval to 00:38); run_v8 56.4 (sensor path 17.6, train 27.2), after 15.4 min; 71.9 min video → web bundle | 23.07 vs R-128 24.46 / R-133 24.47 (61 frames); 60 – 90 s 22.21; 134 – 140 s 18.51 (= R-128); layout wrong (7.28 m, 2 walls), 0 fixtures | Inconclusive: chain runs end to end, cameras worse than the hand-made chain |
+| R-136 | 2026-11-28 | newRoomAttemptSadness: `--auto` from the raw video with the v9_e2e held-out split (`auto1`), + tape check | 3070 | 01:21 → 03:08 (eval 03:17); run_v8 86.0, after 20.1, 106.1 min of stages | aligned 25.35 vs v9_e2e 25.51 on the same 49 held-out frames; room 6.575 x 4.380 m closed, tape -1.86 %; 17 fixtures (unchecked) | Kept (auto pipeline matches the hand-set v9 on the tape room) |
+| R-137 | 2026-11-28 | Layout fallback for implausible floors / ceilings (`layout.py`), five existing models, no training | 3070 | 01:30 → 01:50 (~20 min) | R-135 7.28 → 5.25 m (first pick 3.56, raised by the D-072 wall-top rule on floater walls), 2 → 9 walls; R-134 / R-069 / v9_e2e choices unchanged; R-069 3.015 m with today's code (stored 2.78 m older code) | Kept |
+| R-138 | 2026-11-28 | scan_009 R-135: layout → plan again with the R-137 fallback (`auto1`) | 3070 | 03:17:58 → 03:22:38 (4.7 min) | height 5.25 m (R-135 7.28; D-072 raises the 3.56 m pick on floater walls), 9 walls, 4 fixtures | Kept (bundle), height not trustworthy |
+| R-139 | 2026-11-28 | `.spz` vs `.ply` size and render quality on four bundles (`spz_quality.py`, E6) | 3070 | 03:22:38 → 03:24:00 (1.4 min) | 92.3 – 92.8 % smaller; PSNR vs the `.ply` render 35.8 – 36.5 dB (min 30.4), SSIM 0.983 – 0.990 | Kept (NFR4 with quality) |
+| R-140 | 2026-11-28 | scan_009: `--auto --track_dirs` (R-079 step in the sensor path), R-128's split (`auto2`) | 3070 | 03:24 → 04:29 (eval 04:35); run_v8 49.2 (sensor 16.6), 65.1 min wall | 21.81 vs R-135 23.03 / R-128 24.33 (56 common); blank wall 17.60 vs 22.21; 69 % placed (R-135 81 %) | Rejected (`--track_dirs` stays off) |
+| R-141 | 2026-11-28 | ARCore-only camera path vs our cameras on three rooms (E1 part, CPU) | 3070 | ~02:00, < 1 min | median 0.245 / 0.138 / 1.328; ARCore tracked 100 / 88 / 26 % of keyframes (newRoom / bedroom / scan_009) | Kept (report evidence) |
+| R-142 | 2026-11-28 | E1: visual-only SfM vs ARCore-guided on the same keyframes, newRoom + scan_009 (SfM only) | 3070 | 04:35 → 04:55 (newRoom 16.1, scan_009 3.6 min) | same frames placed (100 % / 45.7 %); newRoom cameras 0.23 m apart (median) | Kept (report E1) |
+| R-143 | 2026-11-28 | Viewer load / frame times on the fixed viewer, seven scans (E5, desktop) | 3070 | 04:55 → 05:12 | 3 of 7 loaded: best model 2.2 s, scans #7 / #8 from R2 6.1 / 7.6 s; median frame 5.0 ms, worst 15 ms; 4 linked bundles never loaded | Kept (3 scans); 4 not measured |
+| R-144 | 2026-11-28 | OD-10 under `--auto`: R-136 from `init` with the photometric PatchMatch (`auto3`), same split | 3070 | 05:26 → 06:13 (eval 06:24); init 7.5 vs 17.5, train 35.8 vs 32.9, 44.1 vs 51.2 min | aligned 25.11 vs R-136 25.33 (same 62 frames) | Inconclusive (OD-10: -7 min, -0.22 dB) |
+| R-145 | 2026-11-28 | scan_009: `--auto` with ALIKED matching (`auto4`), R-128's split | 3070 | 06:24 → 07:56 (eval 08:02); run_v8 73.2 (sfm 20.5, sensor 20.7), 91.5 min wall | **25.68 vs R-128 24.46 / R-133 24.47 / R-135 23.07 (61 common)**; blank wall 28.66; 134 - 140 s 22.05 | Kept (best scan_009 model, automatic) |
+| R-146 | 2026-11-28 | newRoomAttemptSadness: `--auto` with ALIKED matching (`auto5`), R-136's split, + tape | 3070 | 12:45 → paused 13:02 → resumed 14:53 → 16:45 (eval 16:54); run_v8 109.9 (sfm 52.6 vs 28.4), after 4.2 min (`SEMANTICS=0`) | aligned 25.24 vs R-136 25.33 (same 62 frames); layout wrong (far wall dropped as `outside`), end walls about 6.56 m apart by hand (-2.2 %) | Inconclusive (OD-17: same quality, slower SfM); layout bug found |
+| R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
+| R-148 | 2026-11-30 | scan #6: first `--auto` run on this PC, merged branch `feature/final-product`, GPU COLMAP (`auto1`) | this PC (Ubuntu, RTX 4000 Ada) | 2.5 min, stopped in SfM matching (select 0.52) | no model | **Stopped** by Umair |
+| R-061 | 2026-11-19 → 2026-11-20 | cuDSS GPU COLMAP (`bs-colmap2`, D-078): build, then map-stage accuracy test CPU ×2 vs GPU on scans #3 / #6 | this PC (Ubuntu, RTX 4000 Ada) | map (reconstruction): scan #3 CPU 5.7 – 6.0 / GPU 4.2 – 4.9 min; scan #6 CPU 71.2 / GPU 37.2 min; scan #3 export → web ~69 min each (`runs.tsv`; folders `dataset/r061/`, `work_r061*_sfm`) | GPU 1.2–1.4× (scan #3) / 2.0× (scan #6) faster SfM map; accuracy within CPU noise on #6, marginal on #3 | inconclusive, awaits Umair |
+| R-101 | 2026-11-23 | scan #6 full pipeline with the GPU (cuDSS) COLMAP, R-059's recipe, tag `r071g6`: time and quality vs R-059 (CPU) | this PC (Ubuntu, RTX 4000 Ada) | 148.2 min (10:18:34 → 12:46:47; SfM 50.4 min, R-059: 86.1; total R-059 183.8) | same SfM / layout / 11 fixtures / render score as R-059 | **Kept** as the GPU check; switch → D-082 (Umair) |
+| R-102 | 2026-11-23 | CPU / GPU split step A: map stage in six configurations (GPU, cuDSS threads, BA on CPU, all CPU, BA options) + R-101 score, planned on scan #3 copies | this PC (Ubuntu, RTX 4000 Ada) | 0 min: queued 11:03:54, stopped 11:07 before it ran anything | — | **Not run**: Umair does not want scan #3 used (poor recording); redo on scan #5, #6 or #7 under a new run ID |
+| R-105 | 2026-11-23 | Step 3.19 T1: scan #6 map stage, GP GPU + BA CPU (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | 27.9 min (12:48:13 → 13:16:06); reconstruction 1,507.8 s (GPU default 2,231.9) | BA 620.6 s on CPU vs 1,073.2 s GPU; maxima inside CPU band | fastest; → D-092 (Umair) |
+| R-106 | 2026-11-23 | Step 3.19 T2: scan #6 map stage, BA without fixed-rotation pass (`r105t2`) | this PC (Ubuntu, RTX 4000 Ada) | 33.4 min (13:16:06 → 13:49:29); reconstruction 1,838.7 s | BA 854.9 s (GPU, g6 1,073.2); p95 / points just outside band | inconclusive; → D-092 |
+| R-107 | 2026-11-23 | Step 3.19 T3: scan #6 map stage, 2 BA rounds (`r105t3`) | this PC (Ubuntu, RTX 4000 Ada) | 36.8 min (13:49:29 → 14:26:17); reconstruction 2,039.2 s | BA 914.9 s (GPU, g6 1,073.2); maxima inside band | slower than T1; → D-092 |
+| R-108 | 2026-11-23 | Step 3.19 T4: scan #6 map stage, cuDSS CPU threads (`r105t4`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (14:26:17 → 15:05:55); reconstruction 2,205.5 s | no gain (BA 1,115.1 s); maxima inside band | no gain; → D-092 |
+| R-109 | 2026-11-23 | Step 3.19 T5: scan #6 GP on the GPU with ~8 GB VRAM free (`r109v8`) | this PC (Ubuntu, RTX 4000 Ada) | 3.4 min (15:56:00 → 15:59:23) | `CUDSS_STATUS_ALLOC_FAILED`, hard failure, no CPU fallback | answered |
+| R-110 | 2026-11-23 | Step 3.19 T6: scan #7 map stage on the GPU, VRAM model (`r110g7`) | this PC (Ubuntu, RTX 4000 Ada) | 49.5 min (15:06:28 → 15:56:00); reconstruction 46.9 vs 85.0 min CPU | peak VRAM 14,826 MiB, RSS 27.46 GB | measured |
+| R-111 | 2026-11-23 | Step 3.19 T7a: scan #6 GP with ≤ 400 k tracks (`r111k4`) | this PC (Ubuntu, RTX 4000 Ada) | 34.9 min (15:59:23 → 16:34:18); reconstruction 1,930.1 s | peak VRAM 8,808 MiB (full tracks 13,558); maxima inside CPU band | measured |
+| R-112 | 2026-11-23 | Step 3.19 T7b: scan #6 GP with ≤ 200 k tracks (`r112k2`) | this PC (Ubuntu, RTX 4000 Ada) | 21.9 min (16:34:18 → 16:56:15); reconstruction 1,149.8 s | peak VRAM 5,730 MiB; BA 309.8 s; max 0.180 cm vs CPU band 0.143 | outside band (< 2 mm); Umair decides |
+| R-113 | 2026-11-23 | Step 3.19 T8: scan #6 all CPU, Ceres full report (`r113c`) | this PC (Ubuntu, RTX 4000 Ada) | 70.0 min (16:56:15 → 18:06:15); reconstruction 4,030.9 s | GP 2,236.8 s on one thread; no full Ceres report (GLOG_v ignored) | kept as 3rd CPU reference |
+| R-114 | 2026-11-23 | T1 repeat: scan #6 map stage, GP GPU + BA CPU (`r114t1`) | this PC (Ubuntu, RTX 4000 Ada) | 39.6 min (18:07:05 → 18:46:43); reconstruction 2,208.0 s (R-105 1,507.8) | BA 1,251.5 s on CPU (R-105 620.6): R-105 stopped BA after 2 rounds | R-105 speed not reproduced; D-092 under review |
+| R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | 97.1 min (18:46:43 → 20:23:49) | render / layout equal to R-059; 12 fixtures (fan rejected at 1.93 m, +1 switch, +1 socket) | layout kept; fixtures differ (noise) |
+| R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | 75.8 min (20:24:22 → 21:40:12) | unit test 3 / 3; GPU failed after 191.7 s, CPU rerun gave a full model inside the CPU band | **fix works** (D-093) |
 
 ## Runs
 
@@ -1596,7 +1642,6 @@ renumbered on 2026-11-13 when `origin/master` (which already had R-029 – R-031
   length (reported by the user 2026-11-12; value not recorded), so the main model's metric scale is right despite only
   97 ARCore inliers. Metric3D reads ~1.3× short on this room (newRoom: SfM/Metric3D ratio 1.35, here 1.75): not a scale error.
 
-
 ### R-067 · 2026-11-12 · `scan_3028a4de8fa0`: incremental mapper instead of GLOMAP (fix for R-066's mini room)
 - **Who / machine:** Tayyab (agent) · RTX 3070 PC (CPU only)
 - **Branch / commit:** `exp/fast-pipeline` @ f33aeaf (uncommitted changes: yes, as R-066)
@@ -1706,7 +1751,6 @@ renumbered on 2026-11-13 when `origin/master` (which already had R-029 – R-031
   training; gsplat's default keeps it to 25k of 30k), interaction with the DashGaussian low-resolution phase and the
   depth / normal priors, the opacity regulariser pushing opacities down.
 
-
 ### R-071 · 2026-11-19 · scan_009_057ed3beb4fc: loop closure: gyro bias from far-apart image pairs, rot_sfm with all pairs, prior BA (`v9pfl`)
 
 - **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
@@ -1765,7 +1809,6 @@ renumbered on 2026-11-13 when `origin/master` (which already had R-029 – R-031
 - **Verdict:** kept: **the most complete and consistent scan_009 model so far** (680 frames, loop closed, scale check
   ok), training-view quality about equal to R-047 (370 frames). Scale still unknown. `gyro_loop_bias.py` +
   `rot_sfm.py --bg_json --max_dt 300` + `prior_ba.py` is the recipe for captures where SfM fails.
-
 
 ### R-072 · 2026-11-19 · newRoomAttemptSadness: validation of the R-071 recipe against a trusted SfM path (no training)
 
@@ -2657,7 +2700,6 @@ igs.txt`):
   sensors; 20 – 40 s and 120 – 140 s by ~0.7). Consistent guidance only helps once the room is one room: 11.c needs
   the horizontal drift fixed first (11.d).
 
-
 ### R-096 · 2026-11-22 · scan_009_057ed3beb4fc: 11.d loops closed with the long-range image pairs (`v9plp`)
 
 - **Who / machine:** Tayyab (agent) · RTX 3070 PC
@@ -2983,6 +3025,16 @@ igs.txt`):
   break the stretch after the 125 – 133 s hole. Finding for the analyzer (PIPELINE_ANALYZER_PLAN): detect path holes
   (unplaced keyframes, blur, no ARCore pose) and keep a loop correction from moving one side of a hole against the
   other unless pairs tie both sides.
+- **Correction (2026-11-25, frames inspected by the agent and confirmed by Tayyab):** the 125.4 – 133.2 s frames DO
+  have ARCore poses (all 39 keyframes 125 – 133.5 s tracked; the earlier check read `arcore_pose`, which is empty
+  exactly when ARCore tracks). They are not heavily blurred either: 125 – 129.6 s look from the room through the
+  bathroom doorway into the bathroom (door header close to the lens, open door, wall with a pipe, toilet; 130 –
+  1,300 ORB keypoints, predicted blur 9 – 29 px); 130.7 – 132.8 s show a ceiling cornice with a wall light and the
+  door header (blur 19 – 43 px). Why they are unplaced is not known; likely: the bathroom is seen nowhere else in
+  the walk (no pairs to the rest), the header close to the lens, some blur. Frames and notes:
+  `dataset/scan_009_057ed3beb4fc/inspect_blurry_125-133s/`. Also corrected: 45 – 60 s is not one blank wall (see
+  `inspect_blank_wall_45-60s/`): 45 – 49 s wooden panel / ceiling light (textured), 49 – 55 s smooth surface with a
+  lamp, 55 – 60 s a plain wall with an LED cove strip above (0 – 50 keypoints, the truly featureless part).
 
 ### R-122 · 2026-11-23 · (numbered R-103 until 2026-11-23, D-096; script and log names keep `r103`) scan_009_057ed3beb4fc: R-120's recipe on all frames, for the viewer (`v9plq`)
 
@@ -3001,3 +3053,1566 @@ igs.txt`):
 - **Result:** `work_v9plq_sfm/gs_v9plq/splat.ply`, 521,715 splats; off-path views `offpath_views_r103/`. In the
   viewer as `scan-009-poseopt` (`prototype/web-ui/public/splats/scan009_v9plq.spz`, 9.9 MB, local only).
 - **Verdict:** kept as the scan_009 model to look at (R-120's +0.33 dB recipe); not yet inspected by Tayyab.
+
+### R-123 · 2026-11-23 · scan_009_057ed3beb4fc: gated second loop round with path holes held, R-120's recipe (`v9plh`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` (from `docs/featureless-tracking-plan` @ cf8fdaa; `loop_path.py` hole
+  options committed before the run)
+- **Dataset:** R-096's cameras `work_v9pfy_sfm/sparse_loop2_pba`, R-097's pair directions
+  `work_v9pfy_sfm/loop_match2/pair_directions.json`; `work_v9pfz` → `work_v9plh`
+- **Command(s):** `dataset/scan_009_057ed3beb4fc/r123.sh` (log `r123.log`): `loop_path.py … --model_frame --gate 10
+  --hole_dt 2.5` → `sparse_loop5` (a gap >= 2.5 s or a step >= 15 × the median is a hole; held at R-096's offset,
+  sigma 0.01 units, unless >= 5 pairs tie the 10 s on each side; cross-hole pairs added to `loop_pairs.json`);
+  `prior_ba.py … --pair_priors` (as R-121) → `sparse_loop5_pba`; R-120's recipe (`--pose_opt`) with `--split`;
+  `eval_align.py`; `offpath_views.py` with R-120
+- **Goal:** Tayyab chose "1 then 2" (2026-11-23): keep R-121's gains where the path is continuous (30 – 90 s +1.6 –
+  1.8 dB) without breaking 134 – 140 s at the 126 – 133 s hole. Compared with R-120 (aligned 23.96 / 23.97 on the
+  60 common frames). Hole detection is the first piece of the analyzer (PIPELINE_ANALYZER_PLAN §2.1).
+- **Start → end:** 20:01 → 20:52 (loop solve 12 s, prior BA 1.8 min, copy / undistort / export 20:03 – 20:04; export
+  0.01, prior 3.66, init 2.09, train 28.66, ply 0.62 min, total 35.1; evaluation 13 min, views 4 s). Training 4.4 min
+  longer than R-120's (24.26) with the same recipe: not explained (the PC was also running R-124's analysis, CPU only).
+- **Errors during the run:** none.
+- **Result:** holes found on R-096's path (>= 2.5 s or >= 15 × median step): 12; 11 held (0 or 1 tying pairs),
+  95.7 – 100.5 s free (11 pairs). Pair check as R-121 (322 of 3,161 out). Held-out pairs >= 60 s: 2.14 → 0.97°
+  (R-121 0.94°); cameras moved median 0.084, max 0.207 units. Model `work_v9plh_sfm/gs_v9plh/splat.ply`.
+  `eval_align.py`, 60 frames common to R-096 / R-120 / R-121 / R-123: 23.58 / 23.97 / 22.91 / **22.83**; R-123 vs
+  R-120 per frame median −0.47 dB (11 better, 30 worse by > 0.5). Per stretch (R-096 / R-120 / R-121 / R-123):
+  0 – 10 s 28.25 / 28.39 / 28.17 / 29.14, 10 – 30 s 25.33 / 26.12 / 25.87 / 26.31, 30 – 60 s 21.38 / 20.00 / 23.13 /
+  20.09, 60 – 90 s 23.47 / 24.94 / 25.09 / 24.00, 90 – 120 s 30.36 / 30.30 / 27.91 / 28.59, **134 – 140 s 20.10 /
+  19.76 / 15.83 / 15.52**, 160 – 170 s 24.82 / 24.60 / 23.20 / 25.76.
+  Camera change vs R-096 (median per stretch): the loop solve moves cameras but does not rotate them (133 – 140 s:
+  0.025 units, 0°); the prior BA after it rotates 133 – 150 s by 0.76 – 0.81° (R-121's BA: 0.88 – 0.90°), the
+  other stretches by 0.11 – 0.60°.
+- **Verdict:** rejected. Holding the holes does not stop 134 – 140 s from breaking, so R-121's explanation (the 125 –
+  133 s hole lets one side shift) is wrong or incomplete; and the 30 – 90 s gains of R-121 came from moving across the
+  holes at 47 – 58 s and 68 – 72 s. What R-097 / R-121 / R-123 share and R-096 / R-120 do not: the second round's
+  pair directions (`loop_match2`) and their pair priors in the BA, which rotates 133 – 150 s by ~0.8°. Not yet tested
+  which of the two breaks 134 – 140 s. The `--hole_dt` option stays (off by default).
+
+### R-124 · 2026-11-23 · Analyzer, first part: window labels and route on the four test recordings (read-only, CPU)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC (CPU only, while R-123 trains)
+- **Branch / commit:** `exp/featureless-holes` (new `src/arcore3dgs/analyze_recording.py`, committed with the result)
+- **Dataset:** selections and camera models already on disk: newRoomAttemptSadness `work_v9e2e` / `work_v9e2e_sfm`
+  (R-020); roomAttemptSadness2 `work_v9pgsr8` / `_sfm` (R-069); scan_3028a4de8fa0 `work_v10` / `work_v10inc_sfm`
+  (R-068); scan_009 normal SfM `work_v9pgsr` / `_sfm` (R-045) and sensor path `work_v9pfz` / `work_v9plp_sfm` (R-096)
+- **Command(s):** `python src/arcore3dgs/analyze_recording.py --selection <work> --model <sfm> --out
+  <sfm>/analysis.json` per recording (defaults: 5 s windows, hole >= 2.5 s or >= 15 × median step, first thresholds
+  set by hand)
+- **Goal:** plan step 2 (Tayyab "do 1 then 2", 2026-11-23): do the labels and the suggested route match what we know
+  of each recording (newRoom / bedroom textured, normal SfM fine; lecture hall: 581 / 842 placed by the incremental
+  mapper; scan_009: normal SfM fails, featureless 45 – 60 s, hole 125 – 133 s)?
+- **Start → end:** 2026-11-23 evening, < 10 s per recording (CPU, while R-123 trained).
+- **Errors during the run:** first pass showed "ARCore tracked 0 %" everywhere: the script read `arcore_pose`, which
+  select_sharp.py only sets to "lost" / "unsettled" for frames WITHOUT a pose. Fixed (tracked = `c2w_arcore` present);
+  rerun.
+- **Result:** `analysis.json` in each model folder. Letters per 5 s window (T textured, w weak, f featureless,
+  _ hole):
+
+  | Recording (model) | Placed | Obs / camera | ARCore | Holes >= 2.5 s | Windows | Route |
+  |---|---|---|---|---|---|---|
+  | newRoom (`v9e2e`) | 1165 / 1166 | 715 | 100 % | 0 | 44 T, 4 w | normal SfM |
+  | bedroom roomAttemptSadness2 (`v9pgsr8`) | 1000 / 1042 | 906 | 100 % | 2 (9 s, 3 %) | 55 T, 1 f, 3 _ | normal SfM |
+  | lecture hall scan_3028 (`v10inc`) | 572 / 842 | 335 | 100 % | 2 (60 s, 34 %) | 15 T, 9 w, 11 _ | sensor path |
+  | scan_009 normal SfM (`v9pgsr`) | 87 / 238 | 56 | 100 % | 2 (144 s, 89 %) | 3 w, 1 f, 12 _ | sensor path |
+  | scan_009 sensor path R-096 (`v9plp`) | 581 / 894 | 105 | 26 % | 8 (38 s, 20 %) | 10 T, 11 w, 7 f, 10 _ | sensor path |
+
+  scan_009 (R-096) per window: `wTTTwTTTw_f_wf_Tfff_f__ww__TTfwww__Tww`: featureless / holes at 45 – 60 s, 65 – 110 s
+  (mixed), 125 – 133 s (blur 17 – 22 px) and 165 – 175 s, matching R-091 / R-093 (45 – 60 s) and R-121 (125 – 133 s).
+  The lecture hall's route matches R-066 – R-068 (GLOMAP collapsed, the incremental mapper left the right-side walk
+  out). The bedroom's two short holes at ~235 s and ~270 s were not known before (not checked).
+- **Verdict:** kept as the analyzer's first part: the labels and routes agree with what each recording is known to be.
+  Thresholds are hand-set first guesses (obs 30 / 100, blur 15 px, placed 95 %, holes 5 %), not tuned; four
+  recordings only. Next: use the labels in the pipeline (route choice, hole-aware loop step R-123, frame weights).
+
+### R-125 · 2026-11-24 · scan_009_057ed3beb4fc: room-plane anchoring preview on R-120's model (no training)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` (new `src/arcore3dgs/plane_snap.py`, committed with the result)
+- **Dataset:** R-120's model `work_v9plo_sfm/gs_v9plo/splat.ply` (not changed); output
+  `work_v9plo_sfm/gs_v9plo/splat_snap_r125.ply`
+- **Command(s):** `nerfstudio-env/Scripts/python.exe src/arcore3dgs/plane_snap.py --ply …/splat.ply --out
+  …/splat_snap_r125.ply` (defaults: normal within 15° of an axis, flat splats vote, peaks within 0.35 units merged as
+  copies, band 0.3 units); `eval_align.py` (R-120's held-out frames), `offpath_views.py`, scratch `door_views.py`
+- **Goal:** Tayyab (2026-11-24): "the room still has major imperfections, floating splats that are supposed to be on
+  the wall / floor are detached from them; we need some technique to bring major changes". Preview of one shared
+  plane per surface: does a model with single, thin walls look better off-path, and how much photo match does it
+  cost? Decides whether to build the anchoring into training.
+- **Start → end:** 2026-11-24, snap 8 s (two passes), evaluation 17:07 → 17:18, views 17:18.
+- **Errors during the run:** first pass merged only peaks within 0.35 units and kept copies 0.4 – 0.6 units apart
+  as separate planes (61 planes, e.g. walls at z = 3.94 and 4.36); its layer thickness used the 25th percentile of
+  the smallest scales, which is ~0 for PGSR's flat splats (printed 0.0000). Fixed: copies are peaks within 0.9 units
+  whose footprints overlap >= 30 %; thin scale = median smallest scale of flat splats, >= 1e-4. Rerun.
+- **Result:** 521,417 splats, 400,564 flat; 104,496 (20.0 %) snapped onto 68 planes (`splat_snap_r125_planes.json`).
+  Strongest planes and the layers merged into them: wall z = 4.36 (26,894 splats, copies at 3.94 / 4.12 / 3.58 /
+  4.98, layer thickness before 0.31 units), x = 2.36 (copies 2.12 – 3.18, 0.51), z = 1.00 (0.30 – 1.88, 0.45),
+  x = −2.78 / −1.84, z = −0.60 / −1.22, ceiling y = 2.15 (copies 1.37 – 2.71, 0.38). **Floor: two levels, y = −2.47
+  and −1.91 (0.56 units apart), over different areas** (footprints do not overlap): a stepped floor, i.e. height
+  drift between parts of the walk, not stacked copies. `eval_align.py` (63 frames): **aligned 20.32 vs R-120 23.96**,
+  SSIM 0.826 vs 0.896. Views (`offpath_views_r125/`): plan slice shows the snapped walls as thin straight lines
+  forming the room's rectangle around the walk; the thick soft wall layers (non-flat splats) are untouched; ring views
+  show glittery / speckled walls (colours and opacities fitted for the old positions). In the viewer (local only):
+  `scan-009-planesnap` and the unsnapped R-120 as `scan-009-r120` (`public/splats/scan009_r125snap.spz` 9.7 MB,
+  `scan009_v9plo.spz` 9.9 MB).
+- **Verdict:** preview only, not a model to keep. The room's planes are found from the model, and merging copies by
+  footprint works; snapping after training breaks appearance (−3.6 dB) and misses the non-flat splats that make
+  the thick walls. The anchoring has to act during training (colours re-fit, all splats near a plane pulled in),
+  and the floor needs a one-floor rule (stepped floor = height drift).
+
+### R-126 · 2026-11-24 · scan_009_057ed3beb4fc: R-120's recipe with room-plane anchoring during training (`v9pla`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` (new `plane_anchor.py`, `geo_splatfacto.py --plane_anchor`; committed
+  before the run)
+- **Dataset:** R-096's cameras `work_v9pfy_sfm/sparse_loop2_pba`; `work_v9pfz` → `work_v9pla`
+- **Command(s):** `dataset/scan_009_057ed3beb4fc/r126.sh` (log `r126.log`): as `r101.sh` (R-120) with tag `v9pla` and
+  `--train_args "--path_prune 0.1 --plane_anchor"` (defaults: from step 5,000, planes refitted every 500 steps, splats
+  moved half-way onto their plane every 100 steps, copies within 0.9 units with >= 30 % footprint overlap merged,
+  one floor / one ceiling within 0.8 units, camera height from `frames.json`); `eval_offpath.py`, `eval_align.py`,
+  `offpath_views.py` with R-120
+- **Goal:** Tayyab (2026-11-24): floating splats detached from the walls / floor need a technique that brings major
+  change. R-125 showed the planes can be found from the model but snapping after training costs 3.6 dB; here the
+  anchoring acts during training so colours (and cameras, `--pose_opt`) re-fit. Judged on off-path views, wall layer
+  thickness and held-out aligned PSNR vs R-120 (23.96).
+- **Before the run (2026-11-24):** synthetic test (two copies of a wall 0.4 apart, a floor, random splats): copy pulled
+  to the wall (2.4 → 2.007 after 6 moves), tilted splats turned to the wall normal, floor unchanged, float32 / float64,
+  CPU / GPU; quaternion round trip error 7e-16. Smoke test: 400 training steps with anchoring from step 200
+  (`smoke_plane_anchor.log`): runs to the end, 6 planes and 4,480 of 23,511 splats moved at step 300; checkpoint
+  removed afterwards. First smoke attempt crashed on the Windows console encoding (nerfstudio output piped without
+  UTF-8; run_v8.py already sets PYTHONUTF8): not a code error.
+- **Start → end:** 17:36 → 18:16 (export 0.01, prior 3.90, init 1.99, train 24.93, ply 0.56 min, total 31.5; evaluations
+  8 min, views 4 s). R-120's training: 24.26 min, so anchoring costs ~0.7 min.
+- **Errors during the run:** none. The plane-anchor lines go to `gs_v9pla/train.log` (not `r126.log`). One fit (step
+  6,000) found 0 planes (not investigated); the next one found 22 again.
+- **Result:** `work_v9pla_sfm/gs_v9pla/splat.ply`, 413,544 splats (R-120: 521,417). Anchoring (train.log): step
+  5,000: 54 planes, 41 copies merged, 689,814 of 721,628 splats moved, mean distance before 0.208 units; from step
+  6,500 on 21 – 23 planes, 2 – 7 copies merged per fit, ~405,000 of ~428,000 splats moved per fit with mean distance
+  before 0.006 – 0.011 units (held flat). The horizontal planes creep up over the run (floor −1.92 → −1.81,
+  ceiling 2.08 → 2.21; not investigated, likely the whole model moving with `--pose_opt`). `eval_offpath.py`: PSNR
+  19.65, SSIM 0.847, **flatness 3.81 cm** (R-120 6.12), 0 blocked views. `eval_align.py` (63 frames): **22.07 vs
+  R-120 23.96**, SSIM 0.868 vs 0.896; per stretch (R-120 → R-126): 0 – 30 s 26.46 → 25.24, 30 – 90 s 23.89 → 21.82,
+  90 – 134 s 30.30 → 29.39, 134 – 140 s 19.76 → 15.87, 140 – 200 s 24.15 → 24.50. Views (`offpath_views_r126/`):
+  plan slice shows the walls as straight lines forming the room's rectangle (R-120: thick scattered bands), but
+  large soft splats still sit on some wall lines; room-centre depth smoother. In the viewer as `scan-009-planes`
+  (`public/splats/scan009_v9pla.spz`, 7.3 MB, local only).
+- **Verdict:** inconclusive: the geometry is clearly more regular (flatness −38 %, straight walls), the photo match
+  is 1.9 dB worse and 134 – 140 s breaks as in R-121 / R-123. The anchoring is too broad (~95 % of splats moved:
+  the reach includes merged copies up to 0.9 units away, so objects near walls are pulled in too). Next if kept:
+  narrower reach after the first merge, move only flat or wall-facing splats, smaller step. Tayyab to look.
+
+### R-127 · 2026-11-25 · scan_009_057ed3beb4fc: ARCore-tracked keyframes placed in the holes of R-096's camera path, R-120's recipe (`v9plb`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` (new `src/arcore3dgs/arcore_fill.py`, committed with the result)
+- **Dataset:** R-096's cameras `work_v9pfy_sfm/sparse_loop2_pba`, selection `work_v9pfz/frames.json`, database
+  `work_v9pfm_sfm/database.db` (read only); `work_v9pfz` → `work_v9plb`
+- **Command(s):** `python src/arcore3dgs/arcore_fill.py …/sparse_loop2_pba …/work_v9pfz …/sparse_loop2_arc --database
+  …/work_v9pfm_sfm/database.db` (holes >= 2.5 s; local Sim3 ARCore → model on tracked placed frames within 10 s on each
+  side, >= 3 per side; accepted if rotation residual <= 5° and cross-side prediction <= 0.3 units; new frames with a
+  median Sampson error > 4 px over their verified pairs dropped); then `dataset/scan_009_057ed3beb4fc/r127.sh`:
+  R-120's recipe (`--pose_opt`, `--split`) on the filled model; `eval_align.py`, `offpath_views.py`, doorway views
+- **Goal:** Tayyab "complete these" (2026-11-25), item 1: the bathroom doorway frames (125 – 133 s) are tracked by
+  ARCore and textured but unplaced (R-121 correction); give the doorway real content. Compared with R-120.
+- **Camera fill before training (2026-11-25):**
+  1. `arcore_fill.py` (as in the command above): **rejected by its own checks**. ARCore's rotations agree with the
+     model (relative rotation 0.80° median with the OpenGL→OpenCV flip), its positions do not: an ARCore jump of
+     3.48 m in 0.11 s at 127.53 → 127.64 s (relocalisation), 1.3 – 2 m/s of motion logged at 114 – 120 s, scale
+     0.27 – 0.29 model units per ARCore metre, centre residual 0.52 units on 42 frames before the hole; the one segment
+     that fitted (130.7 – 132.7 s) failed the image check (Sampson 6 – 27 px, 10 of 11 dropped). First version also
+     fitted the world rotation from the centres (174° residual): fixed (rotation from the orientations), and split
+     at ARCore jumps / tracking gaps.
+  2. New `direction_fill.py`: gyro rotations (`gyro_check.fill_rotations`; gyro check on the model: 0.32° pair error
+     median) + directions of the verified pairs (1,201 touching hole frames) → centres by least squares, placed
+     frames fixed; a frame is added with >= 2 pairs to placed frames and Sampson median <= 4 px. Result
+     (`work_v9pfy_sfm/sparse_loop2_dir`, 44 s): **29 of 152 unplaced frames in 8 holes added**: 68.4 – 71.7 s (16),
+     131.2 – 132.7 s (7, the top of the doorway), 48.2, 49.3, 97.4, 98.2, 98.9, 109.5, 115.3 s. Not placed: the
+     bathroom interior frames 126.2 – 129.6 s (0 – 1 pairs to placed frames, Sampson 7 – 20 px: they match only each
+     other, the bathroom is seen nowhere else) and the featureless frames (50 – 51, 55 – 58, 99 – 100, 107, 167 – 168 s:
+     no usable pairs). Added frames moved up to 2.1 units from the straight interpolation across their hole (97 – 99 s).
+  Training therefore uses `sparse_loop2_dir` (600 + 29 frames): `r127.sh` = `r101.sh` with tag `v9plb` and that model.
+- **Start → end:** 18:37 → 19:23 (export 0.02, prior 4.22, init 1.54, train 26.46, ply 0.61 min, total 33.4; evaluation
+  12 min). The export's jump filter (> 30 cm from temporal neighbours) dropped 28 frames (R-096: 19): 10 of the 29
+  added (the single frames at 48.2, 49.3, 68.4, 71.7, 97.4, 98.2, 98.9, 109.5, 115.3, 131.2 s); kept 19 (68.5 – 71.3 s
+  and 131.7 – 132.7 s); 601 frames exported, 538 train / 63 held out.
+- **Errors during the run:** none.
+- **Result:** `work_v9plb_sfm/gs_v9plb/splat.ply`, 532,713 splats. `eval_align.py`, the same 63 held-out frames:
+  **23.22 vs R-120 23.96**, SSIM 0.891 vs 0.896; per frame median −0.37 dB (8 better, 26 worse by > 0.5). Per
+  stretch (R-120 → R-127): 0 – 30 s 26.46 → 26.31, 30 – 60 s 20.22 → 21.34, 60 – 90 s 24.94 → 23.83, 90 – 134 s 30.30
+  → 29.71, 134 – 140 s 19.76 → 17.70, 140 – 200 s 24.15 → 24.11. Flatness 6.01 cm (R-120 6.12).
+- **Verdict:** rejected. The added frames pass the epipolar (Sampson) check but conflict in training: that check
+  cannot see a wrong distance along the line of sight, and their centres moved up to ~1 unit from the interpolated
+  path. The bathroom interior frames (126 – 129.6 s) could not be placed at all (they match only each other).
+  `direction_fill.py` / `arcore_fill.py` kept as tools; R-128 / R-129 build on R-120's cameras instead.
+
+### R-128 · 2026-11-25 · scan_009_057ed3beb4fc: R-120 plus extra video frames in weak windows (`v9pld`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` @ 72f10fb (`densify_frames.py`)
+- **Dataset:** R-096's cameras `work_v9pfy_sfm/sparse_loop2_pba`; `work_v9pfz` → `work_v9pld` (extra frames extracted
+  from `dataset.mp4` into its `images/` and `frames.json`); windows from `work_v9plp_sfm/analysis.json` (R-124)
+- **Command(s):** `dataset/scan_009_057ed3beb4fc/r128.sh` (log `r128.log`): `densify_frames.py` (1 extra video frame
+  between consecutive placed keyframes <= 0.5 s apart in windows labelled weak / featureless, at most 300; rotation
+  from the gyro, position interpolated) → `sparse_loop2_dense`; R-120's recipe with `--split`; `eval_align.py`,
+  `offpath_views.py` with R-120
+- **Goal:** Tayyab "complete these", item 2: keyframe selection keeps 1 of 6 video frames; in fast pans the dropped
+  frames carry coverage. Measure quality and the added processing time vs R-120 (23.96, 30.4 min).
+- **Before the run:** `--blur_learn` smoke test (300 steps, R-120's data, `smoke_blur_learn.log`): runs, the
+  per-frame parameters (518 × 7) are saved with their optimizer, 27 frames updated; checkpoint removed.
+- **Start → end:** 19:25 → 20:08 (densify 54 s: 266 frames in 18 windows, gyro check 0.32° pair error; export
+  0.01, prior 5.74, init 2.73, train 25.07, ply 0.48 min, total 34.0; evaluation 8 min). R-120: prior 3.61, init
+  1.72, train 24.26, total 30.4. Exported 850 frames (16 dropped by the jump filter), 787 train / 63 held out.
+- **Errors during the run:** none.
+- **Result:** `work_v9pld_sfm/gs_v9pld/splat.ply`. `eval_align.py`, the same 63 held-out frames: **24.25 vs R-120
+  23.96**, SSIM 0.898 vs 0.896, pose correction median 0.95° / 0.082 units; per frame median +0.34 dB (28 better, 22
+  worse by > 0.5). Per stretch (R-120 → R-128): 0 – 30 s 26.46 → 27.39, 30 – 60 s 20.22 → 24.92, 60 – 90 s 24.94 →
+  25.16, 90 – 134 s 30.30 → 28.50, 134 – 140 s 19.76 → 18.29, 140 – 200 s 24.15 → 24.62. Off-path views
+  `offpath_views_r128/`.
+- **Verdict:** kept: the best held-out score so far, the gain where frames were added (featureless 30 – 60 s), for
+  +3.6 min (more depth priors and init points, training time nearly unchanged). 134 – 140 s still the weak spot.
+
+### R-129 · 2026-11-25 · scan_009_057ed3beb4fc: R-128 plus learnable blur motion (`v9plk`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` @ 72f10fb (`geo_splatfacto.py --blur_learn`)
+- **Dataset:** R-128's densified selection (`work_v9pld` → `work_v9plk`) and cameras (`sparse_loop2_dense`)
+- **Command(s):** `dataset/scan_009_057ed3beb4fc/r129.sh` (log `r129.log`): R-128's run with `--train_args
+  "--path_prune 0.1 --blur_learn"` (per frame: log-scale on the gyro blur motion + rotation / translation velocity
+  offsets, from 0, Adam lr 1e-3, L2 0.01); `eval_align.py`, `offpath_views.py` with R-128
+- **Goal:** Tayyab "complete these", item 3: the gyro blur estimate is often off (100 % crops, 2026-11-25); learn it.
+  Compared with R-128 (24.25).
+- **Start → end:** 20:08 → 20:54 (export 0.01, prior 6.20, init 2.66, train 27.70, ply 0.52 min, total 37.1;
+  evaluation 8 min).
+- **Errors during the run:** none.
+- **Result:** `work_v9plk_sfm/gs_v9plk/splat.ply`. `eval_align.py`, 63 frames: **24.09 vs R-128 24.25** (R-120
+  23.96), SSIM 0.892 vs 0.898; per frame vs R-128 median −0.10 dB (14 better, 12 worse by > 0.5). Per stretch
+  (R-128 → R-129): 0 – 30 s 27.39 → 27.21, 30 – 60 s 24.92 → 24.89, 60 – 90 s 25.16 → 25.84, 90 – 134 s 28.50 →
+  29.09, 134 – 140 s 18.29 → 17.10, 140 – 200 s 24.62 → 24.65.
+- **Verdict:** not adopted: −0.16 dB is within the run-to-run spread, SSIM lower, training +2.6 min. The option
+  stays (off by default).
+
+### R-130 · 2026-11-25 · scan_009_057ed3beb4fc: Depth Anything 3 feasibility, same checks as R-093 (no training)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` @ 72f10fb (`vggt_chunk.py --da3`, `da3_loader.py`; D-097)
+- **Dataset:** as R-093: frames / priors `work_v9pfu_sfm`, SfM reference `work_v9pfy_sfm/sparse_vt_pba_adapt`, gyro
+  bias `gyro_loop_bias.json`, calibration `work_v9pfz_sfm`; model `depth-anything/DA3-LARGE` (1,643,843,860 bytes,
+  sha256 eaf2ae06…e421, verified; CC BY-NC 4.0) in `C:/Users/tyb/.cache/buildscan/da3_weights/`
+- **Command(s):** `dataset/scan_009_057ed3beb4fc/r130.sh` (log `r130.log`): `vggt_chunk.py … --da3 <weights>` on
+  (1) 32 keyframes 42 – 63 s (R-093's chunk), (2) video frames every 0.5 s 44 – 60 s, (3) video frames every 0.25 s
+  124 – 134 s (bathroom doorway), (4) 32 keyframes 15 – 30 s (textured control)
+- **Goal:** Tayyab "complete these", item 4: do DA3's rotations follow the gyro where VGGT's did not (blank wall,
+  R-093: 3.5 – 10°, max 92°), and is its depth more consistent across frames than the Metric3D priors (R-093: VGGT
+  2.5 – 5.3 % vs Metric3D 15.1 %)?
+- **Setup (2026-11-25, D-097):** package from the PyPI wheel unpacked to `…/buildscan/da3`; einops, addict, omegaconf +
+  antlr4 4.9.3, safetensors, huggingface_hub 0.25.2 (the newest needs `httpx2`) to `…/buildscan/da3_deps`; moviepy,
+  pycolmap, evo replaced by empty stand-ins (export helpers only). Weights: first download stopped at 1.26 GB with a
+  consistency error while the disk was being written by R-129; second download complete and checksum-verified.
+- **Start → end:** 20:54 → ~21:00 (four chunks, 7 – 15 s each incl. model loading).
+- **Errors during the run:** none. The script's printout still says "VGGT" for the model (labels from R-093). The
+  extrinsics convention was checked afterwards (world-to-camera, as used: textured chunk consecutive rotations 0.85°
+  from the SfM model; read as camera-to-world they are 10.2° off).
+- **Result:** outputs `dataset/scan_009_057ed3beb4fc/da3_r130_*/` (`da3.npz`, `vggt_chunk.json`).
+
+  | Chunk | Frames | Rotation vs gyro, all pairs (median / p90) | vs SfM model | Positions vs SfM | Depth consistency DA3 / Metric3D |
+  |---|---|---|---|---|---|
+  | 15 – 30 s keyframes (textured) | 32 | 3.51° / 67.4° | consecutive 0.85° (all 3.59°) | Sim3 on 28 anchors: residual 0.90 units | **0.5 %** / 8.2 % |
+  | 42 – 63 s keyframes (R-093's chunk) | 32 | **112.6°** / 153° | consecutive 6.44° (SfM step 7.6°) | residual 0.28 on 19 anchors; 13 weak frames 1.56 units off | **5.5 %** / 15.1 % |
+  | 44 – 60 s video, every 0.5 s | 33 | **64.1°** / 95.1° | – | no anchors | 3.8 % |
+  | 124 – 134 s video, every 0.25 s (doorway) | 41 | **2.60° / 6.58°** | – | no anchors | 1.1 % |
+
+  For comparison, VGGT in R-093 on the same 42 – 63 s chunk: steps 3.5 – 10° off on the blank wall (max 92°), depth
+  2.5 – 5.3 %. Peak GPU 5.5 – 5.9 GB (DA3-LARGE, 504 px).
+- **Verdict:** kept as a finding. DA3 does not track the blank wall (like VGGT); it does track the doorway stretch the
+  camera chain dropped (2.6° from the gyro), and its depth agrees across frames 3 – 16× better than the Metric3D
+  priors. Next: (a) DA3 depth as the training priors (aimed at the detached layers); (b) DA3 poses for the doorway
+  frames, anchored on placed frames. The textured chunk's p90 of 67° and its 0.90-unit position residual show a few
+  frames placed wrongly even there: DA3 poses need a check before use.
+
+### R-131 · 2026-11-26 · scan_009_057ed3beb4fc: R-130's checks with the Apache-2.0 DA3 models (BASE, SMALL; no training)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` @ 5c2d23d (no code change; D-098)
+- **Dataset:** as R-130; models `depth-anything/DA3-BASE` (541,518,028 bytes, sha256 e01067dc…78b5) and
+  `depth-anything/DA3-SMALL` (137,248,940 bytes, sha256 364492e3…efcf), both checksum-verified against the Hub
+  metadata, model cards `license: apache-2.0`; in `C:/Users/tyb/.cache/buildscan/da3_weights/`
+- **Command(s):** `dataset/scan_009_057ed3beb4fc/r131.sh` (log `r131.log`): R-130's four chunks per model (42 – 63 s
+  keyframes, 44 – 60 s video every 0.5 s, 124 – 134 s doorway video every 0.25 s, 15 – 30 s textured keyframes)
+- **Goal:** Tayyab 2026-11-26: the project is deployed, so DA3-LARGE (CC BY-NC 4.0) is not usable. Do the
+  Apache-2.0 models keep LARGE's results (doorway 2.60° from the gyro, depth consistency 0.5 – 5.5 % vs Metric3D
+  8.2 – 15.1 %)?
+- **Start → end:** 2026-11-26 19:17:15 → 19:22:12 (8 chunks; BASE 3 – 4 s per chunk incl. loading, peak GPU
+  2.8 – 3.1 GB; SMALL 2 – 3 s, peak GPU 1.3 – 1.5 GB; the rest of each step is frame reading and the checks).
+- **Errors during the run:** none (omegaconf deprecation notices only; the printout still says "VGGT" for the model).
+- **Result:** outputs `dataset/scan_009_057ed3beb4fc/da3_r131_{base,small}_*/`. LARGE column from R-130.
+
+  | Check | LARGE (CC BY-NC) | BASE (Apache) | SMALL (Apache) | Metric3D |
+  |---|---|---|---|---|
+  | Doorway 124 – 134 s, rotation vs gyro all pairs, median / p90 | **2.60° / 6.58°** | 13.45° / 51.98° | 12.79° / 57.09° | – |
+  | Doorway, per-2 s-bin step error medians | (not tabulated in R-130) | 1.4 – 2.4° | 0.9 – 7.5° | – |
+  | Blank wall 42 – 63 s keyframes, rotation vs gyro median | 112.6° | 102.8° | 113.9° | – |
+  | Blank wall 44 – 60 s video, rotation vs gyro median | 64.1° | 80.1° | 81.6° | – |
+  | Depth consistency, 15 – 30 s keyframes (textured) | 0.5 % | 1.5 % | 1.9 % | 8.2 % |
+  | Depth consistency, 42 – 63 s keyframes | 5.5 % | 3.9 % | 2.9 % | 15.1 % |
+  | Depth consistency, 44 – 60 s video | 3.8 % | 8.4 % | 11.2 % | not measured |
+  | Depth consistency, doorway video | 1.1 % | 2.5 % | 2.8 % | not measured |
+
+  Depth consistency is each model's own depth warped with its own poses (DA3) or with the SfM poses (Metric3D
+  priors), as in R-093 / R-130: agreement between frames, not accuracy against a measured truth.
+- **Verdict:** kept as a finding. For **depth priors** the Apache models still agree across frames 2 – 5× better than
+  Metric3D on the keyframe chunks (1.5 – 3.9 % vs 8.2 – 15.1 %), so DA3-BASE is a usable replacement candidate
+  there. For **doorway poses** they lose what LARGE had: consecutive steps stay within ~1 – 2.5° (BASE), but over the
+  whole stretch the median is 13° and p90 52 – 57°, so they cannot place the doorway frames on their own. Neither
+  tracks the blank wall (as LARGE and VGGT). Next: DA3-BASE depth as training priors; for the doorway, MapAnything
+  (Apache) with ARCore poses / intrinsics as input, or BASE steps chained and anchored to the gyro (D-098).
+
+### R-132 · 2026-11-26 · scan_009_057ed3beb4fc: R-128 with DA3-BASE depth priors instead of Metric3D (`v9pda`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` @ f57a200 (`mono_prior.py --da3`)
+- **Dataset:** R-128's `work_v9pld_sfm` (850 frames, cameras `sparse_loop2_dense`, split, export) copied to
+  `work_v9pda_sfm`; only the prior stage is re-run
+- **Command(s):** `dataset/scan_009_057ed3beb4fc/r132.sh` (log `r132.log`): `run_v8.py --tag v9pda --from_stage prior`
+  with R-128's options and `--prior_args "--da3 <DA3-BASE> --fill_scale"` (chunks of 32, overlap 8, chained);
+  `eval_align.py` R-128 vs R-132; `offpath_views.py` R-128 vs R-132
+- **Goal:** Tayyab "ok try that" / "ok start" (2026-11-26): replace Metric3D (non-commercial, D-098) with DA3-BASE
+  (Apache 2.0) and give the 338 frames R-128 left without a prior a chained-scale DA3 prior. Compared with R-128
+  (24.25). Two changes at once (model + filled frames); split them in a follow-up if it wins.
+- **Before the run (prior test, same day):** `mono_prior.py --da3 … --fill_scale --out mono_prior_da3test` on R-128's
+  frames: 850 frames in 112 s (Metric3D in R-128: 5.74 min); chaining ratio spread std-log median 0.020, max 0.232;
+  per-frame scale after one global factor p10 0.51 / p90 2.13 (the chain drifts along the walk, locally consistent);
+  aligned error on the 464 frames with ≥ 20 SfM points median 5.1 % / p90 13.4 % (Metric3D 4.6 % / 14.3 %); 338
+  frames filled, leave-one-out scale error median 1.1 % / p90 7.3 % (Metric3D fill in R-092: 5.3 % / 16.9 %).
+- **Start → end:** 2026-11-26 19:27 (r132.sh) → 20:31 (end of the evaluation; training resumed 19:43 → 20:13).
+  Stages (`timing.json`): prior 1.5, init 2.53, train 29.08, ply 0.56 min, total 33.7 (R-128: prior 5.74, init 2.73,
+  train 25.07, ply 0.48, total 34.0). Evaluation 18 min.
+- **Errors during the run:**
+  - 2026-11-26, stage init (after prior 1.5 min): `fast_mvs.py` → `toolpaths.unlink_dir` `OSError: [WinError 145] The
+    directory is not empty: …work_v9pda_sfm\undist_fast\images`. Cause: in R-128's folder `undist_fast/images` is a
+    junction to `images/`; `cp -r` in `r132.sh` copied it as a real folder (866 files), which `fast_mvs.py` refuses
+    to remove (by design). Fix: removed that copied folder in `work_v9pda_sfm` only (checked: not a link), resumed
+    with `--from_stage init` (`r132b.sh`, log `r132b.log`); the prior stage's output is kept. Resolved.
+  - 19:34, stage init again: `mvs_init.py` `FileNotFoundError: …work_v9pda_sfm\init_points.ply`. Cause: `r132.sh`
+    copied only a list of top-level files and left out the export's `init_points.ply` (also `report.json` and two
+    COLMAP logs). Fix: copied every top-level file of `work_v9pld_sfm` except this run's own outputs
+    (`init_fmvs.ply`, `transforms_fmvs.json`, `eval_r128.csv`); removed the half-made `undist_fast/fused.ply*`;
+    `r132b.sh` re-run (log overwritten). Resolved.
+  - 19:39, after init (2.5 min, 10,150 fused + 19,850 SfM points → 29,358): `plane_seg.py` (CPU side job)
+    `IndexError: index 2 is out of bounds` in the least-squares plane refit: a hypothesis whose refit had no inliers
+    (empty SVD). Never hit with Metric3D, where the 338 unsupported frames had no valid prior. Fix (commit on the
+    branch): skip the refit when it has < 3 inliers and keep the seed plane. `plane_seg.py` re-run by hand: median 4
+    planes covering 79 % of pixels (R-128 with Metric3D: 3 planes, 59 %). `blur_motion.py` had finished (same as
+    R-128). Resumed at train (`r132c.sh`, log `r132c.log`). Resolved.
+  - Note, not an error: `sfm_scale_check` now compares SfM with the DA3 priors; its per-block ratios (0.51 – 3.54)
+    show the DA3 chain drift along the walk (see the prior test above), verdict "ok".
+  - `r132c.sh` was written with a UTF-8 BOM, so its first line (`set -e`) failed ("command not found") and the
+    script ran without stop-on-error; every step succeeded, so no effect on the result.
+- **Result:** `work_v9pda_sfm/gs_v9pda/splat.ply`. `eval_align.py`, the same held-out frames (63; 6 not in the
+  model skipped as in R-128): **23.76 vs R-128 24.25**, SSIM 0.887 vs 0.898, pose correction median 1.40° / 0.087
+  units (R-128 0.95° / 0.082). Per frame median −0.13 dB (14 better, 20 worse by > 0.5). Per stretch (R-128 → R-132):
+  0 – 30 s 27.39 → 27.40, 30 – 60 s 24.92 → 25.17, 60 – 90 s 25.16 → 25.63, 90 – 134 s 28.50 → 28.69, **134 – 140 s
+  18.30 → 15.98 (15 frames)**, 140 – 200 s 24.61 → 24.09. Outside 134 – 140 s (48 frames): 26.12 → 26.20.
+  At 134 – 140 s every training frame has SfM support (88 – 408 points; nothing filled); DA3-BASE fits them worse than
+  Metric3D (aligned error 3 – 9 % vs 1 – 5 %) on these far views (median depth ~7 units). The stretch is a block
+  of 15 held-out frames and swings between runs (R-120 → R-128: 19.76 → 18.29). Off-path views
+  `offpath_views_r132/`: from the room centre R-132 shows the walls and the door without the floating blobs R-128
+  has in front of them (yaw 0, 315), one new floater at yaw 45; top-view slice similar, walls slightly more
+  continuous.
+- **Verdict:** inconclusive. Held-out score 0.49 dB lower, all of it in 134 – 140 s; equal or better everywhere
+  else and visibly cleaner from off-path viewpoints. Not adopted as the best run until Tayyab has looked at it; the
+  licence reason (D-098) stands either way. Possible next steps: Metric3D-style per-frame fits where SfM support is
+  strong and DA3 only for the filled frames (separates the two changes; still needs a commercial-use model for the
+  supported frames), or a higher DA3 resolution for far views.
+- **Tayyab in the viewer (2026-11-26):** R-132 has fewer holes, but the blank wall at 55 – 60 s is much worse; R-128
+  keeps it flat.
+
+### R-133 · 2026-11-26 · scan_009_057ed3beb4fc: R-132 with DA3's confidence cut-off (`v9pdc`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `exp/featureless-holes` (`mono_prior.py --da3_conf_min`, `--da3_poses`; `prior_vs_model.py`)
+- **Dataset:** R-132's `work_v9pda_sfm` copied to `work_v9pdc_sfm` without junctions (`robocopy /XJ`), without
+  R-132's outputs (`gs_v9pda`, `mono_prior*`, `init_fmvs.ply`, `transforms_fmvs.json`, eval)
+- **Command(s):** `dataset/scan_009_057ed3beb4fc/r133.sh` (log `r133.log`): `run_v8.py --tag v9pdc --from_stage prior`
+  with R-132's options and `--prior_args "--da3 <DA3-BASE> --fill_scale --da3_conf_min 1.1"`; `eval_align.py` R-128 /
+  R-132 / R-133; `offpath_views.py` R-128 vs R-133
+- **Goal:** Tayyab "ok try it" (2026-11-26; paths 1 + 2 offline, then one training run): keep DA3's filling where DA3
+  is sure, no prior where it is not (the blank wall, like R-128). Compared with R-128 (24.25) and R-132 (23.76).
+- **Offline tests before the run (no training), on R-128's frames:**
+  - Path 2, DA3 given our cameras (`--da3_poses`; DA3's evo-based Sim3 replaced by a numpy Umeyama in
+    `da3_loader.py`): per-frame scale after one global factor p10 0.64 / p90 1.97 (chained: 0.51 / 2.13); fill
+    leave-one-out 1.3 % / p90 15.0 % (chained 1.1 / 7.3 %). Neighbour consistency with our cameras (frames 1 – 3
+    apart, `prior_vs_model.py --consistency`): 50 – 55 s 4.8 % (chained 2.5 %), 55 – 60 s 22.9 % (chained 5.7 %),
+    elsewhere within ±1 point of chained. Not used.
+  - The trained R-128 as reference (`prior_vs_model.py`, its depth rendered at the training cameras): not usable;
+    its depth at many training views is near floaters (e.g. 136 s: the wall rendered far in front of the SfM points
+    that Metric3D fits to 1 – 5 %).
+  - Same-surface agreement with frames from other times (scratch check): 25 – 30 % median for every prior, Metric3D
+    included, on textured stretches too: dominated by occlusion / the camera path, does not separate the variants.
+  - DA3 confidence (median per frame, chained): 50 – 55 s 1.00 – 1.02 (minimum), 134 – 140 s 1.00, textured
+    stretches 2 – 4. Frames with median < 1.1: 50 – 55 s 18/18, 55 – 60 s 3/9 (the LED strip is confident), 134 – 140
+    s 23/29, 0 – 30 s 27/159, 60 – 90 s 42/162, 140 – 200 s 47/235. The cut-off is per pixel (all frames) plus no
+    filled prior for an unsupported frame with < 50 % confident pixels.
+- **Start → end:** 2026-11-26 ~21:16 → 22:30 (incl. evaluation). Stages (`timing.json`): prior 1.63, init 2.48,
+  train 26.72, ply 0.54 min, total 31.4 (R-128 34.0, R-132 33.7). Prior: 81 unsupported frames left without a prior
+  (DA3 not confident), 257 filled (leave-one-out 1.1 % / p90 7.3 %).
+- **Errors during the run:** none. (A log-watch timeout only.)
+- **Result:** `work_v9pdc_sfm/gs_v9pdc/splat.ply`. `eval_align.py`, same 63 held-out frames: **R-133 24.25**, R-128
+  24.25, R-132 23.78 (R-132 re-evaluated in the same call: 23.78 vs 23.76 in its own run); SSIM 0.892 / 0.898 /
+  0.887; pose correction median 1.11° / 0.95° / 1.40°. Per stretch (R-128 / R-132 / R-133): 0 – 30 s 27.38 / 27.40 /
+  27.43, 30 – 60 s 24.92 / 25.31 / 24.03 (4 frames), 60 – 90 s 25.16 / 25.63 / **26.56**, 90 – 134 s 28.50 / 28.69 /
+  29.18 (2 frames), 134 – 140 s 18.30 / 15.98 / 17.11, 140 – 200 s 24.61 / 24.10 / 24.47. R-133 vs R-128 per frame
+  median −0.18 dB (20 better, 22 worse by > 0.5). Off-path views `offpath_views_r133/`: like R-132, no floating
+  blobs in front of the door / wall at yaw 0 / 315 (R-128 has them), a few floaters on the left at yaw 0.
+- **Verdict:** kept as the DA3 candidate: same held-out score as the best run (R-128) with a commercial-use depth
+  model (D-098), most of R-132's loss at 134 – 140 s recovered, best 60 – 90 s so far, 2.6 min faster in total. Not
+  yet checked by Tayyab in the viewer (blank wall 55 – 60 s, the point of this run); featureless work paused
+  2026-11-26 (Tayyab: viewer performance, the new viewer on master, the generic pipeline first).
+
+### R-134 · 2026-11-27 · roomAttemptSadness2 (bedroom, textured): first `--auto` run, raw video → web bundle (`auto1`)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (`run_v8.py --auto`, `run_full.sh` stages; D-099)
+- **Dataset:** `dataset/roomAttemptSadness2` (on G: through the junction, `moved_to_G_2026-11-26.txt`); raw video,
+  nothing reused (the earlier intermediates were deleted 2026-11-26)
+- **Command(s):** `GPU_EVERY=120 bash scripts/run_full.sh dataset/roomAttemptSadness2 auto1 -- --auto` (log
+  `gs_auto1/run_full.log`, choices `gs_auto1/auto.json`)
+- **Goal:** test bench 1 of D-099: does the automatic pipeline run end to end on a textured recording with no
+  hand-set option, what does the analyzer decide, and how long does each stage take. Reference: R-069 (`v9pgsr8`,
+  hand-set `--window 8`, same recipe without the auto choices).
+- **Start → end:** 2026-11-27 03:10:25 → 23:21:33 in three parts, wall time 1211.1 min (03:10 → ~04:48 stopped by the session end;
+  20:37 → 20:49:57 paused at 9 pm; 23:18:41 → 23:21:33). Working time ~105 min: run_v8 select → ply 83.5 min
+  (`timing.json`: select 2.82, sfm 18.21, analyze 0.01, densify 2.88, export 0.02, prior 2.29, init 19.29, train
+  36.61, ply 1.4), then (`stages.tsv`) layout 5.0, sem2d 12.7, sem3d 0.7, verify 0.4, sem3d2 0.4, mesh 0.5,
+  meshlabels 0.7, web 0.1, plan 0.0 min
+- **Errors during the run:**
+  - 04:39 sem2d: `Could not load the custom kernel for multi-scale deformable attention: DLL load failed while
+    importing MultiScaleDeformableAttention` (Grounding DINO falls back to its PyTorch code; a warning, not a stop;
+    not in earlier records; a speed lead for this stage on Windows). Speed here ~4.6 s per frame (50 frames in ~4 min).
+  - **~04:48: run stopped in sem2d** (last output 04:47:31, 166 2D mask files of 261, `run_full.log` 04:46:49):
+    the agent's Claude Code session ended and its child processes ended with it (task notice "didn't finish before
+    the previous session ended"). Not a pipeline error. Done before the stop: run_v8 select → ply 83.7 min
+    (`timing.json`), layout 5.0 min (`stages.tsv`). Can continue with `run_full.sh … --from sem2d`.
+  - 20:37 resumed (Tayyab "ok you can resume the training work on 134 and 135"): `run_full.sh … auto1 --from sem2d
+    -- --auto` from `dataset/night_r134_r135.sh`, started as its own process (not a child of the agent session) so
+    a session end cannot stop it again; R-135 follows in the same script. sem2d restarts from frame 0.
+  - 20:37 → 20:49:48 sem2d done in 12 min 43 s (261 frames, `--every 4`). **20:49:57 paused by the agent at
+    Tayyab's request** ("pause all processing by 9 pm max"): stopped at the start of sem3d (the `taskkill` of the
+    chain left the `run_full.sh` subshells and `semantic3d.py` running; stopped by PID, none left, GPU idle).
+    R-135 not started. Continue with `run_full.sh dataset/roomAttemptSadness2 auto1 --from sem3d -- --auto`.
+  - 23:19 resumed (Tayyab "resume"): same detached chain (`dataset/night_r134_r135.sh`), now `--from sem3d`; R-135
+    follows in the same script.
+- **Result:** ran end to end from the raw video with no hand-set option (exit 0). Analyzer: normal SfM (97 % of
+  the keyframes placed), densify on 2 weak / featureless windows of 59, DA3-BASE priors with the cut-off 1.1
+  (`auto.json`). Model 1,425,538 Gaussians (R-069: 1,445,529). Semantics: 5 walls, 19 fixtures, 52 rejected
+  detections, ceiling height 3.002 m (R-069 `semantic.json`: 2.819 m; true height not measured), floor tilt 0.26°,
+  ceiling tilt 0.82°; one layout warning: "outline not closed: 4 corners for 5 walls … floor area is not computed".
+  Mesh 892,047 triangles (907,390 before clean-up, 522 frames fused). Web bundle
+  `prototype/web-ui/public/scans/roomAttemptSadness2_auto1/` 33 MB (same as R-069's). No held-out split, so no
+  PSNR; quality not compared with R-069 except by the numbers above; not looked at in the viewer yet.
+- **Verdict:** kept: test bench 1 of D-099 passes (the automatic pipeline runs end to end on a textured room).
+  Open: the open outline (floor area missing) and the 6 % higher ceiling than R-069; Tayyab to look in the viewer.
+  (2026-11-28, R-137: the ceiling difference is the layout code version, not the model: today's `layout.py` gives
+  R-069 3.015 m against R-134's 2.937 m.)
+
+### R-135 · 2026-11-27 · scan_009_057ed3beb4fc (featureless): `--auto` from the raw video, sensor-path stage (`auto1`)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (`run_v8.py --auto` with the `sensor` stage, `sensor_path.py`; D-099)
+- **Dataset:** `dataset/scan_009_057ed3beb4fc`, raw video; nothing from the hand-made runs reused
+- **Command(s):** `GPU_EVERY=120 bash scripts/run_full.sh dataset/scan_009_057ed3beb4fc auto1 -- --auto --split
+  dataset/scan_009_057ed3beb4fc/s10_test.txt` (the split only for the comparison; log `r135.log`), then
+  `eval_align.py` on its own cameras
+- **Goal:** test bench 2 of D-099: does the analyzer send scan_009 to the sensor-path route by itself, does
+  `sensor_path.py` rebuild the hand-made camera chain (R-071 → R-096) in one go, the chain's time end to end (never
+  measured, PIPELINE_ANALYZER_PLAN §4), and the score against R-128 / R-133 (24.25) without any hand choice.
+- **Start → end:** 2026-11-27 23:21:33 → 2026-11-28 00:33:26 (run_full.sh), evaluation to 00:38:16. run_v8 56.4 min
+  (`timing.json`: select 1.69, sfm 3.92, analyze 0.01, sensor 17.58, densify 1.08, export 0.01, prior 1.77, init
+  1.36 + 1.23 waiting for the CPU, train 27.22, ply 0.52); sensor path by step (`auto.json`): gyro bias 0.74, gyro
+  rotations 2.36, prior BA 1.83, video tracks 3.20, mid export 3.23, scale drift 4.92, loop closure 1.05; then
+  (`stages.tsv`) layout 0.1, sem2d 11.3, sem3d 0.1, verify 0.2, sem3d2 0.1, mesh 0.8, meshlabels 2.7, web 0.1, plan
+  0.0 min. Whole chain from the raw video to the web bundle: 71.9 min (the first end-to-end time for scan_009)
+- **Errors during the run:**
+  - nothing stopped the run (exit 0). Started 23:21:33 (chain `dataset/night_r134_r135.sh`, right after R-134).
+    23:45 prior (DA3) prints `[transformers] Disabling PyTorch because PyTorch >= 2.4 is required but found
+    2.1.2+cu121`, `No module named 'triton'` and once per chunk `Error registering eval resolver: resolver 'eval' is
+    already registered`: warnings, DA3 runs on (the first two are in the earlier scan_009 logs too, R-081 - R-092).
+  - 00:18 sem2d: the MultiScaleDeformableAttention DLL warning as in R-134 (PyTorch fallback, not a stop).
+  - 00:18 layout: **wrong room** (not a crash): floor y -3.305, ceiling y 3.979 -> room height 7.284 m, 2 walls
+    (9.39 m, 2.81 m), plane fit rms 4.5 cm (R-134 0.9 cm); the ceiling candidates show floaters (36 % of the
+    splats above the 3.95 m candidate). Everything after it inherits this: 0 fixtures, mesh surface 383 m2 "other"
+    against walls 3.7 + 2.2, floor 1.9, ceiling 2.3 m2; mesh 4.81 M triangles (R-134 0.89 M). The earlier scan_009
+    layouts were no better (v9pf: 2 walls, v9pgsr: 10 walls, both without a height); R-096 - R-133 ran no layout.
+- **Result:** the analyzer sent scan_009 to the sensor path by itself (SfM placed 41 % of 894 keyframes, holes
+  107 s of 188 s); after `sensor_path.py` 81 % placed, empty windows 22 -> 3 of 38; densify added 206 frames; DA3
+  priors with the cut-off. Model 327,831 Gaussians (R-133: 398,401). Aligned PSNR on the 61 held-out frames both
+  have (`eval_r135.csv` against `eval_r128.csv` / `eval_r133.csv`; 2 held-out frames dropped by the export):
+  **23.07 vs R-128 24.46, R-133 24.47**; 60 - 90 s (blank wall) 22.21 vs 25.16 / 26.56; 134 - 140 s 18.51 vs
+  18.50 / 17.29; outside 134 - 140 s 24.43 vs 26.24 / 26.61. On its own 67 frames: PSNR 21.25 -> aligned 22.86,
+  SSIM 0.898. Off-path views (`offpath_views_r135/compare_plan.jpg`): the camera path has a different shape from
+  R-128's (R-128's closes into a rectangle, R-135's does not), walls no cleaner. Web bundle
+  `prototype/web-ui/public/scans/scan_009_057ed3beb4fc_auto1/` 15 MB.
+- **Verdict:** inconclusive / not good enough yet: the automatic chain runs end to end on scan_009 in 72 min with no
+  hand choice, but its cameras are worse than the hand-made chain's (-1.4 dB, -3 dB on the blank wall) and the
+  layout fails. Likely cause (not checked): `sensor_path.py` does not reproduce R-096's loop closure (path shape);
+  next step is to compare `sensor_path/model` with R-096's cameras step by step.
+
+### R-136 · 2026-11-28 · newRoomAttemptSadness (best-model room, tape sheet): `--auto` from the raw video, held-out split (`auto1`)
+
+- **Who / machine:** Tayyab (agent, night session; Tayyab: "plan accordingly, you should work the entire night") ·
+  RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (D-099)
+- **Dataset:** `dataset/newRoomAttemptSadness`, raw video (240 s); nothing reused
+- **Command(s):** `dataset/night_r136.sh`: `GPU_EVERY=120 bash scripts/run_full.sh dataset/newRoomAttemptSadness auto1
+  -- --auto --split dataset/newRoomAttemptSadness/work_sharp_sfm/offpath_test.txt` (log `r136.log`; split changed at the restart, see Errors), then
+  `eval_align.py` on R-136 and on the reference `work_v9e2e_sfm/gs_v9e2e` (same split, each on its own cameras), and
+  `tape_check.py` against `dataset/newRoomAttemptSadness/tape.csv`
+- **Goal:** test bench 3 of D-099 and the report's main validation: does the automatic pipeline match the hand-set
+  best recipe on the room with ground truth? Reference `v9_e2e` (`saved_models/2026-10-26_v9_e2e`, 96 min,
+  held-out PSNR(cf) 25.16, room 6.617 m vs tape 6.70 m), semantics v10 15 / 17 fixtures (R-023 room).
+- **Start → end:** 2026-11-28 01:21:24 → 03:08:24 (run_full.sh; 3 min lost to the restart; wall time 104.0 min from the restart), evaluation to 03:17:35.
+  run_v8 (`timing.json`): select 2.14, sfm 28.43, analyze 0.02, densify 2.31, export 0.01, prior 1.86, init 17.53,
+  train 32.85, ply 0.8 = 86.0 min; then (`stages.tsv`) layout 4.2, sem2d 13.3, sem3d 0.3, verify 0.2, sem3d2 0.2, mesh
+  0.5, meshlabels 1.3, web 0.1, plan 0.0 = 20.1 min; 106.1 min of stages from the raw video to the web bundle
+- **Errors during the run:**
+  - 01:21:24 started; select 2.1 min chose `--window 7` (auto: 7,200 video frames / budget 1100) and 1005 frames.
+    The v9_e2e split was made on window-6 frames, so most held-out names would not exist in this selection.
+    01:23 stopped by the agent during SfM (`stage sfm failed (4294967295)` in the log = the stop, not an error);
+    the split mapped to the nearest selected frame (`dataset/newRoomAttemptSadness/offpath_test_auto1.txt`: 49 of 79
+    exact, the rest <= 6 video frames = 0.2 s away, 62 distinct frames); partial COLMAP database removed;
+    01:24:20 restarted `--from sfm -- --auto --split offpath_test_auto1.txt` (select output kept). The comparison
+    with v9_e2e pairs each original held-out frame with its mapped frame.
+  - 03:08:24 `run_full.sh` ended with exit 1 although every stage finished and was timed ("all done", `stages.tsv`
+    complete); not from a stage (cause not checked; R-134 / R-135 ended with 0).
+  - 03:17 the reference evaluation (`eval_align.py` on v9_e2e) failed: `can't open/read file … work_v9e2e_sfm\images    frame_00424.jpg`: v9_e2e's undistorted images (and its keyframes) were deleted in the 2026-11-26 disk clean-up. The
+    79 held-out frames were rebuilt from the video (sequential read and JPEG step as `select_sharp.py`, OpenCV undistort
+    with the run's own OPENCV camera into its pinhole camera, 1900 x 1067); the reference evaluation reruns after R-143
+    (`dataset/night_r136ref.sh`, one GPU job at a time), done 05:26: unaligned 25.16 / SSIM 0.8249, the same as the
+    25.16 / 0.8247 measured on 2026-10-26: the rebuilt frames are right.
+  - `tape_check.py`'s summary line (mean 0.84 %, max 1.90 %) mixes R-136's room length with the six `manual` rows of
+    `tape.csv`, which hold values measured in the v3 viewer (2026-10-11), not in this model: only the room length is
+    R-136's.
+- **Result:** analyzer: normal SfM (100 % of 1005 keyframes placed), window 7, densify 5 of 48 windows (+94 frames),
+  DA3 priors (`auto.json`). Model 637,000 Gaussians (v9_e2e 619,056). **Held-out (62 frames, the mapped v9_e2e
+  split): PSNR 24.61 before / 25.33 after alignment, SSIM 0.8222 / 0.8350**, correction median 0.15 deg
+  (`eval_r136.csv`); v9_e2e on its 79 frames, colour-fit PSNR without alignment: 25.16 / SSIM 0.8247 (2026-10-26,
+  `eval_offpath.py`; same-tool comparison after R-143). **Room 6.575 x 4.380 m, closed, 5 walls, height 2.811 m**
+  (layout; semantics 2.838 m), floor 29.82 m2; tape room length 6.700 m: -12.5 cm, **-1.86 %** (v9_e2e 6.617 m,
+  -1.24 %). 17 fixtures (5 door, 3 power socket, 3 ceiling light, 2 light switch, window, tube light, lamp, doorway;
+  unchecked), 43 rejected. Mesh 1.84 M triangles (1.95 M before clean-up, 548 frames). Web bundle
+  `prototype/web-ui/public/scans/newRoomAttemptSadness_auto1/` 20 MB.
+- **Reference (same tool, 05:26):** v9_e2e on its 79 held-out frames: PSNR 25.16 → aligned **25.44**, SSIM 0.8295
+  (`work_v9e2e_sfm/eval_v9e2e.csv`). On the 49 held-out frames both runs have exactly: **v9_e2e 25.51, R-136 25.35**
+  (-0.16 dB); all 79 paired with their mapped frame: 25.44 vs 25.28.
+- **Verdict:** kept: on the room with ground truth the automatic pipeline gives a closed room within 1.9 % of the tape
+  and held-out quality within 0.16 dB of the hand-set v9 on the same 49 frames (25.35 vs 25.51 aligned), in 106 min of stages with no hand choice. Fixtures to be checked by a person.
+
+### R-137 · 2026-11-28 · layout fallback for implausible floors / ceilings, tested on five models (layout only, no training)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline`, `layout.py` with the change uncommitted at test time (committed right
+  after, same session)
+- **Dataset:** existing models: R-135 (`scan_009…/work_auto1_sfm/gs_auto1`), R-133 (`work_v9pdc_sfm/gs_v9pdc`), R-134
+  (`roomAttemptSadness2/work_auto1_sfm/gs_auto1`), R-069 (`work_v9pgsr8_sfm/gs_v9pgsr8`), v9_e2e
+  (`newRoomAttemptSadness/work_v9e2e_sfm/gs_v9e2e`)
+- **Command(s):** `layout.py --ply <gs>/splat.ply --work <work> --out <scratchpad>/layout_test/<name> --raised_max 1.5
+  --infer_gap 6` for each (the `run_full.sh` options), started 01:30 while R-136 was in the CPU-only SfM mapper. Entry
+  written after the run (should have been before; the agent's slip).
+- **Goal:** the R-135 layout (floor 3.42 m below the cameras, room 7.28 m) must become plausible, and rooms with a
+  plausible floor and ceiling must not change. Change: a floor outside 0.5 - 2.2 m below the median camera falls back
+  to the strongest horizontal plane inside that band, else to an assumed floor 1.4 m below the median camera (median
+  camera 1.37 - 1.41 m above the floor in R-069, R-134, v9_e2e); ceiling candidates restricted to 2.0 - 5.0 m above the
+  floor and >= 0.4 m above the 98th-percentile camera; each fallback writes a warning and `floor_source`.
+- **Start → end:** 01:30:22 → 01:50 (about 20 min, ~6 min per textured model; the R-135 / R-133 layouts ~15 s)
+- **Errors during the run:** R-069 and v9_e2e exit 1 after `layout.json` was written: the `corners.jpg` picture needs
+  the keyframe images, deleted in the 2026-11-26 disk clean-up (`can't open/read file … images/frame_00007.jpg`). Not
+  related to the change.
+- **Result:**
+
+  | Model | Before (stored layout) | After |
+  |---|---|---|
+  | R-135 | floor 3.42 m below cameras, 7.28 m, 2 walls | floor not seen, assumed; first pick 3.56 m (strongest plausible ceiling, warning: floaters), **final 5.25 m** after the D-072 wall-top rule (walls reach 4.43 m: floaters); 9 walls, 7 corners, not closed |
+  | R-133 | (no stored layout; floor found 2.42 m below cameras) | floor plane 1.92 m below cameras; first pick 2.86 m, **final 4.86 m** after the wall-top rule (walls reach 4.74 m); 8 walls, not closed |
+  | R-134 | 2.937 m, 5 walls | 2.937 m, 5 walls, floor identical (unchanged) |
+  | R-069 | 2.78 m (stored, older `layout.py`) | first pick 2.775 m as before; 3.015 m after the D-072 wall-top rule |
+  | v9_e2e | 2.70 m (stored, older `layout.py`) | first pick 2.717 m as before; 2.833 m after the D-072 wall-top rule, closed, 4 walls |
+
+  In R-134, R-069 and v9_e2e the floor and the chosen ceiling candidate are the same as without the change (floor
+  plausible; first candidate plausible with < 3 % above). Their differences from the stored files come from layout
+  changes made after those files (D-072), which also explains R-134's 3.00 m vs R-069's stored 2.82 m (open point in
+  R-134): with today's code R-069 gives 3.015 m. scan_009's two models still disagree (final 5.25 vs 4.86 m, first
+  picks 3.56 vs 2.86 m): no floor is reconstructed in that recording and floaters make its walls look 4.4 - 4.7 m tall,
+  so its height is not trustworthy either way (the warning says so). (Corrected 2026-11-28 03:30: this table first gave
+  only the first picks for R-135 / R-133; the final heights were read from the test's `layout.json`.)
+- **Verdict:** kept (committed on `feature/auto-pipeline`): no change on the textured rooms; R-135 7.28 → 5.25 m, still
+  not plausible because of D-072's wall-top rule on floater walls. No further rule without a tape height of scan_009.
+  Heights of scan_009 not trustworthy (no tape). R-135's downstream (semantics, mesh, web) still uses the old layout;
+  rerun after R-136.
+
+### R-138 · 2026-11-28 · scan_009 R-135: layout → plan again with the R-137 layout fallback (`auto1`)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (9f83a69 or later)
+- **Dataset:** R-135's model `dataset/scan_009_057ed3beb4fc/work_auto1_sfm/gs_auto1` (no retraining; its 2D masks
+  `semantic2d_v10` reused)
+- **Command(s):** in `dataset/night_after_r136.sh` (starts when R-136 has ended): `layout.py` with `run_full.sh`'s
+  options, then `GPU_EVERY=0 bash scripts/run_full.sh dataset/scan_009_057ed3beb4fc auto1 --from sem3d -- --auto`
+  (log `r138.log`); the old layout and web bundle are kept as `layout_r135/` and `…_auto1_r135/`
+- **Goal:** R-135's semantics, mesh labels, web bundle and plan on the plausible layout (R-137), so the scan_009
+  bundle no longer says 7.27 m.
+- **Start → end:** 2026-11-28 03:17:58 → 03:22:38 (4.7 min): layout 9 s, then (`gs_auto1/stages_r138.tsv`: `run_full.sh` appended them to R-135's `stages.tsv`, which made
+  `run_times.py update` mix the two runs; moved to their own file at 03:35, R-135's row restored) sem3d 0.1,
+  verify 0.2, sem3d2 0.2, mesh 1.0, meshlabels 2.8, web 0.1, plan 0.0 min
+- **Errors during the run:** none (exit 0). The old layout is in `gs_auto1/layout_r135/`, the old bundle moved to
+  `prototype/web-ui/scans_archive/scan_009_057ed3beb4fc_auto1_r135/` (it was copied into `public/scans/` first, where the
+  viewer would have listed it as a scan)
+- **Result:** layout: floor assumed (not seen), first ceiling 3.56 m, raised to **5.25 m** by D-072's wall-top rule (floater
+  walls reach 4.43 m); 9 walls, 7 corners, not closed. Semantics: ceiling 5.239 m, 4 fixtures (77 rejected; R-135: 0),
+  Gaussians per class: other 302,111, walls 14,742, floor 4,346, ceiling 4,128, door 1,027, air conditioner 1,477; mesh
+  surface still mostly "other" (376 m2). Bundle 15 MB.
+- **Verdict:** kept as the current scan_009 automatic bundle (better than R-135's 7.27 m and 0 fixtures), but its height is
+  not trustworthy: the recording has no reconstructed floor and floaters lengthen the walls (R-137).
+
+### R-139 · 2026-11-28 · `.spz` web splats against the trained `.ply`: size and render quality (5.4 / E6)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (`spz_quality.py`, new)
+- **Dataset:** four web bundles and the models they were made from: R-134 (`roomAttemptSadness2_auto1`), R-069
+  (`roomAttemptSadness2_v9pgsr8`), the best model R-023 (`newroom`, `saved_models/2026-10-27_v9_semantic_pgsr`, cameras
+  of `work_v9e2e_sfm`), R-136 (`newRoomAttemptSadness_auto1`)
+- **Command(s):** in `dataset/night_after_r136.sh`, after R-138: `spz_quality.py --ply <model>/splat.ply --spz <bundle>
+  --work <work_sfm> --out <model>/spz_quality.json` (log `dataset/r139.log`)
+- **Goal:** the quality cost of the `.spz` compression (never measured: COMPLETION_PLAN 5.4, report E6, input to
+  OD-1): PSNR / SSIM of the decoded `.spz` render against the `.ply` render from the same cameras, and the size.
+  Decoder checked on R-134's bundle before the run (CPU): same 1,425,538 Gaussians in the same order, positions within
+  0.12 mm, rotations dot 0.9999998, spz version 3, SH degree 3.
+- **Start → end:** 2026-11-28 03:22:38 → 03:24:00 (1.4 min for four bundles)
+- **Errors during the run:** none
+- **Result:** 
+
+  | Bundle (model) | Gaussians | `.ply` MB | `.spz` MB | Smaller | Frames | PSNR mean / min (dB) | SSIM |
+  |---|---|---|---|---|---|---|---|
+  | R-134 bedroom auto | 1,425,538 | 353.5 | 25.6 | 92.8 % | 53 (every 20th) | 36.12 / 30.90 | 0.9898 |
+  | R-069 bedroom | 1,445,529 | 358.5 | 26.0 | 92.7 % | 50 (every 20th) | 36.52 / 30.42 | 0.9898 |
+  | R-023 newroom (best model) | 605,481 | 150.2 | 11.5 | 92.3 % | 79 held-out | 35.82 / 34.11 | 0.9826 |
+  | R-136 newRoom auto | 637,000 | 158.0 | 12.1 | 92.3 % | 62 held-out | 36.49 / 34.48 | 0.9833 |
+
+  PSNR / SSIM of the decoded `.spz` render against the `.ply` render from the same camera (compression only, no photo).
+  Every bundle holds all the model's Gaussians (same count), SH degree 3 kept, same axes.
+- **Verdict:** kept: `.spz` is 92.3 - 92.8 % smaller and renders at 35.8 - 36.5 dB / SSIM 0.98 - 0.99 against the
+  uncompressed model (NFR4 met with the quality measured; input to OD-1, report E6).
+
+### R-140 · 2026-11-28 · scan_009: `--auto` with the R-079 step in the sensor path (`--track_dirs`, `auto2`)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (`sensor_path.py --track_dirs`, `run_v8.py --track_dirs`)
+- **Dataset:** `dataset/scan_009_057ed3beb4fc`, raw video; nothing reused
+- **Command(s):** `dataset/night_r140.sh` (starts when R-138 / R-139 have ended): `GPU_EVERY=120 bash
+  scripts/run_full.sh dataset/scan_009_057ed3beb4fc auto2 -- --auto --track_dirs --split
+  dataset/scan_009_057ed3beb4fc/s10_test.txt` (log `r140.log`), then `eval_align.py` and the comparison with R-128 /
+  R-135 on their common held-out frames
+- **Goal:** why R-135 (automatic) is 1.4 dB below the hand chain. Diagnosis 2026-11-28 (R-135 cameras vs R-128's,
+  611 common frames, Sim3 fit): rotations agree step by step (median 0.18 deg between consecutive frames), positions
+  drift apart from ~45 s (median 0.9, up to 1.7 units). The hand chain's loop solve had 6,148 pair directions and
+  2,189 loop pairs, R-135's 3,031 and 926. Two differences: `sensor_path.py` left out R-079's second rot_sfm with the
+  video-track directions (the step that made the path follow the tracks through the blank wall), and the hand chain
+  started from ALIKED matches (R-046 / R-048), the automatic one from SIFT. This run adds the first; if it closes the
+  gap, `--track_dirs` becomes the sensor-path default (Tayyab to decide).
+- **Start → end:** 2026-11-28 03:24:19 → 04:29:23 (run_full.sh), evaluation to 04:34:49. run_v8 (`timing.json`): select 1.45, sfm
+  3.72, analyze 0.0, sensor 16.58 (gyro bias 0.82, rot_sfm 2.45, prior BA 2.41, **track_dirs 4.72**, video tracks 2.0, mid
+  export 2.55, scale drift 0.68, loop 0.72), densify 1.04, export 0.01, prior 1.35, init 1.18 + 0.45 CPU wait, train
+  22.88, ply 0.5 = 49.2 min; then layout 0.1, sem2d 12.6, sem3d 0.1, verify 0.1, sem3d2 0.1, mesh 0.8, meshlabels 1.8,
+  web 0.1, plan 0.0 min (65.1 min wall)
+- **Errors during the run:** `run_full.sh` ended with exit 1 after "all done" (as R-136): found and fixed the same night, see
+  `scripts/run_full.sh` commit 4beb0a3 (under `set -euo pipefail` the GPU monitor's step grep ended the monitor when
+  `train.log` had no step line; the EXIT trap's failed `kill` then became the script's exit status; reproduced with a
+  minimal script: old trap exit 1, new 0). While testing the fix, `run_full.sh … auto2 --from plan` ran three times
+  (~1 s each): three extra headers in `gs_auto2/run_full.log`; their `plan` lines were removed from `stages.tsv` again.
+  Evaluation: 8 held-out frames not in this model (export dropped them).
+- **Result:** track_dirs step: video tracks gave 4,403 keyframe pairs (median 23 correspondences); the second rot_sfm
+  kept 658 of 894 cameras (residual < 10 deg) (R-135's chain 734); loop solve: 2,799 pair directions, 863 loop pairs
+  (`--track_dirs` does not add to the image pair cache); placed after the sensor path 69 % (R-135 81 %). Model 419,001
+  Gaussians. Held-out (61 in the model): PSNR 18.65 → aligned 21.61, SSIM 0.866, correction median 3.89 deg (R-135:
+  0.63 deg). **On the 56 frames all four share (aligned): R-140 21.81, R-135 23.03, R-128 24.33, R-133 24.41**; 0 - 30 s
+  27.10 / 26.52 / 27.39 / 27.43; **60 - 90 s (blank wall) 17.60 / 22.21 / 25.16 / 26.56**; 134 - 140 s 17.35 / 18.51 /
+  18.50 / 17.29; 140 s + 23.16 / 22.95 / 25.23 / 25.09.
+- **Verdict:** rejected: `--track_dirs` (R-079's step alone, on SIFT matches) makes the automatic chain worse, most on
+  the blank wall (-4.6 dB vs R-135); it stays opt-in (default off). The ALIKED difference is tested next without it
+  (R-145, changed at 04:35 from `--track_dirs` + ALIKED to ALIKED only).
+
+### R-141 · 2026-11-28 · ARCore-only camera path against our cameras on three rooms (E1 part; read-only, CPU)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC, CPU only (while R-136 trained)
+- **Branch / commit:** `feature/auto-pipeline`; script inline (Python, Umeyama Sim3 fit), result
+  `scratchpad/e1_arcore_vs_sfm.json`
+- **Dataset:** the `--auto` runs' keyframes: newRoomAttemptSadness (R-136 `work_auto1`, SfM at 01:52), roomAttemptSadness2
+  (R-134), scan_009 (R-135, final cameras = sensor path)
+- **Command(s):** for every keyframe with a real ARCore pose (`c2w_arcore`, not an IMU-fallback or densified frame)
+  that our pipeline also placed: Sim3 fit of the ARCore camera centres onto ours, then the position error per frame
+- **Goal:** COMPLETION_PLAN E1 / final-1 exit gate (d), first part: how far is the phone's own tracking from the
+  cameras the pipeline uses, and how much of the walk does ARCore track
+- **Start → end:** 2026-11-28 ~02:00, under a minute
+- **Errors during the run:** first try counted IMU-fallback frames as ARCore frames and failed on a missing
+  `arcore_pose` key (normal frames do not have it); recomputed with `c2w_arcore` and `fallback`
+- **Result:**
+
+  | Room | Keyframes | ARCore tracked | Placed by us | ARCore vs ours: median / p90 / RMSE | Sim3 scale |
+  |---|---|---|---|---|---|
+  | newRoomAttemptSadness | 1005 | 1005 (100 %) | 1001 | 0.245 / 0.690 / 0.375 | 0.981 |
+  | roomAttemptSadness2 | 1060 | 938 (88 %) | 1025 | 0.138 / 0.337 / 0.360 | 0.830 |
+  | scan_009 | 894 | 230 (26 %) | 727 (81 %, sensor path) | 1.328 / 3.678 / 2.214 | 0.921 |
+
+  Units: metres for the two SfM rooms (SfM is Sim3-aligned to ARCore), sensor-path units for scan_009 (metric only
+  approximately). The reference is our own cameras, not ground truth.
+- **Verdict:** kept as evidence for the report (E1 part): ARCore's path is 0.14 - 0.25 m (median) from the SfM cameras
+  on textured rooms and tracks only a quarter of the featureless walk. Not done: visual-only COLMAP without ARCore
+  priors vs with them (the other half of E1).
+
+### R-142 · 2026-11-28 · E1 second half: visual-only SfM against ARCore-guided SfM on the same keyframes (SfM only)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (`sfm_colmap.py --pairs visual`, `sfm_compare.py`, new)
+- **Dataset:** the keyframes of R-136 (newRoomAttemptSadness, 1005) and R-135 (scan_009, 894), densified frames left out
+  (`work_e1vis/frames.json`, images linked from `work_auto1/images`)
+- **Command(s):** `dataset/night_r142.sh` (after R-140): `sfm_colmap.py --work <ds>/work_e1vis --out <ds>/work_e1vis_sfm
+  --pairs visual --retrieval 20 --stage {extract, match, map}` (the R-136 / R-135 SfM settings without the ARCore-pose
+  neighbours: temporal +-10 and 20 retrieval pairs per frame), then `sfm_compare.py` against R-136's
+  `sparse_predensify` / R-135's `sparse_sfm` (ARCore-guided, same keyframes)
+- **Goal:** COMPLETION_PLAN E1 / final-1 exit gate (d): what the ARCore guidance adds to SfM (frames placed per 15 s,
+  camera disagreement, SfM time). ARCore-only vs our cameras is R-141.
+- **Start → end:** 2026-11-28 04:34:56 → 04:54:40 (newRoom SfM 966 s = 16.1 min, scan_009 214 s = 3.6 min)
+- **Errors during the run:** none. (The script's own `cmd //c mklink /J` would have failed: Git Bash rewrites `/J`; the two image
+  junctions were made beforehand with PowerShell at ~02:00, so the script skipped that line.)
+- **Result:** 
+
+  | Room | Keyframes | Placed visual-only | Placed ARCore-guided | Camera disagreement (Sim3 fit) |
+  |---|---|---|---|---|
+  | newRoomAttemptSadness | 1005 | 1005 (100 %) | 1005 (100 %) | median 0.23 m, p90 0.28 m (R-136's scale 0.6585); a few single frames 3.7 - 11 m apart |
+  | scan_009 | 894 | 409 (45.7 %) | 409 (45.7 %) | median 2.30, p90 4.38 raw units, scale 0.557 between them |
+
+  The ARCore pairs (temporal + 20 ARCore-pose neighbours + 20 retrieval) against visual-only (temporal + 20 retrieval):
+  same frames placed in every 15 s window on both rooms (scan_009: 30 - 60 s and 105 - 120 s empty in both). On newRoom
+  the two solutions differ by 0.07 - 0.31 m per 15 s (a smooth bend, which one is closer to the truth is not known);
+  on scan_009 the two partial models disagree strongly (both are wrong in the weak parts: R-135 / R-145). Visual-only
+  SfM on newRoom took 16.1 min (extract + match + map); the ARCore-guided `sfm` stage of R-136 took 28.43 min including
+  undistort and export (not the same span; the map phases were not timed separately here).
+- **Verdict:** kept as report evidence (E1): with retrieval pairs, the ARCore-guided pairs add no placed frames on these two
+  recordings; ARCore's value in the pipeline is metric scale and gravity (D-014, R-141), not track completion.
+
+### R-143 · 2026-11-28 · Web viewer load time and frame times on the fixed viewer, seven scans (E5, desktop)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC (headless Chrome, ANGLE D3D11)
+- **Branch / commit:** viewer from `fix/viewer-perf` (214b9aa) built in a temporary worktree
+  (`scratchpad/wtv`, `npm ci` + `next build`; the scan bundles linked in from the main checkout);
+  `scripts/viewer_perf.mjs` (the 2026-11-26 harness, moved into the repo)
+- **Dataset:** web bundles R-134, R-136, R-138 (scan_009), R-069, R-023 (`newroom`), and scans #7 / #8 (`r1119c`) from
+  the R2 bucket (load time includes the download)
+- **Command(s):** `dataset/night_r143.sh` (after R-142): `next start -H 127.0.0.1 -p 4173` with `SCANS_BASE_URL` = the
+  R2 URL, then `node scripts/viewer_perf.mjs http://127.0.0.1:4173/viewer/<page> <label> 240` per scan (load until the
+  loading pill is gone, idle 4 s, drag 6 s, hover 4 s), output `dataset/r143_viewer/perf.txt` + screenshots; the server
+  is stopped at the end (`r143_stop.ps1`)
+- **Goal:** COMPLETION_PLAN E5 (desktop part): load time and frame times of the viewer that will be merged, on the
+  scans of the report. NFR5 asks for a mid-range phone browser: not measured here.
+- **Start → end:** 2026-11-28 04:54:57 → 05:12:21 (server up 04:55:05, stopped 05:12:21 by `r143_stop.ps1`: node PID 35472)
+- **Errors during the run:** the four bundles served from the main checkout through junctions (R-134, R-136, R-138, R-069) never
+  finished loading (`loaded=false in 240 s`); the server log shows no error. Probable cause, not checked: `next start`
+  does not serve files through a junction that points outside the project (the build refused such links, see the
+  build at 02:05). The best model (`newroom`, a real folder in the worktree) and the two R2 scans loaded.
+- **Result:** 
+
+  | Scan | Load | Idle / drag / hover frames | Median frame | Worst frame | Long tasks |
+  |---|---|---|---|---|---|
+  | best model (`newroom`, R-023, 605,481 Gaussians) | 2.2 s (local) | 799 / 1,203 / 800 | 5.0 ms | 5 ms | 0 |
+  | scan #7 (brick, R2) | 6.1 s (download from R2) | 799 / 1,200 / 800 | 5.0 ms | 10 ms | 0 |
+  | scan #8 (R2) | 7.6 s (download from R2) | 800 / 1,166 / 801 | 5.0 ms | 15 ms | 0 |
+
+  Headless Chrome, 1600 x 900, RTX 3070 (ANGLE D3D11), viewer from `fix/viewer-perf`. 5.0 ms = the frame pacing of
+  headless Chrome (200 frames per second), so the GPU was not the limit. No context loss. Screenshots in
+  `dataset/r143_viewer/`.
+- **Verdict:** kept for the three scans measured (desktop E5: loads in 2 - 8 s, no frame above 15 ms); the four local
+  bundles not measured (to repeat with the bundles copied, not linked). NFR5 on a phone still not measured.
+
+### R-144 · 2026-11-28 · OD-10 under `--auto`: R-136 from `init` with the photometric PatchMatch (`auto3`)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline`
+- **Dataset:** a copy of R-136's selection and SfM / priors (`work_auto1` → `work_auto3`, `work_auto1_sfm` →
+  `work_auto3_sfm` without `gs_auto1` and `semantic2d_v10`), so only the init differs
+- **Command(s):** `dataset/night_r144.sh` (after R-136's reference evaluation): `python src/arcore3dgs/run_v8.py --dataset
+  dataset/newRoomAttemptSadness --tag auto3 --from_stage init --auto --split dataset/newRoomAttemptSadness/offpath_test_auto1.txt
+  --init_args=--photometric` (log `r144.log`), then `eval_align.py` on the same 62 held-out frames as R-136
+- **Goal:** evidence for OD-10 inside the automatic recipe: R-063 measured the photometric init at 7.5 vs 20.1 min with
+  equal quality on the old recipe; here R-136's init took 17.5 min. Same frames, same SfM, same priors: init time,
+  training time and held-out PSNR / SSIM against R-136 (24.61 / aligned 25.33). Model only (no layout / semantics).
+- **Start → end:** 2026-11-28 05:26:03 → 06:13:24 (copy 3.2 min, run_v8 from init 44.1 min), evaluation to 06:24:25
+- **Errors during the run:** none
+- **Result:** `timing.json`: **init 7.54 min (R-136 17.53)**, train 35.78 (R-136 32.85), ply 0.8 = 44.1 min from init (R-136
+  51.2). Held-out, same 62 frames: PSNR 24.50 → aligned **25.11**, SSIM 0.8335 (R-136 24.61 → 25.33, 0.8350); 26 of 62
+  frames better than R-136. On the 49 frames shared with v9_e2e: R-144 25.13, R-136 25.35, v9_e2e 25.51.
+- **Verdict:** inconclusive: the photometric init saves 10.0 min of init (7.1 min net, training +2.9) at -0.22 dB aligned
+  on the same frames; one run each, run-to-run spread on this room not measured (scan_009: per-stretch +-0.9 dB, R-088).
+  Input to OD-10 (Tayyab).
+
+### R-145 · 2026-11-28 · scan_009: `--auto` with ALIKED matching (`auto4`)
+
+- **Who / machine:** Tayyab (agent, night session) · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (no code change: `run_v8.py --sfm_args "--feature aliked"`)
+- **Dataset:** `dataset/scan_009_057ed3beb4fc`, raw video
+- **Command(s):** `dataset/night_r145.sh` (after R-144): `GPU_EVERY=120 bash scripts/run_full.sh
+  dataset/scan_009_057ed3beb4fc auto4 -- --auto --sfm_args "--feature aliked" --split
+  dataset/scan_009_057ed3beb4fc/s10_test.txt` (model and downstream), then `eval_align.py` and `offpath_views.py` vs R-128
+- **Goal:** the second difference between R-135 and the hand chain (R-140 goal): the hand chain's pair directions came
+  from ALIKED matches (R-046 / R-048: 6,148 directions, 2,189 loop pairs); with SIFT the automatic chain had 3,031 / 926
+  (R-135) and 2,799 / 863 (R-140, `--track_dirs` does not add to that cache). Does ALIKED give the loop solve the pairs? (Planned with `--track_dirs` too; dropped at 04:35 after R-140 rejected
+  it, before the run started: the chain was stopped while waiting and restarted.)
+- **Start → end:** 2026-11-28 06:24:36 → 07:56:03 (run_full.sh, exit 0: the first long run with the fixed exit status),
+  evaluation to 08:02:32. run_v8 73.2 min (`timing.json`): select 1.44, **sfm 20.45** (ALIKED; SIFT in R-135 3.92),
+  analyze 0.01, sensor 20.74 (gyro bias 3.04, rot_sfm 3.72, prior BA 2.56, video tracks 3.29, mid export 2.99, scale
+  drift 2.97, loop 1.92), densify 1.05, export 0.01, prior 1.48, init 1.9 + 0.23, train 25.36, ply 0.53; then layout
+  0.1, sem2d 13.9, sem3d 0.1, verify 0.2, sem3d2 0.1, mesh 0.9, meshlabels 2.6, web 0.1, plan 0.0 (91.5 min wall)
+- **Errors during the run:** none (exit 0 everywhere)
+- **Result:** SfM with ALIKED placed **78 % of the keyframes** (R-135 SIFT 41 %); the analyzer still chose the sensor path
+  (holes); after it 74 % placed; densify +206 frames. Loop solve: **3,943 pair directions, 1,099 loop pairs** (R-135
+  3,031 / 926; hand chain 6,148 / 2,189). Model 387,444 Gaussians. Held-out: all 69 frames in the model; PSNR 21.07 →
+  aligned 25.10, SSIM 0.912, correction median 1.21 deg. **On the 61 frames shared with R-135, R-128 and R-133
+  (aligned): R-145 25.68, R-135 23.07, R-128 24.46, R-133 24.47**; 0 - 30 s 26.90 / 26.52 / 27.39 / 27.43; 30 - 60 s
+  25.58 / 22.01 / 24.92 / 24.03; **60 - 90 s (blank wall) 28.66 / 22.21 / 25.16 / 26.56**; 90 - 134 s 26.87 / 28.95 /
+  28.50 / 29.18 (2 frames); **134 - 140 s 22.05 / 18.51 / 18.50 / 17.29**; 140 s + 23.25 / 22.95 / 25.23 / 25.09. On the
+  63 frames shared with R-128: 25.46 vs 24.25. Layout: floor found (plausible), ceiling 4.27 m after D-072's wall-top
+  rule (first pick 3.24 m, floaters warning), 10 walls, not closed; 14 fixtures. Bundle 16 MB
+  (`scan_009_057ed3beb4fc_auto4`).
+- **Verdict:** kept: **the automatic pipeline with ALIKED matching is the best scan_009 model so far** (+1.2 dB over the
+  best hand-made model on the same 61 frames, +2.6 dB over R-135; best on the blank wall and on the 134 - 140 s stretch
+  that broke every earlier run), with no hand choice, in 91.5 min. Weaker after 140 s. SfM 16.5 min slower than SIFT.
+  Room height still not trustworthy. ALIKED for the sensor route (or for all recordings): OD-17, Tayyab.
+
+### R-146 · 2026-11-28 · newRoomAttemptSadness (textured, tape room): `--auto` with ALIKED matching (`auto5`)
+
+- **Who / machine:** Tayyab (agent; Tayyab: "we need to test it on a featurefull recording too") · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` (no code change: `--sfm_args "--feature aliked"`)
+- **Dataset:** `dataset/newRoomAttemptSadness`, raw video; nothing reused
+- **Command(s):** `dataset/day_r146.sh`: `GPU_EVERY=120 bash scripts/run_full.sh dataset/newRoomAttemptSadness auto5 --
+  --auto --sfm_args "--feature aliked" --split dataset/newRoomAttemptSadness/offpath_test_auto1.txt` (log `r146.log`;
+  the same keyframe selection as R-136, window 7, so R-136's mapped split applies), then `eval_align.py` and
+  `tape_check.py`
+- **Goal:** OD-17: R-145 showed ALIKED far better than SIFT on the featureless scan_009 (25.68 vs 23.07). Does it hold
+  or hurt on a textured room? Against R-136 (SIFT, same everything else): aligned 25.33 on the same 62 frames, tape
+  -1.86 %, SfM 28.4 min, 106.1 min in all. Started while Tayyab views scans in the web viewer (the training stage may
+  slow the viewer).
+- **Start → end:** 2026-11-28 12:45:00 → paused 13:02 (in SfM) → resumed 14:53:27 → 16:45:02 (`run_full.sh`, exit 0),
+  evaluation and tape check to 16:54:08. From the resume 111.6 min wall. run_v8 (`timing.json`): select 2.57 (from the
+  first start, kept), sfm 52.63, analyze 0.01, densify 1.63, export 0.01, prior 2.05, init 17.68, train 32.51, ply 0.85
+  = 109.9 min; then (`stages.tsv`) layout 2.1, sem2d 0.0, sem3d 0.1, mesh 0.6, meshlabels 1.3, web 0.1, plan 0.0 = 4.2
+  min (fixture detection skipped, `SEMANTICS=0`; not comparable with R-136's 20.1)
+- **Errors during the run:**
+  - 12:45 started; select 2.6 min (window 7, as R-136). **13:02 paused by the agent at Tayyab's request** ("pause the
+    current training"), during SfM's ALIKED feature extraction (still running after ~15 min; on scan_009 R-145 the whole
+    ALIKED SfM took 20.5 min; the web viewer was using the GPU too). The chain and all its processes (COLMAP, run_v8,
+    run_full, tee) stopped by PID; GPU idle after. Resume with `--from sfm` (the extraction restarts; the partial
+    `database.db` is removed by `sfm_colmap.py`). Tayyab also asked to skip the semantic labelling for now: the resume
+    uses `SEMANTICS=0` (no fixture detection, walls / floor / ceiling still labelled).
+  - Resumed by the agent at Tayyab's request ("ok resume"), commit 910d856: `SEMANTICS=0 GPU_EVERY=120 bash
+    scripts/run_full.sh dataset/newRoomAttemptSadness auto5 --from sfm -- --auto --sfm_args "--feature aliked" --split
+    dataset/newRoomAttemptSadness/offpath_test_auto1.txt` (same `day_r146.sh`). Its stage times are not comparable
+    with R-136's for the semantic stages (skipped here).
+  - SfM took 52.6 min (R-136 SIFT: 28.4). Between 14:53 and about 15:50 the agent built and tested the web UI on the
+    same PC (`next build`, eslint, headless Chrome with software rendering, all CPU), so part of the difference may be
+    CPU contention: not measured how much. R-145 (scan_009, no contention noted) took 20.5 min for ALIKED SfM.
+  - **Layout wrong on this model (no error, wrong output):** 6 walls, corners 41 - 82 deg, "room length" 4.374 m (the
+    room's width). `layout.py --debug` (16:55, scratchpad `layout_r146_debug`): the far end wall (3.58 m long, the
+    largest vertical plane, area 1,340,099) was dropped as `outside` behind a 2.25 m long surface 0.09 - 1.83 m above
+    the floor in the middle of the room (furniture face, not checked visually), which counted as a wall and, being
+    >= 2 m long, could hide surfaces behind it (`layout.py` lines 270 - 281, the doorway rule). Not ALIKED-specific:
+    the same (current) `layout.py` on R-136's model still gives 4.380 x 6.575 m with 89 deg corners (scratchpad
+    `layout_r136_now`); in R-136's model that surface is not a wall candidate. Layout fix: see the next run.
+  - `tape_check.py` therefore compared the width with the tape length (-34.7 %); its six `manual` rows are the v3
+    viewer values from 2026-10-11 (as noted under R-136), not this model.
+- **Result:** analyzer: normal SfM, 1003 of 1005 keyframes placed, 3D observations per camera median 482 (`auto.json`),
+  window 7, densify 2 of 48 windows (+36 frames), DA3 priors. SfM-vs-ARCore scale check `ok` (median ratio 1.527, R-136
+  1.518) but 262 frames above double the median (R-136: 19), in blocks from frame_05489 to the end of the video (cause
+  not checked; the held-out frames there, 06681 - 06765, are as good as R-136's). **Held-out, the same 62 frames as
+  R-136: PSNR 24.05 before / 25.24 after alignment (R-136 24.61 / 25.33), SSIM 0.8091 / 0.8320 (R-136 0.8222 /
+  0.8350)**, correction median 0.18 deg (`eval_r146.csv`, `r146_eval.log`). Per 40 s of video, aligned R-146 minus
+  R-136: +0.20, -0.32, +0.07, -0.31, -1.54 (3 frames), +0.22 dB. Room: the layout outline is wrong (above); measured
+  from the debug wall candidates (by hand, positions printed to 1 cm, normals 2.3 deg apart) the end walls are about
+  6.56 m apart (tape 6.70 m, about -2.2 %; R-136 6.575 m, -1.86 %) and the side walls 4.37 m (R-136 4.380 m). Height
+  2.841 m. 0 fixtures (skipped). Mesh 400,000 triangles in `mesh_web.glb` (8.2 MB). Web bundle
+  `prototype/web-ui/public/scans/newRoomAttemptSadness_auto5/` 20.1 MB.
+- **Verdict:** inconclusive for OD-17, rejected as the room's model (wrong layout). On a textured room ALIKED gives the
+  same quality as SIFT (-0.09 dB aligned on the same 62 frames, within the spread between blocks) and the same room
+  size, with a slower SfM (52.6 vs 28.4 min, partly CPU contention) and more frames off the ARCore scale at the end of
+  the video. With R-145 (featureless scan_009: +1.22 dB) this supports ALIKED for weak-texture recordings and gives no
+  reason to use it on textured ones; the decision stays with Tayyab (OD-17, licence check first, D-098). It exposed a
+  layout bug that is not about ALIKED (above).
+
+### R-147 · 2026-11-28 · layout: free-standing furniture no longer counts as a wall (R-146's missing far wall), tested on nine models (layout only, no training)
+
+- **Who / machine:** Tayyab (agent; Tayyab: "after it ends you may continue") · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline` at 5e1b146 + the `layout.py` change uncommitted at test time (committed
+  right after if kept)
+- **Dataset:** existing models, nothing retrained: newRoomAttemptSadness R-146 (`work_auto5_sfm/gs_auto5`), R-136
+  (`auto1`), R-144 (`auto3`), v9_e2e (`work_v9e2e_sfm/gs_v9e2e`); roomAttemptSadness2 R-134 (`work_auto1_sfm/gs_auto1`),
+  R-069 (`work_v9pgsr8_sfm/gs_v9pgsr8`); scan_009 R-145 (`work_auto4_sfm/gs_auto4`), R-135 (`work_auto1_sfm/gs_auto1`);
+  scan_3028a4de8fa0 (`work_v10_sfm/gs_v10`, Umair's model, no run row here)
+- **Command(s):** `dataset/r147_layout.sh`: for each model `layout.py --ply <gs>/splat.ply --work <work> --out
+  <scratchpad>/r147/<name> --raised_max 1.5 --infer_gap 6 --debug` (the `run_full.sh` options), log per model in the
+  same folder. Stored layouts are not touched.
+- **Goal:** R-146's layout dropped the far wall as `outside` behind a 2.25 m long, 1.83 m high surface in the middle of
+  the room (`cam_side` 0.02: the cameras pass on both sides of it; every real wall in R-146 and R-136 has 1.00).
+  Change: before the wall steps, a candidate is dropped as free-standing when fewer than 80 % of the cameras alongside
+  it (within its length) are on its inner side **and** its top is below 75 % of the room height (a partition reaching
+  the ceiling stays). R-146 must give a closed room near R-136's 6.575 x 4.380 m; on every model where nothing is
+  dropped the layout is identical by construction (the step only removes candidates).
+- **Start → end:** 2026-11-28 17:15:11 → 17:42:28 (27.3 min; 160 - 315 s per textured model, 8 - 28 s for scan_009 /
+  scan_3028), plus 17:43:09 → 17:47:37 the "before" run on R-144 (`git show HEAD:src/arcore3dgs/layout.py`, same
+  options; R-144 has no stored layout)
+- **Errors during the run:** v9_e2e, R-069 and scan_3028 exit 1 after `layout.json` was written: `cv2.error ...
+  !ssize.empty() in function 'cv::resize'` while drawing `corners.jpg` (their keyframe images were deleted in the
+  2026-11-26 disk clean-up; the same as R-137). Not related to the change; their `layout.json` and `plan.png` are
+  complete.
+- **Result:** (scratchpad `r147/<name>/layout.json`, `plan.png`, logs)
+
+  | Model | Dropped as free-standing (length, top, cameras alongside on the inner side) | Before | After |
+  |---|---|---|---|
+  | R-146 (newRoom, ALIKED) | 2.25 m, 1.83 m, 41 % | far wall dropped as `outside`; 4.374 m "length"; corners 41 - 82 deg | **6.553 x 4.374 m, closed**, corners 88.3 / 88.8 deg at the far end (tape 6.70: -2.2 %) |
+  | R-144 (newRoom, PatchMatch init) | 5.04 m, 1.84 m, 54 % (diagonal, through the room) | 4 walls, corners 49.4 / 66.1 / 72.0 / 88.8 deg (no closed rectangle) | **6.582 x 4.367 m, closed**, corners 89.9 / 89.8 / 88.8 deg (-1.76 %) |
+  | R-136 (newRoom, SIFT) | none | 6.575 x 4.380 m, closed | identical |
+  | v9_e2e (newRoom) | none | 6.617 x 4.406 m, closed | identical |
+  | R-134 (roomAttemptSadness2) | none | 2.937 m, 5 walls, not closed | identical |
+  | R-069 (roomAttemptSadness2) | none | 3.015 m, 6 walls, not closed | identical |
+  | scan_3028 (Umair) | none | 3.273 m, 4 walls, not closed | identical |
+  | R-145 (scan_009, ALIKED) | 1.37 m / 1.96 m / 70 %, 2.65 m / 2.35 m / 13 %, 2.68 m / 2.16 m / 53 % | 10 walls, 4 corners, not closed | 8 walls, 2 corners, not closed; the two dropped walls in `plan.png` lie across the camera path (the cameras walk through them) |
+  | R-135 (scan_009, SIFT) | four (1.75 - 2.67 m long, 0.42 - 2.32 m high, 47 - 79 %) | 9 walls, 7 corners, not closed; 8.218 / 7.673 / 3.830 m | 8 walls, 5 corners, not closed; the same three distances |
+
+  "Identical" = nothing dropped, so every later step runs on the same candidates (the step only removes candidates).
+  In both changed newRoom models the near-end corner still has a short slanted wall (R-146: 2.72 m and a 0.02 m
+  sliver, corners 41 / 47 / 81.5 deg; R-144: 1.48 m, 72 deg); R-136 has the same (1.50 m, 69.6 deg): an older,
+  separate problem, not touched here. scan_009 has no tape and no closed outline either way (featureless, floaters).
+- **Verdict:** kept (committed on `feature/auto-pipeline`): the free-standing rule fixes the tape room's layout in two of
+  its four models (R-146, R-144; with today's code both were wrong before) and changes nothing where nothing stands in
+  the room. On the tape room it now gives 6.553 - 6.617 m (-1.2 to -2.2 %) in all four models. The stored R-146 /
+  R-144 outputs (semantics, mesh labels, web bundle) still use the old layout; R-136 stays the room's model.
+
+### R-061 · 2026-11-19 → 2026-11-20 · cuDSS GPU COLMAP: build `bs-colmap2`, then accuracy test CPU vs GPU (map stage only)
+- **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada). R-060 is reserved for scan #5.
+- **Branch / commit:** `exp/colmap-cudss` @ `655ee82` (from `feature/step4-layout` @ `e724252`; no uncommitted changes)
+- **Dataset:** test copies of (a) scan #3 `dataset/scan_003_6de634cbb8b2`, R-031 `work_r1112_sfm` (885 frames, kept CPU
+  result), (b) scan #6 `work_r1119b6_sfm` from R-059 once it is kept (1,159 frames, for speed). Originals are not touched:
+  each test run gets its own copy of `database.db` in a new folder with a new tag.
+- **Command(s):**
+  1. Build (D-078): `STEP=env scripts/build_colmap_cudss.sh` (env only; allowed once no run is in SfM), then
+     `JOBS=6 scripts/build_colmap_cudss.sh` (compile; only when no run is going). Check: no "compiled without cuDSS"
+     warning in `global_mapper.log`, GPU busy in `nvidia-smi` during global positioning / BA.
+  2. Map stage on the copied database, same images, same options as R-031 / R-059, one run at a time:
+     `--colmap ~/micromamba/envs/bs-colmap/bin/colmap` twice (CPU-1, CPU-2: the run-to-run noise), then
+     `--colmap ~/micromamba/envs/bs-colmap2/bin/colmap` (GPU). Exact lines filled in when each starts.
+- **Goal:** speed-up of global positioning / BA **without any loss of accuracy** (Umair, 2026-11-19). Compare: registered
+  images, 3D points, observations, mean track length, mean reprojection error (`model_analyzer`), camera poses after a
+  similarity alignment (rotation / translation differences), focal and distortion, metric scale after the ARCore Sim3;
+  then (scan #3) the rest of the pipeline under a new tag: PSNR / SSIM / LPIPS (as `run_v8.py` reports them), layout
+  (walls, closed, floor area, height), fixture count. Stage times, peak VRAM, peak RAM. **Acceptance:** every GPU-vs-CPU
+  difference within the CPU-1-vs-CPU-2 spread; anything worse = no switch. Switching is Umair's decision (D-NNN).
+- **Start → end:** 2026-11-19 (preparation) → 2026-11-20 02:41:47 (series end 02:29:37, extra runs 02:41:21, evals
+  02:41:47; see "Final results"). History: preparation only at first (no install, no build) while R-059 was in SfM. Order chosen by Umair
+  (2026-11-19): env once R-059 is out of SfM; R-060 (scan #5) next; compile and test runs only after R-060.
+  **Changed by Umair later on 2026-11-19:** once R-059 has finished, first the compile and all R-061 test runs (speed
+  check), then R-060. Umair (2026-11-19): run the whole R-061 series automatically once R-059 has finished, without
+  asking (compile, scan #3 CPU-1 / CPU-2 / GPU map stage, scan #6 GPU + CPU repeat, scan #3 downstream on all three).
+- **CPU reference times already measured** (`global_mapper.log`): scan #3 R-031: global positioning 94.29 s, iterative
+  BA 131.70 s, retriangulation + refinement 126.77 s, reconstruction 356.60 s; scan #6 R-059: global positioning
+  2,240.92 s, iterative BA 1,528.52 s.
+- **Errors during the run:**
+  1. 18:15:57 – 18:37:29 env (`STEP=env scripts/build_colmap_cudss.sh`, started while R-059 was in its init stage, SfM
+     done) — the solve worked (286 packages, 467 MB; chose `ceres-solver 2.3.0dev1 gpugplh93888eb_200` from
+     `conda-forge/label/ceres_solver_dev`, `libcudss 0.8.0.10 h58dd1b1_0`, and the same `cuda-version` 12.9,
+     `suitesparse` 7.10.1, `eigen` 5.0.1, `libfaiss` 1.14.3 cuda129, `onnxruntime-cpp` 1.28.0 cuda129, `openimageio`
+     3.1.17 builds as bs-colmap), but two downloads failed: `critical libmamba Download error (28) Timeout was reached
+     [.../libcudss-0.8.0.10-h58dd1b1_0.conda] Operation too slow. Less than 30 bytes/sec transferred the last 60 seconds`
+     (same for the ceres-solver package from the anaconda S3 bucket); micromamba exit 1, env left empty
+     (`conda-meta/history` only), nothing else touched. → cause: slow / stalled network to anaconda.org (the
+     2026-11-19 `micromamba search` timeout too); not a package problem. → fix: retry with more retries and longer
+     timeouts (resolved: see next).
+  2. 18:38:31 – 18:39:06 env retry (`MAMBA_REMOTE_MAX_RETRIES=8 MAMBA_REMOTE_CONNECT_TIMEOUT_SECS=60
+     MAMBA_DOWNLOAD_THREADS=2 STEP=env scripts/build_colmap_cudss.sh`) — one transient `Download error (56) Failure when
+     receiving data from the peer` (libcudss), recovered by the retries; "Transaction finished", exit 0. Env
+     `bs-colmap2` 6.1 GB. Checked: `ceres/internal/config.h` has `CERES_NO_CUDA` and `CERES_NO_CUDSS` commented out
+     (both enabled), version 2.3.0; `libceres.so` links `libcudss.so.0` (0.8.0), `libcusparse.so.12`,
+     `libcholmod.so.5`. `bs-colmap` unchanged (`conda-meta/history` last written 2026-11-06, ceres 2.2.0).
+     (resolved: yes). Compile not started: waits for R-059 to finish (order changed by Umair, see Start → end).
+  3. 19:37:41 – 20:32 nothing — R-059 had finished ("all done" 19:37:41), but the agent's waiter (`pgrep -f
+     "[s]cripts/run_full.sh dataset/scan_006"`) kept matching the finished `screen` session's `bash -c scripts/run_full.sh
+     ...; read` line, so the series did not start until Umair noticed (~55 min lost). The script guards had the same
+     flaw. → fix: guards match only live processes (`^bash scripts/run_full\.sh`, `.../colmap global_mapper`, `run_v8.py`)
+     (resolved: yes).
+  4. 20:33:14 compile, configure (`JOBS=6 scripts/build_colmap_cudss.sh`) — `CMake Error ... OpenImageIOConfig.cmake:40
+     (find_dependency): Could not find a package configuration file provided by "fmt"`; "Configuring incomplete". →
+     cause: conda's `openimageio` 3.1.17 CMake config needs fmt (header-only) but the package does not depend on it. →
+     fix: `micromamba install -n bs-colmap2 --freeze-installed fmt` (fmt 12.2.1, nothing else changed) and `fmt` added
+     to `envs/linux/colmap2.yml` (resolved: see next).
+  5. 20:34:19 compile, configure again — `Could NOT find OpenGL (missing: OPENGL_opengl_LIBRARY OPENGL_glx_LIBRARY
+     OPENGL_INCLUDE_DIR)` from `cmake/FindDependencies.cmake:86`. → cause: COLMAP 4.2.0 calls `find_package(OpenGL
+     REQUIRED)` and `find_package(Glew REQUIRED)` even with `-DOPENGL_ENABLED=OFF`; the env had only the runtime libs. →
+     fix: `--freeze-installed glew=2.3.0 libgl-devel libglx-devel libopengl-devel libegl-devel=1.7.0 libglu=9.0.3`
+     (bs-colmap's versions; 6 packages added, nothing changed), env file updated (resolved: see next).
+  6. 20:35:17 compile, configure again — `CeresConfig.cmake:129 (find_dependency): Could not find a package
+     configuration file provided by "cudss" (requested version 0.8.0)`. → cause: the `libcudss` package is runtime
+     only; headers and `cudssConfig.cmake` are in `libcudss-dev`. → fix: `--freeze-installed libcudss-dev=0.8.0.10`
+     (1 package), env file updated (resolved: see next).
+  7. 20:37:08 – 20:39:56 compile (configure passed: Ceres 2.3 from `bs-colmap2`, cuDSS, CUDA 12.9.86 arch 89) —
+     `FAILED: src/colmap/feature/CMakeFiles/colmap_feature.dir/aliked.cc.o ... onnx_utils.h:38:10: fatal error:
+     onnxruntime_cxx_api.h: No such file or directory`. → cause: conda's `onnxruntime-cpp` 1.28.0 has the header in
+     `include/onnxruntime/core/session/`, its CMake target exports only `include/onnxruntime`. → fix: build script adds
+     `-DCMAKE_CXX_FLAGS=-I$PREFIX/include/onnxruntime/core/session` (include path only) (resolved: see next).
+  8. 20:41:58 – 20:44:38 compile — `FAILED: src/colmap/util/CMakeFiles/colmap_util_cuda.dir/cuda.cc.o ...
+     cuda_to_hip.h:138:10: fatal error: cuda_runtime.h: No such file or directory`. → cause: the agent's fix for 7:
+     `-DCMAKE_CXX_FLAGS` replaces the `CXXFLAGS` the conda activation sets (they carry the CUDA include path). → fix:
+     `-DCMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES=$PREFIX/include/onnxruntime/core/session` instead, fresh build folder
+     (the old one kept as `tools/colmap2-build/build-4.2.0.failed-r061-8`) (resolved: see next).
+  9. 20:45:25 – 20:48:27 compile **succeeded** (`real 2m58.870s`, 6 jobs, 238 targets). `bs-colmap2/bin/colmap`
+     (44.6 MB): "COLMAP 4.2.0 (Commit Unknown on Unknown with CUDA)", links `libceres.so.4` (Ceres 2.3.0, `CERES_NO_CUDA` /
+     `CERES_NO_CUDSS` not defined) and `libcudss.so.0`; `global_mapper` options `gp_use_gpu` / `ba_ceres_use_gpu` default
+     1. Not yet run (resolved: yes). Build log `tools/colmap2-build/build-20261119-204525.log`.
+  10. 21:07 `compare_sfm.py` (agent's script) — wrong output: the Sim3 pose difference between the two CPU runs came out
+     as 172.8 cm / 11.46° median although their exported metric poses differ by 0.062 cm / 0.023°. → cause: plain
+     least-squares Umeyama on all 885 camera centres; ~9 far-off cameras (the jump frames export drops, up to ~40 m) pull
+     the fit. → fix: refit on inliers (residual < 3× median), outliers counted; all pairs compared (not only against the
+     first run); metric size ratio added; `sim3_scale` no longer compared (each SfM run has its own arbitrary scale)
+     (resolved: yes; the series' own `compare_scan3.json` was written with the old version and is superseded).
+  11. 22:56:43 `full_r061c1` logged **FAILED (exit 1)** although `run_full.sh` reached "=== all done" and every stage
+     (export → plan) finished (69.5 min). → cause: `run_full.sh`'s GPU monitor subshell died at 22:05:42, the first
+     sample of training (`gpu.csv` stops there): under `set -euo pipefail` the `tr=$(tail train.log | … | grep … | tail)`
+     assignment fails when the fresh train.log has no step line yet, and the subshell exits; at the end the EXIT trap
+     `kill $MON` fails on the dead PID and that becomes the script's exit status (reproduced with a 3-line bash test).
+     Consequence: the series skips `eval_offpath` for each downstream run; the outputs themselves are complete. →
+     workaround: `scripts/r061_evals.sh` (screen `r061e`) runs the three evals after `r061_extra.sh` ends, only for runs
+     whose `run_full.log` has "all done". Fix of `run_full.sh` (`|| true` on the grep pipeline and on the trap's
+     `kill`) not made: the script is running, and changes to it wait for Umair (open, see the R-061 verdict).
+- **Runs so far** (`scripts/r061_series.sh` in screen `r061` from 20:49:01; `scripts/r061_extra.sh` in screen `r061x`
+  queued after it: CPU-3 `r061c3`, GPU-2 `r061g2` on scan #3). Times from each `global_mapper.log`, RAM = peak RSS of
+  the map stage (`/usr/bin/time -v`), GPU memory = whole GPU, sampled every 2 s:
+
+  | scan #3 map stage | CPU-1 `r061c1` | CPU-2 `r061c2` | GPU `r061g` | (R-031, older code) |
+  |---|---|---|---|---|
+  | cuDSS fallback warning | yes | yes | **no** | yes |
+  | global positioning (s) | 93.25 | 95.76 | **35.21** | 94.29 |
+  | iterative BA (s) | 119.62 | 105.67 | 123.47 | 131.70 |
+  | retriangulation + refinement (s) | 142.08 | 139.40 | 133.57 | 126.77 |
+  | reconstruction (s) | 358.90 | 344.61 | **296.13** | 356.60 |
+  | map stage wall time | 6:10.55 | (in log) | 5:07.66 | — |
+  | peak RSS (GB) | 4.22 | (in log) | 3.92 | — |
+  | peak GPU memory (MiB) / samples busy | 206 / 0 of 195 | (in log) | 2,400 / 28 of 163 | — |
+  | registered / exported | 885 / 875 | 885 / 875 | 885 / 875 | 885 / 875 |
+  | 3D points | 115,365 | 120,802 | 120,035 | 115,171 |
+  | observations | 1,327,393 | 1,342,080 | 1,339,584 | 1,327,350 |
+  | mean track length | 11.506 | 11.110 | 11.160 | 11.525 |
+  | mean reprojection error (px) | 0.9260 | 0.9402 | 0.9422 | 0.9233 |
+  | focal fx / fy | 1431.155 / 1442.617 | 1431.259 / 1443.002 | 1431.249 / 1443.071 | 1431.253 / 1442.778 |
+  | k1 / k2 | 0.06938 / −0.10835 | 0.06967 / −0.10846 | 0.06962 / −0.10838 | 0.06957 / −0.10852 |
+  | ARCore Sim3: inliers / median | 276 / 5.65 cm | 275 / 5.68 cm | 275 / 5.67 cm | 268 / 4.01 cm |
+
+  Pose differences (`compare_sfm.py` after fix 10; metric = exported `frames.json`, 875 frames; median / p95 / max):
+  CPU-1 vs CPU-2 0.062 / 1.230 / 3.506 cm, 0.023 / 0.152 / 0.400°, size ratio 0.99969; CPU-1 vs GPU 0.084 / 1.289 /
+  3.567 cm, 0.026 / 0.163 / 0.410°, 0.99956; CPU-2 vs GPU 0.034 / 0.286 / 0.358 cm, 0.006 / 0.016 / 0.037°, 0.99987.
+  So far the GPU result lies between the two CPU runs (closer to CPU-2 than CPU-2 is to CPU-1); reprojection error
+  (+0.002 px above CPU-2) and size ratio (0.044 % vs 0.031 %) are at the edge of a two-run spread, hence CPU-3 / GPU-2.
+  R-031's metric poses differ by 12° from all three: it was exported before D-071's levelling, so not comparable there.
+
+  | scan #6 map stage (same database) | CPU R-059 (`r1119b6`, full pipeline, quiet PC) | GPU `r061g6` |
+  |---|---|---|
+  | global positioning (s) | 2,240.92 | **358.11** (6.3× faster) |
+  | iterative BA (s) | 1,528.52 | **1,073.24** (1.4×) |
+  | retriangulation + refinement (s) | 733.86 | 768.04 |
+  | reconstruction (s) | **4,535.88 (75.6 min)** | **2,231.93 (37.2 min)**, 2.03× faster |
+  | map stage wall time / peak RSS | (SfM stage 86.1 min incl. matching) / not measured (~24 GB in `ps`) | 39:08.57 / 23.76 GB |
+  | peak GPU memory / samples busy | ~206 MiB, idle | **12,884 MiB** / 42 of 1,196 |
+  | registered / exported | 1,159 / 1,159 | 1,159 / 1,159 |
+  | 3D points / observations | 585,608 / 10,919,019 | 585,537 / 10,919,254 |
+  | track length / reprojection error (px) | 18.6456 / 0.6712 | 18.6483 / 0.6714 |
+  | fx / fy, k1 / k2 | 1428.711 / 1445.820, 0.07126 / −0.11022 | 1428.711 / 1445.819, 0.07126 / −0.11022 |
+  | ARCore Sim3 inliers / median | 174 / 4.85 cm | 174 / 4.85 cm |
+
+  Poses GPU vs R-059 (1,159 frames, metric and Sim3 alike): 0.001 / 0.002 / 0.048 cm, 0.000 / 0.000 / 0.010°, size
+  ratio 1.00000. Scan #6's own CPU-vs-CPU noise: `r061c6b` at the end of the series. Note: 12.9 GB of VRAM would not
+  fit the RTX 3070's 8 GB (Tayyab's PC) for a recording of this size; not tested there.
+
+  Scan #3 downstream (`run_full.sh --from export`, same recipe and split, 2026-11-19 21:47 → 2026-11-20 01:15; all three
+  reached "all done"; `r061c1` and `r061g` logged exit 1 = error 11, `r061c2` exit 0):
+
+  | | CPU-1 `r061c1` | CPU-2 `r061c2` | GPU `r061g` |
+  |---|---|---|---|
+  | run_v8 export→ply (min): prior / init / train / total | 3.55 / 14.53 / 32.39 / 50.8 | 3.53 / 14.54 / 32.28 / 50.6 | 3.56 / 14.59 / 32.29 / 50.7 |
+  | layout height (m) / room closed | 2.5368 / no | 2.5368 / no | 2.5410 / **yes** |
+  | plan: walls / corners / openings / fixtures | 4 / 3 / 3 / 15 | 4 / 3 / 3 / 18 | 4 / 4 / 4 / 17 |
+  | semantic ceiling height (m) / classes | 2.593 / 27 | 2.591 / 27 | 2.591 / 27 |
+  | off-path PSNR / SSIM / sharpness / flatness (cm) | (r061_evals.sh) | 27.321 / 0.8859 / 0.6045 / 1.469 | (r061_evals.sh) |
+  | LPIPS | not measured (not in the project) | not measured | not measured |
+
+  Fixture counts vary 15–18 between the two CPU runs already. The GPU copy's layout closed the room (4th corner) where
+  both CPU copies did not: a yes/no threshold result, to be judged against the extra runs (none of them goes
+  downstream yet). Detail (`layout.json`): room dimensions 7.259 / 7.260 / 7.274 m and 9.100 / 9.102 / 9.110 m
+  (CPU-1 / CPU-2 / GPU: GPU +1.4 / +0.8 cm, CPU-vs-CPU 0.1 / 0.2 cm); wall lengths 9.07 / 7.25 / 7.76 / 3.62 m (CPU-1),
+  9.02 / 7.22 / 7.75 / 3.71 m (CPU-2), 9.11 / 7.25 / 9.10 / 7.29 m (GPU): in the GPU copy walls 2 and 3 run on to meet,
+  which gives the 4th corner and floor area 66.23 m². Whether this comes from the SfM solver or from training noise is
+  not separable with one downstream run per copy (not measured).
+
+- **Final results (series end 2026-11-20 02:29:37, extra end 02:41:21, evals end 02:41:47; no further errors).**
+  Off-path scores (`eval_offpath.py`, 87 off-path frames, `r061_evals.sh`): CPU-1 PSNR 27.365 / SSIM 0.8857 / sharpness
+  0.599 / flatness 1.480 cm (550,379 splats); CPU-2 27.321 / 0.8859 / 0.605 / 1.469 cm (548,733); GPU **27.393 / 0.8862 /
+  0.601 / 1.458 cm** (550,520). LPIPS not measured.
+
+  Scan #3, all five map runs (`dataset/r061/compare_scan3_all.json`; times from `global_mapper.log`, wall / RSS from
+  `time_map.txt`):
+
+  | | CPU-1 `c1` | CPU-2 `c2` | CPU-3 `c3` | GPU `g` | GPU-2 `g2` |
+  |---|---|---|---|---|---|
+  | global positioning (s) | 93.3 | 95.8 | 89.7 | **35.2** | **35.6** |
+  | iterative BA (s) | 119.6 | 105.7 | 127.3 | 123.5 | 96.8 |
+  | retriangulation + refinement (s) | 142.1 | 139.4 | 130.5 | 133.6 | 115.1 |
+  | reconstruction (s) | 358.9 | 344.6 | 353.6 | **296.1** | **253.2** |
+  | map stage wall / peak RSS | 6:10.55 / 4.22 GB | (in log) | 6:04.97 / 4.21 GB | 5:07.66 / 3.92 GB | 4:24.66 / 3.91 GB |
+  | 3D points | 115,365 | 120,802 | 115,255 | 120,035 | 115,054 |
+  | observations | 1,327,393 | 1,342,080 | 1,327,768 | 1,339,584 | 1,325,921 |
+  | mean track length | 11.5060 | 11.1097 | 11.5203 | 11.1599 | 11.5243 |
+  | mean reprojection error (px) | 0.9260 | 0.9402 | 0.9240 | 0.9422 | 0.9239 |
+  | fx / fy | 1431.155 / 1442.617 | 1431.259 / 1443.002 | 1431.217 / 1442.775 | 1431.249 / 1443.071 | 1431.152 / 1443.008 |
+  | k1 / k2 | 0.06938 / −0.10835 | 0.06967 / −0.10846 | 0.06957 / −0.10858 | 0.06962 / −0.10838 | 0.06956 / −0.10833 |
+  | ARCore Sim3 inliers / median (cm) | 276 / 5.650 | 275 / 5.677 | 276 / 5.652 | 275 / 5.674 | 275 / 5.671 |
+
+  Metric pose differences (875 frames, median / p95 / max cm; max deg; size ratio):
+  CPU vs CPU: c1–c2 0.062 / 1.230 / 3.506, 0.400°, 0.99969; c1–c3 0.038 / 0.160 / 0.381, 0.044°, 0.99992; c2–c3 0.052 /
+  1.119 / 3.126, 0.357°, 1.00022. GPU vs GPU: g–g2 0.033 / 0.194 / 0.440, 0.057°, 1.00009. CPU vs GPU: c1–g 0.084 / 1.289 /
+  3.567, 0.410°, 0.99956; c1–g2 0.066 / 1.173 / 3.143, 0.363°, 0.99966; c2–g 0.034 / 0.286 / 0.358, 0.037°, 0.99987; c2–g2
+  0.044 / 0.167 / 0.380, 0.054°, 0.99996; c3–g 0.061 / 1.177 / 3.224, 0.373°, 0.99964; c3–g2 0.063 / 1.062 / 2.844,
+  0.321°, 0.99974.
+
+  Reading: the runs fall into two clusters, {c1, c3, g2} (≈115 k points, track 11.51–11.52, reprojection 0.924–0.926 px)
+  and {c2, g} (≈120 k, 11.11–11.16, 0.940–0.942 px); CPU and GPU land in both, so the spread is the solver's own run-to-
+  run noise, not a CPU/GPU difference. Pairs within a cluster differ by ≤ 0.44 cm, across clusters by ≈ 3–3.6 cm max
+  (CPU–CPU and CPU–GPU alike). **Strictly**, three values lie just outside the three CPU runs' range: reprojection error
+  GPU 0.9422 vs CPU max 0.9402 (+0.002 px) and GPU-2 0.9239 vs CPU min 0.9240 (−0.0001, better); points GPU-2 115,054 vs
+  CPU min 115,255 (−0.17 %); worst pose pair c1–g 3.567 cm vs c1–c2 3.506 cm (+0.06 cm); size ratio c1–g 0.044 % vs CPU
+  max 0.031 %. Each sits at the edge of its cluster, with three CPU samples.
+
+  Scan #6 (`dataset/r061/compare_scan6.json`, same database; CPU repeat `r061c6b`: map 1:13:11 wall, peak RSS 28.03 GB):
+
+  | | CPU R-059 | CPU `c6b` | GPU `g6` |
+  |---|---|---|---|
+  | global positioning (s) | 2,240.9 | 2,322.4 | **358.1** |
+  | iterative BA (s) | 1,528.5 | 1,010.9 | 1,073.2 |
+  | retriangulation + refinement (s) | 733.9 | 905.9 | 768.0 |
+  | reconstruction (s) | 4,535.9 | 4,273.5 | **2,231.9** |
+  | 3D points / observations | 585,608 / 10,919,019 | 585,523 / 10,918,936 | 585,537 / 10,919,254 |
+  | track length / reprojection (px) | 18.6456 / 0.6712 | 18.6482 / 0.6714 | 18.6483 / 0.6714 |
+  | ARCore Sim3 inliers / median (cm) | 174 / 4.846 | 174 / 4.846 | 174 / 4.846 |
+
+  Poses: R-059–c6b max 0.126 cm / 0.025°, R-059–g6 0.048 cm / 0.010°, c6b–g6 0.079 cm / 0.015°; size ratio 1.00000 for
+  all; focal / distortion equal to 5 decimals. GPU within CPU noise on every value.
+
+  Speed: global positioning 2.5–2.7× (scan #3) and 6.3–6.5× (scan #6) faster; whole reconstruction 1.2–1.4× (scan #3,
+  −50 to −105 s) and 1.9–2.0× (scan #6, −34 to −38 min). Downstream training time equal (32.3–32.4 min). Cost: 2.4 GB
+  (scan #3) / 12.9 GB (scan #6) of VRAM; peak RAM lower on GPU (3.9 vs 4.2 GB; 23.8 vs 28.0 GB).
+- **Verdict:** inconclusive under the strict rule, pending Umair's decision (see the summary brought to him on
+  2026-11-20): on scan #6 the GPU result is inside the CPU noise on every value; on scan #3 both GPU runs fall inside
+  the CPU runs' two clusters, with four values marginally outside the three-run CPU range (listed above); off-path
+  PSNR / SSIM / flatness of the GPU copy are slightly better than both CPU copies; layout closed the room only in the
+  GPU copy. `bs-colmap` remains the pipeline binary. Not verified: other scans, the RTX 3070 (8 GB: scan #6 needs
+  12.9 GB), RunPod, LPIPS. Outputs: `dataset/scan_003_6de634cbb8b2/work_r061{c1,c2,c3,g,g2}_sfm`,
+  `dataset/scan_006_1e457a214ce1/work_r061{g6,c6b}_sfm`, `dataset/r061/`.
+
+### R-101 · 2026-11-23 · (numbered R-071 until 2026-11-23, D-091) scan #6 full pipeline with the GPU (cuDSS) COLMAP, same recipe as R-059 (tag `r071g6`)
+- **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair asked (2026-11-23): before
+  switching, run scan #6 again on the GPU build and compare time and quality with the CPU run; then he switches (D-082).
+- **Branch / commit:** `exp/colmap-cudss` @ `9f067d3` (uncommitted changes: no)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1` (1,159 frames registered in R-059); fresh work folder
+  `work_r071g6` / `work_r071g6_sfm` (select, feature extraction and matching run again, as in R-059). Existing folders
+  untouched.
+- **Command(s):** in screen `run-r071g6`:
+  `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh dataset/scan_006_1e457a214ce1
+  r071g6 -- --sfm_args "--retrieval 20" --init fmvs --planar 0.2 --blur 0.0222 --pgsr` (R-059's exact run_v8 args).
+  `BUILDSCAN_COLMAP` is the existing override in `toolpaths.colmap()`: no code or default changed; it applies to every
+  COLMAP call of the run (sfm_colmap.py and fast_mvs.py's PatchMatch), as a switch would.
+- **Goal:** whole-pipeline time vs R-059 (162.5 min run_v8: SfM 86.07, prior 5.23, init 19.41, train 50.53; after that
+  layout 1.4, sem2d 17.6, meshlabels 1.5 min) and quality vs R-059: SfM model (`compare_sfm.py`), layout (height,
+  walls, corners, closed, area), fixtures, and a render score. R-059 trained on all frames (no `--split`), so there is
+  no held-out set: both splats are scored with `eval_offpath.py` on a list of *training* frames (every 10th exported
+  frame, written into `work_r071g6_sfm/offpath_test.txt` after training), rendered from R-101's cameras (R-061 showed
+  the metric poses of the two solvers agree to < 0.05 cm on this database). That is a same-views A/B, not an off-path
+  score. Training noise alone moved off-path PSNR by 0.04 dB on scan #3 (R-061, CPU-1 vs CPU-2).
+- **Also (Umair's question: offload as much as possible to the GPU, rest to the CPU):** R-061 r061g6 `gpu.csv` vs
+  `global_mapper.log` phase times: global positioning peak **12,884 MiB** (179 samples), iterative BA peak 598 MiB,
+  retriangulation + refinement 642 MiB. GPU BA time 1,073 s vs CPU 1,529 / 1,011 s (R-059 / r061c6b): no measurable
+  gain from BA on the GPU on this scan; the gain is global positioning (2,241 / 2,322 s CPU vs 358 s GPU). COLMAP 4.2.0
+  `global_mapper` has one switch per step (`--GlobalMapper.gp_use_gpu`, `--GlobalMapper.ba_ceres_use_gpu`, plus GPU
+  index options); no option was found that splits one solve between GPU and CPU memory.
+- **Start → end:** 2026-11-23 10:18:34 → 12:46:47 = **148.2 min** (R-059: 183.8 min; "=== all done" in `gs_r071g6/run_full.log`). Stage times (`timing.json`, `stages.tsv`), R-101 vs R-059: run_v8 **126.9** vs 162.5 min = select 0.53 / 0.53, **SfM 50.37 / 86.07**, export 0.01 / 0.01, prior 5.21 / 5.23, init 19.42 / 19.41, train 50.65 / 50.53, ply 0.72 / 0.73; layout 1.6 / 1.4, sem2d 17.6 / 17.6, sem3d 0.2 / 0.2, verify 0.2 / 0.2, sem3d2 0.2 / 0.2, mesh 0.2 / 0.3, meshlabels 1.2 / 1.5, web 0.1 / 0.1, plan 0.0 / 0.0 min. The whole saving (−35.6 min) is SfM; every other stage is within ±0.3 min. History during the run: Checked: the COLMAP processes are
+  `envs/bs-colmap2/bin/colmap` (feature_extractor at 10:19). Differences from R-059: Umair's splat viewer (`viewer`
+  screen, `view.py` on `r061c1`, ~1.0 GB RSS) was open from 10:10; nothing else running; 25 GB RAM available at start.
+  Progress: select + feature extraction + matching 10:18:34 → ~10:28 (`global_mapper` started 10:28); global_mapper
+  phases: rotation averaging 1.04 s, track establishment 31.01 s, **global positioning 298.15 s** (R-059 CPU: 2,240.92 s;
+  R-061 GPU map-only: 358.11 s). Iterative BA 10:34:08 → 10:54:40, **1,231.62 s** (R-059 CPU 1,528.52 s; R-061 GPU map-only
+  1,073 s); retriangulation + refinement 10:54:40 → 11:08:32, **832.13 s** (R-059 CPU: 733.86 s); reconstruction **2,396.19 s**
+  (R-059: 4,535.88 s); run_v8 `sfm` stage **50.4 min** (R-059: 86.07 min). At 10:47 (BA round 3) colmap used the
+  main thread at 97 % + 27 threads at ~55 %, RSS 13.8 GB (`top -H`). During SfM the agent changed only `scripts/buildscan`, `server/scan_numbers.py`, a test
+  and docs (no runs, no tests executed; tests wait until SfM is over).
+- **Errors during the run:**
+  1. 11:34:10 run_full.sh GPU monitor — `gpu.csv` stops at 11:34:10 (start of training, 151 samples), the R-061 error 11
+     pattern (monitor subshell dies on the first `train.log` read). Exit status of the script not printed in the
+     screen (only "[finished: press Enter]"); outputs complete through `plan`. → fix on `fix/run-full-exit-code`
+     (`da145a1`), waiting for Umair's test (resolved: no, known).
+- **Result:** `work_r071g6_sfm/gs_r071g6/` (`splat.ply`, 2,041,167 splats), web bundle
+  `prototype/web-ui/public/scans/scan_006_1e457a214ce1_r071g6/` (not published to R2). Peak VRAM (whole GPU, `gpu.csv`,
+  30 s samples) **15,240 MiB at 10:30:36** (global positioning; R-061 `r061g6` map-only 12,884 MiB at 2 s samples;
+  baseline 717 – 735 MiB, the viewer was open). **SfM** (`compare_sfm.py`, `dataset/r105/compare_r059_r071.json`;
+  R-101 re-extracted and re-matched features, so it is its own database, not a copy of R-059's): 1,159 / 1,159
+  registered, 585,544 points (R-059 585,608; c6b 585,523; g6 585,537), 10,919,163 observations, track 18.6479,
+  reprojection 0.6715 px (CPU 0.6712 / 0.6714), fx / fy 1428.716 / 1445.826 (R-059 1428.711 / 1445.820), k1 / k2
+  0.071261 / −0.110212 (0.071264 / −0.110221). Metric poses R-059 vs R-101: median 0.0014 cm, p95 0.0047 cm, max
+  0.071 cm, 0.011° max, size ratio 1.000005 (CPU-vs-CPU R-059 vs c6b: 0.0007 / 0.0018 / 0.126 cm, 0.025°, 0.999999).
+  **Layout** (`layout/layout.json`): height 3.047 m (R-059 3.050), room closed, no warnings, 7 walls 4.007 / 5.258 /
+  4.393 / 1.712 / 2.321 / 0.741 / 0.984 m (R-059 4.006 / 5.261 / 4.394 / 1.708 / 2.320 / 0.741 / 0.984), 6 corners
+  89.6 / 89.8 / 89.9 / 83.3 / 86.8 / 89.3° (R-059 89.6 / 89.8 / 90.0 / 83.0 / 87.0 / 89.3). **Semantics v10**: floor
+  area 19.78 m² (19.79), ceiling height 3.076 m (3.076), floor / ceiling tilt 0.21 / 0.25° (0.21 / 0.24), **11
+  fixtures, same classes and counts** (door, window, 5 light switches, power socket, ceiling light, ceiling fan,
+  doorway), sizes within a few cm (e.g. door 1.22 × 2.62 vs 1.21 × 2.66 m, fan 1.47 vs 1.54 m, doorway 0.90 × 1.70 m
+  at 0.95 vs 0.90 × 1.60 at 0.90); **57 rejected** (R-059: 84; windows 38 vs 62, sockets 9 vs 11, fans 1 vs 4).
+  **Render** (`eval_offpath.py`, `work_r071g6_sfm/eval_trainviews`, 116 frames = every 10th of R-101's `frames.json`,
+  training views rendered from R-101's cameras): R-059 PSNR 23.55 / SSIM 0.8419 / sharpness 0.74 / flatness 0.64 cm;
+  R-101 23.55 / 0.8418 / 0.74 / 0.65 cm. Not measured: LPIPS, tape, a person's fixture check, a held-out split.
+- **Verdict:** kept as the GPU-COLMAP check of scan #6: SfM 1.71× faster (50.4 vs 86.1 min), whole run −35.6 min, and
+  every measured quality value equal to R-059 within its noise (render scores equal to 2 decimals; same fixtures).
+  The rejected-candidate count differs (57 vs 84); the accepted list does not. Switch → D-082 (Umair).
+
+### R-102 · 2026-11-23 · (numbered R-072 until 2026-11-23, D-091) CPU / GPU split step A: where the map-stage time goes, BA options (scan #3 copies) + R-101 score
+- **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair (2026-11-23): make bundle adjustment
+  faster too; when global positioning does not fit in VRAM, use as much GPU as possible plus the CPU cores; split into
+  steps and test next.
+- **Branch / commit:** `exp/colmap-cudss` @ `2c5907f` + `scripts/r072_series.sh` (committed with this entry)
+- **Dataset:** copies of scan #3 R-031 `work_r1112` / `work_r1112_sfm` database (885 frames), new tags `r072a` – `r072f`
+  (as R-061; source folders untouched). Step 0 reads R-101 / R-059 outputs only.
+- **Command:** `screen -dmS r072 bash -c 'scripts/r072_series.sh; ...'`; waits until no pipeline process is running
+  (R-101), then: 0. `offpath_test.txt` = every 10th frame of R-101's `frames.json`, `eval_offpath.py` on the R-059 and
+  R-101 splats (training views, as R-101's entry says), `compare_sfm.py` r059 vs r071; A. map stage (`sfm_map_test.sh`,
+  `--retrieval 20`, binary `bs-colmap2`): a GPU default with `GLOG_v=2`; b GPU + `CUDSS_THREADING_LIB` (cuDSS's
+  `libcudss_mtlayer_gomp`); c `--GlobalMapper.ba_ceres_use_gpu 0` (GP GPU, BA CPU); d GP + BA on the CPU, `GLOG_v=2`;
+  e `--GlobalMapper.ba_skip_fixed_rotation_stage 1`; f `--GlobalMapper.ba_num_iterations 2`; then `compare_sfm.py`
+  against R-061's c1 / c2 / c3 (CPU) and g / g2 (GPU). Extra options reach COLMAP through the new
+  `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default).
+- **Goal:** per phase time, peak VRAM / RSS, accuracy against the R-061 CPU-vs-CPU spread. Questions: does the GPU help
+  BA at all on scan #3 (c vs a); do cuDSS host threads speed it up (b vs a); does the Ceres full report confirm that
+  CPU global positioning spends its time in a serial sparse factorization (d, STATUS §7.2 step 1); do e / f cut BA time
+  without leaving the CPU noise band. `GLOG_v=2` prints every Ceres iteration, so a / d times are not clean timings
+  (R-061 g / g2 are the clean GPU references).
+- **Not in this run (later, separate R-NNN, need the PC to themselves, scan #6 map uses 24–28 GB RAM):** scan #6 BA
+  options; what cuDSS does when VRAM runs out (VRAM pre-filled to leave ~8 GB, like the 3070); smaller GP problem
+  (`--GlobalMapper.keep_max_num_tracks` / `track_required_tracks_per_view`); Ceres patched for cuDSS hybrid memory.
+- **Start → end:** screen `r072` started 2026-11-23 11:03:54, waiting for R-101 to end (process check) → **stopped 11:07 before it ran anything** (only the wait loop had run): Umair (2026-11-23) does not want scan #3 used (not a very good recording); scans #5, #6 or #7 instead. Scan #5 has no SfM yet (R-060 never ran); scan #6 has 3 map runs (R-059 CPU, r061c6b CPU, r061g6 GPU) + R-101; scan #7 has one (`work_r1118_sfm`, CPU). New plan waits for Umair's choice.
+- **Errors during the run:** none (nothing ran: only the wait loop).
+- **Why scan #3:** the series was written for scan #3 copies because its map stage is small (885 frames, a few
+  minutes per configuration) and R-061 already has three CPU and two GPU map runs of it, the noise band each
+  configuration is judged against. Umair then ruled scan #3 out (poor recording), so the series was stopped.
+- **Result:** none.
+- **Verdict:** not run. The CPU / GPU split tests are re-planned on scan #6 (`66fb096`, plan T0 – T10) and get new run
+  IDs when they start; R-102 stays as the record of this stopped attempt.
+
+### R-105 · 2026-11-23 · Step 3.19 T1: global positioning on the GPU, bundle adjustment on the CPU (scan #6 map stage, tag `r105t1`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `43a3b4e` + `scripts/r105_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **References (same database):** R-059 (CPU), `r061c6b` (CPU repeat), `r061g6` (GPU default), R-061. Accuracy rule: every `compare_sfm.py` value inside the R-059-vs-`r061c6b` spread.
+- **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
+  `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t1 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`
+- **Goal:** add `--mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`. Is BA on the GPU worth it (GPU BA 1,073 / 1,232 s vs CPU 1,011 – 1,529 s so far); GP-GPU + BA-CPU is the setting an 8 GB GPU can run.
+- **Start → end:** 2026-11-23 12:48:13 → 13:16:06 = **27.9 min** (map stage wall 27:03.09, undistort 0:29.91, export 0:14.27). Free RAM 25 GB at start (viewer screen open), GPU 717 MiB.
+- **Errors during the run:** none
+- **Result:** `work_r105t1_sfm/`. `global_mapper.log`: rotation averaging 0.73 s, track establishment 29.54 s, **global
+  positioning 206.62 s** (GPU; `r061g6` 358.11 s, R-101 298.15 s), **iterative BA 620.59 s on the CPU** (`r061g6` GPU
+  1,073.24 s; R-059 / c6b CPU with the old binary 1,528.52 / 1,010.90 s), retriangulation + refinement 648.12 s (g6
+  768.04), **reconstruction 1,507.80 s = 25.1 min** (g6 2,231.93 s, R-059 4,535.88 s). Peak RSS **26.71 GB** (g6 23.76,
+  c6b 28.03), peak GPU 13,558 MiB (whole GPU, GP), GPU busy in 16 of 834 samples. `model_analyzer`: 1,159 / 1,159
+  registered, 585,615 points, 10,919,299 observations, track 18.6459, reprojection 0.6712 px. Pose / lens comparison
+  vs R-059 / c6b / g6: `dataset/r105/compare_scan6_t1t4.json` at the end of the series (filled in then). Why GP is
+  faster here than in g6 / R-101 (207 vs 358 / 298 s) on the same binary and database: not known (run-to-run
+  variation not measured for GP on the GPU).
+- **Accuracy (all four, `dataset/r105/compare_scan6_t1t4.json`, 1,159 frames each, metric poses; band = R-059 vs
+  `r061c6b`, the one CPU-vs-CPU pair):**
+
+  | vs R-059 | centre median / p95 / max (cm) | max rotation (°) | size ratio | points | reprojection (px) | fx / fy |
+  |---|---|---|---|---|---|---|
+  | band: c6b | 0.0007 / 0.0018 / 0.126 | 0.0247 | 0.999999 | 585,523 – 585,608 | 0.67121 – 0.67143 | 1428.7107 – .7115 / 1445.8188 – .8200 |
+  | GPU default g6 | 0.0006 / 0.0016 / 0.048 | 0.0097 | 1.000001 | 585,537 | 0.67144 | 1428.7113 / 1445.8190 |
+  | T1 `r105t1` (BA CPU) | 0.0007 / 0.0018 / 0.066 | 0.0167 | 1.000000 | 585,615 | 0.67122 | 1428.7149 / 1445.8216 |
+  | T2 `r105t2` (no fixed-rot.) | 0.0007 / **0.0026** / 0.048 | 0.0073 | 0.999998 | **585,686** | 0.67144 | 1428.7150 / 1445.8206 |
+  | T3 `r105t3` (2 rounds) | **0.0008** / **0.0020** / 0.096 | 0.0197 | 0.999999 | 585,534 | 0.67144 | 1428.7142 / 1445.8211 |
+  | T4 `r105t4` (cuDSS threads) | **0.0010** / **0.0020** / 0.102 | 0.0242 | 0.999998 | 585,550 | 0.67144 | 1428.7136 / 1445.8219 |
+
+  All maxima, rotations, size ratios and ARCore Sim3 (174 inliers, 4.846 cm median) are inside the band. **Strictly
+  outside the band** (one CPU pair, so a narrow band): medians / p95 of T2 – T4 by ≤ 0.0008 cm (8 µm); against c6b
+  also T1 (median 0.0009, p95 0.0023 cm); T2's points (+78) and track length 18.6438 (band 18.6456 – 18.6482);
+  reprojection of T2 – T4 by +0.00001 px (the GPU default g6 too); fx of all four by +0.003 px (0.0002 %). k1 / k2
+  equal to 5 decimals (0.07126 / −0.11022). Largest pair difference between any two runs: 0.126 cm (the CPU pair).
+- **Verdict:** **fastest option** (reconstruction 25.1 min vs 37.2 GPU default, 75.6 CPU R-059; BA 620.6 s vs 1,073.2 s);
+  accuracy inside the band on every maximum, a few µm outside on medians against c6b. One run only (GP time varied
+  207 – 363 s across T1 – T4 on identical GP settings, so single times are noisy). Not checked downstream. Decision →
+  Umair (D-092).
+
+### R-106 · 2026-11-23 · Step 3.19 T2: skip BA's fixed-rotation pass (scan #6 map stage, tag `r105t2`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `43a3b4e` + `scripts/r105_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **References (same database):** R-059 (CPU), `r061c6b` (CPU repeat), `r061g6` (GPU default), R-061. Accuracy rule: every `compare_sfm.py` value inside the R-059-vs-`r061c6b` spread.
+- **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
+  `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t2 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_skip_fixed_rotation_stage 1"`
+- **Goal:** time saved in BA and accuracy kept?
+- **Start → end:** 2026-11-23 13:16:06 → 13:49:29 = **33.4 min** (map stage wall 32:34.12). Free RAM 26 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r105t2_sfm/`. `global_mapper.log`: global positioning 331.87 s (GPU), **iterative BA 854.86 s** on the
+  GPU without the fixed-rotation pass (`r061g6` GPU with it 1,073.24 s; R-105 CPU with it 620.59 s), retriangulation +
+  refinement 619.81 s, **reconstruction 1,838.67 s = 30.6 min** (g6 2,231.93 s). Peak RSS 23.91 GB, peak GPU 13,558
+  MiB, busy in 44 of 999 samples. `model_analyzer`: 585,686 points, 10,919,440 observations, reprojection 0.6714 px.
+- **Verdict:** inconclusive / not better than T1: BA 854.9 s on the GPU vs 620.6 s for T1 with the pass kept; T2 on the CPU (T1 + T2) not tested. Accuracy: see R-105. Decision → Umair (D-092).
+
+### R-107 · 2026-11-23 · Step 3.19 T3: 2 BA rounds instead of 3 (scan #6 map stage, tag `r105t3`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `43a3b4e` + `scripts/r105_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **References (same database):** R-059 (CPU), `r061c6b` (CPU repeat), `r061g6` (GPU default), R-061. Accuracy rule: every `compare_sfm.py` value inside the R-059-vs-`r061c6b` spread.
+- **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
+  `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t3 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_num_iterations 2"`
+- **Goal:** time saved in BA and accuracy kept?
+- **Start → end:** 2026-11-23 13:49:29 → 14:26:17 = **36.8 min** (map stage wall 36:02.07). Free RAM 26 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r105t3_sfm/`. `global_mapper.log`: global positioning 362.97 s (GPU), **iterative BA 914.94 s** on the
+  GPU with 2 rounds (`r061g6` 3 rounds 1,073.24 s; R-106 without fixed-rotation pass 854.86 s; R-105 on the CPU
+  620.59 s), retriangulation + refinement 726.66 s, **reconstruction 2,039.21 s = 34.0 min** (g6 2,231.93 s). Peak RSS
+  24.17 GB, peak GPU 13,558 MiB, busy in 38 of 1,102 samples. `model_analyzer`: 585,534 points, 10,918,348
+  observations, reprojection 0.6714 px.
+- **Verdict:** rejected candidate (agent's reading, Umair decides): BA 914.9 s saves ~2.6 min vs 3 rounds and is slower than T1; accuracy see R-105. Decision → Umair (D-092).
+
+### R-108 · 2026-11-23 · Step 3.19 T4: cuDSS with CPU threads (scan #6 map stage, tag `r105t4`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically once R-101 has finished) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `43a3b4e` + `scripts/r105_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **References (same database):** R-059 (CPU), `r061c6b` (CPU repeat), `r061g6` (GPU default), R-061. Accuracy rule: every `compare_sfm.py` value inside the R-059-vs-`r061c6b` spread.
+- **Command(s):** in screen `r105` (`scripts/r105_series.sh`, one after another, each waits for no other pipeline job and ≥ 25 GB free RAM):
+  ``CUDSS_THREADING_LIB=$HOME/micromamba/envs/bs-colmap2/lib/libcudss_mtlayer_gomp.so.0` scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r105t4 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
+- **Goal:** does cuDSS's multithreading layer make GP / BA on the GPU faster (vs `r061g6`: GP 358.11 s, BA 1,073.24 s; R-101 GP 298.15 s, BA 1,231.62 s)?
+- **Start → end:** 2026-11-23 14:26:17 → 15:05:55 = **39.6 min** (map stage wall 38:47.38). Free RAM 26 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r105t4_sfm/`. `global_mapper.log`: global positioning 337.79 s, iterative BA 1,115.12 s,
+  retriangulation + refinement 718.25 s, reconstruction 2,205.49 s = 36.8 min (g6 without the variable: 358.11 /
+  1,073.24 / 768.04 / 2,231.93 s). Peak RSS 24.59 GB, peak GPU 13,558 MiB, busy in 36 of 1,188 samples.
+  `model_analyzer`: 585,550 points, 10,918,938 observations, reprojection 0.6714 px. Whether cuDSS actually loaded the
+  threading layer is not shown in any log (not verified).
+- **Verdict:** rejected candidate (agent's reading, Umair decides): no gain (BA 1,115.1 vs 1,073.2 s, reconstruction 2,205.5 vs 2,231.9 s, inside the run-to-run spread); accuracy see R-105. Decision → Umair (D-092).
+
+### R-109 · 2026-11-23 · Step 3.19 T5: global positioning on the GPU with only ~8 GB VRAM free (map stage, tag `r109v8`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `filler (torch tensor in bs-ns, leaves 8 GiB free) + timeout 90m scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r109v8 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
+- **Goal:** what cuDSS / COLMAP do when global positioning needs more VRAM than is free (scan #6 needs 12.9 – 15.2 GB, R-061 / R-101): crash, error or silent CPU fallback. Known before any automatic GPU / CPU choice. `gpu.csv` includes the filler's memory.
+- **Start → end:** 2026-11-23 15:56:00 → 15:59:23 = **3.4 min** (map stage failed after 87.3 s of reconstruction). Filler (15:56:04): "filler holds 10946 MiB; GPU free now 8168 MiB of 20019"; nvidia-smi 11,852 / 20,475 MiB used.
+- **Errors during the run:**
+  1. 15:59:14 global positioning (the expected test outcome, not a set-up error) — `Linear solver fatal error:
+     cudssExecute with CUDSS_PHASE_FACTORIZATION failed Got error: CUDSS_STATUS_ALLOC_FAILED`, then `Terminating: Linear
+     solver failed due to unrecoverable non-numeric causes`, `Ceres Solver Report: Iterations: 1 ... Termination:
+     FAILURE`, `Global mapping failed`, `Failed to create sparse model`; `sfm_colmap.py` exits with
+     `CalledProcessError`, `sfm_map_test.sh` exit 1. → cause: cuDSS factorization needs more VRAM than the 8.2 GB left
+     free; Ceres 2.3.0dev1 does not enable cuDSS hybrid memory (STATUS §7.2) and COLMAP has no fallback to the CPU. →
+     the series stopped the filler and went on to T7 (resolved: yes, the test is answered).
+- **Result:** `work_r109v8_sfm/global_mapper.log`. Rotation averaging and track establishment ran as usual (752,167
+  tracks); global positioning failed at the first factorization, 15:58:36 → 15:59:14. Peak whole-GPU memory 16,728
+  MiB (filler 11,852 MiB incl. its context + ~4.9 GB COLMAP at the failure). **No silent CPU fallback, no hang: a hard
+  error after ~1.5 min of global positioning, and no model.**
+- **Verdict:** answered: with GP on the GPU, a scan that does not fit fails fast. An automatic choice (COMPLETION_PLAN
+  I3) must therefore either predict the VRAM need before starting (T6 / T7) or catch this error and rerun GP on the
+  CPU (`--GlobalMapper.gp_use_gpu 0`; costs ~1.5 min + track establishment). Only on this PC with an artificial
+  limit; not run on a real 8 GB card (RTX 3070).
+
+### R-110 · 2026-11-23 · Step 3.19 T6: scan #7 global positioning on the GPU (VRAM model) (map stage, tag `r110g7`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #7 `dataset/scan_007_e6d4f090f88e`, copy of R-040's database (`work_r1118`; 12,684,881 observations, 848,461 tracks kept); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_007_e6d4f090f88e r1118 r110g7 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20`
+- **Goal:** peak VRAM vs observations / tracks, with scan #3 (R-061 `r061g`: 2,400 MiB) and scan #6 (`r061g6`: 12,884 MiB, 12,558,326 obs, 752,167 tracks); accuracy vs R-040 (one CPU run, no noise band for scan #7).
+- **Start → end:** 2026-11-23 15:06:28 → 15:56:00 = **49.5 min** (map stage wall 48:43.45). Free RAM 26 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r110g7_sfm/`. `global_mapper.log` GPU vs R-040 CPU (`work_r1118_sfm`): global positioning
+  **252.53 s** vs 2,162.92 s, iterative BA (GPU) 1,651.00 vs 1,762.69 s, retriangulation + refinement 875.79 vs
+  1,141.23 s, **reconstruction 2,814.32 s = 46.9 min** vs 5,099.49 s = 85.0 min. **Peak GPU 14,826 MiB** (whole GPU,
+  baseline 717 MiB; 848,461 tracks, 12,684,881 observations), busy in 32 of 1,484 samples; **peak RSS 27.46 GB** (of 30;
+  the highest of these tests). `model_analyzer`: 673,097 points, 10,567,971 observations, reprojection 0.7845 px.
+  Vs R-040 (`dataset/r109/compare_scan7.json`): 1,160 / 1,160 registered in both, points 673,097 vs 670,374,
+  observations 10,567,971 vs 10,430,421, reprojection 0.7845 vs 0.7822 px, fx / fy 1427.789 / 1449.593 vs 1427.830 /
+  1449.660, ARCore Sim3 241 / 4.741 vs 241 / 4.732 cm; metric poses median 0.033 cm, p95 0.257 cm, max 0.652 cm,
+  0.161°, size 1.000098. **Not a same-code comparison:** R-040 ran on `feature/viewer-scan-008` @ `b969f49`
+  (2026-11-18) and there is no CPU repeat of scan #7, so no noise band; these differences are not attributed to the
+  GPU. VRAM points so far (peak whole-GPU
+  memory, GP phase): scan #3 2,400 MiB (R-061, 1.34 M obs), scan #6 12,884 – 13,558 MiB (12.56 M obs at establishment,
+  752 k tracks; R-101 15,240 MiB at 30 s samples), scan #7 14,826 MiB (12.68 M obs, 848 k tracks).
+- **Verdict:** measured (a data point for the VRAM model, no option to adopt). Neither scan #6 nor #7 fits 8 GB with GP on the GPU at full tracks.
+
+### R-111 · 2026-11-23 · Step 3.19 T7a: global positioning with at most 400,000 tracks (map stage, tag `r111k4`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r111k4 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.keep_max_num_tracks 400000"`
+- **Goal:** peak VRAM and accuracy with 400 k of scan #6's 752,167 tracks: can GP fit an 8 GB GPU without leaving the CPU noise band? (Whether BA / retriangulation still use every point: read from the model.)
+- **Start → end:** 2026-11-23 15:59:23 → 16:34:18 = **34.9 min** (map stage wall 34:07.31). Free RAM 27 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r111k4_sfm/`. Track establishment: 752,167 tracks kept, "after filtering: 400000" for GP.
+  `global_mapper.log`: global positioning **244.54 s** (GPU), iterative BA 1,018.84 s (GPU), retriangulation +
+  refinement 634.92 s, reconstruction 1,930.13 s = 32.2 min (g6 full tracks: 358.11 / 1,073.24 / 768.04 / 2,231.93 s).
+  **Peak GPU 8,808 MiB** whole GPU at 16:02:16 (GP; baseline 717 MiB, so ~8.1 GB for COLMAP) vs 13,558 MiB with all
+  752 k tracks (R-105 – R-108); peak RSS 23.34 GB. `model_analyzer`: 1,159 / 1,159 registered, **585,607 points**
+  (full tracks 585,523 – 585,686: retriangulation restores the dropped tracks), 10,918,864 observations, reprojection
+  0.6712 px. Pose / lens comparison: `dataset/r109/compare_scan6_t5t8.json` at the end of the series.
+- **Accuracy** (`dataset/r109/compare_scan6_t5t8.json`, 1,159 frames, metric poses) vs R-059 / c6b / g6: median
+  0.0010 / 0.0010 / 0.0011 cm, p95 0.0019 / **0.0022** / **0.0021** cm, max 0.019 / 0.109 / 0.041 cm, rotation max
+  0.0039 / 0.0232 / 0.0080°, size 0.999997 – 0.999999; points 585,607, reprojection 0.67122 px, fx / fy 1428.7148 /
+  1445.8208 (**fx +0.0007 above the band**), k1 / k2 0.071263 / −0.110219.
+  Band (CPU vs CPU, now three CPU runs: R-059, c6b, R-113 `r113c`): centre median ≤ 0.0008 cm, p95 ≤ 0.0018 cm, max
+  ≤ **0.143 cm** (c6b – r113c; R-059 – c6b 0.126), rotation max ≤ 0.0285°, size ratio 0.999999 – 1.000002, points
+  585,523 – 585,608, reprojection 0.67121 – 0.67146 px, fx 1428.7107 – 1428.7141, fy 1445.8188 – 1445.8212, k1 / k2
+  0.071260 – 0.071264 / −0.110221 – −0.110217. ARCore Sim3 174 inliers / 4.846 cm in every run.
+  Outside the band: medians by ≤ 0.0003 cm (3 µm), p95 by ≤ 0.0004 cm, fx by 0.0007 px. Maxima inside.
+- **Verdict:** timing / VRAM measured (accuracy: maxima inside the CPU band, medians a few µm outside): 400 k tracks cut GP VRAM ~40 % but still need ~8.1 GB, just above what an 8 GB card has free; R-112 (200 k) is the candidate for 8 GB.
+
+### R-112 · 2026-11-23 · Step 3.19 T7b: global positioning with at most 200,000 tracks (map stage, tag `r112k2`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r112k2 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.keep_max_num_tracks 200000"`
+- **Goal:** as R-111 with 200 k tracks.
+- **Start → end:** 2026-11-23 16:34:18 → 16:56:15 = **21.9 min** (map stage wall 21:08.01). Free RAM 25 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r112k2_sfm/`. "after filtering: 200000" of 752,167 tracks. `global_mapper.log`: global positioning
+  **196.16 s** (GPU), **iterative BA 309.76 s** (GPU; full tracks 620.6 – 1,115.1 s: BA runs before retriangulation,
+  so it also works on the 200 k tracks), retriangulation + refinement 611.80 s, **reconstruction 1,149.78 s = 19.2
+  min** (g6 2,231.93 s, R-105 T1 1,507.80 s, R-059 CPU 4,535.88 s). **Peak GPU 5,730 MiB** whole GPU at 16:37:01
+  (~5.0 GB for COLMAP; 400 k: 8,808, full: 13,558 MiB); peak RSS 19.17 GB (full tracks 23.3 – 26.7 GB).
+  `model_analyzer`: 1,159 / 1,159 registered, 585,600 points, 10,918,774 observations, reprojection 0.6713 px.
+- **Accuracy** (`dataset/r109/compare_scan6_t5t8.json`) vs R-059 / c6b / g6: median 0.0011 / 0.0011 / 0.0010 cm,
+  **p95 0.0037 / 0.0036 / 0.0041 cm** (band ≤ 0.0018: twice the CPU spread), **max 0.157 / 0.180 / 0.180 cm** (band
+  ≤ 0.143), **rotation max 0.0355°** (band ≤ 0.0285), size 0.999996 – 0.999998; points 585,600, track 18.6454,
+  reprojection 0.67127 px (inside), **fx / fy 1428.7160 / 1445.8214** (both above the band, by 0.0019 / 0.0002 px), k1
+  / k2 0.071263 / −0.110219 (inside). Band: see R-111.
+- **Verdict:** **outside the CPU band** on p95, max and rotation (largest camera difference 0.180 cm vs 0.143 cm between CPU runs; every value still < 2 mm / 0.04°). The fastest map stage so far and the first scan #6 GP that fits an 8 GB GPU (5.7 GB peak, not tested on a real 8 GB card); by the strict rule (R-061) not adoptable as it is; whether < 2 mm is acceptable, or whether a downstream check decides, is Umair's call.
+
+### R-113 · 2026-11-23 · Step 3.19 T8: all CPU with the Ceres full report (map stage, tag `r113c`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: run the next tests automatically) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `1e2fc6f` + `scripts/r109_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`, 1,159 frames); new folders only, sources untouched
+- **Command(s):** in screen `r109` (`scripts/r109_series.sh`, starts after `r105_series.sh` ends; each test waits for no other pipeline job and ≥ 25 GB free RAM): `GLOG_v=2 scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r113c ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0"`
+- **Goal:** confirm why CPU global positioning uses one of 28 threads (inferred: serial sparse factorization) from Ceres's report (linear solver, threads, time in linear solver vs residual evaluation). `GLOG_v=2` slows the run, so its times are not clean timings.
+- **Start → end:** 2026-11-23 16:56:15 → 18:06:15 = **70.0 min** (map stage wall 1:09:12, peak RSS 27.46 GB). Free RAM
+  26 GB at start.
+- **Errors during the run:**
+  1. 17:44 (found while checking) map stage — `GLOG_v=2` had no effect: `global_mapper.log` has 39 lines (4 KB) and
+     only Ceres's one-line summary (`Ceres Solver Report: Iterations: 48, ... Termination: CONVERGENCE`), no full
+     report (linear solver, threads, time per part). → cause: COLMAP 4.2 / Ceres 2.3 log through absl
+     (`All log messages before absl::InitializeLog() is called are written to STDERR` in R-109's log), which ignores
+     glog's `GLOG_v`; the agent's plan assumed glog. → workaround: thread snapshot with `top -H` during the CPU BA
+     (17:44): 34 threads, 2,678 % CPU, 28 threads > 50 %; the main thread had used **46.9 min of CPU time**, each worker
+     ~0.7 min (started for BA), i.e. global positioning (37.3 min) ran on the main thread alone. The run is left to
+     finish as a clean all-CPU timing with the new binary. The full Ceres report would need COLMAP's own verbosity
+     option (`--log_level` / `-v`, not checked) or a code change (resolved: partly; cause of the single thread
+     confirmed by thread CPU times, not by Ceres's report).
+- **Result:** `work_r113c_sfm/`, all CPU with the new binary (Ceres 2.3): rotation averaging 0.77 s, track
+  establishment 30.22 s, **global positioning 2,236.77 s** (48 iterations, CONVERGENCE; R-059 old binary 2,240.92, c6b
+  2,322.37 s), **iterative BA 1,057.30 s** (R-105 T1, BA on the CPU after GPU GP: 620.59 s; R-059 / c6b 1,528.52 /
+  1,010.90 s), retriangulation + refinement 703.66 s, **reconstruction 4,030.93 s = 67.2 min** (R-059 75.6, c6b 71.2).
+  GPU unused (717 MiB, 0 of 2,098 samples busy). Model: 585,562 points, reprojection 0.67146 px, fx / fy 1428.7141 /
+  1445.8212. Accuracy vs R-059 / c6b / g6: median 0.0007 / 0.0008 / 0.0006, p95 0.0016 / 0.0018 / 0.0016, max 0.042 /
+  **0.143** / 0.066 cm, rotation max 0.0078 / 0.0285 / 0.0144°: a third CPU run, used to widen the CPU band (R-111).
+  Thread use: see error 1.
+- **Verdict:** kept as the third CPU reference. CPU GP confirmed single-threaded (thread CPU times, not Ceres's
+  report). BA on the CPU varied 620.6 s (R-105) vs 1,057.3 s (here) with the same BA setting: cause not known; R-114
+  repeats R-105.
+
+### R-114 · 2026-11-23 · T1 repeat: GP on the GPU, BA on the CPU (scan #6 map stage, tag `r114t1`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: "do that gpu + cpu", D-092) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `2b17278` + `scripts/r114_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, copy of R-059's database (`work_r1119b6`); new folders only
+- **Command(s):** in screen `r114` (`scripts/r114_series.sh`, starts after `r109_series.sh` ends; waits for ≥ 25 GB free RAM): `scripts/sfm_map_test.sh dataset/scan_006_1e457a214ce1 r1119b6 r114t1 ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`
+- **Goal:** is R-105's time (BA 620.6 s, reconstruction 1,507.8 s) repeatable, and is the model inside the CPU band again (R-105 had a single run).
+- **Start → end:** 2026-11-23 18:07:05 → 18:46:43 = **39.6 min** (map stage wall 38:47.92, peak RSS 24.11 GB). Free RAM 26 GB at start.
+- **Errors during the run:** none
+- **Result:** `work_r114t1_sfm/`. Global positioning 273.00 s (GPU), **iterative BA 1,251.47 s on the CPU** (R-105,
+  same options: 620.59 s), retriangulation + refinement 649.03 s, **reconstruction 2,207.95 s = 36.8 min** (R-105
+  25.1 min; GPU default g6 37.2 min). Peak GPU 13,558 MiB. Model: 585,616 points, reprojection 0.67124 px.
+  **Why R-105 was faster** (per-round times from `global_mapper.log`, fixed-rotation pass + joint pass, s):
+  R-105 168 + 346 | 53 + 46 | stopped after 2 of 3 rounds (COLMAP ends BA early once a round changes little);
+  R-114 172 + 247 | 180 + 120 | 157 + 370; R-113 (CPU) 170 + 266 | 168 + 335 | 69 + 45; GPU BA: g6 176 + 352 | 157 + 287 |
+  60 + 37, R-108 179 + 308 | 169 + 363 | 52 + 38. Per round, BA on the CPU and on the GPU take about the same time
+  (round 1: CPU 420 – 515 s, GPU 475 – 530 s); the total depends on how many rounds run and how long the last ones
+  take, which varies between identical runs (multithreaded solves are not bit-identical). R-105's 25.1 min was a
+  short-BA run, not an effect of the CPU. Accuracy vs the other runs: `dataset/r114/compare_scan6_t1rep.json` at the
+  end of the series.
+- **Verdict:** **R-105's speed not reproduced**: BA on the CPU is not clearly faster than on the GPU (per round about
+  equal); D-092's main reason (620.6 vs 1,073.2 s) does not hold. BA on the CPU stays useful only where the GPU is too
+  small. Brought to Umair (D-092 under review).
+
+### R-115 · 2026-11-23 · T1 downstream: train + layout + semantics + mesh on R-105's map (tag `r105t1`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: "do that gpu + cpu", D-092) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `exp/colmap-cudss` @ `2b17278` + `scripts/r114_series.sh` (committed with this entry)
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, R-105's work folders `work_r105t1` / `work_r105t1_sfm` (map from T1)
+- **Command(s):** in screen `r114`, after R-114: `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh dataset/scan_006_1e457a214ce1 r105t1 --from export -- --sfm_args "--retrieval 20" --init fmvs --planar 0.2 --blur 0.0222 --pgsr` (R-059's run_v8 args; GPU COLMAP for PatchMatch as in R-101); then `eval_offpath.py` on the 116 training views of R-101 (`offpath_test.txt` copied) for the R-059, R-101 and T1 splats; `compare_sfm.py` r059 / c6b / g6 / t1 / t1 repeat
+- **Goal:** the downstream check D-092 asks for before T1 becomes a default: layout (height, walls, corners, closed), floor area, fixtures (classes, counts, sizes), render score vs R-059 / R-101; stage times.
+- **Start → end:** 2026-11-23 18:46:43 → 20:23:49 = **97.1 min** ("=== all done"; eval + compare to 20:24:11). Stage
+  times (`timing.json`, `stages.tsv`) vs R-101 / R-059: export 0.01, prior 5.32 (5.21 / 5.23), init 19.40 (19.42 /
+  19.41), train 50.64 (50.65 / 50.53), ply 0.74, layout 1.3 (1.6 / 1.4), sem2d 17.6 (17.6 / 17.6), sem3d / verify /
+  sem3d2 0.2 each, mesh 0.2, meshlabels 1.2, web 0.1, plan 0.0 min.
+- **Errors during the run:**
+  1. 20:23:49 `run_full.sh` exit 1 after "=== all done" (series: `=== r115 FAILED (exit 1)`), `gpu.csv` stops at
+     19:11:45 (training start) → cause: R-061 error 11 (GPU monitor subshell dies, the EXIT trap's `kill` fails);
+     outputs complete → fix waits on `fix/run-full-exit-code` (`da145a1`, Umair's test) (resolved: no, known).
+- **Result:** `work_r105t1_sfm/gs_r105t1/` (`splat.ply`, 2,040,978 splats), web bundle
+  `prototype/web-ui/public/scans/scan_006_1e457a214ce1_r105t1/` (not published). **Render** (`eval_offpath.py`, R-101's
+  116 training views, rendered from T1's cameras): R-059 PSNR 23.55 / SSIM 0.8420 / sharpness 0.74 / flatness 0.64 cm;
+  R-101 23.55 / 0.8419 / 0.74 / 0.65; **T1 23.55 / 0.8418 / 0.74 / 0.66 cm**. **Layout**: height 3.048 m (R-059 3.050,
+  R-101 3.047), closed, no warnings, 7 walls 4.006 / 5.260 / 4.394 / 1.705 / 2.319 / 0.740 / 0.987 m (within 3 mm of
+  R-059), corners 89.6 / 89.8 / 90.0 / 82.7 / 87.1 / 89.3°. **Semantics v10**: floor area 19.79 m², ceiling 3.077 m,
+  tilt 0.20 / 0.25°; **12 fixtures** (R-059 / R-101: 11): door, window, doorway, ceiling light as before, **6 light
+  switches** (+1: 0.13 × 0.08 m at 1.23 m), **2 power sockets** (+1: 0.10 × 0.07 m at 1.08 m), **no ceiling fan**: the
+  fan was found (22 views, 6,535 Gaussians) but measured **1.93 m wide** (R-059 1.54, R-101 1.47) and rejected by the
+  rule "fan: 0.6-1.8 m wide, under the ceiling, away from walls"; 62 rejected. **SfM** (`dataset/r114/compare_scan6_t1rep.json`):
+  T1 / T1 repeat vs R-059 max 0.066 / 0.045 cm, 0.017 / 0.007°, T1 vs T1 repeat max 0.024 cm, all inside the CPU band.
+- **Verdict:** downstream equal to R-059 / R-101 on render score, layout and floor area; **fixtures differ** (fan lost
+  to a width threshold, two extra small plates). The SfM poses of T1 are within 0.07 cm of R-059, so the fixture
+  differences come from training / semantics run-to-run variation crossing hard thresholds, not from the SfM change
+  (inferred: one downstream run per map, training noise not measured on scan #6). Whether the new switch / socket are
+  real: not checked by a person.
+
+### R-116 · 2026-11-23 · GPU out-of-memory fallback: unit test + R-109's setup again with the fix (scan #6, tag `r116fb`)
+- **Who / machine:** agent for Umair (Umair, 2026-11-23: "Fix this, please" after R-109) · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `feature/gpu-oom-fallback` @ `b613bc6` (worktree `../BuildScan3D-wt-gpufallback`; its `sfm_colmap.py`, D-093); records on `exp/colmap-cudss`
+- **Dataset:** scan #6, copy of R-059's database (`work_r1119b6`); new folders only
+- **Command(s):** `screen -dmS r116 bash -c 'cd ../BuildScan3D-wt-gpufallback && scripts/r116_fallback_test.sh; ...'`; waits for the r105 / r109 / r114 series; 1. `tests/test_sfm_gpu_fallback.py` with a small runner (no pytest in the envs); 2. filler leaving 8 GiB VRAM free + `timeout 150m scripts/sfm_map_test.sh <scan #6> r1119b6 r116fb ~/micromamba/envs/bs-colmap2/bin/colmap --retrieval 20 --mapper_args="--GlobalMapper.ba_ceres_use_gpu 0"`; `compare_sfm.py` r059 / c6b / t1 / fb
+- **Goal:** where R-109 stopped with no model, the fixed map step must fail on the GPU, rerun on the CPU (`gpu_fallback.json`, `global_mapper_gpu_failed.log`) and give a model inside the CPU band; time of the whole fallback.
+- **Start → end:** 2026-11-23 20:24:22 → 21:40:12 = **75.8 min** (map stage wall 1:14:56, peak RSS 27.61 GB; undistort 0:30, export 0:13). Free RAM 26 GB at start. Unit test (20:24:22 – 20:24:23): **3 / 3 passed** (`test_fallback_can_be_switched_off`, `test_gpu_oom_reruns_on_cpu`, `test_other_errors_still_fail`). Filler 20:24:25: "filler holds 10946 MiB; GPU free now 8168 MiB of 20019".
+- **Errors during the run:** none (the GPU failure is the tested event, handled by the fix).
+- **Result:** `work_r116fb_sfm/`. `test.log`: "GPU out of memory in global_mapper after 191.7 s (ALLOC_FAILED):
+  rerunning on the CPU with --GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0 (log kept as
+  global_mapper_gpu_failed.log)"; `gpu_fallback.json` written and copied into `report.json` (`gpu_fallback`, reason
+  `CUDSS_STATUS_ALLOC_FAILED`). CPU rerun: global positioning 2,395.94 s, BA 979.52 s, retriangulation + refinement
+  771.94 s, reconstruction 4,181.88 s = 69.7 min (R-113 all-CPU: 4,030.93 s); whole map stage incl. the failed attempt
+  74.9 min. Peak GPU 16,728 MiB (filler + failed attempt), GPU busy 7 of 2,270 samples. Model: 1,159 / 1,159
+  registered, 585,546 points, reprojection 0.67147 px, fx / fy 1428.7111 / 1445.8188, ARCore Sim3 174 / 4.846 cm.
+  Accuracy (`dataset/r116/compare_r116.json`) vs R-059 / c6b / T1: max 0.041 / 0.102 / 0.050 cm, rotation max 0.0076
+  / 0.0215 / 0.0151°, p95 0.0023 / 0.0025 / 0.0029 cm, size 1.000001 – 1.000002: maxima inside the CPU band (≤ 0.143
+  cm), p95 slightly above (band 0.0018).
+- **Verdict:** **fix works**: where R-109 ended with no model, the map stage now loses 3.2 min on the GPU attempt
+  and finishes on the CPU with a model inside the CPU band. Not tested on a real 8 GB card; merge is Umair's
+  (`feature/gpu-oom-fallback`, D-093).
+
+### R-148 · 2026-11-30 · scan #6: first `--auto` run on this PC, merged branch, GPU COLMAP (tag `auto1`)
+- **Who / machine:** agent for Umair ("merge the optimized pipeline and test it") · this PC (Ubuntu, RTX 4000 Ada, 20 GB)
+- **Branch / commit:** `feature/final-product` (worktree `../BuildScan3D-final`): `feature/auto-pipeline` `e554fd8` + speed work, merge `949c50c`
+- **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1`, from the raw video; new folders only
+- **Command(s):** in screen `run-auto1`: `BUILDSCAN_COLMAP=$HOME/micromamba/envs/bs-colmap2/bin/colmap scripts/run_full.sh /home/i230662/Desktop/BuildScan3D/dataset/scan_006_1e457a214ce1 auto1 -- --auto`
+- **Goal:** does raw video → web bundle work end to end here; time vs R-101 (148.2 min) and R-059 (183.8); layout (3.05 m, 7 walls, closed) and fixtures (11) vs both; R-147's layout rule on an L-shaped room; render score.
+- **Set-up:** `depth_anything_3` 0.1.1 (wheel sha256 d7de119f…6542 = PyPI) in `~/.cache/buildscan/da3`, dependencies `--no-deps` in `da3_deps`, DA3-BASE at HF revision f4a6c9b3, sha256 e01067dc…78b5 (as in R-131). Smoke test: 32 frames, finite, 1.4 s, 2.8 GB VRAM. Tests before the run: one failure (`test_changelog`, known), ruff clean.
+- **Start → end:** 2026-11-30 12:19:22 → 12:21:52 = 2.5 min, **stopped** at Umair's request ("don't need to run anything now") in SfM feature matching. Stage times: select 0.52 min
+- **Errors during the run:** none (stopped by hand).
+- **Result:** no model. 1,013 frames selected; partial `work_auto1`, `work_auto1_sfm` (3.0 GB) kept.
+- **Verdict:** stopped, nothing concluded: `--auto` is still untested on this PC past frame selection. A new run needs a new ID and tag.

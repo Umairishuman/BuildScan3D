@@ -64,10 +64,20 @@ def _read(f) -> dict[str, int]:
     return out
 
 
+RECORDING_FILES = ("meta.json", "dataset.mp4", "camera.csv", "poses.csv")
+
+
+def _is_recording(p: Path) -> bool:
+    """A numbered upload folder (scan_NNN_<id>) or a folder with capture files. Other folders in dataset/ (test logs
+    such as dataset/r061/, 2026-11-23) get no number."""
+    return bool(NUMBERED.match(p.name)) or any((p / n).exists() for n in RECORDING_FILES)
+
+
 def _register_unknown(root: Path, f, known: dict[str, int]) -> dict[str, int]:
-    """Adds every folder of root that has no number yet (oldest first); returns the full register."""
+    """Adds every recording folder of root that has no number yet (oldest first); returns the full register."""
     nxt = max(known.values(), default=0) + 1
-    new = [p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".") and p.name not in known]
+    new = [p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".") and p.name not in known
+           and _is_recording(p)]
     new.sort(key=lambda p: (int(NUMBERED.match(p.name).group(1)) if NUMBERED.match(p.name) else 10**9, _created(p)))
     for p in new:
         m = NUMBERED.match(p.name)

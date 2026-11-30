@@ -30,6 +30,7 @@ myenv/
 # COLMAP binary download (380 MB, see TODO.md)
 tools/colmap_dl/
 tools/cudnn9/
+tools/colmap2-build/
 
 
 # saved best models (large binaries, kept locally)
@@ -47,6 +48,7 @@ saved_models/
 !*.sty
 !*.bib
 !report/mid-eval/F26_FYP1_Mid_Report_LaTeX_Complete/ThesisFigs/*.jpg
+!report/final-eval/BuildScan3D_Final_Report/ThesisFigs/*.jpg
 
 # LaTeX build artefacts (the PDF and .bbl stay tracked)
 *.aux

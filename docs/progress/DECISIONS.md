@@ -713,6 +713,25 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** a cap exactly at 10 GB (no headroom); counting only the live scans (archive is billed too).
 - **By:** Umair · **Source:** session 2026-11-19 · **Status:** Active
 
+## D-078 · 2026-11-19 · How to get a cuDSS (GPU) COLMAP: conda-forge deps + COLMAP 4.2.0 built from source, in `bs-colmap2`
+- **Decision:** build a new env `bs-colmap2` from the same conda-forge dependencies as `bs-colmap` (CUDA 12.9,
+  suitesparse 7.10.1, eigen 5.0.1, ...) plus `ceres-solver 2.3.0dev1` GPU build (`conda-forge/label/ceres_solver_dev`,
+  with `libcudss` 0.8), and compile only COLMAP **4.2.0** (the version in `bs-colmap`) against it, CUDA arch 89. The
+  build is scripted so Docker / RunPod can repeat it. This only chooses the build path: **switching the pipeline to the
+  new binary is a separate decision**, made only after the R-061 accuracy test (accuracy before speed, Umair 2026-11-19).
+  `bs-colmap`, `toolpaths.py` and `run_full.sh` stay unchanged. Env install waits until no run is in SfM; the compile
+  waits until no run is going.
+- **Why:** no conda package exists: every linux-64 `colmap` 4.2.0 / 4.2.1 build on conda-forge (49 builds checked)
+  depends on `ceres-solver <2.3`, and Ceres's cuDSS sparse path needs ≥ 2.3. Reusing conda-forge for everything except
+  COLMAP keeps one compile and the same library versions as the working env.
+- **Evidence:** STATUS §7.2 cuDSS item (anaconda.org API, `bs-colmap/conda-meta`, 2026-11-19); R-059 `global_mapper.log`
+  fallback warning.
+- **Limits / not verified:** Ceres 2.3.0dev1 is a master snapshot (upstream latest tag is 2.2.0); whether COLMAP 4.2.0
+  compiles against it unpatched, build time, disk use, speed-up and VRAM are not measured yet.
+- **Rejected:** (B) building Ceres from source too: second build, more detection problems (kept as fallback if A
+  fails); (C) waiting for conda-forge: no date, nothing before 2026-12-04.
+- **By:** Umair · **Source:** session 2026-11-19 (options by the agent, A recommended) · **Status:** Active
+
 ## D-079 · 2026-11-19 · Run IDs that clashed between the two PCs: Tayyab's R-032 – R-040 become R-062 – R-070
 - **Decision:** when `master` (Tayyab's PR #7, runs on the RTX 3070 PC) and `feature/vercel-deploy` / `feature/step4-layout`
   (Umair's runs on the Ubuntu PC) were merged, both had used R-032 – R-040 for different runs. Tayyab's nine got the next
@@ -842,6 +861,147 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Muhammad Tayyab ("ok do whats best", 2026-11-23, after the agent recommended a separate block).
 - **Status:** Active.
 
+## D-097 · 2026-11-25 · Run Depth Anything 3 for the featureless test (outside the repo)
+
+- **Decision:** test ByteDance's Depth Anything 3 (`depth_anything_3` 0.1.1 wheel from PyPI, Apache-2.0 code; model
+  weights from Hugging Face, `depth-anything/DA3-LARGE`) on scan_009 chunks with `vggt_chunk.py --da3`, the same
+  checks as VGGT in R-093. Installed outside the repo and outside `nerfstudio-env`: `C:/Users/tyb/.cache/buildscan/da3`
+  (package) and `…/da3_deps` (einops, addict, omegaconf + antlr4 4.9.3, huggingface_hub 0.25.2, safetensors, with
+  `pip --target --no-deps`); modules only its export helpers need (moviepy, pycolmap, evo) are replaced by empty
+  stand-ins at import (`src/arcore3dgs/da3_loader.py`). Weight licences per model card (the largest DA3 models are
+  CC BY-NC: fine for this research test; a shipped product needs a licence check).
+- **Why:** VGGT could not place the blank-wall frames (R-093); DA3 reports better pose and geometry than VGGT and gives
+  depth consistent across frames, which targets the detached splat layers (Metric3D priors disagree 7 – 15 % between
+  frames). Literature search 2026-11-25 (LOG).
+- **Rejected alternatives:** installing DA3 with all its dependencies into `nerfstudio-env` (xformers, open3d,
+  gradio, moviepy: risk to the training environment); MapAnything first (kept as the second candidate).
+- **By:** Muhammad Tayyab ("ok complete these", 2026-11-25, the list included the DA3 test with its download).
+- **Status:** Active; the model choice is narrowed by D-098.
+
+## D-098 · 2026-11-26 · Only models whose weights allow commercial use go into the pipeline
+
+- **Decision:** the featureless work uses only models whose **weights** (not just code) are licensed for commercial
+  use. Depth Anything 3: DA3-BASE / DA3-SMALL (Apache 2.0, any-view) and DA3Metric-Large (Apache 2.0, single image)
+  are allowed; DA3-LARGE / DA3-GIANT (CC BY-NC 4.0, used in R-130) are research comparison only. Next candidate if
+  they fall short: MapAnything's Apache-2.0 checkpoint (`facebook/map-anything-apache`, accepts known poses and
+  intrinsics, so ARCore can be fed in). VGGT-1B-Commercial (Meta's own licence, gated, military use excluded) is
+  possible but second choice. The licence of every model already in the pipeline (Metric3D first) is to be checked.
+- **Why:** Tayyab: "these are not viable because our project has to be deployed". Training our own depth / pose model
+  is not feasible (data and GPU: 8 GB RTX 3070); our own part is the combination with ARCore, the analyzer and the
+  densify step.
+- **Evidence:** model cards checked 2026-11-26 (DA3-BASE, DA3-SMALL `license: apache-2.0` in the downloaded
+  README.md); web search for MapAnything, VGGT-1B-Commercial, MoGe-2 (MoGe code MIT, weights' licence not confirmed).
+  **Metric3D** (`mono_prior.py`, `torch.hub.load("yvanyin/metric3d")`, the current depth priors of v9): code
+  BSD-2-Clause, but the README marks it for non-commercial use and asks commercial users to contact the authors; no
+  separate weights licence found. So the current pipeline already has this problem: replacing Metric3D is part of
+  this work. First test: R-131.
+- **Rejected alternatives:** keep DA3-LARGE (non-commercial; a public non-commercial FYP demo would be allowed, but
+  the project is meant to be deployable); train a model from scratch (not feasible).
+- **By:** Muhammad Tayyab ("ok but these are not viable because our project has to be deployed, can we build our own
+  or do something with similar tools?", then "ok try", 2026-11-26).
+- **Status:** Active.
+
+## D-099 · 2026-11-27 · One automatic pipeline: `run_v8.py --auto`, the analyzer makes the per-recording choices
+
+- **Decision:** the user path is `scripts/run_full.sh <recording> <tag> -- --auto` (video in, web bundle with
+  splats, semantics and mesh out). `--auto` fixes the general recipe (frames without ARCore pose kept, retrieval
+  pairs, fast-MVS init, planar prior, blur model, PGSR-lite, camera refinement in training) and adds two stages:
+  `analyze` (`analyze_recording.py`: 5 s windows labelled textured / weak / featureless / hole, route) and `densify`
+  (extra video frames in weak / featureless windows, R-128). Depth priors: DA3-BASE with the confidence cut-off
+  (R-133, D-098) when the weights are present, else Metric3D. Every choice and its reason go to
+  `gs_<tag>/auto.json`. No hand-picked time ranges anywhere. Recordings normal SfM cannot place (route "sensor
+  path") are reported; the sensor-path camera chain (R-096) is not automated yet and comes next.
+- **Why:** Tayyab (2026-11-26): "currently we are nitpicking on the dataset by manually selecting what to run in which
+  parts of the video, i need this to be a generic pipeline or there to be an analyzer that can carry this out
+  properly ... the end goal is the user inputs video -> gets web viewer output with splat and semantics and mesh".
+- **Evidence:** R-128 (densify, +0.29 dB, +3.6 min), R-133 (DA3 + cut-off = best score, commercial-use model), R-120
+  (`--pose_opt`), R-023 (recipe). Test bench: R-134 onwards.
+- **Rejected alternatives:** a separate driver script (two places to keep in step with `run_v8.py`); automating the
+  sensor-path chain first (assembled over ~20 runs, never run end to end; too large for one night, PIPELINE_ANALYZER_PLAN).
+- **By:** Muhammad Tayyab (design proposed 2026-11-26, "ok continue and keep working over this night", 2026-11-27).
+- **Status:** Active.
+
+## D-100 · 2026-11-28 · Information security framework and usability review for the apps and the pipeline
+
+- **Decision:** the project follows the security framework in [docs/SECURITY.md](../SECURITY.md) (assets, nine
+  principles, data flow and trust boundaries, STRIDE threats, controls with their status, a PR checklist, a findings
+  log) and the usability principles in [docs/HCI.md](../HCI.md) (Nielsen's heuristics, WCAG 2.2 AA, Material touch
+  targets). First pass done on branch `feature/ux-security`: web viewer (load progress, recoverable errors, keyboard
+  shortcuts + Controls panel, Esc, phone layout, focus / reduced motion / contrast; CSP and security headers; the
+  sign-in page's untrue "256-bit encrypted" / "SOC 2 compliant" badges replaced by a true note), app (48 dp touch
+  targets, labelled record button with a 1 s double-tap guard, actionable error messages, screen-reader fixes,
+  network security config with HTTPS-only GitHub updates), pipeline (`weights_only=True` for VGGT weights).
+- **Why:** Tayyab (2026-11-28): "look into refining the web viewer and the mobile app in terms of usability, ensure
+  good HCI principles, also establish a decent framework of information security principles in our pipeline and
+  apps". The review found the server reachable by anyone on the LAN with no authentication, a configurable SSH target
+  and RunPod key behind an open `/config`, no web security headers, and false compliance claims on the sign-in page.
+- **Evidence:** docs/SECURITY.md §5 and §7 (findings with file / line), docs/HCI.md §2 – §3; web checks in
+  prototype/web-ui/STATUS.md (headless Chrome: policy enforced with no violation on three pages, phone layout).
+  Not tested with users, a screen reader or a real phone; the app changes were not compiled on this PC at the time
+  of writing.
+- **Rejected alternatives:** changing the upload server now (Umair's area, and he works on it from 2026-11-30: the
+  server items are findings S1 – S8 with proposed fixes, OD-20); real user accounts (W7, out of scope for the FYP
+  prototype); a strict nonce-based CSP (needs middleware and dynamic rendering of every page; the current policy
+  already blocks third-party scripts, framing and plugins).
+- **By:** Muhammad Tayyab (asked for the framework and the review, 2026-11-28); contents written by his agent; the
+  server controls are proposals for Umair (OD-20).
+- **Status:** Active.
+
+## D-092 · 2026-11-23 · Bundle adjustment on the CPU, global positioning on the GPU (Step 3.19 T1), after two checks
+- **Decision:** the option to make the default is T1: `--GlobalMapper.ba_ceres_use_gpu 0` with the GPU COLMAP
+  (`bs-colmap2`), i.e. global positioning on the GPU and bundle adjustment on the CPU. Before it is built in, two
+  checks run: R-114 (T1 repeated, timing noise and accuracy again) and R-115 (downstream on T1's map: train, layout,
+  fixtures, render score vs R-059 / R-101). The build itself (I2 in COMPLETION_PLAN 3.19) goes on a feature branch and
+  is tested by Umair before any merge. T2 (skip fixed-rotation pass), T3 (2 BA rounds) and T4 (cuDSS CPU threads) are
+  not adopted.
+- **Why:** R-105: BA 620.6 s on the CPU vs 1,073.2 s on the GPU (`r061g6`), reconstruction 25.1 vs 37.2 min (R-059
+  CPU 75.6 min); BA on the CPU is also the only way an 8 GB GPU runs it with GP on the GPU (BA needs < 0.65 GB VRAM).
+- **Evidence:** R-105 – R-108, `dataset/r105/compare_scan6_t1t4.json`: every maximum (0.066 cm, 0.017°), size ratio
+  and ARCore Sim3 inside the R-059-vs-`r061c6b` band; medians against c6b 2 µm and fx 0.003 px outside it (one-pair
+  band). T2 BA 854.9 s, T3 914.9 s, T4 1,115.1 s (all on the GPU).
+- **Rejected:** T2 / T3 / T4 (slower than T1 or no gain); keeping BA on the GPU (slower); adopting T1 from one run
+  without a downstream check (offered, not chosen).
+- **Limits:** one scan (#6); T1 + T2 together not tested; downstream not yet checked (R-115); RTX 3070 / RunPod not
+  tested.
+- **By:** Umair ("Okay than do that gpu + cpu", after the agent's three options with "T1 after a repeat and a
+  downstream check" recommended; the agent read it as that option) · **Source:** session 2026-11-23 · **Status:**
+  Active (default only once R-114 / R-115 pass and Umair has tested the build)
+- **Update 2026-11-23 18:47 (agent, new evidence; the decision is Umair's):** R-114 (T1 repeated) took BA 1,251.5 s
+  on the CPU, reconstruction 36.8 min, not R-105's 620.6 s / 25.1 min. R-105 had stopped BA after 2 of 3 rounds; per
+  round, CPU and GPU BA take about the same time (R-114 entry). The check D-092 required did not pass on speed.
+  **Status: under review**, waiting for Umair's answer.
+
+## D-093 · 2026-11-23 · When global positioning runs out of GPU memory, rerun the map step on the CPU
+- **Decision:** `sfm_colmap.py` (branch `feature/gpu-oom-fallback`, `b613bc6`): if `global_mapper` exits with a GPU
+  out-of-memory error (`ALLOC_FAILED`, `out of memory`, `cudaErrorMemoryAllocation` in its log), keep the log as
+  `global_mapper_gpu_failed.log`, write `gpu_fallback.json` (also into `report.json`) and rerun the map step with
+  `--GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0` (replacing those two options if given). Any other
+  error fails as before; `--gpu_fallback 0` switches it off. With the CPU `bs-colmap` this never triggers.
+- **Why:** R-109: scan #6 with 8.2 GB VRAM free (an RTX 3070's size) stops with `CUDSS_STATUS_ALLOC_FAILED`, no
+  model and no CPU fallback; with the GPU COLMAP (D-082) every scan too large for the GPU would fail the pipeline.
+- **Evidence:** R-109 (fails after ~1.5 min of GP, 3.4 min in all); unit test `tests/test_sfm_gpu_fallback.py`
+  (fake COLMAP); real check R-116 (queued).
+- **Rejected (for now):** predicting the VRAM need before starting and choosing GPU / fewer tracks / CPU up front
+  (COMPLETION_PLAN I3): needs the T6 / T7 numbers and is Umair's choice; the fallback stays useful as the safety net
+  under it.
+- **Limits:** the failed GPU attempt costs ~2 min (rotation averaging, track establishment, first factorization) on
+  scan #6; not tested on a real 8 GB card; the error text is matched, so a COLMAP / Ceres update with other wording
+  would need the pattern updated.
+- **By:** Umair (asked for the fix: "Fix this, please"); the approach (fallback on the error) was the agent's, to be
+  confirmed by Umair when he tests the branch · **Source:** session 2026-11-23 · **Status:** Active on the branch, not
+  merged (Umair tests before any merge)
+
+
+## D-101 · 2026-11-30 · Scan #6 test copies deleted (exception to D-049)
+
+- **Decision:** the work folders of 12 scan #6 test runs (r061c6b, r061g6, r105t1 – t4, r109v8, r111k4, r112k2, r113c,
+  r114t1, r116fb) deleted; R-059 (`r1119b6`), R-101 (`r071g6`) and R-058 (`r1119`) kept.
+- **Why:** disk 92 % full (37 GB free); 149 GB free afterwards. Databases were copies of R-059's.
+- **Evidence kept:** logs, camera models and reports under 5 MB, and R-115's `splat.ply`, in
+  `saved_models/2026-11-30_scan006_test_records/`. Not recoverable: the larger files.
+- **Rejected:** archiving everything (no second disk offered).
+- **By:** Umair ("delete the test copies of scan 6", 2026-11-30) · **Status:** Active
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
@@ -861,3 +1021,8 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | ~~OD-13~~ | ~~Step 4 defaults from 2026-11-19 (issues #8 – #18)~~ | Settled by D-075 (2026-11-19, Umair: all options on) |
 | ~~OD-14~~ | Closed 2026-11-18 by D-080 (Tayyab): option 1, then continue | — |
 | OD-15 | scan_009 / captures where SfM fails: (a) add the sensor-path recipe (`gyro_loop_bias.py` → `rot_sfm.py --bg_json --max_dt 300` → `prior_ba.py`) as a pipeline option used when the SfM scale check fails; (b) keep it as a manual experiment; (c) drop it and re-record such rooms. Also: which scan_009 model to show (`scan-009-gyro` R-047 or `scan-009-loop` R-071)? | R-071: loop closed, 680 frames, scale check ok, training-view PSNR ≈ R-047 (370 frames), scale ~2× off; R-072: position error 72 → 31 cm median on newRoom, still far worse than normal SfM. Recommended: (a) as an opt-in fallback, with the scale shown as unknown; show R-071. 2026-11-22 (R-096): with the loops closed (`loop_path.py` + `prior_ba.py --pair_priors`) the recipe gains +0.96 dB aligned on scan_009's held-out frames; if (a), the loop step belongs in it. Show R-099 (R-096's recipe on all frames). Tayyab to decide |
+| OD-16 | Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)? | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
+| OD-17 | ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (partly CPU contention). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). Licence check still first (D-098) |
+| OD-18 | Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
+| OD-19 | Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
+| OD-20 | Upload-server security (docs/SECURITY.md S1 – S4, A8): shared upload token, `/config` only from the PC itself, name check on `/reprocess`, upload size limits? Real user accounts on the web (W7)? | Found 2026-11-28 (D-100): anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key. Umair's area; the token needs a field in the app's Server tab |

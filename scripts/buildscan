@@ -12,7 +12,8 @@
 #   scripts/buildscan run    <scan> [tag] [--from STAGE] [-- run_v8 args]
 #                                                full pipeline, best recipe by default             session: run-<tag>
 #   scripts/buildscan watch  <scan> [tag] [--raw] live view of a run: stage n of 16, what it does, training step,
-#                                                GPU (--raw: the raw logs). Ctrl+C stops watching only
+#                                                GPU (--raw: the raw logs). Ctrl+C stops watching only.
+#                                                If the latest run is a map-stage test (R-105 ...), shows that one
 #   scripts/buildscan results <scan> [tag]       where the outputs are + stage times
 #
 #   scripts/buildscan view   <scan> [tag]        3D splat viewer, http://localhost:7010            session: viewer
@@ -66,25 +67,90 @@ pick() {   # pick <question> <options...>: numbered menu on the terminal, prints
 
 scan_numbers() { python3 server/scan_numbers.py "$@"; }   # numbered recordings: "<n>\t<folder>", oldest first
 
+rnum() {   # rnum <tag>: the run's R-number in docs/progress/TRAINING.md (first entry or index row naming `tag`)
+  awk -v t="\`$1\`" '/^(\| R-[0-9]+ |### R-[0-9]+ )/ {match($0, /R-[0-9]+/); cur = substr($0, RSTART, RLENGTH)}
+        index($0, t) && cur {print cur; exit}' docs/progress/TRAINING.md 2>/dev/null || true
+}
+latest_run() {   # latest_run <dataset dir>: "latest <tag> <date> [RUNNING now] [map test]" over every work_*_sfm
+                 # folder (full runs and map-stage tests such as R-105 - R-113), newest by its newest file or log
+  local x t ts best=0 bt="" kind
+  for x in "$1"/work_*_sfm; do
+    [[ -d "$x" ]] || continue
+    ts=$(stat -c %Y "$x" "$x"/gs_* "$x"/gs_*/run_full.log "$x"/*.log "$x"/r061/test.log 2>/dev/null | sort -n | tail -1)
+    [[ -n "$ts" && "$ts" -gt "$best" ]] && { best=$ts; bt=${x##*/work_}; bt=${bt%_sfm}; }
+  done
+  [[ -n "$bt" ]] || { echo "no runs yet"; return; }
+  local r; r=$(rnum "$bt")
+  t="latest ${r:+$r }$bt $(date -d "@$best" '+%m-%d %H:%M')"
+  if running "run-$bt" || pgrep -f "work_${bt}_sfm|run_full\.sh [^ ]*$(basename "$1") $bt( |$)" >/dev/null; then
+    t+=" RUNNING now"; fi
+  [[ -d "$1/work_${bt}_sfm/gs_$bt" ]] || t+=" (map test)"
+  echo "$t"
+}
 scan_dir() {   # number / #number / latest / folder name or path / nothing (asks) -> dataset/<name>
   local s=${1:-}
   if [[ -z "$s" ]]; then
-    local all=(); while IFS=$'\t' read -r n name; do all+=("#$n  $name"); done < <(scan_numbers | sort -rn)
+    local all=() n name runs models
+    while IFS=$'\t' read -r n name; do
+      runs=$(ls -d "dataset/$name"/work_*_sfm/gs_* 2>/dev/null | wc -l)
+      models=$(find "dataset/$name" -mindepth 3 -maxdepth 3 -path '*/work_*_sfm/gs_*/splat.ply' -type f 2>/dev/null | wc -l)
+      all+=("$(printf '#%-3s %-26s %2s runs, %2s with a 3D model; %s' "$n" "$name" "$runs" "$models" \
+          "$(latest_run "dataset/$name")")")
+    done < <(scan_numbers | sort -rn)
     [[ ${#all[@]} -gt 0 ]] || die "no recordings in dataset/ (upload one from the app first)"
     s=$(pick "Which recording? (newest first)" "${all[@]}")
-    s=${s#*  }
+    s=$(awk '{print $2}' <<< "$s")
   fi
   local d; d=$(scan_numbers resolve "$s") || die "no recording '$s' (scripts/buildscan datasets lists them)"
   echo "$d"
 }
-out_dir() { echo "$1/work_${2}_sfm/gs_${2}"; }
-run_tag() {   # run_tag <dataset dir> [tag]: the given tag, or ask among that recording's runs
+out_dir() {   # out_dir <dataset dir> <tag>: the run's folder (re-run tags such as r1119c live in a parent's work folder)
+  local x; for x in "$1"/work_*_sfm/gs_"$2"; do [[ -d "$x" ]] && { echo "$x"; return; }; done
+  echo "$1/work_${2}_sfm/gs_${2}"
+}
+run_info() {   # run_info <dataset dir> <tag>: one line: tag, 3D model or not, date, state, R-number (TRAINING.md)
+  local m; m=$(out_dir "$1" "$2"); local model="no 3D model" f="$m" st r
+  local parent; parent=$(basename "$(dirname "$m")"); parent=${parent#work_}; parent=${parent%_sfm}
+  if [[ -L "$m/splat.ply" ]]; then model="same model as $parent"; f="$m/stages.tsv"   # later stages re-run only
+  elif [[ -f "$m/splat.ply" ]]; then model="3D model"; f="$m/splat.ply"
+  elif [[ "$parent" != "$2" ]]; then model="re-run on $parent"; fi
+  [[ -e "$f" ]] || f="$m"
+  if running "run-$2"; then st="RUNNING now"
+  elif grep -q "^=== all done" "$m/run_full.log" 2>/dev/null; then st="finished"
+  elif [[ -f "$m/run_full.log" ]]; then st="stopped early"
+  elif [[ -L "$m/splat.ply" ]]; then st="later stages"
+  else st="older run"; fi
+  r=$(awk -v t="\`$2\`" '/^(\| R-[0-9]+ |### R-[0-9]+ )/ {match($0, /R-[0-9]+/); cur = substr($0, RSTART, RLENGTH)}
+        index($0, t) && cur {print cur; exit}' docs/progress/TRAINING.md 2>/dev/null || true)
+  local note; note=$(awk -F'\t' -v s="$(basename "$1")" -v t="$2" '$1 == s && $2 == t {print $3; exit}' \
+      dataset/run_notes.tsv 2>/dev/null || true)   # optional: <scan folder> TAB <tag> TAB <what this run is>
+  printf '%-10s %-22s %s  %-13s %-6s %s' "$2" "$model" "$(date -r "$f" '+%F %H:%M')" "$st" "$r" "$note"
+}
+run_tag() {   # run_tag <dataset dir> [tag] [model]: the given tag, or ask among that recording's runs (newest
+              # first; with "model" only the runs that have a splat.ply)
   [[ -n "${2:-}" ]] && { echo "$2"; return; }
-  local tags=(); for x in "$1"/work_*_sfm/gs_*; do [[ -d "$x" ]] && tags+=("${x##*/gs_}"); done
-  [[ ${#tags[@]} -gt 0 ]] || die "$1 has no runs yet (scripts/buildscan run $(basename "$1"))"
+  local tags=() x t
+  for x in "$1"/work_*_sfm/gs_*; do
+    [[ -d "$x" ]] || continue
+    [[ "${3:-}" == model && ( ! -f "$x/splat.ply" || -L "$x/splat.ply" ) ]] && continue   # no model / parent's model
+    tags+=("${x##*/gs_}")
+  done
+  if [[ ${#tags[@]} -eq 0 ]]; then
+    [[ "${3:-}" == model ]] && die "$1 has no run with a 3D model yet"
+    die "$1 has no runs yet (scripts/buildscan run $(basename "$1"))"
+  fi
   [[ ${#tags[@]} -eq 1 ]] && { echo "${tags[0]}"; return; }   # only one run: no need to ask
-  local t; for t in "${tags[@]}"; do running "run-$t" && { echo "$t" ; return; }; done   # the one running now
-  pick "Which run of $(basename "$1")?" "${tags[@]}"
+  if [[ "${3:-}" != model ]]; then
+    for t in "${tags[@]}"; do running "run-$t" && { echo "$t" ; return; }; done   # the one running now
+  fi
+  local lines=() l
+  mapfile -t lines < <(for t in "${tags[@]}"; do
+      l=$(run_info "$1" "$t"); printf '%s\t%s\n' "$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{5}' <<< "$l")" "$l"
+    done | sort -r | cut -f2-)
+  local q="Which run of $(basename "$1")? (newest first; R-number = its entry in docs/progress/TRAINING.md)"
+  q+=$'\n'"   tag        model                  date              state         run    note (dataset/run_notes.tsv)"
+  local c; c=$(pick "$q" "${lines[@]}")
+  awk '{print $1}' <<< "$c"
 }
 
 my_ips() { ip -4 -br addr | awk '$1 != "lo" && $1 != "tailscale0" && $2 == "UP" {split($3, a, "/"); print $1, a[1]}'; }
@@ -168,7 +234,22 @@ case "$cmd" in
 
   watch)
     raw=""; a=(); for x in "$@"; do [[ "$x" == "--raw" ]] && raw=1 || a+=("$x"); done
-    d=$(scan_dir "${a[0]:-}"); tag=$(run_tag "$d" "${a[1]:-}"); m=$(out_dir "$d" "$tag")
+    d=$(scan_dir "${a[0]:-}")
+    lt=$(latest_run "$d")       # the latest run is a map-stage test (no gs_ folder): watch that one
+    mt=$(awk '{for (i = 1; i <= NF; i++) if ($(i+1) ~ /^[0-9][0-9]-[0-9][0-9]$/) {print $i; exit}}' <<< "$lt")
+    [[ -z "${a[1]:-}" && "$lt" == *"(map test)"* ]] && a[1]=$mt
+    if [[ -n "${a[1]:-}" && -f "$d/work_${a[1]}_sfm/r061/test.log" && ! -d "$d/work_${a[1]}_sfm/gs_${a[1]}" ]]; then
+      m="$d/work_${a[1]}_sfm"
+      if [[ -n "$raw" ]]; then
+        say "following $m/{r061/test.log,global_mapper.log}  (Ctrl+C stops watching, not the run)"
+        tail -n 30 -F "$m/r061/test.log" "$m/global_mapper.log" 2>/dev/null
+      else
+        n=$(scan_numbers | awk -F'\t' -v f="$(basename "$d")" '$2 == f {print $1}')
+        python3 scripts/watch_run.py "$m" --label "scan #${n:-?} ($(basename "$d"))"
+      fi
+      exit
+    fi
+    tag=$(run_tag "$d" "${a[1]:-}"); m=$(out_dir "$d" "$tag")
     [[ -d "$m" ]] || die "no such run for $d (scripts/buildscan datasets)"
     if [[ -n "$raw" ]]; then
       say "following $m/{run_full.log,train.log}  (Ctrl+C stops watching, not the run)"
@@ -189,8 +270,12 @@ case "$cmd" in
     say "== stage times"; cat "$m/stages.tsv" 2>/dev/null || say "(none yet)" ;;
 
   view)
-    d=$(scan_dir "${1:-}"); m=$(out_dir "$d" "$(run_tag "$d" "${2:-}")")
+    d=$(scan_dir "${1:-}"); tag=$(run_tag "$d" "${2:-}" model); m=$(out_dir "$d" "$tag")
     [[ -f "$m/splat.ply" ]] || die "no $m/splat.ply yet"
+    if running viewer; then   # one viewer at a time (port 7010): the new pick replaces the open one
+      say "closing the open viewer first"; [[ -n "${BUILDSCAN_DRY:-}" ]] || { screen -S viewer -X quit; sleep 1; }
+    fi
+    say "viewing $(run_info "$d" "$tag")"
     start_session viewer "$MM run -n bs-ns python -W ignore src/arcore3dgs/view.py --ply $m/splat.ply"
     say "open http://localhost:7010  (from the laptop: forward port 7010 in VS Code Remote-SSH)" ;;
 
