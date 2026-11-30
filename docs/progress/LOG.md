@@ -1287,3 +1287,147 @@ plan updated (detect path holes; hole-aware loop checks).
   thumbnails that are not deployed (10 URLs, HTTP 400); (3) the Projects header shows demo numbers and a demo user.
   Not tested: phone browser, measuring, size cards, the APK on a phone.
 - Next: fix (1) – (3); server runs the new recipe (2.3); full `--auto` test (new run ID, R-149) when Umair says so.
+- Later (agent for Umair, worktree `../BuildScan3D-final`; Umair: finished product by 2026-12-06, report parked; no
+  GPU run until he says "run it"): Tayyab's `fix/viewer-perf` / `feature/ux-security` are not on origin, so nothing
+  to merge first. Website problems reproduced on the deployed site with headless Chrome screenshots: (a) the 404
+  page on `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9`; (b) the error cards are local-only `/splats/*.spz`
+  (newroom-v9e2e: "Failed to fetch … newroom_v9e2e.spz: 404"); (c) the 10 HTTP 400 thumbnails were never committed
+  (only `scan_008_plan.png` exists anywhere), the cards showed their alt text; (d) demo header. Fixed on
+  `fix/site-cards`: alias id for the replaced copy, `/api/local` (local splats + demo switch), `ScanThumbnail`
+  placeholder, Dashboard on `useAllProjects`, team chip (D-102), demo cards hidden on the deployed site (D-103), real
+  featured card. Checked in a local production build in deployed mode (`SCANS_LOCAL=0` + the R2 URL): Projects lists
+  the 8 published scans, 8 / 8 ready / 0 / 0; local mode keeps the demo cards. **Not checked:** splat rendering
+  (headless Chrome here stays on "Loading" for every scan, also scan #7 on the unchanged site; the GPU flag crashed
+  Chrome), phone layout. Umair answered eight questions (all as recommended except scan #8, where no recommendation
+  was given): D-082, D-092 rejected, D-102 – D-106; R-148's `work_auto1` / `work_auto1_sfm` (3.1 GB) kept for now.
+  Server (#31 / #32) on `feature/server-auto` (fast-forwarded onto `fix/site-cards`): v9 default, `BUILDSCAN_RECIPE`
+  v9 / auto, tag per job, GPU queue, `=== all done` check, results in `/status` / `/jobs`, read-only recipe in
+  `/config`, `BUILDSCAN_AUTOPUBLISH` (off); `toolpaths.colmap()` prefers `bs-colmap2` (D-082). Tests in a scratch
+  venv from `tests/requirements.txt` (bs-server's Python; the system Python has no venv module): 346 passed,
+  1 skipped (keytool); ruff clean; `next build` + eslint clean (one old warning in `ExportModal.tsx`); server started
+  in dry_run on port 8917, `/config` answers `pipeline v9, recipe v9`.
+- Runs: none (R-149 waits for Umair's "run it"). Decisions: D-082, D-092 (rejected), D-102 – D-106; OD-7 / OD-16
+  settled by D-105. Nothing pushed, `master` untouched.
+- Next: Umair looks at the site in his Chrome / phone and says whether to push + PR `fix/site-cards` then
+  `feature/server-auto`; Dashboard demo panels (STATUS §7.10); "run it" → R-149 (`run_full.sh … -- --auto`,
+  tag not auto1); D-106 app hint (new app version on merge); OD-20 before exposing the server.
+
+## 2026-11-30 (night) · Umair + agents (orchestrator session from NEXT_SESSION_PROMPT.md) · feature/server-auto
+
+**WAITING FOR UMAIR**
+1. RunPod / remote recipe (OD-7, RunPod part): (b) keep v3 there and say so in the docs *(agent's recommendation for
+   the freeze)*, (a) port to v9 (several days, image rebuild, paid pod tests), (c) hide the remote modes. Also: does
+   the image `umairishuman/buildscan-gpu:latest` exist, and is the friend's PC still available?
+2. Check the deployed preview of PR #45 / #46 in Chrome and on the phone (splats, `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9`);
+   headless Chrome here cannot render splats.
+
+- Did: session started 19:2x from the brief (NEXT_SESSION_PROMPT.md); records read, open runs checked
+  (`run_times.py check`: 0 FAIL, 43 WARN, no open run). Run number: the brief's R-149 – R-157 are already Zaid's
+  (`origin/feat/splat-compress`, compression runs of 2026-11-30), so the scan #6 `--auto` run is **R-158** (D-091 /
+  D-096 rule); D-112 is still free. The first `git push` was refused by Claude Code's permission check; Umair then
+  confirmed in the session ("Yes, all branches"): push `fix/site-cards`, `feature/server-auto` and the agents' own
+  branches and open PRs, never merge (as D-108). Pushed both; PRs
+  [#45](https://github.com/Umairishuman/BuildScan3D/pull/45) (`fix/site-cards` → `master`) and
+  [#46](https://github.com/Umairishuman/BuildScan3D/pull/46) (`feature/server-auto` → `fix/site-cards`), CI pending.
+  Agents started (each in its own worktree, branch from `feature/server-auto`): Track D step 1 pathfinding design
+  (opus, `feature/app-pathfinding`), Track C upload token (sonnet, `feature/server-token`), Track B Dashboard panels
+  (sonnet, `fix/dashboard-real-data`), Track F RunPod survey (haiku, read-only, finished). Umair: after these, **at
+  most 2 agents at a time** (usage limit).
+- RunPod survey (checked by the orchestrator against the files): local server = v9 (`server/pipeline.py:62`,
+  `BUILDSCAN_PIPELINE` default v9); RunPod and remote SSH run the v3 `PIPELINE_COMMANDS`
+  (`server/runpod_client.py:314`, image `umairishuman/buildscan-gpu:latest` at line 111); `docker/Dockerfile.gpu`
+  has no bs-colmap2, DA3 weights, semantic env or `run_full.sh`; PROCESSING_GUIDE line 148 already says "not ported".
+  Hub image contents not confirmed.
+- Runs: R-158 scan #6 `run_full.sh … auto2 -- --auto`, GPU COLMAP, started 2026-11-30 19:27:49 in screen `r149`
+  from `BuildScan3D-final` @ 5db49d8 (running; `SFM_RUNNING` flag set for the agents).
+- Decisions: none new (push confirmation falls under D-108).
+- Next: close R-158 and write the D-105 outcome (D-112); agent results → PRs; Track D steps 2 – 5 one after the other.
+- Later the same night: CI on #45 and #46 green ("CI passed"; #45 web build + hygiene, #46 Python 3.10 – 3.12 + web
+  build; Android skipped, no app change); Vercel previews in STATUS §7.10. Umair: **at most 2 agents at a time**
+  → D-112, CLAUDE.md §6 (Umair) and NEXT_SESSION_PROMPT.md updated; the brief's next-number line corrected (R-158).
+  OD-7 row: RunPod options added. STATUS §7.1 / §7.7 / §7.10 and "Last updated" updated.
+- Track C (agent, sonnet, `feature/server-token`, finished): D-111 server part in `server/main.py` (token middleware,
+  `/config` from the PC only, name check, size limit 4096 MB default), `scripts/jobs.py` and `server/test_upload.py`
+  send the token, 18 tests in `tests/test_server_security.py`, PROCESSING_GUIDE "Server security", MAP rows; commits
+  45bef46, cf11243, c9856f2, 3aa1bb2. Not run locally (SfM flag; ruff not installed on this PC); the agent's own push
+  was refused by the permission check, the orchestrator pushed it under Umair's "Yes, all branches":
+  [PR #48](https://github.com/Umairishuman/BuildScan3D/pull/48), CI pending. docs/SECURITY.md is not on this PC
+  (Tayyab's `feature/ux-security`), so its S1 – S4 lines wait for him. Umair: orchestrator's job is assignments,
+  logging and tracking; agents do the work.
+- Track B (agent, sonnet, `fix/dashboard-real-data`, finished for now): D-110 in `DashboardHome/*`, `dashboard/page.tsx`,
+  `useAllProjects.ts` (+ `demos` flag), MAP row; commits aec5b57, a49f939; pushed by the agent,
+  [PR #47](https://github.com/Umairishuman/BuildScan3D/pull/47) → `feature/server-auto`, CI green (checked by the
+  orchestrator: web lint / types / build, Python 3.10 – 3.12). Deployed mode: real scan count, labelled rooms, latest
+  scan, recently processed; worker card, New Capture and demo quick actions hidden. Local eslint / build and the
+  headless screenshots are not done (SfM flag): to do after SfM. Not checked in a real browser or on a phone.
+- PR #48 CI green (Python 3.10 – 3.12 lint + tests, so the 18 new security tests and ruff ran there; not locally).
+- Track D step 1 (agent, opus, `feature/app-pathfinding`, finished): `docs/progress/PATHFINDING_PLAN.md` + MAP row,
+  f6ddda3, not pushed. Floor grid 20 cm (128 × 128) from CoverageMap's changed voxels on the ~5 Hz coverage task (GL
+  thread only copies the view matrix); wall column covered when seen from ≥ 3 of 8 azimuth bins; coverage % over 16
+  sectors; spin warning (> 90° in 3 s, < 0.3 m moved); nearest uncovered wall as target with a loop bias; tilt hint from
+  ceiling / floor footprints; "room done" rule; message debouncing; 18 plain-Java classes in
+  `com.buildscan3d.app.guidance` + 14 JUnit tests; minimal core vs nice-to-have. All thresholds are initial values, all
+  costs estimates; nothing measured. Five scope questions (plan §11) asked to Umair.
+- Umair answered the plan's §11 questions (all as recommended) → **D-113**: minimal core only, spin warning until the
+  loop is closed, dots green at ≥ 3 directions, scan #2 pose trace allowed as test fixture. Track D step 2 (planner
+  classes + JUnit + CI step) given to the same opus agent on `feature/app-pathfinding`.
+- Track F E2E checklist (agent, haiku, `docs/e2e-checklist`, finished): CHECKS_FOR_UMAIR.md section G (G0 – G12) for
+  the 2026-12-02 test, fcbd8dd, [PR #49](https://github.com/Umairishuman/BuildScan3D/pull/49) → `feature/server-auto`.
+  Its branch carried four unpushed record commits of `feature/server-auto`; the orchestrator pushed that branch so #49
+  shows only the checklist. MAP row updated by the orchestrator. Findings: the server needs `PROCESSING_MODE=local`
+  (main checkout's `.env` has none → dry_run); PROCESSING_GUIDE gives Windows commands; stage counts differ (STATUS 15,
+  `buildscan watch` 16, `server/pipeline.py` 19); the deployed site builds from `master`, so #45 / #47 are not live
+  until merged; D-105 / D-109 name R-149, the run is R-158 (decisions not rewritten; D-114 will cite R-158).
+- R-158 at 19:41: matching done, `global_mapper` running (8 GB RSS, 14 GB RAM free), no errors so far.
+- PROCESSING_GUIDE fix (agent, haiku, pushed onto PR #48 as 75c777b): Linux commands (`scripts/start_server.sh`,
+  `scripts/buildscan server start|stop|log`, `python3 scripts/jobs.py`), `PROCESSING_MODE=local` required (default
+  dry_run, `server/main.py:303`), stage count: job progress over 19 names (`server/pipeline.py:42-43`), a default v9 job
+  runs 16, `--auto` adds analyze / sensor / densify; STATUS's "15 stages" corrected by the orchestrator. Not confirmed:
+  progress % on a 16-stage job; nothing run. The first token agent's worktree branch is behind (3aa1bb2).
+- Track D step 2 (opus agent, `feature/app-pathfinding`, finished): plain-Java `guidance/` package (CoveragePlanner,
+  FloorGrid, RoomModel, SpinDetector, TargetChooser, TiltAdvisor, HintArbiter, Debouncer, QualityFeedback, …), hooks in
+  CoverageMap (changed voxels; dots green at ≥ 3 / yellow 2 / red 1), QualityMonitor (QualityReason), CaptureActivity
+  (tick on the coverage executor, state not shown yet); 13 test classes + scan #2 pose fixture (472 rows); CI step
+  `testDebugUnitTest`. Commits 308c639 … 7f9c124, pushed, no PR yet. CI run 46445035321 green (checked: 70 tests,
+  0 failed; APK built; lint). Departures → asked Umair → **D-114** (second spin rule, walk 0.8 m, room done 65 %).
+  Not compiled locally (no JDK), nothing on a phone. CI shows old ruff warnings in `src/arcore3dgs/ba.py` (F841, F401).
+- Track B finished (sonnet agent): eslint + `next build` green locally, headless screenshots desktop + 390 px both
+  modes (looked at by the agent and the orchestrator), "1 scan" plural fix 942fcb0, PR #47 description updated, CI
+  green. Turbopack refused a symlinked `node_modules` outside the project; the agent used a hardlinked copy in its
+  worktree (`.claude/worktrees/agent-ac4296a4cd9766663`; shares files with BuildScan3D-final's node_modules, must not
+  be written into). Leftover found: "FYP demo workspace" under the team chip.
+- "FYP demo workspace" fix (haiku agent, PR #47, 1f4ac97): `DashboardHome/TopBar.tsx:187` shows "Final-year project"
+  on the deployed site (demo text kept locally via `demoMode`); `Navbar.tsx:162` has no demos flag, so it says
+  "Final-year project" in both modes. The agent also added a §8 line to prototype/web-ui/STATUS.md on that branch:
+  merging #47 into `feature/server-auto` will conflict with the orchestrator's §8 line there (keep both lines). CI green after 1f4ac97 (web build, Python 3.10 – 3.12).
+- Track D step 3 (sonnet agent, `feature/app-pathfinding`, finished): MiniMapView (room-fixed, walls amber < 3
+  directions / green covered, path, target ring, phone triangle), quality card (reason + fix, green / amber / red),
+  guidance card (arrow, walk hint, tilt line; "Tracking paused" when tracking is lost), summary card (badge, quality and
+  coverage bars, ceiling / floor %, loop yes / no, "Not recorded well" list) replacing the text dialog; wiring in
+  CaptureActivity's existing ~5 Hz UI update, `QualityMonitor.notBadPct()`; PATHFINDING_PLAN §12.2 lists departures
+  from the mock-ups. Commits 5f911a8, 7fa4d11, 9e1f778, 66857df; CI run 46449256016 green (checked: 70 tests, 0 failed;
+  APK `app-debug-apk`). Lint report not read. Nothing on a phone. Steps 4 (token field) + 5 (app PR) given to the same agent.
+- Track D step 4 (same sonnet agent): app side of D-111, `UploadToken.java` (OkHttp interceptor; empty token → no
+  header, today's behaviour), Server-tab "UPLOAD TOKEN" card (masked, show toggle), header on the upload-server
+  clients only (not the GitHub update check), `UploadTokenTest` (5); f2157ec; CI run 46450222552 green (checked: 75
+  tests, 0 failed; APK). Step 5: the agent's `gh pr create` was refused by the permission check; the orchestrator opened
+  it under Umair's "Yes, all branches": [PR #50](https://github.com/Umairishuman/BuildScan3D/pull/50)
+  (`feature/app-pathfinding` → `feature/server-auto`, 12 commits, body with "Not tested on a device"). Track D code is
+  complete; nothing tested on a phone; lint report not read.
+- PR #50 CI green (all jobs incl. Android debug build; APK in Actions run 46450714672, artifact `app-debug-apk`).
+- **R-158 closed** (21:07:14, 99.4 min, exit 0; `--auto` analyzer chose normal SfM): SfM 31.1 / train 36.5 / model 87.5
+  min vs R-101 148.2 min total; height 3.042 m, closed, but 4 walls (2.61 × 4.01 m rectangle) instead of R-101's
+  7-wall L, floor 10.7 vs 19.78 m², 8 vs 11 fixtures (door, window, 2 switches missing); render score not measured.
+  Verdict **inconclusive**. R-159 opened (opus agent, layout only, CPU): current code vs pre-R-147 code on R-158's model,
+  current code on R-101's model. runs.tsv: R-101's missing stage times filled from its files by `run_times.py
+  update`; `check` 0 FAIL.
+- **R-160 closed** (sonnet agent, 21:09:31 → 21:10:53, GPU): render score of R-158. R-101's protocol is not valid across
+  SfMs (R-158 on R-101's cameras 20.72 / 0.596; same metric frame, 0.34 cm / 0.12° median offset, own photos). Own
+  cameras, same 64 frames: R-101 23.55 dB / SSIM 0.849, **R-158 22.83 / 0.803** (−0.72 dB). Added to R-158's result.
+  Verified by the orchestrator against `eval_r160/*/metrics.json`. Kept.
+- **R-159 closed** (opus agent, 20:59 → 21:33, GPU because layout.py needs CUDA): R-147 rule not the cause (with and
+  without it byte-identical). Cause: an 8.16 m "phantom wall" of 5 small patches on one line (gap 4.14 m, 0.4 % of the
+  strongest wall) crosses the L and drops its real walls (`layout.py:191-199`, `:288-299`). Fix 4ff52d4 on
+  `exp/r159-layout-lshape` (pushed, no PR): R-158's model → 6 walls / 6 corners, closed; R-101 byte-identical; 7 other
+  models unchanged or ≤ 2 mm, scan_003 one free wall end longer. Not tested on Tayyab's tape-room models. Verified by
+  the orchestrator with `cmp` and the layout.json files. Questions to Umair: the fix, and D-115.

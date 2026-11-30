@@ -171,7 +171,9 @@ def test_jobs_list_starts_empty_then_lists_each_upload(api):
     ids = {upload(api).json()["job_id"] for _ in range(2)}
     listed = api.client.get("/jobs").json()
     assert {j["job_id"] for j in listed} == ids and len(ids) == 2
-    assert set(listed[0]) == {"job_id", "status", "current_step_label", "progress_pct"}
+    # the app reads the first four; recipe / tag / web_bundle / publish say what a finished job produced (#31, #32)
+    assert set(listed[0]) == {"job_id", "status", "current_step_label", "progress_pct",
+                              "recipe", "tag", "web_bundle", "publish"}
 
 
 # ------------------------------------------------------------------ download
@@ -205,3 +207,17 @@ def test_download_of_a_failed_job_is_409(api, tmp_path):
     m.jobs["bad"] = Job(job_id="bad", dataset_dir=str(tmp_path), status=JobStatus.FAILED, error="colmap failed")
     r = api.client.get("/download/bad")
     assert r.status_code == 409 and "failed" in r.json()["detail"]
+
+
+def test_config_shows_the_pipeline_and_recipe_read_only(api, monkeypatch):     # D-105
+    for k in ("BUILDSCAN_PIPELINE", "BUILDSCAN_RECIPE", "BUILDSCAN_V9_ARGS", "BUILDSCAN_AUTOPUBLISH"):
+        monkeypatch.delenv(k, raising=False)
+    cfg = api.client.get("/config").json()
+    assert cfg["pipeline"] == "v9" and cfg["recipe"] == "v9" and cfg["autopublish"] is False
+    monkeypatch.setenv("BUILDSCAN_RECIPE", "auto")
+    assert api.client.get("/config").json()["recipe"] == "auto"
+    monkeypatch.setenv("BUILDSCAN_RECIPE", "turbo")
+    assert api.client.get("/config").json()["recipe"].startswith("invalid")
+    # not settable over the network (OD-20): a POST leaves it as it is
+    api.client.post("/config", json={"recipe": "v3"})
+    assert api.client.get("/config").json()["recipe"].startswith("invalid")

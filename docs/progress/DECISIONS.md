@@ -1059,7 +1059,90 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   feature freeze (2026-12-03 evening); mini-map and arrows go to future work. The change is under `android/`, so its
   merge releases a new app version.
 - **Rejected:** nothing more from 1.15; the full 1.15 (risk for the freeze).
-- **By:** Umair ("Hint + position count", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+- **By:** Umair ("Hint + position count", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Superseded by D-107
+
+## D-107 · 2026-11-30 · Capture guidance: full pathfinding in the app (supersedes D-106)
+
+- **Decision:** the app guides the person while recording: where to walk next (along the walls), how to tilt the
+  phone (up for the ceiling, down for the floor), and which parts of the room are still unrecorded or seen from too
+  few directions; the "good / bad quality" banner is replaced by clearer feedback (what is wrong and what to do).
+  Built on the existing CoverageMap (10 cm voxels, 8 x 2 view directions) and QualityMonitor.
+- **Why:** recording sessions showed that walking along the walls while recording works better than standing in one
+  place and turning, and the person cannot tell which areas are not yet recorded.
+- **Rejected:** D-106 (hint and position count only).
+- **Limits:** under `android/`, so its merge releases a new app version; this PC has no Android SDK, so it is built by
+  CI and must be tested on the phone.
+- **By:** Umair · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-108 · 2026-11-30 · Next session may push branches and open PRs, never merge
+
+- **Decision:** the agent session started from docs/progress/NEXT_SESSION_PROMPT.md may push `feature/`, `fix/`,
+  `docs/`, `ci/` branches and open PRs so CI builds the APK and runs the tests. It never merges, never pushes to or
+  touches `master`, never force-pushes.
+- **Rejected:** also merging when CI is green; local commits only.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active for that session
+
+## D-109 · 2026-11-30 · "Run it" for R-149
+
+- **Decision:** Umair gives the "run it" for R-149 (scan #6, `run_v8.py --auto`, `BUILDSCAN_COLMAP` = bs-colmap2, a new
+  tag, not `auto1`). The next session starts it when no other job uses the GPU, writes the TRAINING entry and the
+  runs.tsv row first and keeps the PC quiet during SfM. Feeds D-105.
+- **Rejected:** waiting for a further confirmation.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-110 · 2026-11-30 · Dashboard demo panels: real data where we have it, otherwise hidden on the deployed site
+
+- **Decision:** the Dashboard's demo content (status pills 98.7 % / 60 FPS / iPad Pro, "+2 this month", "Flagged
+  issues 2", Recent Activity naming Ahmad Raza, Worker Status RTX 4090 68 %) shows real values where the site has
+  them (scan count, dates, server status) and is hidden on the deployed site otherwise; local mode keeps it (D-103).
+- **Rejected:** removing the panels everywhere; keeping them as they are.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-111 · 2026-11-30 · Upload-server security: shared token, `/config` from the PC only, size limits (settles OD-20)
+
+- **Decision:** implement docs/SECURITY.md S1 – S4: a shared upload token (server env var; a field in the app's Server
+  tab; the app sends it on every request), `/config` writes only from the PC itself, a name check on `/reprocess`,
+  upload size limits. Real user accounts on the web (W7) stay out of scope.
+- **Why:** anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key
+  (D-100).
+- **Limits:** the app part ships in the same app release as D-107.
+- **Rejected:** keeping the server open on the home network only.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-112 · 2026-11-30 · At most 2 agents at a time
+
+- **Decision:** an orchestrator session runs at most two subagents at the same time (the brief said "about 3"); a new
+  one starts only when fewer than two run. The three started first in the 2026-11-30 night session finish as planned.
+  Small git / CI / record steps are done by the orchestrator itself; pipeline and CI watchers are not agents.
+- **Why:** Umair has to keep his usage limit in check.
+- **Rejected:** three agents in parallel (NEXT_SESSION_PROMPT.md §1).
+- **By:** Umair ("after these agents finish … limit it to 2 agents") · **Source:** session 2026-11-30 night · **Status:** Active
+
+## D-113 · 2026-11-30 · Pathfinding (D-107): minimal core before the freeze, spin warning until the loop is closed, dots at 3 directions, scan #2 pose trace as test data
+
+- **Decision:** from `docs/progress/PATHFINDING_PLAN.md` (§11 questions) only the **minimal core** is built before the
+  feature freeze (floor grid, coverage % and "room done", spin warning, walk-next arrow, tilt hint, simple mini-map,
+  quality card, summary card, JUnit tests + CI step); the "still missing" list before Stop, `guidance.csv` and the other
+  nice-to-haves are future work. The spin warning shows only until the walk along the walls has closed the loop (the
+  §7.8 360° turns stay allowed after that). The coverage dots turn green at ≥ 3 directions, the same rule as the %.
+  A short camera-pose trace from scan #2 (text only, no images) may be committed as a unit-test fixture.
+- **Why:** one phone test is possible before 2026-12-03; screen and % must agree; the protocol's middle turns are
+  useful once the walls are done; a real walk tests the spin detector better than synthetic rooms.
+- **Rejected:** always / never warn; dots at 4; core + "still missing" list; everything in the plan; synthetic tests only.
+- **By:** Umair (all four as the agent recommended) · **Source:** session 2026-11-30 night · **Status:** Active
+
+## D-114 · 2026-11-30 · Pathfinding planner as built: second spin rule, walk 0.8 m from the wall, "room done" at 65 %
+
+- **Decision:** the spin warning has two rules: the plan's (> 90° in 3 s, < 0.3 m moved) and a slow one (> 75° in
+  10 s, < 0.5 m moved). The walk target is 0.8 m from the wall (plan: 1.2 m) and "room done" needs 65 % coverage
+  from ≥ 3 directions (plan: 75 %). All are initial values, to be tuned after Umair's phone test.
+- **Why / evidence:** replaying recorded camera paths, the plan's rule never fired, not even on scan #2 (704° in 97 s
+  inside ~1.1 × 1.3 m); with both rules it warns on 28 % of scan #2 (3 warnings), 0 % of scan #3, 7 % of scan #6 (4);
+  the Java test on the scan #2 fixture gives the same. In a perfect synthetic box room a loop 1.0 m from the walls
+  reaches only 57 % at ≥ 3 directions (0.5 m: 78 %). Real rooms will score lower. Not tested on a phone.
+- **Rejected:** the plan's spin rule only; "room done" at 50 % or at 75 %.
+- **By:** Umair (both as the agent recommended) · **Source:** session 2026-11-30 night, `feature/app-pathfinding`
+  PATHFINDING_PLAN.md §12 · **Status:** Active
 
 ## Open decisions (need the team; agents must not decide these)
 
@@ -1071,7 +1154,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-4 | Merge, keep or close `origin/feat/splat-compress` and `origin/exp/trainer-arkitscenes`? | Both by Zaid, unmerged |
 | OD-5 | Re-implement any of the app overlay features reverted on 2026-10-23? | Notes in archive/TODO.md; the patch is lost |
 | OD-6 | Should the v9 pipeline use the IMU fallback (the stated novelty)? | SfM now registers 1165/1166 frames on newRoom |
-| ~~OD-7~~ | ~~Server / RunPod: wire in the v9/v10 pipeline?~~ Settled by D-105 (2026-11-30) for this PC's server; RunPod not decided. | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) |
+| ~~OD-7~~ | ~~Server / RunPod: wire in the v9/v10 pipeline?~~ Settled by D-105 (2026-11-30) for this PC's server; RunPod not decided. | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) 2026-11-30 survey (LOG): RunPod / remote SSH run the v3 steps (`server/runpod_client.py:314`), the image has no v9 parts; options (a) port to v9, (b) keep v3 *(agent's recommendation for the freeze)*, (c) hide the remote modes; Umair to decide |
 | OD-8 | Archive (never delete, D-049) `train_fixed2_backup.py`, `train_v3_backup.py`, the old `run_*.bat`, `scratch/`, `ViewerHUD.tsx`? Into which folder? | Owners must agree |
 | OD-9 | Update README / AGENTS.md content that no longer matches (MEP layers, ~75 min, `structure.py`)? | Facts changed by D-023, D-024, D-033 |
 | OD-10 | Adopt the fast recipe (normal SfM + `--init_args=--photometric` + the `geo_splatfacto.py` speed-ups) as the default? | Same quality on newRoom's SfM (TRAINING R-062, R-063); ~67 min instead of 96 end to end (estimate from measured stages); 48.8 min on the new room (R-066). The SfM shortcut was rejected (R-065). Recommended: yes. Tayyab to decide |
@@ -1084,4 +1167,4 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-17 | ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (partly CPU contention). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). Licence check still first (D-098) |
 | OD-18 | Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
 | OD-19 | Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
-| OD-20 | Upload-server security (docs/SECURITY.md S1 – S4, A8): shared upload token, `/config` only from the PC itself, name check on `/reprocess`, upload size limits? Real user accounts on the web (W7)? | Found 2026-11-28 (D-100): anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key. Umair's area; the token needs a field in the app's Server tab |
+| ~~OD-20~~ | ~~Upload-server security (docs/SECURITY.md S1 – S4, A8): shared upload token, `/config` only from the PC itself, name check on `/reprocess`, upload size limits? Real user accounts on the web (W7)?~~ Settled by D-111 (2026-11-30) | Found 2026-11-28 (D-100): anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key. Umair's area; the token needs a field in the app's Server tab |

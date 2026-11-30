@@ -1,7 +1,8 @@
 """Where the external tools live: Windows (RTX 3070 PC) or Linux (micromamba envs, envs/linux/).
 
 Windows keeps the old layout: tools/colmap_dl/colmap-4.2.0/COLMAP.bat and nerfstudio-env/Scripts/*.exe.
-Linux uses the micromamba envs bs-colmap and bs-ns under ~/micromamba (D-047). Override either with
+Linux uses the micromamba envs bs-colmap and bs-ns under ~/micromamba (D-047); COLMAP comes from bs-colmap2 (the cuDSS
+GPU build, R-061) where that env exists, with the CPU rerun of sfm_colmap.py --gpu_fallback (D-082, D-093). Override with
   BUILDSCAN_COLMAP   path to the colmap executable
   BUILDSCAN_NS_ENV   root of the nerfstudio env (the folder that holds bin/ or Scripts/)
   BUILDSCAN_MAMBA    micromamba executable (default ~/.local/bin/micromamba, else on PATH)
@@ -23,6 +24,9 @@ def colmap():
         return os.environ["BUILDSCAN_COLMAP"]
     if WINDOWS:
         return os.path.join(ROOT, "tools", "colmap_dl", "colmap-4.2.0", "COLMAP.bat")
+    gpu = os.path.join(MAMBA, "envs", "bs-colmap2", "bin", "colmap")    # D-082: only built on the Ubuntu PC so far
+    if os.path.exists(gpu):
+        return gpu
     env = os.path.join(MAMBA, "envs", "bs-colmap", "bin", "colmap")
     return env if os.path.exists(env) else (shutil.which("colmap") or env)
 

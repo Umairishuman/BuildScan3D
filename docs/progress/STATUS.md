@@ -1,6 +1,6 @@
 # BuildScan3D: Project Status
 
-Last updated: 2026-11-30 by Umair (agent; plan for the last week: WEEK_PLAN_2026-11-30.md). Before that: 2026-11-23 by Umair (speed session: R-101 closed, 148 vs 184 min; T1 – T8 + checks R-105 – R-116 run and closed; D-092 under review, D-093 GPU-memory fallback on `feature/gpu-oom-fallback`; D-082 open. Earlier: R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
+Last updated: 2026-11-30 night by Umair (orchestrator agent: R-158 scan #6 `--auto` started (the brief's R-149; R-149 – R-157 are Zaid's); PRs #45 `fix/site-cards` and #46 `feature/server-auto` pushed, CI green, preview check waits for Umair; agents on pathfinding design (D-107), upload token (D-111), Dashboard panels (D-110); RunPod survey; D-112 at most 2 agents). Earlier 2026-11-30 evening by Umair (agent: website fixes and D-102 / D-103 on `fix/site-cards`; server v9 by default with recipe v9 / auto, own tags, GPU queue, auto-publish switch on `feature/server-auto`; D-082 GPU COLMAP default; D-092 rejected; D-104 – D-106; nothing pushed, no runs). Earlier 2026-11-30 by Umair (agent; plan for the last week: WEEK_PLAN_2026-11-30.md). Before that: 2026-11-23 by Umair (speed session: R-101 closed, 148 vs 184 min; T1 – T8 + checks R-105 – R-116 run and closed; D-092 under review, D-093 GPU-memory fallback on `feature/gpu-oom-fallback`; D-082 open. Earlier: R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
 Before that on `feature/auto-pipeline`: 2026-11-28 evening by Tayyab (agent): R-146 closed (ALIKED on the textured tape room: same quality as SIFT, slower SfM; OD-17 evidence), layout free-standing-furniture fix (R-147, 2 of 4 tape-room models repaired), app compiled and linted (JDK 17). Before that: 2026-11-28 afternoon by Tayyab (agent): usability (docs/HCI.md) and security (docs/SECURITY.md, D-100, OD-20) pass on web viewer and app, branch `feature/ux-security`; `SEMANTICS=0` in run_full.sh; R-146 resumed. Before that: 2026-11-28 by Tayyab (agent, night; Umair and Zaid away until 2026-11-30): FINAL_PLAN.md to the 2026-12-06 submission; R-134 – R-136 automatic pipeline test bench (bedroom kept, scan_009 inconclusive, tape room kept: 25.33 dB aligned, -1.86 %), layout fallback (R-137), `.spz` quality tool (R-139 queued), `sensor_path.py --track_dirs` (R-140 queued), ARCore vs our cameras (R-141), final report draft in `report/final-eval/`. Before that: 2026-11-27 by Tayyab (agent, night): R-131 – R-133 (Apache DA3 depth priors, R-133 = best score with commercial-use models, D-098), viewer lag fixed (`fix/viewer-perf`), automatic pipeline `--auto` (D-099, `feature/auto-pipeline`, test bench R-134 on). Before that: 2026-11-25 by Tayyab (agent, `exp/featureless-holes`): R-123 – R-130 (best scan_009 model now R-128, denser frames in weak windows, 24.25 dB), analyzer (R-124), plane anchoring (R-125 / R-126), hole filling (R-127, rejected), learnable blur (R-129), Depth Anything 3 test (R-130); records corrected (R-121). Before that: 2026-11-23 (merge of `master`) and 2026-11-22 by Tayyab (agent, night on `docs/featureless-tracking-plan`): §11.d loop closure (R-096, +0.96 dB, first clear gain), R-097 (rejected), R-098 (inconclusive), R-099 (all frames, viewer), `loop_path.py`, `loop_match.py`, `prior_consistency.py`, `offpath_views.py`, `prior_ba.py --pair_priors`. Before that: 2026-11-20 by Tayyab (agent, on `docs/featureless-tracking-plan`): R-082 (§10.a held-out baseline, 20.80 dB), R-083 (§10.f gyro blur, inconclusive), R-084 (§10.d pose refinement, rejected), `eval_align.py`, R-085 (§10.c track loop, rejected); 2026-11-21: disk cleanup, R-086 – R-088 (10.e part 1, 10.b-1, noise repeat), `--path_prune` with R-089 / R-090, R-091 (10.b-2, rejected), R-092 (`--fill_scale`), §11 plan, D-081 + R-093 (VGGT test), R-094 (scale drift), R-095 (plane priors, rejected); before that, code for featureless §10.a – 10.f (rolling shutter, track loop, still frames, pose refinement, gyro blur; not trained); earlier the same day: video point tracks and adaptive priors, runs R-073 – R-081, `scan-009-tracks` in the viewer, featureless plan §10. Before that: 2026-11-19 by Tayyab (agent, on `docs/featureless-tracking-plan`): `master` merged in, clashing IDs renumbered (R-071, R-072, D-080, OD-14, OD-15), featureless plan §9. Night before: scan_009 runs R-052, R-071, R-072, `prior_ba.py`, `gyro_loop_bias.py`, loop-closed `scan-009-loop` in the viewer. Before that: 2026-11-18 by Tayyab (agent, night on `docs/featureless-tracking-plan`): scan_009 runs R-048 – R-051, IMU scale / gyro tools, `scan-009-gyro` in the viewer. Earlier: featureless tracking plan, D-080 (option 1 then continue), `gyro_check.py` / `--gyro_thr`, `gap_test.py`, R-047, app low-texture prompts. Before that: 2026-11-15 by Tayyab (agent, on `exp/overnight-2026-11-14`): scan_009 runs R-045 / R-046, `--pose_free` keyframes, layout no-floor fix, app feature-point map + coverage dots per frame + depth/pose pairing, 7 real models in the web viewer. Before that: 2026-11-14 by Tayyab (agent, overnight session on `exp/overnight-2026-11-14`): roomAttemptSadness2 v9 run (R-069), newRoom technique tests (R-070 – R-043), layout ceiling fix, server v9 option, tape script, capture checks in the app and on the PC, coverage 45%. Before that: 2026-11-13 by Tayyab (agent): merged `origin/master` into `exp/fast-pipeline`; speed-up runs R-062 – R-068 (renumbered from R-029 – R-065 at the merge), mini-room diagnosis, OD-10, OD-11, new 7.2 items. Before that: 2026-11-12 by Umair (recordings table in §2 "Which recording is which"; NFR1 re-measured on scan #3, NFR2 timing in the app, 1.7 closed D-067, update prompts + changelog D-068, readable `buildscan watch`, quality banner only at the top; earlier the same day: D-062 – D-066). Merged with `master` the same day; before that: 2026-11-19 by Umair (merged with `master`: Tayyab's records to 2026-11-15, his runs renumbered R-062 – R-070, D-079; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
 Before that on `master`: 2026-11-23 by Umair (agent, `feature/run-times`: runs.tsv + `scripts/run_times.py`, D-090; `feature/step4-triage`: R-059 written up, scan #6 fixture sheet R-103, wall roughness R-104, `CHECKS_FOR_UMAIR.md` with every Step 4 check only Umair can do; R-061 / R-101 speed work on `exp/colmap-cudss`). Before that: 2026-11-19 by Umair (merged with `master`: Tayyab's records to 2026-11-15, his runs renumbered R-062 – R-070, D-079; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
 Before that on `master`: 2026-11-15 by Tayyab (agent, on `exp/overnight-2026-11-14`): scan_009 runs R-045 / R-046, `--pose_free` keyframes, layout no-floor fix, app feature-point map + coverage dots per frame + depth/pose pairing, 7 real models in the web viewer. Before that: 2026-11-14 by Tayyab (agent, overnight session on `exp/overnight-2026-11-14`): roomAttemptSadness2 v9 run (R-069), newRoom technique tests (R-070 – R-043), layout ceiling fix, server v9 option, tape script, capture checks in the app and on the PC, coverage 45%. Before that: 2026-11-13 by Tayyab (agent): merged `origin/master` into `exp/fast-pipeline`; speed-up runs R-062 – R-068 (renumbered from R-029 – R-065 at the merge), mini-room diagnosis, OD-10, OD-11, new 7.2 items. Before that: 2026-11-12 by Umair (recordings table in §2 "Which recording is which"; NFR1 re-measured on scan #3, NFR2 timing in the app, 1.7 closed D-067, update prompts + changelog D-068, readable `buildscan watch`, quality banner only at the top; earlier the same day: D-062 – D-066).
@@ -195,7 +195,7 @@ The goal is that the full pipeline runs the same way on three places: **this PC,
 | Machine | Hardware / OS | State (2026-11-06) |
 |---|---|---|
 | RTX 3070 PC | Windows, RTX 3070 8 GB VRAM, 16 GB RAM | Every run so far. Holds `dataset/`, `saved_models/`, `tools/colmap_dl/` (COLMAP 4.2 CUDA), `tools/cudnn9/`, the three envs (all gitignored) |
-| This PC (`gpu-lab-Precision-3680`) | Ubuntu 26.04.1 LTS (kernel 7.0.0-43), NVIDIA RTX 4000 Ada (20 GB), 28 threads, 30 GB RAM, 366 GB free | Setup in progress (R-027). **NVIDIA driver 595.99.02 working** (installed 2026-11-06, was `nouveau`), Secure Boot enabled; micromamba 2.10.0 in `~/.local/bin`; conda envs `bs-colmap` (COLMAP 4.2.0 CUDA, starts), `bs-ns` (Python 3.10, CUDA 12.1, gcc 11.4, Node 22, ffmpeg) and `bs-system` (Python 3.10, ffmpeg) built 2026-11-06; **`bs-colmap2` [exp, D-078] created 2026-11-19 (R-061): build env with `ceres-solver 2.3.0dev1` (CUDA + cuDSS 0.8, verified in `config.h` / `ldd`), same CUDA 12.9 / SuiteSparse 7.10.1 as `bs-colmap`, 6.1 GB; COLMAP 4.2.0 compiled into it 2026-11-19 (`scripts/build_colmap_cudss.sh`, R-061), GPU solver verified; not used by the pipeline until D-082;** pip packages not installed yet. Still missing system-wide (by design, provided by the envs): no gcc / make / cmake / ninja, no ffmpeg / ffprobe, no Node.js, no Docker, no COLMAP, no conda; system Python 3.14.4 only (torch 2.1.2 needs ≤ 3.11); `sudo` needs Umair's password; git identity configured and GitHub over SSH, `gh` 2.103.3 in `~/.local/bin`, auto-suspend off (2026-11-06); no Tailscale / SSH server yet; no datasets or models |
+| This PC (`gpu-lab-Precision-3680`) | Ubuntu 26.04.1 LTS (kernel 7.0.0-43), NVIDIA RTX 4000 Ada (20 GB), 28 threads, 30 GB RAM, 366 GB free | Setup in progress (R-027). **NVIDIA driver 595.99.02 working** (installed 2026-11-06, was `nouveau`), Secure Boot enabled; micromamba 2.10.0 in `~/.local/bin`; conda envs `bs-colmap` (COLMAP 4.2.0 CUDA, starts), `bs-ns` (Python 3.10, CUDA 12.1, gcc 11.4, Node 22, ffmpeg) and `bs-system` (Python 3.10, ffmpeg) built 2026-11-06; **`bs-colmap2` [exp, D-078] created 2026-11-19 (R-061): build env with `ceres-solver 2.3.0dev1` (CUDA + cuDSS 0.8, verified in `config.h` / `ldd`), same CUDA 12.9 / SuiteSparse 7.10.1 as `bs-colmap`, 6.1 GB; COLMAP 4.2.0 compiled into it 2026-11-19 (`scripts/build_colmap_cudss.sh`, R-061), GPU solver verified; default COLMAP on this PC since D-082 (2026-11-30, `toolpaths.colmap()`, on `feature/server-auto`);** pip packages not installed yet. Still missing system-wide (by design, provided by the envs): no gcc / make / cmake / ninja, no ffmpeg / ffprobe, no Node.js, no Docker, no COLMAP, no conda; system Python 3.14.4 only (torch 2.1.2 needs ≤ 3.11); `sudo` needs Umair's password; git identity configured and GitHub over SSH, `gh` 2.103.3 in `~/.local/bin`, auto-suspend off (2026-11-06); no Tailscale / SSH server yet; no datasets or models |
 | Friend's PC | Not recorded yet | Fill in: owner, GPU, OS, what is installed |
 | RunPod | On-demand pod (default "RTX 4090"; an earlier commit set RTX 3090), image `umairishuman/buildscan-gpu:latest` | Integrated in `server/`, works poorly per the user; no recorded end-to-end run |
 
@@ -272,8 +272,18 @@ script, step 3 RunPod and the friend's PC.**
   - **2026-11-14:** `server/pipeline.py` now finds the nerfstudio programs through `toolpaths.ns_cmd` (no hard-coded
     `Scripts/*.exe`), and `scripts/run_full.sh` runs on Windows Git Bash too. Not yet started on Linux through the server.
 - [ ] **[new 2026-11-14] Server jobs can run v9/v10** (COMPLETION_PLAN 2.3): `BUILDSCAN_PIPELINE=v9` makes a job run
-      `scripts/run_full.sh` (R-023/R-031 recipe, `BUILDSCAN_V9_ARGS` to override), with the 15 stages as job progress;
+      `scripts/run_full.sh` (R-023/R-031 recipe, `BUILDSCAN_V9_ARGS` to override), with the 15 stages as job progress
+      (2026-11-30 correction: progress counts 19 stage names, `server/pipeline.py:42-43`; a default v9 job runs 16 of
+      them, `--auto` adds analyze / sensor / densify; PROCESSING_GUIDE on PR #48);
       default still v3 until OD-7 is decided. To do: one upload end to end with it (2.5), then OD-7.
+  - **2026-11-30 (`feature/server-auto`, not merged):** OD-7 settled by D-105: v9 is the default; `BUILDSCAN_RECIPE`
+    v9 / auto; own tag per job; one GPU run at a time; done only on `=== all done`; recipe / tag / web bundle in
+    `/status` and `/jobs`; COLMAP from D-082. Tested without a GPU only (346 tests). Still to do: one real phone
+    upload end to end (exit gate a, Wednesday); RunPod / remote modes still run v3.
+  - **2026-11-30 night:** pushed, PR #46 (→ #45), CI green (Python 3.10 – 3.12, web build). **R-158** (scan #6
+    `--auto`, GPU COLMAP, tag `auto2`) closed 21:07: 99.4 min (R-101 148.2), height 3.042 m closed, but a 4-wall
+    rectangle instead of the L, floor 10.7 vs 19.78 m², 8 vs 11 fixtures, render not measured → **inconclusive**;
+    R-159 (layout cause) and a render score decide D-115 (D-105 outcome, deadline 2026-12-02 12:00, else v9). RunPod / remote: options a / b / c in DECISIONS OD-7 row, Umair to decide.
 - [x] **[new] 1g. All of 1b–1f as one script** — done 2026-11-06: `scripts/setup_linux.sh` (+ `--check`); run here OK, fresh-machine run not yet tested. (`scripts/setup_linux.sh` + env files), so step 2 and the friend's PC reuse it (D-048).
 - [x] **[new] 1h(a). First complete run here** — done 2026-11-06 (R-029): Umair's corridor-end recording
       `scan_056fe94d3399` through `scripts/run_full.sh`, all 15 stages, 34.7 min, no errors after the `imu.npz` fix (R-028).
@@ -659,6 +669,14 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 
 ### 7.7 Android app
 
+- [ ] **[new 2026-11-30] Capture guidance / pathfinding (D-107) + clear quality feedback + upload token field (D-111),
+      one app PR, one release** (`feature/app-pathfinding`): 1 design → `docs/progress/PATHFINDING_PLAN.md` (done
+      2026-11-30 night, f6ddda3; D-113), 2 planner done 2026-11-30 (`guidance/` package, 70 JUnit tests, CI run
+      46445035321 green incl. APK; D-114), 3 UI done 2026-11-30 (quality card, walk arrow + hints, tilt line, MiniMapView +
+      coverage % / room done, summary card; CI run 46449256016 green, 70 tests, APK built), 4 token field done 2026-11-30 (`UploadToken.java`, Server-tab card, header `X-BuildScan-Token` only when
+      set; CI run 46450222552 green, 75 tests), 5 [PR #50](https://github.com/Umairishuman/BuildScan3D/pull/50) →
+      `feature/server-auto` opened 2026-11-30, CI green (Actions run 46450714672). **Umair: phone test with the CI APK (`app-debug-apk`).** 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
+      on a device until Umair records a room with the CI APK.
 - [ ] **[new 2026-11-28] Check the usability pass on a phone** (`feature/ux-security`, docs/HCI.md §3): record button
       double-tap guard, 48 dp buttons, TalkBack labels; and that updates still download (HTTPS-only GitHub, A2). The
       `test_changelog` failure below is fixed on that branch (v0.3.9 line).
@@ -966,6 +984,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 - [ ] **[new 2026-11-15] 7 real models in the project list** (bedroom labelled, lecture hall, scan 009 R-045 and pose-free
       R-046, newRoom v9e2e / v6 / v3; prototype/web-ui/STATUS.md §4). Model files and thumbnails are git-ignored, so they
       exist only on Tayyab's PC. Not looked at in a browser; roomAttemptSadness2 v3 (359 MB PLY) not added.
+      2026-11-30: on the deployed site these cards showed load errors (`/splats/*.spz` not deployed); they are now
+      listed only where their file exists (`/api/local`, `fix/site-cards`).
 
 - [ ] `.spz` (in use) vs `.ksplat` (proposal, Zaid's branch): team decision. If `.ksplat` stays: finish v2-B/v2-C/scan-2
       renders, quality vs photos, FPS on the target laptop. [feat/splat-compress README]
@@ -979,12 +999,47 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       env `SCANS_BASE_URL`, OK to push. #27 / #28 / #29 code done on `feature/vercel-deploy` (not pushed; tested with
       a local folder bucket only). #30: bucket CORS, first deploy, browser check on a second machine. Then: `pip install
       boto3` in `bs-server`; Tayyab's own token and `PUBLISH_OWNER=tayyab` on the 3070 PC (needs Tayyab).
+- [ ] **[new 2026-11-30] Umair: look at the fixed site in his Chrome and on the phone** (`fix/site-cards`, after a
+      preview deploy or locally with `SCANS_LOCAL=0`): Projects shows the 8 published scans with real counts and the
+      team chip; `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9` renders the splat (headless Chrome here could not
+      render any splat, also not on the unchanged site). Then PR → `master`.
+      2026-11-30 night: PR [#45](https://github.com/Umairishuman/BuildScan3D/pull/45) (→ `master`) and
+      [#46](https://github.com/Umairishuman/BuildScan3D/pull/46) (→ #45) open, CI green; previews
+      `build-scan-3d-git-fix-0bb777-…vercel.app` (#45) and `build-scan-3d-git-feat-a08608-…vercel.app` (#46) wait for
+      Umair's Chrome / phone check.
+- [ ] **[new 2026-11-30] Dashboard demo panels** (decided D-110: real data, otherwise hidden on the deployed site;
+      2026-11-30 night: coded, [PR #47](https://github.com/Umairishuman/BuildScan3D/pull/47) → `feature/server-auto`, CI green,
+      preview `build-scan-3d-git-fix-303cc2-…vercel.app/dashboard`; eslint + `next build` green locally, headless
+      screenshots desktop + 390 px in both modes looked at (deployed: 8 scans, 7 labelled, latest Nov 19; local: demo
+      panels unchanged); phone-width thumbnails blank in the capture (not confirmed why); leftover "FYP demo
+      workspace" under the team chip; to do: Umair's browser look; details prototype/web-ui/STATUS.md §8): the status pills (98.7 % accuracy, 60 FPS, iPad
+      Pro), "+2 this month", "Flagged issues 2", Recent Activity (names the demo user), Worker Status (RTX 4090, 68 %)
+      and Quick Actions (Sector 4 / Tower A) are fixed demo content. D-102 changed only the header and the counts.
+- [ ] **[new 2026-11-30] End-to-end phone test 2026-12-02 (exit gate a), Umair:** step-by-step checklist in
+      CHECKS_FOR_UMAIR.md section G ([PR #49](https://github.com/Umairishuman/BuildScan3D/pull/49), `docs/e2e-checklist`).
+      The server must run from `feature/server-auto` with `PROCESSING_MODE=local` in `.env` (otherwise dry_run);
+      token unset unless the new app is installed. Doc gaps it found (PROCESSING_GUIDE: Windows-only commands, no
+      `PROCESSING_MODE=local`; stage counts 15 / 16 / 19 differ) → fixed in PROCESSING_GUIDE on PR #48 (75c777b).
+      Not confirmed: whether job progress (out of 19) gets near 100 % on a 16-stage default job before "done".
+- [ ] **[new 2026-11-30] Turn on auto-publish** (`BUILDSCAN_AUTOPUBLISH=1` in `.env`, #32): code on
+      `feature/server-auto`, off by default; Umair decides when (every finished job would go online).
+- [ ] **[new 2026-11-30] OD-20 before the server is reachable from outside Umair's network** (upload token etc.).
+      Settled by D-111; server part by an agent on `feature/server-token` (2026-11-30 night), app part in the D-107 app PR.
+      2026-11-30 night: server part coded, [PR #48](https://github.com/Umairishuman/BuildScan3D/pull/48) → `feature/server-auto`
+      (CI green 2026-11-30: Python 3.10 – 3.12 lint + tests): token `BUILDSCAN_UPLOAD_TOKEN` / header `X-BuildScan-Token` on every changing POST (open + warning when
+      unset), `POST /config` from 127.0.0.1 / ::1 only, name check on `/reprocess` and `/run-on-pod`,
+      `BUILDSCAN_MAX_UPLOAD_MB` default 4096 (largest measured recording 815 MB); 18 tests in
+      `tests/test_server_security.py`, not run locally (SfM). **Keep the token unset until the new app is installed.**
+      Still open: docs/SECURITY.md S1 – S4 status (file only on Tayyab's unpushed `feature/ux-security`); no limit on
+      the unpacked size of `depth.zip`; GET `/logs` and `/datasets` stay open. Not tested with the phone or a real server.
 - [ ] **[new 2026-11-19] Next steps as issues** (#31 – #38): server runs `run_full.sh` (#31, OD-7 for Umair), auto-publish
       finished jobs within the 10 GB cap (#32), job progress to app / dashboard (#33), signing key backup (#34, Umair),
       SfM memory on long recordings (#35, R-038 / R-058), processing-time table and repeat runs (#36), `.spz` vs
       `.ksplat` + unmerged branches (#37, team), web UI empty / error states and known issues (#38).
-- [ ] **[new 2026-11-19] Hand-written `scan-008` card on Vercel** opens only once `scan_008_…_r1116w9` is published
-      (or the card is retired for the auto-listed one): Umair's choice.
+- [x] **[new 2026-11-19] Hand-written `scan-008` card on Vercel** opens only once `scan_008_…_r1116w9` is published
+      (or the card is retired for the auto-listed one): Umair's choice. Done 2026-11-30 (`fix/site-cards`): the card
+      opens the published copy, and the copy's own link `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9` (a 404
+      page before) opens the same card. Checked headless in a local production build; splat rendering not seen.
 - [ ] **[new 2026-11-19] Room names on the auto-listed cards** (they say "Scan #N · tag"): e.g. a small names file next
       to the scan register, once the rooms are written down in "Which recording is which". Published cards take a room
       name already (`scripts/buildscan publish <scan> <tag> --room "<name>"`).
@@ -1098,6 +1153,12 @@ Dated milestones; details in [LOG.md](LOG.md), reasons in [DECISIONS.md](DECISIO
   ceilings 4.3 → 0.04 cm rough; newRoom unchanged. Scan #8 lost a switch + socket plate that sat on corner furniture
   (Umair: furniture, so right). `r1119b` bundles archived; #11 and #18 closed. With `--square` the plan files are
   `layout/plan_square.*`.
+- **2026-11-30: website fixes and server recipe** (agent for Umair, not merged). `fix/site-cards`: the 404 on the
+  published scan #8 copy's link, cards whose splat files are not deployed, the 10 thumbnails that answered HTTP 400
+  (never committed; placeholder now), Dashboard on the same list as Projects, team chip and real counts (D-102), demo
+  cards only on local PCs (D-103). `feature/server-auto` (on top): v9 server default with recipe v9 / auto (D-105),
+  GPU COLMAP default (D-082), auto-publish switch (#32). D-092 rejected, D-104 scan #8 stays public, D-106 capture
+  guidance scope.
 - **2026-11-23: run times in one table** (Umair, agent): `docs/progress/runs.tsv` (116 rows, R-001 – R-104, with Tayyab's R-047 – R-052 and R-071 – R-100 from `docs/featureless-tracking-plan`), `scripts/run_times.py update / check / show`, 12 tests; check over three branches 0 FAIL; open runs closed (R-059, R-061, R-064, R-102 …); rule in CLAUDE.md §6 (D-090).
 
 ## 9. Known limits
