@@ -1379,3 +1379,8 @@ plan updated (detect path holes; hole-aware loop checks).
   `buildscan watch` 16, `server/pipeline.py` 19); the deployed site builds from `master`, so #45 / #47 are not live
   until merged; D-105 / D-109 name R-149, the run is R-158 (decisions not rewritten; D-114 will cite R-158).
 - R-158 at 19:41: matching done, `global_mapper` running (8 GB RSS, 14 GB RAM free), no errors so far.
+- PROCESSING_GUIDE fix (agent, haiku, pushed onto PR #48 as 75c777b): Linux commands (`scripts/start_server.sh`,
+  `scripts/buildscan server start|stop|log`, `python3 scripts/jobs.py`), `PROCESSING_MODE=local` required (default
+  dry_run, `server/main.py:303`), stage count: job progress over 19 names (`server/pipeline.py:42-43`), a default v9 job
+  runs 16, `--auto` adds analyze / sensor / densify; STATUS's "15 stages" corrected by the orchestrator. Not confirmed:
+  progress % on a 16-stage job; nothing run. The first token agent's worktree branch is behind (3aa1bb2).

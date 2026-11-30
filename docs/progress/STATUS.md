@@ -272,7 +272,9 @@ script, step 3 RunPod and the friend's PC.**
   - **2026-11-14:** `server/pipeline.py` now finds the nerfstudio programs through `toolpaths.ns_cmd` (no hard-coded
     `Scripts/*.exe`), and `scripts/run_full.sh` runs on Windows Git Bash too. Not yet started on Linux through the server.
 - [ ] **[new 2026-11-14] Server jobs can run v9/v10** (COMPLETION_PLAN 2.3): `BUILDSCAN_PIPELINE=v9` makes a job run
-      `scripts/run_full.sh` (R-023/R-031 recipe, `BUILDSCAN_V9_ARGS` to override), with the 15 stages as job progress;
+      `scripts/run_full.sh` (R-023/R-031 recipe, `BUILDSCAN_V9_ARGS` to override), with the 15 stages as job progress
+      (2026-11-30 correction: progress counts 19 stage names, `server/pipeline.py:42-43`; a default v9 job runs 16 of
+      them, `--auto` adds analyze / sensor / densify; PROCESSING_GUIDE on PR #48);
       default still v3 until OD-7 is decided. To do: one upload end to end with it (2.5), then OD-7.
   - **2026-11-30 (`feature/server-auto`, not merged):** OD-7 settled by D-105: v9 is the default; `BUILDSCAN_RECIPE`
     v9 / auto; own tag per job; one GPU run at a time; done only on `=== all done`; recipe / tag / web bundle in
@@ -1010,7 +1012,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       CHECKS_FOR_UMAIR.md section G ([PR #49](https://github.com/Umairishuman/BuildScan3D/pull/49), `docs/e2e-checklist`).
       The server must run from `feature/server-auto` with `PROCESSING_MODE=local` in `.env` (otherwise dry_run);
       token unset unless the new app is installed. Doc gaps it found (PROCESSING_GUIDE: Windows-only commands, no
-      `PROCESSING_MODE=local`; stage counts 15 / 16 / 19 differ) → small doc fix after PR #48.
+      `PROCESSING_MODE=local`; stage counts 15 / 16 / 19 differ) → fixed in PROCESSING_GUIDE on PR #48 (75c777b).
+      Not confirmed: whether job progress (out of 19) gets near 100 % on a 16-stage default job before "done".
 - [ ] **[new 2026-11-30] Turn on auto-publish** (`BUILDSCAN_AUTOPUBLISH=1` in `.env`, #32): code on
       `feature/server-auto`, off by default; Umair decides when (every finished job would go online).
 - [ ] **[new 2026-11-30] OD-20 before the server is reachable from outside Umair's network** (upload token etc.).
