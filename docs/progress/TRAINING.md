@@ -4637,5 +4637,11 @@ igs.txt`):
 - **Errors during the run:**
   1. 19:59 prior — `Error registering eval resolver: resolver 'eval' is already registered`, once per chunk → cause: the
      same harmless DA3 / omegaconf message as in R-131 (line ~3538) → no action; the run continues (resolved: not an error).
+  2. 20:56 layout (done in 1 min 27 s) — **wrong output:** height 3.042 m (R-101: 3.047), closed, but **4 walls / 4
+     corners, a 2.61 × 4.01 m rectangle**, where R-101 (`work_r071g6_sfm/gs_r071g6/layout/layout.json`) has the
+     L-shape: 7 walls / 6 corners, spans 4.40 / 5.29 / 4.02 m. Corners 0 and 1 agree with R-101 within ~1 cm (same SfM
+     frame and scale); the far part of the L is missing. Suspected cause (not confirmed): the R-147 rule "free-standing
+     furniture is no wall" on this branch drops a real wall of the L. To check after the run: layout-only rerun on this
+     model with and without that rule (new run ID). (resolved: no)
 - **Result:** (running)
 - **Verdict:** (running)
