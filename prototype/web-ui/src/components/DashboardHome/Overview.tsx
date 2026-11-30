@@ -3,6 +3,8 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ScanThumbnail } from "@/components/ScanThumbnail";
+import { useAllProjects } from "@/lib/useAllProjects";
 import {
   ArrowRight,
   Box,
@@ -38,16 +40,18 @@ interface OverviewProps {
 }
 
 export const DashboardOverview: React.FC<OverviewProps> = ({ onQuickCapture }) => {
-  const total = MOCK_PROJECTS.length;
-  const active = MOCK_PROJECTS.filter((p) => p.status === "processing").length;
-  const ready = MOCK_PROJECTS.filter(
+  // the same list as the Projects page: on the deployed site only scans it can open (useAllProjects)
+  const { projects } = useAllProjects();
+  const total = projects.length;
+  const active = projects.filter((p) => p.status === "processing").length;
+  const ready = projects.filter(
     (p) => p.status === "ready" || p.status === "complete"
   ).length;
   const flagged = MOCK_CHANGE_LOG.filter((c) => c.flagged).length;
 
   const featured =
-    MOCK_PROJECTS.find((p) => p.status === "processing") ?? MOCK_PROJECTS[0];
-  const recentProjects = MOCK_PROJECTS.filter((p) => p.id !== featured.id).slice(
+    projects.find((p) => p.status === "processing") ?? projects[0] ?? MOCK_PROJECTS[0];
+  const recentProjects = projects.filter((p) => p.id !== featured.id).slice(
     0,
     3
   );
@@ -404,13 +408,7 @@ const MiniProjectCard: React.FC<{ project: Project }> = ({ project }) => {
   const body = (
     <>
       <div className="relative h-24 bg-slate-100">
-        <Image
-          src={project.thumbnail}
-          alt={project.name}
-          unoptimized={/^https?:/.test(project.thumbnail)} // published plan.png in R2 (D-076): no remote image config
-          fill
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
-        />
+        <ScanThumbnail src={project.thumbnail} alt={project.name} className="object-cover group-hover:scale-105 transition-transform duration-300" />
         <span
           className={`absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.bg} ${status.fg}`}
           style={{ borderColor: "rgba(15,23,42,0.05)" }}
