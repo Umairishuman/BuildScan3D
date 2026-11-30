@@ -201,3 +201,12 @@ def test_significance_needs_cuda_and_frames(tmp_path, cfg):
     else:
         with pytest.raises(ValueError, match="frames_json"):
             sig.significance(s, c, dict(device=torch.device("cuda")))
+
+
+def test_significance_offset_avoids_evaluation_views():
+    from splat_compress.v3_gpu import significance as sig
+    from splat_compress.v3_gpu.evaluate import pick_views
+    ev = set(pick_views(200, "every10", 0))
+    scored = set(sig.pick_frames(200, 10, 0, offset=5))
+    assert scored and not (scored & ev)
+    assert set(sig.pick_frames(200, 5, 0)) & ev                     # the old default overlaps them

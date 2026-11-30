@@ -19,11 +19,12 @@ from .splat_io import subset
 GL_TO_CV = np.diag([1, -1, -1, 1.0])
 
 
-def pick_frames(n_frames, stride, max_views):
-    """Evenly spread frame indices: every `stride`-th frame, thinned to at most `max_views` (0 = no cap)."""
+def pick_frames(n_frames, stride, max_views, offset=0):
+    """Evenly spread frame indices: every `stride`-th frame from `offset`, thinned to at most `max_views` (0 = no cap).
+    `offset` lets the scoring views avoid the cameras that evaluate.py measures on (stride 10, offset 5)."""
     if stride < 1:
         raise ValueError(f"significance.stride must be >= 1, got {stride}")
-    ids = list(range(0, n_frames, stride))
+    ids = list(range(offset, n_frames, stride))
     if max_views and len(ids) > max_views:
         ids = [ids[i] for i in np.linspace(0, len(ids) - 1, max_views).round().astype(int)]
     return ids
@@ -56,7 +57,7 @@ def score_splats(splats, frames_json, cfg, dev):
     base_op = torch.sigmoid(splats["opacity"])
     white = torch.ones(len(means), 3, device=dev)
     total = torch.zeros(len(means), device=dev)
-    ids = pick_frames(len(meta["frames"]), cfg["stride"], cfg["max_views"])
+    ids = pick_frames(len(meta["frames"]), cfg["stride"], cfg["max_views"], cfg["offset"])
     for i in ids:
         w2c = torch.tensor(np.linalg.inv(np.array(meta["frames"][i]["c2w"]) @ GL_TO_CV), dtype=torch.float32,
                            device=dev)[None]

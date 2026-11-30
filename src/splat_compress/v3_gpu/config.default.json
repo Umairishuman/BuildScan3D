@@ -10,6 +10,7 @@
   "significance": {
     "frames_json": null,
     "stride": 5,
+    "offset": 0,
     "max_views": 60,
     "scale": 2,
     "near": 0.05,
