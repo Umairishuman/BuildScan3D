@@ -999,6 +999,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 - [ ] Viewer times (E5, desktop): R-143 measured 3 scans (load 2.2 - 7.6 s, worst frame 15 ms); the 4 local bundles
       did not load through junctions in the test worktree: repeat with copies. Phone not measured.
       Smaller `.spz` (fewer SH bands / opacity cut) only −13 – 18 % (measured 2026-11-26).
+- [x] **[new 2026-11-30] Measurements visible on the scan (Zaid's ask, `feature/measure-markers`, not pushed):** the two points, the line and a "#n · distance" label are now drawn on the scan (they were hidden by the transparent splats), a ring and live distance follow the cursor, Esc cancels, and a row in the Measurements panel returns to the viewpoint where it was made. Checked in headless Chrome on one scan only; not on a phone, not in the demo scene, not against tape (prototype/web-ui/STATUS.md §4).
 - [ ] **[new 2026-11-30] Web-bundle compression measured on four big scans; format / preset decision and pipeline integration open (Zaid, R-153 – R-157).**
       Built (branch `feat/splat-compress`, 33 unit tests, also on the lab PC): `significance.py` (render-based pruning, 4 – 8 s for ~1,100 views on a
       2.5 M-splat scan), `.sog` writer (splat-transform, **SOG v2**), `sweep.py` (pruning x encoder matrix, each file decoded and scored against the

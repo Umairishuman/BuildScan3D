@@ -1335,4 +1335,7 @@ plan updated (detect path holes; hole-aware loop checks).
   permission system (it would have closed Zaid's own browser) and a later clean-up matched only my own shells: test processes are now stopped by PID only.
 - Next: Zaid chooses the format / preset; integration as a `webc` step in `scripts/run_full.sh` (needs Zaid's go-ahead, files are Umair's / Tayyab's); phone test; LoD; why the worst-view
   depth is 35 – 70 mm on scans 006 / 007 for every encoder; Umair to change the lab PC password. Nothing pushed.
+- Later (same day, `feature/measure-markers`, from `feat/splat-compress`): Zaid asked that measurements be visible on the scan. Cause: opaque markers / a 1-pixel line under transparent splats.
+  `MeasurementTool.ts` rewritten (constant-size markers, line, label, live preview, return to the viewpoint), `SplatCanvas.tsx`, `Canvas3D.tsx`, `MeasurementsPanel.tsx`, `viewer/[id]/page.tsx`;
+  tsc / eslint / build clean, one headless-Chrome run. Also measured the viewer lag on Zaid's PC: the CPU picking raycast (`raycastable: true`), not the compression (fix waits on Tayyab's `fix/viewer-perf`). No decision made.
 
