@@ -173,3 +173,31 @@ def test_cuda_requested_without_cuda_is_an_error():
 def test_raw_bytes_counts_float32(tmp_path):
     s = read_ply(make_ply(tmp_path / "a.ply", n=10))
     assert raw_bytes(s) == 10 * (3 + 3 + 3 + 45 + 1 + 3 + 4) * 4
+
+
+def test_significance_pick_frames_and_select_drop():
+    from splat_compress.v3_gpu import significance as sig
+    assert sig.pick_frames(100, 5, 0) == list(range(0, 100, 5))
+    ids = sig.pick_frames(1000, 1, 10)
+    assert len(ids) == 10 and ids[0] == 0 and ids[-1] == 999 and ids == sorted(set(ids))
+    with pytest.raises(ValueError):
+        sig.pick_frames(10, 0, 5)
+    scores = torch.arange(100, dtype=torch.float32)               # 0 .. 99
+    assert int(sig.select_drop(scores, 0.0, 0.0).sum()) == 99      # score 0 never counts as visible
+    assert int(sig.select_drop(scores, 0.3, -1.0).sum()) == 70     # the 30 lowest go
+    assert bool(sig.select_drop(scores, 0.3, -1.0)[30:].all())
+    assert int(sig.select_drop(scores, 0.0, 49.5).sum()) == 50     # min_score cut
+    with pytest.raises(ValueError):
+        sig.select_drop(scores, 1.0, 0.0)
+
+
+def test_significance_needs_cuda_and_frames(tmp_path, cfg):
+    from splat_compress.v3_gpu import significance as sig
+    s = read_ply(make_ply(tmp_path / "a.ply", n=10))
+    c = dict(cfg["significance"])
+    if not torch.cuda.is_available():
+        with pytest.raises(RuntimeError, match="cuda"):
+            sig.significance(s, c, dict(device=torch.device("cpu")))
+    else:
+        with pytest.raises(ValueError, match="frames_json"):
+            sig.significance(s, c, dict(device=torch.device("cuda")))
