@@ -132,6 +132,8 @@ You can also hit the API directly:
 curl -X POST http://localhost:8000/reprocess -d "dataset_name=scan_1750266764fa&iterations=30000"
 ```
 
+With an upload token set, add `-H "X-BuildScan-Token: $BUILDSCAN_UPLOAD_TOKEN"` (see "Server security" below).
+
 ---
 
 ## Processing Pipeline
@@ -180,15 +182,18 @@ scripts\jobs.bat mode               Show current processing mode
 |--------|----------|-------------|
 | `GET` | `/health` | Server status + current mode |
 | `GET` | `/config` | Full configuration |
-| `POST` | `/config` | Update mode, API keys, remote GPU settings |
-| `POST` | `/upload` | Upload a new scan (multipart form) |
+| `POST` | `/config` | Update mode, API keys, remote GPU settings (only from the PC itself; token) |
+| `POST` | `/upload` | Upload a new scan (multipart form; token; at most `BUILDSCAN_MAX_UPLOAD_MB`) |
 | `GET` | `/jobs` | List all jobs |
 | `GET` | `/status/<id>` | Job status + recent logs |
 | `GET` | `/logs/<id>` | Full log output |
-| `POST` | `/retry/<id>` | Retry a failed job |
+| `POST` | `/retry/<id>` | Retry a failed job (token) |
+| `POST` | `/jobs/<id>/cancel` | Cancel a job (token) |
 | `GET` | `/datasets` | List scan datasets on disk |
-| `POST` | `/reprocess` | Queue an existing dataset for processing |
+| `POST` | `/reprocess` | Queue an existing dataset for processing (token; folder name from `/datasets`) |
 | `GET` | `/download/<id>` | Download the finished `splat.ply` |
+
+"token" = needs the header `X-BuildScan-Token` when `BUILDSCAN_UPLOAD_TOKEN` is set (D-111).
 
 Interactive API docs: http://localhost:8000/docs
 
@@ -215,7 +220,51 @@ BUILDSCAN_RECIPE=v9              # v9 (default: hand-set R-023 recipe) or auto (
 # BUILDSCAN_COLMAP=/path/colmap  # default: bs-colmap2 (GPU) if installed, else bs-colmap (D-082)
 BUILDSCAN_AUTOPUBLISH=0          # 1 = publish each finished job to the online site (R2) with publish_scan.py;
                                  # refused, not retried, above the 9.5 GB cap (D-077); needs the R2_* / PUBLISH_OWNER keys
+
+# security (D-111, section "Server security" above)
+BUILDSCAN_UPLOAD_TOKEN=          # shared token, header X-BuildScan-Token; empty = server open (warning at start-up)
+BUILDSCAN_MAX_UPLOAD_MB=4096     # largest upload accepted (413 above it)
 ```
+
+---
+
+## Server security: upload token, config, size limit (D-111)
+
+Without protection anyone on the same network can upload, cancel, reprocess and change the processing target
+(D-100). The server has four controls (docs/SECURITY.md S1 – S4):
+
+| Control | What it does |
+|---|---|
+| **Upload token** (S1) | When `BUILDSCAN_UPLOAD_TOKEN` is set, every `POST` that changes something (`/upload`, `/config`, `/reprocess`, `/retry/<id>`, `/jobs/<id>/cancel`, `/run-on-pod`) must carry the same value in the HTTP header **`X-BuildScan-Token`**, or it gets `401`. Compared in constant time. Reads (`/health`, `/status`, `/jobs`, `/logs`, `/datasets`, `/download`, `GET /config`) stay open. |
+| **Open when unset** | Without the variable the server accepts everything as before and prints a warning at start-up (`BUILDSCAN_UPLOAD_TOKEN is not set: the server is OPEN ...`), so an app without the token field keeps working. |
+| **`/config` from the PC only** (S2) | `POST /config` (mode, RunPod key, SSH host) is accepted only from `127.0.0.1` / `::1`, otherwise `403`. `GET /config` never shows the RunPod key (only `runpod_api_key_set`). |
+| **Dataset-name check** (S3) | `/reprocess` and `/run-on-pod` accept only a folder name directly under `dataset/` (letters, digits, `_`, `-`, `.`; no `/`, `\`, `..`, no leading `.`, no symlink out of `dataset/`), otherwise `400`. |
+| **Upload size limit** (S4) | `BUILDSCAN_MAX_UPLOAD_MB` (default **4096**). A larger upload gets `413` before the body is saved (by its `Content-Length`, or counted while it arrives when there is none). The largest recordings so far were 815 MB (scan #3, TRAINING.md) and 772.5 MB (D-062), so 4 GB leaves room for recordings about five times larger. |
+
+**Set the token on the server** (once): make a random value and put it in `.env` (never committed):
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(24))"
+# .env
+BUILDSCAN_UPLOAD_TOKEN=<the value printed above>
+```
+
+Restart the server (`scripts/buildscan server stop`, then `start`); the log says `Upload token set`. `scripts/jobs.py`
+reads the same value from the environment or `.env` and sends it; for `server/test_upload.py` or `curl`, export it /
+pass the header:
+
+```bash
+curl -X POST http://localhost:8000/reprocess -H "X-BuildScan-Token: $BUILDSCAN_UPLOAD_TOKEN" \
+     -d "dataset_name=scan_006_1e457a214ce1&iterations=30000"
+```
+
+**Set the token in the app:** the app must send the header `X-BuildScan-Token: <token>` on its `POST /upload` (and
+on any other `POST` it makes). The field for it in the app's **Server** tab ships with the app release of D-107
+(D-111); until that release, leave `BUILDSCAN_UPLOAD_TOKEN` empty or the phone's uploads are refused with `401`
+("Missing or wrong upload token").
+
+**Changing the mode or keys** now happens on the PC: `.env`, or `scripts/jobs.py` option 7 (it talks to
+`localhost`). A phone on the USB cable also arrives on `127.0.0.1` (adb reverse), but the app never posts to `/config`.
 
 ---
 
@@ -233,6 +282,9 @@ BUILDSCAN_AUTOPUBLISH=0          # 1 = publish each finished job to the online s
 | Problem | Fix |
 |---------|-----|
 | Phone can't find server | Make sure phone and PC are on the same WiFi. Check the IP shown by `start_server.bat` |
+| Upload refused with 401 "Missing or wrong upload token" | The app's token differs from `BUILDSCAN_UPLOAD_TOKEN` in `.env` (or the app has no token field yet: leave the variable empty) |
+| Upload refused with 413 "Upload too large" | Raise `BUILDSCAN_MAX_UPLOAD_MB` in `.env` and restart the server |
+| `POST /config` refused with 403 | Change the config on the PC itself (`.env` or `scripts/jobs.py`), not from another device |
 | Upload stuck / slow | Check firewall isn't blocking port 8000. Try `curl http://localhost:8000/health` |
 | Job failed at COLMAP | Usually means not enough visual overlap in the scan. Re-record with slower movement |
 | Job failed at training | Check GPU memory. Reduce iterations (`iterations=10000`) for testing |
