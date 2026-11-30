@@ -46,9 +46,9 @@ def sog_command(cfg, ply_path, out_path):
     cmd = [_tool(c["bin"], repo_root()), "-w"]
     if c["gpu"] is not None:
         cmd += ["-g", str(c["gpu"])]
-    if c["filter_harmonics"] is not None:
-        cmd += ["-H", str(c["filter_harmonics"])]
     cmd += [os.path.abspath(ply_path)]
+    if c["filter_harmonics"] is not None:             # an ACTION: it applies to the input file named before it (R-154:
+        cmd += ["-H", str(c["filter_harmonics"])]     # placed before the input it silently did nothing)
     if c["sh_color_error"] is not None:
         cmd += ["--sh-color-error", str(c["sh_color_error"])]
     if c["sh_palette_size"] is not None:

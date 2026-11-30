@@ -373,3 +373,11 @@ def test_choose_drop_fraction_stops_at_the_first_failure():
     best, rows = choose_drop_fraction(score, [0.1], depth_mm_worst_p95=0.0, psnr_min=130.0)
     assert best == 0.0 and len(rows) == 1 and not rows[0][2]            # even no pruning misses the budget: answer 0.0
     assert choose_drop_fraction(score, [0.1, 0.2, 0.3])[0] == 0.3       # no budget = every candidate passes
+
+
+def test_sog_filter_harmonics_is_an_action_after_the_input(tmp_path):
+    from splat_compress.v3_gpu import writers
+    w = cfgmod.load_config(overrides=["device=cpu", "write.sog.filter_harmonics=1"])["write"]
+    cmd = writers.sog_command(w, "in.ply", "out.sog")
+    assert cmd.index("-H") == cmd.index(os.path.abspath("in.ply")) + 1       # before the input it is ignored (R-154)
+    assert cmd.index("-H") < cmd.index(os.path.abspath("out.sog"))
