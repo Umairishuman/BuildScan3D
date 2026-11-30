@@ -53,7 +53,7 @@ public class CoverageMap implements VoxelFeed {
     return VoxelKey.pack(x, y, z);
   }
 
-  private void record(long k, int mask, int hits) {
+  private void recordChange(long k, int mask, int hits) {
     if (needsResync) return;
     if (chN == chKey.length) {
       if (chN >= GuidanceConfig.MAX_CHANGES) {
@@ -112,13 +112,13 @@ public class CoverageMap implements VoxelFeed {
           int[] c = cells.get(k);
           if (c == null) {
             cells.put(k, new int[] {bit, 1});
-            if (GuidanceConfig.MIN_HITS <= 1) record(k, bit, 1);
+            if (GuidanceConfig.MIN_HITS <= 1) recordChange(k, bit, 1);
           } else {
             int old = c[0];
             c[0] |= bit;
             c[1]++;
             if (c[1] == GuidanceConfig.MIN_HITS || (c[1] > GuidanceConfig.MIN_HITS && c[0] != old)) {
-              record(k, c[0], c[1]);
+              recordChange(k, c[0], c[1]);
             }
           }
         }
