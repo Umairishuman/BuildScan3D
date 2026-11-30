@@ -272,6 +272,12 @@ public class QualityMonitor {
     return blurHist.length - 1;
   }
 
+  /** % of this recording's frames not marked BAD (good or OK), -1 when no frame was rated. */
+  public int notBadPct() {
+    int total = nGood + nWarn + nBad;
+    return total == 0 ? -1 : Math.round(100f * (nGood + nWarn) / total);
+  }
+
   /** A warning for the end-of-recording dialog when the recording is probably not worth processing, else null. */
   public String verdict() {
     int total = nGood + nWarn + nBad;
