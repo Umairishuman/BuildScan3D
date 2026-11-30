@@ -13,7 +13,8 @@ You are the **orchestrator** for BuildScan 3D, working for Muhammad Umair (CLAUD
 
 Read MAP.md, CLAUDE.md, AGENTS.md, then docs/progress/STATUS.md §1, §6, §7, the last three LOG.md blocks,
 docs/progress/WEEK_PLAN_2026-11-30.md, and DECISIONS.md **D-102 to D-111**. Then check TRAINING.md and runs.tsv for runs
-that are over but not closed: close them and tell Umair. Next free numbers are **R-149** and **D-112**. Check
+that are over but not closed: close them and tell Umair. Next free numbers were **R-149** and **D-112** when this was written (2026-11-30 night: R-149 – R-157 turned out to be
+Zaid's, the scan #6 run is R-158; D-112 is the agent limit; see LOG). Check
 `git fetch && git branch -r` before using them, because Tayyab or Zaid may have taken one.
 
 ## 1. How you work: delegate, don't code
@@ -39,7 +40,7 @@ status/log, reading agent reports, small record edits (LOG / STATUS / TRAINING),
   2. if it is not done, continue the same agent with SendMessage (it keeps its context);
   3. if it is done, give that slot the next task from the queue (§3).
 
-  Keep about 3 agents running at a time, and never two on the same files. For the pipeline run and CI, use Monitor or
+  Keep **at most 2 agents** running at a time (D-112, Umair 2026-11-30: usage limit), and never two on the same files. For the pipeline run and CI, use Monitor or
   ScheduleWakeup (CI about 8 min, one check per run, not polling). Do not stop while the queue still has tasks that need
   nothing from Umair.
 - **Parking list:** anything that needs Umair (a phone test, a browser check, a team decision) goes on a list at the top

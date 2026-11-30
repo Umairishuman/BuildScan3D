@@ -1342,3 +1342,7 @@ plan updated (detect path holes; hole-aware loop checks).
   from `BuildScan3D-final` @ 5db49d8 (running; `SFM_RUNNING` flag set for the agents).
 - Decisions: none new (push confirmation falls under D-108).
 - Next: close R-158 and write the D-105 outcome (D-112); agent results → PRs; Track D steps 2 – 5 one after the other.
+- Later the same night: CI on #45 and #46 green ("CI passed"; #45 web build + hygiene, #46 Python 3.10 – 3.12 + web
+  build; Android skipped, no app change); Vercel previews in STATUS §7.10. Umair: **at most 2 agents at a time**
+  → D-112, CLAUDE.md §6 (Umair) and NEXT_SESSION_PROMPT.md updated; the brief's next-number line corrected (R-158).
+  OD-7 row: RunPod options added. STATUS §7.1 / §7.7 / §7.10 and "Last updated" updated.

@@ -1109,6 +1109,15 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** keeping the server open on the home network only.
 - **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
 
+## D-112 · 2026-11-30 · At most 2 agents at a time
+
+- **Decision:** an orchestrator session runs at most two subagents at the same time (the brief said "about 3"); a new
+  one starts only when fewer than two run. The three started first in the 2026-11-30 night session finish as planned.
+  Small git / CI / record steps are done by the orchestrator itself; pipeline and CI watchers are not agents.
+- **Why:** Umair has to keep his usage limit in check.
+- **Rejected:** three agents in parallel (NEXT_SESSION_PROMPT.md §1).
+- **By:** Umair ("after these agents finish … limit it to 2 agents") · **Source:** session 2026-11-30 night · **Status:** Active
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
@@ -1119,7 +1128,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-4 | Merge, keep or close `origin/feat/splat-compress` and `origin/exp/trainer-arkitscenes`? | Both by Zaid, unmerged |
 | OD-5 | Re-implement any of the app overlay features reverted on 2026-10-23? | Notes in archive/TODO.md; the patch is lost |
 | OD-6 | Should the v9 pipeline use the IMU fallback (the stated novelty)? | SfM now registers 1165/1166 frames on newRoom |
-| ~~OD-7~~ | ~~Server / RunPod: wire in the v9/v10 pipeline?~~ Settled by D-105 (2026-11-30) for this PC's server; RunPod not decided. | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) |
+| ~~OD-7~~ | ~~Server / RunPod: wire in the v9/v10 pipeline?~~ Settled by D-105 (2026-11-30) for this PC's server; RunPod not decided. | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) 2026-11-30 survey (LOG): RunPod / remote SSH run the v3 steps (`server/runpod_client.py:314`), the image has no v9 parts; options (a) port to v9, (b) keep v3 *(agent's recommendation for the freeze)*, (c) hide the remote modes; Umair to decide |
 | OD-8 | Archive (never delete, D-049) `train_fixed2_backup.py`, `train_v3_backup.py`, the old `run_*.bat`, `scratch/`, `ViewerHUD.tsx`? Into which folder? | Owners must agree |
 | OD-9 | Update README / AGENTS.md content that no longer matches (MEP layers, ~75 min, `structure.py`)? | Facts changed by D-023, D-024, D-033 |
 | OD-10 | Adopt the fast recipe (normal SfM + `--init_args=--photometric` + the `geo_splatfacto.py` speed-ups) as the default? | Same quality on newRoom's SfM (TRAINING R-062, R-063); ~67 min instead of 96 end to end (estimate from measured stages); 48.8 min on the new room (R-066). The SfM shortcut was rejected (R-065). Recommended: yes. Tayyab to decide |
