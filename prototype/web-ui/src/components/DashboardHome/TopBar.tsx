@@ -150,11 +150,11 @@ export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
 
       <div className="flex items-center gap-2.5">
         <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-          AR
+          BS
         </div>
         <div className="text-left hidden md:block leading-tight">
-          <div className="text-xs font-bold text-[#0f172a]">Ahmad Raza</div>
-          <div className="text-[10px] text-[#64748b]">Project Manager</div>
+          <div className="text-xs font-bold text-[#0f172a]">BuildScan team</div>
+          <div className="text-[10px] text-[#64748b]">FYP demo workspace</div>
         </div>
       </div>
     </div>
