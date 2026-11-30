@@ -278,6 +278,9 @@ script, step 3 RunPod and the friend's PC.**
     v9 / auto; own tag per job; one GPU run at a time; done only on `=== all done`; recipe / tag / web bundle in
     `/status` and `/jobs`; COLMAP from D-082. Tested without a GPU only (346 tests). Still to do: one real phone
     upload end to end (exit gate a, Wednesday); RunPod / remote modes still run v3.
+  - **2026-11-30 night:** pushed, PR #46 (→ #45), CI green (Python 3.10 – 3.12, web build). **R-158** (scan #6
+    `--auto`, GPU COLMAP, tag `auto2`) running since 19:27; its result picks the server recipe (D-105, deadline
+    2026-12-02 12:00). RunPod / remote: options a / b / c in DECISIONS OD-7 row, Umair to decide.
 - [x] **[new] 1g. All of 1b–1f as one script** — done 2026-11-06: `scripts/setup_linux.sh` (+ `--check`); run here OK, fresh-machine run not yet tested. (`scripts/setup_linux.sh` + env files), so step 2 and the friend's PC reuse it (D-048).
 - [x] **[new] 1h(a). First complete run here** — done 2026-11-06 (R-029): Umair's corridor-end recording
       `scan_056fe94d3399` through `scripts/run_full.sh`, all 15 stages, 34.7 min, no errors after the `imu.npz` fix (R-028).
@@ -663,6 +666,10 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 
 ### 7.7 Android app
 
+- [ ] **[new 2026-11-30] Capture guidance / pathfinding (D-107) + clear quality feedback + upload token field (D-111),
+      one app PR, one release** (`feature/app-pathfinding`): 1 design → `docs/progress/PATHFINDING_PLAN.md` (agent at
+      work 2026-11-30 night), 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
+      on a device until Umair records a room with the CI APK.
 - [ ] **[new 2026-11-28] Check the usability pass on a phone** (`feature/ux-security`, docs/HCI.md §3): record button
       double-tap guard, 48 dp buttons, TalkBack labels; and that updates still download (HTTPS-only GitHub, A2). The
       `test_changelog` failure below is fixed on that branch (v0.3.9 line).
@@ -989,12 +996,18 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       preview deploy or locally with `SCANS_LOCAL=0`): Projects shows the 8 published scans with real counts and the
       team chip; `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9` renders the splat (headless Chrome here could not
       render any splat, also not on the unchanged site). Then PR → `master`.
-- [ ] **[new 2026-11-30] Dashboard demo panels** (Umair to choose): the status pills (98.7 % accuracy, 60 FPS, iPad
+      2026-11-30 night: PR [#45](https://github.com/Umairishuman/BuildScan3D/pull/45) (→ `master`) and
+      [#46](https://github.com/Umairishuman/BuildScan3D/pull/46) (→ #45) open, CI green; previews
+      `build-scan-3d-git-fix-0bb777-…vercel.app` (#45) and `build-scan-3d-git-feat-a08608-…vercel.app` (#46) wait for
+      Umair's Chrome / phone check.
+- [ ] **[new 2026-11-30] Dashboard demo panels** (decided D-110: real data, otherwise hidden on the deployed site; agent at
+      work on `fix/dashboard-real-data`, 2026-11-30 night): the status pills (98.7 % accuracy, 60 FPS, iPad
       Pro), "+2 this month", "Flagged issues 2", Recent Activity (names the demo user), Worker Status (RTX 4090, 68 %)
       and Quick Actions (Sector 4 / Tower A) are fixed demo content. D-102 changed only the header and the counts.
 - [ ] **[new 2026-11-30] Turn on auto-publish** (`BUILDSCAN_AUTOPUBLISH=1` in `.env`, #32): code on
       `feature/server-auto`, off by default; Umair decides when (every finished job would go online).
 - [ ] **[new 2026-11-30] OD-20 before the server is reachable from outside Umair's network** (upload token etc.).
+      Settled by D-111; server part by an agent on `feature/server-token` (2026-11-30 night), app part in the D-107 app PR.
 - [ ] **[new 2026-11-19] Next steps as issues** (#31 – #38): server runs `run_full.sh` (#31, OD-7 for Umair), auto-publish
       finished jobs within the 10 GB cap (#32), job progress to app / dashboard (#33), signing key backup (#34, Umair),
       SfM memory on long recordings (#35, R-038 / R-058), processing-time table and repeat runs (#36), `.spz` vs
