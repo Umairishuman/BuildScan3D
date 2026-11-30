@@ -22,6 +22,7 @@ import {
   MOCK_CHANGE_LOG,
   MOCK_PROJECTS,
   Project,
+  hasBuildingPlan,
 } from "@/lib/mockData";
 
 const STATUS_STYLES: Record<
@@ -216,18 +217,24 @@ const KpiCard: React.FC<{
 const FeaturedActiveCard: React.FC<{ project: Project }> = ({ project }) => {
   const status = STATUS_STYLES[project.status];
   const isProcessing = project.status === "processing";
+  // a real scan shows its own picture and numbers; the demo training strip is only for demo projects (D-102)
+  const isReal = !!(project.scanUrl || project.splatUrl);
 
   return (
     <div className="relative h-full rounded-2xl bg-white border border-[#e2e8f0] shadow-sm overflow-hidden">
       <div className="grid grid-cols-1 sm:grid-cols-[1.15fr_1fr] h-full">
         {/* Hero panel */}
         <div className="relative min-h-[220px] bg-[#f8fafc]">
-          <Image
-            src="/images/dashboard background.png"
-            alt={`${project.name} render`}
-            fill
-            className="object-contain object-center"
-          />
+          {isReal ? (
+            <ScanThumbnail src={project.thumbnail} alt={`${project.name} plan`} className="object-contain object-center" />
+          ) : (
+            <Image
+              src="/images/dashboard background.png"
+              alt={`${project.name} render`}
+              fill
+              className="object-contain object-center"
+            />
+          )}
           <span
             className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${status.bg} ${status.fg}`}
             style={{ borderColor: "rgba(15,23,42,0.05)" }}
@@ -251,7 +258,8 @@ const FeaturedActiveCard: React.FC<{ project: Project }> = ({ project }) => {
             </p>
           </div>
 
-          {/* Progress mini strip (fake but grounded in fixture) */}
+          {/* Progress mini strip: demo numbers, so only on a processing demo project */}
+          {isProcessing && !isReal && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[10px]">
               <span className="font-bold text-[#0f172a]">3DGS Training</span>
@@ -267,11 +275,12 @@ const FeaturedActiveCard: React.FC<{ project: Project }> = ({ project }) => {
               Step 4 of 6 · Iter 20,400 / 30,000 · PSNR 29.4 dB
             </p>
           </div>
+          )}
 
           {/* Stats trio */}
           <div className="grid grid-cols-3 gap-2 pt-1">
             <MetaStat label="Scans" value={String(project.scansCount)} />
-            <MetaStat label="Accuracy" value={project.accuracy ?? "—"} mono />
+            <MetaStat label="Area" value={project.area.replace(/^≈\s*/, "≈ ") || "—"} mono />
             <MetaStat
               label="Gaussians"
               value={project.gaussianCount ? formatShort(project.gaussianCount) : "—"}
@@ -288,13 +297,15 @@ const FeaturedActiveCard: React.FC<{ project: Project }> = ({ project }) => {
               <Box className="w-3.5 h-3.5" />
               Open 3D
             </Link>
+            {(hasBuildingPlan(project.id) || !isReal) && (
             <Link
-              href={`/floorplan/tower-a-floors-5-8`}
+              href={isReal ? `/floorplan/${project.id}` : `/floorplan/tower-a-floors-5-8`}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#e2e8f0] bg-white text-[11px] font-bold text-[#0f172a] hover:bg-slate-50 cursor-pointer"
             >
               <Map className="w-3.5 h-3.5" />
               Plans
             </Link>
+            )}
           </div>
         </div>
       </div>

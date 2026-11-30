@@ -1,21 +1,12 @@
 import { NextResponse } from "next/server";
 import { listBundleProjects, sortProjects } from "@/lib/scanBundles";
 import { listPublishedProjects } from "@/lib/remoteBundles";
+import { listLocal } from "@/lib/siteMode";
 
 // Route handlers are not cached by default: public/scans/ (and the published indexes, D-076) are read on every
 // request, so a bundle that a run just wrote or someone just published shows up without a rebuild.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-/**
- * Local bundles (public/scans/) are listed on a PC that runs the pipeline, not on the deployed site: there only
- * published scans show (Umair, 2026-11-19). Vercel sets VERCEL=1 itself; SCANS_LOCAL=1 / 0 overrides it.
- */
-function listLocal(): boolean {
-  const o = process.env.SCANS_LOCAL?.trim();
-  if (o === "0" || o === "1") return o === "1";
-  return !process.env.VERCEL;
-}
 
 const folderOf = (url?: string) => /\/([^/]+)\/$/.exec(url ?? "")?.[1];
 
