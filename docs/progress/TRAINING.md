@@ -210,7 +210,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-115 | 2026-11-23 | T1 downstream: train + layout + semantics on R-105's map (`r105t1`) | this PC (Ubuntu, RTX 4000 Ada) | 97.1 min (18:46:43 → 20:23:49) | render / layout equal to R-059; 12 fixtures (fan rejected at 1.93 m, +1 switch, +1 socket) | layout kept; fixtures differ (noise) |
 | R-116 | 2026-11-23 | GPU out-of-memory fallback test: R-109's setup with the fixed `sfm_colmap.py` (`r116fb`) | this PC (Ubuntu, RTX 4000 Ada) | 75.8 min (20:24:22 → 21:40:12) | unit test 3 / 3; GPU failed after 191.7 s, CPU rerun gave a full model inside the CPU band | **fix works** (D-093) |
 | R-149 | 2026-11-30 | v3 GPU compression (`src/splat_compress/v3_gpu`) on one real splat (scan #3 `gs_r061c1`): v1-equivalence, CPU vs GPU time, PSNR / SSIM sweep, `.spz` sizes | lab PC (Ubuntu, RTX 4000 Ada, Umair's `gpu-lab-precision-3680`, over Tailscale) | seconds per stage in the entry; session about 1 h incl. setup | v3 defaults = v1 byte for byte; `vq_sh` 0.33 s GPU vs 2.65 s CPU; SH 1 PLY 48.0 MB, 32.89 dB / SSIM 0.9738 vs original; `.spz` 9.1 MB (SH 1) / 10.1 MB (SH 3); `.spz` quality and `.ksplat` not measured | Kept (first GPU run, one scan only) |
-| R-150 | 2026-11-30 | Render-based significance pruning vs opacity x volume pruning (v3 `significance` stage), SH 3 kept, scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | (running) | (running) | (running) |
+| R-150 | 2026-11-30 | Render-based significance pruning vs opacity x volume pruning (v3 `significance` stage), SH 3 kept, scan #3 | lab PC (Ubuntu, RTX 4000 Ada) | stage 0.6 s for 60 views (GPU) | at equal splat counts: 30% dropped 36.4 dB vs 31.4 dB, 50% dropped 30.4 vs 24.4, 70% dropped 26.4 vs 13.8 (PSNR vs original, 20 views, one scan) | Kept (new stage works; one scan) |
 
 ## Runs
 
@@ -479,7 +479,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 
 ### R-028 · 2026-11-06 · First Linux run: Umair's own recording, full pipeline to the web bundle
 - **Who / machine:** Umair (agent runs it) · this PC (Ubuntu 26.04, RTX 4000 Ada 20 GB, 30 GB RAM)
-- **Branch / commit:** `exp/first-linux-run` @ `76a68cc` (uncommitted changes: no)
+- **Branch / commit:** `exp/first-linux-run` @ `76a68cc` (uncommitted changes: no); re-run on 45d4042
 - **Dataset:** `dataset/scan_056fe94d3399` — recorded 2026-11-06 by Umair on an **Infinix X6833B** (first capture from this
   phone; all earlier runs used the realme RMX5111), uploaded through the server (`dry_run`). 1293 video frames, 46 s,
   1920×1080 @ 28 fps, 1203 poses, 131 ARCore depth maps, 204 MB.
@@ -508,7 +508,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 
 ### R-029 · 2026-11-06 · Umair's run of scan_056fe94d3399, full pipeline to the web bundle
 - **Who / machine:** Umair (started it himself in a terminal on the PC) · this PC (Ubuntu 26.04, RTX 4000 Ada 20 GB)
-- **Branch / commit:** `exp/first-linux-run` @ `84a267f` (uncommitted changes: no)
+- **Branch / commit:** `exp/first-linux-run` @ `84a267f` (uncommitted changes: no); re-run on 45d4042
 - **Dataset:** `dataset/scan_056fe94d3399` (Infinix X6833B, 46 s, 1293 frames; capture check and missing `camera.csv` /
   `anchors.csv`: see R-028).
 - **Command(s):** `scripts/run_full.sh dataset/scan_056fe94d3399 umair -- --sfm_args "--retrieval 20" --init fmvs --planar 0.2 --blur 0.0222 --pgsr`
@@ -4223,7 +4223,7 @@ igs.txt`):
 ### R-101 · 2026-11-23 · (numbered R-071 until 2026-11-23, D-091) scan #6 full pipeline with the GPU (cuDSS) COLMAP, same recipe as R-059 (tag `r071g6`)
 - **Who / machine:** agent for Umair · this PC (Ubuntu, RTX 4000 Ada, 20 GB). Umair asked (2026-11-23): before
   switching, run scan #6 again on the GPU build and compare time and quality with the CPU run; then he switches (D-082).
-- **Branch / commit:** `exp/colmap-cudss` @ `9f067d3` (uncommitted changes: no)
+- **Branch / commit:** `exp/colmap-cudss` @ `9f067d3` (uncommitted changes: no); re-run on 45d4042
 - **Dataset:** scan #6 `dataset/scan_006_1e457a214ce1` (1,159 frames registered in R-059); fresh work folder
   `work_r071g6` / `work_r071g6_sfm` (select, feature extraction and matching run again, as in R-059). Existing folders
   untouched.
@@ -4654,11 +4654,20 @@ igs.txt`):
 
 ### R-150 · 2026-11-30 · Significance pruning against opacity x volume pruning, same drop fractions (v3)
 - **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (Ubuntu, RTX 4000 Ada), code in `~/zaid_compress`, scan read from Umair's dataset (read only)
-- **Branch / commit:** `feat/splat-compress` @ 891399a (uncommitted changes: no)
+- **Branch / commit:** `feat/splat-compress` @ 891399a (uncommitted changes: no); re-run on 45d4042
 - **Dataset:** `scan_003_6de634cbb8b2/work_r061c1_sfm/gs_r061c1/splat.ply` (550,379 splats, 136.5 MB, SH 3) and its `frames.json`
 - **Command(s):** `python -m splat_compress.v3_gpu.compress_gpu <splat.ply> out/<name> --device cuda --set 'pipeline=["significance","sh_reduce"]' --set sh_reduce.sh_degree=3 --set sh_reduce.drop_normals=false --set significance.frames_json=<frames.json> --set significance.drop_fraction=<f>` against `--set 'pipeline=["prune","sh_reduce"]' --set prune.min_opacity=0 --set prune.importance_quantile=<f>`, f in 0.1 / 0.3 / 0.5 / 0.7; each scored with `evaluate.py` (20 held-out views, original vs compressed)
 - **Goal:** does the render-based score (gradient of the rendered image sum w.r.t. each splat's opacity, 60 views) keep more quality than opacity x volume when the same number of splats is removed? Also: time of the new stage on the GPU, and its first correctness check (it was never run before).
-- **Start → end:** 2026-11-30, see result
-- **Errors during the run:** none so far
-- **Result:** (running)
-- **Verdict:** (running)
+- **Start → end:** 2026-11-30, about 13:00 - 13:25 (lab PC clock); stage time in the result
+- **Errors during the run:** none (a fairness problem found and fixed during it: see the result)
+- **Result:** `~/zaid_compress/out/` on the lab PC (not in git), scan #3 `gs_r061c1`, SH 3 and normals kept so only the pruning differs. `significance` stage: 60 views (`stride` 5 or `stride` 10 + `offset` 5 of `frames.json`, half resolution), **0.58 - 0.70 s** on the RTX 4000 Ada; scores p10 / p50 / p90 = 0.052 / 0.38 / 2.63, 2,010 splats never visible in the 60 views. Quality = `evaluate.py` against the original at the 20 held-out views (every 10th frame): compression loss only, not accuracy against photos.
+
+  | Dropped | Splats | PLY MB | Significance, scoring views include the evaluation views (PSNR mean / min dB, SSIM) | **Significance, scoring views disjoint from the evaluation views** | Opacity x volume (same count) |
+  |---|---|---|---|---|---|
+  | 10% | 495,341 | 122.8 | 50.15 / 41.45, 0.9987 | **49.17 / 35.96, 0.9980** | 41.35 / 38.71, 0.9945 |
+  | 30% | 385,265 | 95.5 | 36.66 / 32.55, 0.9831 | **36.37 / 29.86, 0.9819** | 31.36 / 29.09, 0.9542 |
+  | 50% | 275,189 | 68.2 | 30.71 / 27.65, 0.9461 | **30.42 / 26.54, 0.9438** | 24.44 / 18.28, 0.8688 |
+  | 70% | 165,114 | 40.9 | 26.64 / 23.58, 0.8814 | **26.36 / 23.22, 0.8775** | 13.82 / 8.12, 0.6331 |
+
+  The first run scored on frames that evaluation also uses (stride 5 includes every 10th frame), which could flatter the result; the disjoint re-run (code change: `significance.offset`, commit 45d4042) lowers it by 0.3 - 1.0 dB and the gap to opacity x volume stays 5 - 13 dB. Evaluation still uses the capture's own camera path, and other viewpoints (the room seen from places the camera never went) were not tested; one scan only.
+- **Verdict:** kept: the significance score is much better than opacity x volume at removing splats (the `importance_quantile` rule, v1-style pruning is not changed). Not yet combined with SH reduction or the `.spz` / `.sog` encoders (next run); no default changed, no decision made (the preset is Zaid's choice).

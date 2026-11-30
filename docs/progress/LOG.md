@@ -1307,3 +1307,8 @@ plan updated (detect path holes; hole-aware loop checks).
   env (compiler for gsplat). `.spz` quality needs a decoder; no `.ksplat` converter on the lab PC.
 - Next: decode `.spz` for a quality number; get `create-ksplat.js` and measure `.ksplat` on the same scan; second scan;
   render-based pruning stage (not written); then the table for COMPLETION_PLAN 5.4 / E6.
+- Later (same day): R-150: render-based significance pruning stage (`src/splat_compress/v3_gpu/significance.py`, 3 commits + tests)
+  against opacity x volume pruning on scan #3: 30% of splats dropped keeps 36.4 dB vs 31.4 dB (50%: 30.4 vs 24.4; 70%: 26.4
+  vs 13.8), scoring views disjoint from the evaluation views (a first run overlapped and was re-done). The agent also merged
+  `origin/master` again (172 commits; master had taken R-148, so this run's first number R-148 became R-149). No decision made.
+  Next: combine with SH reduction and `.spz` / `.sog`, decode with `spz_quality.py`, browser load time with `viewer_perf.mjs`.
