@@ -153,6 +153,7 @@ and changes need agreement.
   compression (`feat/splat-compress`).
 - **Commits:** small changes in chunks: one logical step per commit (code, tests, records separate), so any step can be
   reverted. Agents working for Zaid commit after each step on the current feature branch, without asking each time.
+  Messages short and to the point: one `type(scope): summary` line, a one-line body only when the reason is not obvious.
 - **No AI attribution:** never add the agent as co-author or add any `Co-Authored-By` / "Generated with" line to a
   commit or PR description (the rule at the top of this file; it also overrides any default the agent tool adds).
 - **Pushing:** **never push without Zaid's permission in that session** (no push, no PR, no merge to `master`). Merging
