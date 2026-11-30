@@ -1346,3 +1346,28 @@ plan updated (detect path holes; hole-aware loop checks).
   build; Android skipped, no app change); Vercel previews in STATUS §7.10. Umair: **at most 2 agents at a time**
   → D-112, CLAUDE.md §6 (Umair) and NEXT_SESSION_PROMPT.md updated; the brief's next-number line corrected (R-158).
   OD-7 row: RunPod options added. STATUS §7.1 / §7.7 / §7.10 and "Last updated" updated.
+- Track C (agent, sonnet, `feature/server-token`, finished): D-111 server part in `server/main.py` (token middleware,
+  `/config` from the PC only, name check, size limit 4096 MB default), `scripts/jobs.py` and `server/test_upload.py`
+  send the token, 18 tests in `tests/test_server_security.py`, PROCESSING_GUIDE "Server security", MAP rows; commits
+  45bef46, cf11243, c9856f2, 3aa1bb2. Not run locally (SfM flag; ruff not installed on this PC); the agent's own push
+  was refused by the permission check, the orchestrator pushed it under Umair's "Yes, all branches":
+  [PR #48](https://github.com/Umairishuman/BuildScan3D/pull/48), CI pending. docs/SECURITY.md is not on this PC
+  (Tayyab's `feature/ux-security`), so its S1 – S4 lines wait for him. Umair: orchestrator's job is assignments,
+  logging and tracking; agents do the work.
+- Track B (agent, sonnet, `fix/dashboard-real-data`, finished for now): D-110 in `DashboardHome/*`, `dashboard/page.tsx`,
+  `useAllProjects.ts` (+ `demos` flag), MAP row; commits aec5b57, a49f939; pushed by the agent,
+  [PR #47](https://github.com/Umairishuman/BuildScan3D/pull/47) → `feature/server-auto`, CI green (checked by the
+  orchestrator: web lint / types / build, Python 3.10 – 3.12). Deployed mode: real scan count, labelled rooms, latest
+  scan, recently processed; worker card, New Capture and demo quick actions hidden. Local eslint / build and the
+  headless screenshots are not done (SfM flag): to do after SfM. Not checked in a real browser or on a phone.
+- PR #48 CI green (Python 3.10 – 3.12 lint + tests, so the 18 new security tests and ruff ran there; not locally).
+- Track D step 1 (agent, opus, `feature/app-pathfinding`, finished): `docs/progress/PATHFINDING_PLAN.md` + MAP row,
+  f6ddda3, not pushed. Floor grid 20 cm (128 × 128) from CoverageMap's changed voxels on the ~5 Hz coverage task (GL
+  thread only copies the view matrix); wall column covered when seen from ≥ 3 of 8 azimuth bins; coverage % over 16
+  sectors; spin warning (> 90° in 3 s, < 0.3 m moved); nearest uncovered wall as target with a loop bias; tilt hint from
+  ceiling / floor footprints; "room done" rule; message debouncing; 18 plain-Java classes in
+  `com.buildscan3d.app.guidance` + 14 JUnit tests; minimal core vs nice-to-have. All thresholds are initial values, all
+  costs estimates; nothing measured. Five scope questions (plan §11) asked to Umair.
+- Umair answered the plan's §11 questions (all as recommended) → **D-113**: minimal core only, spin warning until the
+  loop is closed, dots green at ≥ 3 directions, scan #2 pose trace allowed as test fixture. Track D step 2 (planner
+  classes + JUnit + CI step) given to the same opus agent on `feature/app-pathfinding`.

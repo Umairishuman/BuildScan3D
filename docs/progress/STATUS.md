@@ -667,8 +667,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 ### 7.7 Android app
 
 - [ ] **[new 2026-11-30] Capture guidance / pathfinding (D-107) + clear quality feedback + upload token field (D-111),
-      one app PR, one release** (`feature/app-pathfinding`): 1 design → `docs/progress/PATHFINDING_PLAN.md` (agent at
-      work 2026-11-30 night), 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
+      one app PR, one release** (`feature/app-pathfinding`): 1 design → `docs/progress/PATHFINDING_PLAN.md` (done
+      2026-11-30 night, f6ddda3; scope questions to Umair, plan §11), 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
       on a device until Umair records a room with the CI APK.
 - [ ] **[new 2026-11-28] Check the usability pass on a phone** (`feature/ux-security`, docs/HCI.md §3): record button
       double-tap guard, 48 dp buttons, TalkBack labels; and that updates still download (HTTPS-only GitHub, A2). The
@@ -1000,14 +1000,23 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       [#46](https://github.com/Umairishuman/BuildScan3D/pull/46) (→ #45) open, CI green; previews
       `build-scan-3d-git-fix-0bb777-…vercel.app` (#45) and `build-scan-3d-git-feat-a08608-…vercel.app` (#46) wait for
       Umair's Chrome / phone check.
-- [ ] **[new 2026-11-30] Dashboard demo panels** (decided D-110: real data, otherwise hidden on the deployed site; agent at
-      work on `fix/dashboard-real-data`, 2026-11-30 night): the status pills (98.7 % accuracy, 60 FPS, iPad
+- [ ] **[new 2026-11-30] Dashboard demo panels** (decided D-110: real data, otherwise hidden on the deployed site;
+      2026-11-30 night: coded, [PR #47](https://github.com/Umairishuman/BuildScan3D/pull/47) → `feature/server-auto`, CI green,
+      preview `build-scan-3d-git-fix-303cc2-…vercel.app/dashboard`; to do: headless screenshots deployed + local mode after
+      SfM, Umair's browser look; details prototype/web-ui/STATUS.md §8): the status pills (98.7 % accuracy, 60 FPS, iPad
       Pro), "+2 this month", "Flagged issues 2", Recent Activity (names the demo user), Worker Status (RTX 4090, 68 %)
       and Quick Actions (Sector 4 / Tower A) are fixed demo content. D-102 changed only the header and the counts.
 - [ ] **[new 2026-11-30] Turn on auto-publish** (`BUILDSCAN_AUTOPUBLISH=1` in `.env`, #32): code on
       `feature/server-auto`, off by default; Umair decides when (every finished job would go online).
 - [ ] **[new 2026-11-30] OD-20 before the server is reachable from outside Umair's network** (upload token etc.).
       Settled by D-111; server part by an agent on `feature/server-token` (2026-11-30 night), app part in the D-107 app PR.
+      2026-11-30 night: server part coded, [PR #48](https://github.com/Umairishuman/BuildScan3D/pull/48) → `feature/server-auto`
+      (CI green 2026-11-30: Python 3.10 – 3.12 lint + tests): token `BUILDSCAN_UPLOAD_TOKEN` / header `X-BuildScan-Token` on every changing POST (open + warning when
+      unset), `POST /config` from 127.0.0.1 / ::1 only, name check on `/reprocess` and `/run-on-pod`,
+      `BUILDSCAN_MAX_UPLOAD_MB` default 4096 (largest measured recording 815 MB); 18 tests in
+      `tests/test_server_security.py`, not run locally (SfM). **Keep the token unset until the new app is installed.**
+      Still open: docs/SECURITY.md S1 – S4 status (file only on Tayyab's unpushed `feature/ux-security`); no limit on
+      the unpacked size of `depth.zip`; GET `/logs` and `/datasets` stay open. Not tested with the phone or a real server.
 - [ ] **[new 2026-11-19] Next steps as issues** (#31 – #38): server runs `run_full.sh` (#31, OD-7 for Umair), auto-publish
       finished jobs within the 10 GB cap (#32), job progress to app / dashboard (#33), signing key backup (#34, Umair),
       SfM memory on long recordings (#35, R-038 / R-058), processing-time table and repeat runs (#36), `.spz` vs
