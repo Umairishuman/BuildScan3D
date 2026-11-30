@@ -217,7 +217,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-154 | 2026-11-30 | Matrix on four big scans (003 / 006 / 007 / 008): pruning 0 - 30 % x PLY / `.spz` / `.sog` and its dials; per-group web bundles | lab PC (Ubuntu, RTX 4000 Ada) | 17 bundles 20 - 24 s each; matrix 3 - 7 min per scan | `.sog` per group 35 - 41 % smaller than the viewer's `.spz` and 0.6 - 2.2 dB sharper on all four; pruning beyond 10 % costs 1.8 - 4.6 dB per 20 %; `-H` rows invalid (flag order) | Kept |
 | R-155 | 2026-11-30 | Browser load time of the web viewer: original PLY vs `.spz` vs `.sog` bundles, cold cache, unthrottled / 50 / 10 Mbit/s, headless Chrome on Zaid's PC (Intel iGPU); found that SOG v3 renders wrongly in Spark 2.3.1 | Zaid's PC (Windows, no NVIDIA GPU) | 3 repetitions per cell | all formats 1.7 - 3.1 s on a fast link; scan_003 original PLY 25 s at 50 / 112 s at 10 Mbit/s vs `.spz` 3.8 / 11.0 s vs `.sog` 3.6 / 8.4 s; scan_008 `.spz` 9.5 / 40.2 s vs `.sog` 7.8 / 28.0 s; `.sog` v3 displays wrongly (23.9 dB vs the PLY picture) | Kept (`.sog` rows replaced by R-157) |
 | R-156 | 2026-11-30 | `.sog` dials after the `-H` fix: palette error 3 / 4, SH bands 2 / 1 / 0, four scans | lab PC (Ubuntu, RTX 4000 Ada) | 1 - 2 min per scan | cutting SH bands costs 2.4 - 6.9 dB for 1 - 7 % size; `--sh-color-error 3` gives +2.9 to +6.0 dB for +8 - 17 % size | Kept |
-| R-157 | 2026-11-30 | SOG v2 for Spark 2.3.1: bundles, matrix and browser re-run on scans 003 / 007 / 008 | lab PC + Zaid's PC | see entry | see entry | (running) |
+| R-157 | 2026-11-30 | SOG v2 for Spark 2.3.1: bundles, matrix (4 scans) and browser re-run (003 / 007 / 008, 3 link speeds, pictures) | lab PC + Zaid's PC | bundles 20 - 25 s, matrix 9 min, browser about 35 min | `.sog` v2 per group 34 - 39 % smaller than the viewer's `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 vs 10.7 / 38.7 / 36.7 / 47.4 MB), 0.5 - 2.2 dB sharper, picture-equal in the viewer; load time equal on a fast link, 4 - 14 % shorter at 50 and 20 - 31 % at 10 Mbit/s; v2 +3 % bytes over v3 | Kept |
 
 ## Runs
 
@@ -4876,13 +4876,59 @@ igs.txt`):
   - **Not covered:** the same four scans, one path each; no browser involved.
 - **Verdict:** kept: SH stays at 3. Options for the preset: "default error 5, 0 - 10 % pruned" (smallest), "error 3, 10 % pruned" (about the same size as the default unpruned, 0.4 - 1.1 dB sharper on 006 / 008, and 6 - 7 % larger but 2 - 4.7 dB sharper on 003 / 007), "error 2, 0 %" (+37 - 57 % size, +4 - 9 dB). No decision made.
 
-### R-157 · 2026-11-30 · SOG v2 for Spark 2.3.1: bundles, matrix and browser re-run (scans 003, 007, 008)
-- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (bundles, matrix) and Zaid's Windows PC (browser, headless Chrome, Intel integrated GPU)
-- **Branch / commit:** `feat/splat-compress` (commit "fix(compress): .sog is written as SOG v2 by default")
-- **Dataset:** scan_003 `gs_r061c1`, scan_006 `gs_r1119b6`, scan_007 `gs_r1118`, scan_008 `gs_r1116w9` (matrix); bundles of 003, 007 and 008
-- **Command(s):** `sweep.sh r157_s<N> ... --config src/splat_compress/v3_gpu/config.v2.json` (0 / 10 / 20 % x PLY, `.spz`, `.sog` v2 error 5 / 3 / 2, `.sog` v3 for comparison); `bundle.sh b<scan>_v2_...` with the new default `write.sog.sog_version=2`; then `scripts/viewer_loadtime.mjs` / `viewer_shots.mjs` / `throttle_proxy.mjs` as in R-155
-- **Goal:** the `.sog` the viewer can display: size, quality and depth difference of SOG v2 against v3 and `.spz`; same-camera pictures against the PLY; load time at three link speeds.
-- **Start → end:** 2026-11-30, to be filled in
-- **Errors during the run:** none so far
-- **Result:** (to be filled in)
-- **Verdict:** (to be filled in)
+### R-157 · 2026-11-30 · SOG v2 for Spark 2.3.1: bundles, matrix and browser re-run (scans 003, 007, 008; matrix also 006)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (bundles, matrix; RTX 4000 Ada) and Zaid's Windows PC (browser, headless Chrome, Intel integrated GPU, viewer as in R-155)
+- **Branch / commit:** `feat/splat-compress` (commit "fix(compress): .sog is written as SOG v2 by default (Spark 2.3.1 renders v3 files wrongly)"; `write.sog.sog_version` setting, default 2)
+- **Dataset:** scan_003 `gs_r061c1`, scan_006 `gs_r1119b6`, scan_007 `gs_r1118`, scan_008 `gs_r1116w9` (matrix); bundles and browser: 003, 007, 008
+- **Command(s):** `sweep.sh r157_s<N> ... --config src/splat_compress/v3_gpu/config.v2.json` (0 / 10 / 20 % x PLY, `.spz`, `.sog` v2 error 5 / 3 / 2, `.sog` v3 for comparison); `bundle.sh b<scan>_v2_sog[3]_f<drop> ...` (new default `write.sog.sog_version=2`; `sog3` = `--set write.sog.sh_color_error=3`), `batch_r157.sh`; then `scripts/viewer_shots.mjs`, `scripts/viewer_loadtime.mjs` and `scripts/throttle_proxy.mjs` as in R-155
+- **Goal:** the `.sog` the viewer can display: size, quality and depth change of SOG v2 against v3 and `.spz`; same-camera pictures; load time at three link speeds.
+- **Start → end:** 2026-11-30 about 14:10 → 14:55 (bundles 14:12 - 14:16, matrix 14:16 - 14:25 lab clock; browser on Zaid's PC afterwards)
+- **Errors during the run:** none
+- **Result:** (compression loss = against the original `splat.ply`, 20 held-out views; one camera path per scan; not accuracy against photos)
+
+  **(a) Matrix, SOG v2** (whole file, MB / PSNR mean dB; depth change median / worst-view p95 mm is the same for every `.sog` setting of a scan):
+
+  | Scan | `.spz` 0 % | `.sog` v2 error 5, 0 % | 10 % | 20 % | `.sog` v2 error 3, 0 % | 10 % | `.sog` v2 error 2, 0 % | v3 error 5, 0 % |
+  |---|---|---|---|---|---|---|---|---|
+  | 003 | 10.7 / 35.9 | **7.1 / 37.7** | 6.4 / 37.4 | 5.7 / 35.8 | 8.3 / 43.7 | 7.7 / 42.4 | 9.9 / 45.3 | 6.9 / 37.7 |
+  | 006 | 38.7 / 34.4 | **25.3 / 36.6** | 22.8 / 35.4 | 20.3 / 33.0 | 27.1 / 39.5 | 24.5 / 37.6 | 29.5 / 40.3 | 24.4 / 36.6 |
+  | 007 | 36.7 / 34.0 | **22.3 / 34.5** | 20.2 / 34.2 | 17.9 / 32.8 | 26.0 / 37.5 | 23.6 / 36.6 | 26.4 / 37.6 | 21.7 / 34.5 |
+  | 008 | 47.4 / 34.8 | **31.1 / 36.6** | 27.9 / 34.6 | 25.0 / 31.8 | 33.7 / 40.2 | 30.3 / 36.9 | 36.0 / 40.9 | 30.1 / 36.5 |
+
+  Depth change (median / worst-view p95 mm), v2 against v3: 003 0.59 / 8.5 vs 0.68 / 16.7; 006 0.27 / 42.1 vs 0.28 / 45.9; 007 0.65 / 67.7 vs 0.65 / 68.9; 008 0.31 / 5.0 vs 0.32 / 6.4 (`.spz`: 0.51 / 8.4, 0.14 / 34.8, 0.20 / 71.9, 0.15 / 4.1). **v2 costs about 3 % more bytes than v3 (+0.2 - 1.0 MB) for the same picture quality and equal or smaller depth change.** `--sh-color-error 2` is smaller in v2 than in v3 (9.9 vs 12.3 MB on 003) because v2 caps the SH palette at 65,536 entries. v2 error 3: +2.9 to +6.0 dB for +7 - 17 % bytes (as in R-156).
+
+  **(b) Per-group bundles, SOG v2** (merged decoded groups against the original, mesh.glb not counted):
+
+  | Scan | bundle | MB | PSNR mean (min) dB | SSIM | depth median / worst-view p95 mm |
+  |---|---|---|---|---|---|
+  | 003 | `.sog` v2 error 5, 0 % | 7.4 | 38.53 (35.21) | 0.9873 | 0.57 / 15.2 |
+  | 003 | error 5, 20 % pruned | 6.0 | 36.32 (33.43) | 0.9802 | 0.59 / 17.6 |
+  | 003 | error 3, 10 % pruned | 7.9 | 42.53 (39.29) | 0.9939 | 0.54 / 9.8 |
+  | 007 | `.sog` v2 error 5, 0 % | 23.4 | 35.65 (33.07) | 0.9810 | 0.32 / 52.7 |
+  | 007 | error 3, 10 % pruned | 25.2 | 37.73 (34.98) | 0.9868 | 0.35 / 56.6 |
+  | 008 | `.sog` v2 error 5, 0 % | 31.9 | 37.27 (34.39) | 0.9864 | 0.21 / 4.3 |
+  | 008 | error 5, 10 % pruned | 28.9 | 35.17 (30.16) | 0.9754 | 0.24 / 6.3 |
+  | 008 | error 5, 20 % pruned | 25.7 | 32.19 (25.97) | 0.9472 | 0.34 / 14.8 |
+  | 008 | error 3, 10 % pruned | 31.2 | 37.53 (30.82) | 0.9823 | 0.24 / 6.3 |
+
+  **(c) Pictures in the real viewer** (`scripts/viewer_shots.mjs`, default camera and the viewer's "Top" view, 1600 x 900, scene area without the UI; difference of the screenshot against a reference screenshot): scan_003 against the original PLY bundle: `.spz` 38.5 dB (3D) / 36.6 dB (top); SOG v3 **23.9 / 23.6 dB (wrong)**; **SOG v2 40.1 / 38.8 dB; v2 error 3 + 10 % pruned 41.4 / 39.6 dB**. Scan_007 and scan_008 against the current `.spz` bundle (not the original, so this is a difference, not a quality score): v2 32.4 / 34.6 dB (007), 33.2 / 36.6 dB (008), 20 % pruned 31.0 / 36.1 dB (008), error 3 + 10 %: 33.1 / 36.5 dB (008); SOG v3 on 008: 22.1 / 22.1 dB (wrong). By eye (panels of the same crop of scan_003 and scan_008): original, `.spz` and SOG v2 look the same: no needles, holes, banding or colour shift seen at these cameras; 20 % pruning is slightly softer on scan_008. **Not verified:** other cameras (one default view and the top view per scan), motion (floaters flickering while moving), a phone.
+
+  **(d) Browser load time, SOG v2** (cold cache, median of 3 (10 Mbit/s: 2), seconds; same method as R-155; bundle MB = splat files; spread in `browser_r157.log`):
+
+  | Scan, bundle | MB | Unthrottled | 50 Mbit/s | 10 Mbit/s |
+  |---|---|---|---|---|
+  | 003 `.spz` | 10.6 | 1.37 | 3.95 | 10.95 |
+  | 003 `.sog` v2 error 5 | 7.4 | 1.43 | 3.78 | **8.78** |
+  | 003 `.sog` v2 error 3, 10 % pruned | 7.9 | 1.38 | 3.78 | 9.22 |
+  | 007 `.spz` | 36.3 | 2.40 | 7.85 | 31.61 |
+  | 007 `.sog` v2 error 5 | 23.3 | 2.31 | 6.79 | **21.82** |
+  | 007 `.sog` v2 error 3, 10 % pruned | 25.1 | 2.38 | 6.99 | 23.27 |
+  | 008 current `.spz` bundle | 46.9 | 2.29 | 9.88 | 40.16 |
+  | 008 `.sog` v2 error 5 | 31.9 | 2.25 | 8.46 | 28.73 |
+  | 008 `.sog` v2 error 5, 10 % pruned | 28.9 | 2.08 | 7.56 | 26.29 |
+  | 008 `.sog` v2 error 3, 10 % pruned | 31.2 | 2.68 | 8.14 | 28.13 |
+
+  Time after the last byte (decode, upload, first frame; unthrottled): `.spz` 0.4 - 0.7 s, `.sog` v2 0.3 - 1.3 s (scan_008 1.1 s vs 0.6 s: WebP decoding costs about 0.5 s more on 2.5 M splats).
+  - **Reading:** (1) **SOG v2 renders correctly in Spark 2.3.1 and SOG v3 does not**: the default of `splat-transform` must not be used for this viewer (or Spark must be upgraded: untested). (2) On a fast link the format makes no difference to load time (1.4 - 2.7 s for every bundle, spread of 0.1 - 0.3 s between repetitions): the fixed work of the viewer dominates, and the `.sog`'s extra decode (+0.5 s on 2.5 M splats) is paid back by the shorter download already at 50 Mbit/s. (3) **At 50 Mbit/s `.sog` v2 is 4 - 14 % faster than `.spz`** (003 3.78 vs 3.95 s, 007 6.79 vs 7.85 s, 008 8.46 vs 9.88 s) **and at 10 Mbit/s 20 - 31 % faster** (003 8.8 vs 11.0 s, 007 21.8 vs 31.6 s, 008 28.7 vs 40.2 s); with 10 % pruning another 2.4 s (008 at 10 Mbit/s). The 136 MB original of scan_003 needs 25 s at 50 and 112 s at 10 Mbit/s (R-155). (4) Error 3 with 10 % pruning loads as its file size says: on 008 (0.7 MB smaller than error 5 unpruned) 0.6 s faster at 10 Mbit/s and 0.3 s faster at 50 Mbit/s; on 003 / 007 (0.5 / 1.8 MB larger) 0 - 0.4 s slower at 50 and 0.4 / 1.5 s slower at 10 Mbit/s; unthrottled it was 0.4 s slower on 008 (2.68 s against 2.25 s; its three runs, 2.54 - 2.82 s, all lie above the others, so the extra SH palette decode may be real). (5) A 30 - 47 MB bundle still needs 7 - 10 s at 50 Mbit/s and 22 - 40 s at 10 Mbit/s: size, not decoding, is the load time on a slow link; LoD / streaming (Spark `lod`, splat-transform `lod-meta.json`) was not measured.
+  - **Not covered:** a phone and its decode time, real mobile networks (fixed-rate proxy, 40 ms), frame times (R-143), scan_006, the `.ksplat` format, the mesh load.
+- **Verdict:** kept. SOG v2 per label group is the smallest bundle the viewer displays correctly: 34 - 39 % smaller than the current `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 MB against 10.7 / 38.7 / 36.7 / 47.4), 0.5 - 2.2 dB sharper than `.spz` in the evaluation and picture-equal in the viewer, load time equal on a fast link and 4 - 14 % (50 Mbit/s) to 20 - 31 % (10 Mbit/s) shorter. Nothing decided; options in STATUS §7.10.
