@@ -188,6 +188,7 @@ Umair's side continues at R-105.
 | R-145 | 2026-11-28 | scan_009: `--auto` with ALIKED matching (`auto4`), R-128's split | 3070 | 06:24 → 07:56 (eval 08:02); run_v8 73.2 (sfm 20.5, sensor 20.7), 91.5 min wall | **25.68 vs R-128 24.46 / R-133 24.47 / R-135 23.07 (61 common)**; blank wall 28.66; 134 - 140 s 22.05 | Kept (best scan_009 model, automatic) |
 | R-146 | 2026-11-28 | newRoomAttemptSadness: `--auto` with ALIKED matching (`auto5`), R-136's split, + tape | 3070 | 12:45 → paused 13:02 → resumed 14:53 → 16:45 (eval 16:54); run_v8 109.9 (sfm 52.6 vs 28.4), after 4.2 min (`SEMANTICS=0`) | aligned 25.24 vs R-136 25.33 (same 62 frames); layout wrong (far wall dropped as `outside`), end walls about 6.56 m apart by hand (-2.2 %) | Inconclusive (OD-17: same quality, slower SfM); layout bug found |
 | R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
+| R-148 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
 
 ## Runs
 
@@ -3899,7 +3900,9 @@ igs.txt`):
     with R-136's for the semantic stages (skipped here).
   - SfM took 52.6 min (R-136 SIFT: 28.4). Between 14:53 and about 15:50 the agent built and tested the web UI on the
     same PC (`next build`, eslint, headless Chrome with software rendering, all CPU), so part of the difference may be
-    CPU contention: not measured how much. R-145 (scan_009, no contention noted) took 20.5 min for ALIKED SfM.
+    CPU contention: not measured how much. (Corrected 2026-11-30 from the COLMAP log times: ALIKED
+    extraction 25.2 min vs SIFT 0.6, matching 18.4 vs 1.0, vocabulary tree 2.5 vs 4.3, mapper 5.8 vs 21.4: the
+    extra time is extraction and matching; whether the checks slowed them is not measured.) R-145 (scan_009, no contention noted) took 20.5 min for ALIKED SfM.
   - **Layout wrong on this model (no error, wrong output):** 6 walls, corners 41 - 82 deg, "room length" 4.374 m (the
     room's width). `layout.py --debug` (16:55, scratchpad `layout_r146_debug`): the far end wall (3.58 m long, the
     largest vertical plane, area 1,340,099) was dropped as `outside` behind a 2.25 m long surface 0.09 - 1.83 m above
@@ -3923,7 +3926,8 @@ igs.txt`):
 - **Verdict:** inconclusive for OD-17, rejected as the room's model (wrong layout). On a textured room ALIKED gives the
   same quality as SIFT (-0.09 dB aligned on the same 62 frames, within the spread between blocks) and the same room
   size, with a slower SfM (52.6 vs 28.4 min, partly CPU contention) and more frames off the ARCore scale at the end of
-  the video. With R-145 (featureless scan_009: +1.22 dB) this supports ALIKED for weak-texture recordings and gives no
+  the video. With R-145 (featureless scan_009: 25.68 vs automatic SIFT R-135's 23.07 on the 61 frames shared with R-128; the "+1.22" first
+  written here was against the hand-made R-128, not SIFT; corrected 2026-11-30) this supports ALIKED for weak-texture recordings and gives no
   reason to use it on textured ones; the decision stays with Tayyab (OD-17, licence check first, D-098). It exposed a
   layout bug that is not about ALIKED (above).
 
@@ -3970,7 +3974,41 @@ igs.txt`):
   In both changed newRoom models the near-end corner still has a short slanted wall (R-146: 2.72 m and a 0.02 m
   sliver, corners 41 / 47 / 81.5 deg; R-144: 1.48 m, 72 deg); R-136 has the same (1.50 m, 69.6 deg): an older,
   separate problem, not touched here. scan_009 has no tape and no closed outline either way (featureless, floaters).
+- **Corrections (2026-11-30):** "identical" was inferred, not measured; the rule also dropped one-sided surfaces
+  (R-145's 13 % one); R-145's plan was judged by eye and R-135's not viewed; the thresholds were chosen on R-146.
+  Two further layout runs (a copy of `layout.py` printing `cam_side`, on R-146 and R-136, after 17:00 on
+  2026-11-28, scratchpad `probe_auto5` / `probe_auto1`) had no entry. Superseded by R-148.
 - **Verdict:** kept (committed on `feature/auto-pipeline`): the free-standing rule fixes the tape room's layout in two of
   its four models (R-146, R-144; with today's code both were wrong before) and changes nothing where nothing stands in
   the room. On the tape room it now gives 6.553 - 6.617 m (-1.2 to -2.2 %) in all four models. The stored R-146 /
   R-144 outputs (semantics, mesh labels, web bundle) still use the old layout; R-136 stays the room's model.
+
+### R-148 · 2026-11-30 · layout: R-147's free-standing rule made two-sided, real before / after on nine models (layout only)
+
+- **Who / machine:** Tayyab (agent; Tayyab: "ok immediately start") · RTX 3070 PC
+- **Branch / commit:** `feature/auto-pipeline`; before = `layout.py` of 5e1b146, after = e554fd8 + this change
+- **Dataset:** the nine models of R-147
+- **Command(s):** `dataset/r148_layout.sh`: both versions with `--raised_max 1.5 --infer_gap 6 --debug` on every model, output
+  in `dataset/layout_test_r148/{before,after}_<name>/`; stored layouts not touched
+- **Goal:** R-147's test was `cams_inside < 0.8`, so a surface with nearly all cameras on its *other* side (R-145: 13 %) was
+  dropped as "cameras on both sides". Now 20 - 80 %. R-147's "identical" was inferred, not measured: here both versions run.
+- **Start → end:** 2026-11-30 08:02:32 → 08:55:00 (52.5 min, 18 layouts)
+- **Errors during the run:** v9_e2e, R-069 and scan_3028 exit 1 in both versions after `layout.json` (the `corners.jpg`
+  crash on deleted keyframes, as R-137). The report build (CPU) ran at the same time.
+- **Result:** every key of `layout.json` compared, before / after:
+
+  | Model | Dropped (length, top, cameras on the inner side) | Before | After |
+  |---|---|---|---|
+  | R-146 | 2.25 m, 1.83 m, 41 % | 4.374 m only, far wall missing, `room_closed` True | 6.553 x 4.374 m |
+  | R-144 | 5.04 m, 1.84 m, 54 % | diagonal wall through the room, no dimensions, 2.772 m high, `room_closed` True | 6.582 x 4.367 m, 2.785 m high |
+  | R-136, v9_e2e, R-134, R-069, scan_3028 | none | | identical in every key (measured) |
+  | R-145 | 1.37 m / 1.96 m / 70 %; 2.68 m / 2.16 m / 53 % | 10 walls, 4 corners, open | 9 walls, 2 corners, open; same dimensions; the 13 % surface stays |
+  | R-135 | four (1.75 - 2.67 m long, 0.42 - 2.32 m high, 47 - 79 %) | 9 walls, 7 corners, open | 8 walls, 5 corners, open; same dimensions |
+
+  Plans of all four changed models viewed (R-146's in R-147, the same dimensions). Whether the pieces dropped on
+  scan_009 are real walls cannot be told (no tape, outline open). **`room_closed` was True on both wrong plans**, so it
+  does not show that a plan is right (R-147's "no closed rectangle" for R-144 was wrong in that sense). The slanted
+  wall at one corner of the tape room remains.
+- **Verdict:** kept on `feature/auto-pipeline` in place of R-147's rule (Tayyab asked for the fix; open to his review).
+  Evidence is one room: both repairs are on newRoomAttemptSadness, the thresholds (20 / 80 %, 75 %) were chosen on R-146,
+  and no L-shaped room was tested.

@@ -1171,3 +1171,12 @@ plan updated (detect path holes; hole-aware loop checks).
   `run_times.py check --training git:exp/colmap-cudss`; layout: the slanted wall at the tape room's near-end corner
   (STATUS §7).
 
+## 2026-11-30 · Tayyab (agent, `feature/auto-pipeline`)
+
+- Tayyab: "ok immediately start ... finish it all". **R-148**: R-147's layout rule dropped one-sided surfaces (R-145, 13 %);
+  made two-sided and measured before / after on nine models. Corrections to R-146 / R-147 in TRAINING: the "+1.22 dB"
+  comparison, "identical" (was inferred), the scan_009 claim, the SfM time split, two unrecorded probe runs.
+- Licences read: OD-17 updated, **OD-21** new (CLIP's model card puts deployed use out of scope).
+- Final report: chapter 10 rewritten (the mid report's plan is mostly built; team to confirm), chapter 3 status table,
+  chapters 7 / 8 / 8b, PDF rebuilt. Merge rehearsal: only three record files conflict; pytest on the combined code passes.
+- Next: Tayyab: OD-10, OD-16, OD-17, OD-18, OD-19, OD-21; push and PRs. Umair / Zaid: report TODOs, FINAL_PLAN M1 - M4.

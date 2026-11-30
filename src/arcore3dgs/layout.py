@@ -240,6 +240,8 @@ cand = [w for w in walls if w["t1"] - w["t0"] >= args.min_len and (w["y1"] - w["
 # a wall nor hide the real walls behind it as "outside" (R-146: a 2.25 m face, 1.83 m high, in the middle of the room
 # hid the far wall; cameras alongside it on both sides, every real wall 100 % one-sided). A partition wall reaching the
 # ceiling stays, wherever the cameras are.
+# "Both sides" = 20 - 80 % of those cameras on either side. Under 20 % is NOT both sides: the normal is chosen from all
+# cameras, so an inner wall of an L-shaped room can have nearly all the cameras alongside it on its other side (R-148).
 def cams_inside(w):
     t = (C[:, [0, 2]] - w["cen"]) @ w["dir"]
     sel = (t > w["t0"]) & (t < w["t1"])
@@ -247,7 +249,7 @@ def cams_inside(w):
         return 1.0
     return float(np.mean((C[sel][:, [0, 2]] - w["cen"]) @ w["nrm"] > 0))
 top_max = 0.75 * height if np.isfinite(height) else 1.9
-standing = [w for w in cand if cams_inside(w) < 0.8 and w["y1"] - floor_y < top_max]
+standing = [w for w in cand if 0.2 < cams_inside(w) < 0.8 and w["y1"] - floor_y < top_max]
 if standing:
     cand = [w for w in cand if not any(w is x for x in standing)]
     print(f"{len(standing)} free-standing surface(s) dropped (cameras on both sides, top below {top_max:.2f} m): "
