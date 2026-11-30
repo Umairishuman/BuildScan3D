@@ -72,5 +72,19 @@ def raw_bytes(splats):
     return sum(t.numel() * 4 for k, t in splats.items() if k != "vq" and t is not None)
 
 
+def concat(parts):
+    """Join splat dicts that share a layout (same SH degree; normals present in all or in none) into one."""
+    parts = [p for p in parts if len(p["xyz"])]
+    if not parts:
+        raise ValueError("concat: nothing to join")
+    out = {}
+    for k in parts[0]:
+        if k == "vq":
+            continue
+        vals = [p[k] for p in parts]
+        out[k] = None if any(v is None for v in vals) else torch.cat(vals, 0)
+    return out
+
+
 def subset(splats, mask):
     return {k: (t[mask] if (t is not None and k != "vq") else t) for k, t in splats.items()}

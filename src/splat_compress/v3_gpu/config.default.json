@@ -37,6 +37,20 @@
     "ksplat": {"node": "node", "converter": null, "level": 2, "alpha_threshold": 13,
                "center": "0,0,0", "block_size": 5.0, "bucket_size": 256, "sh_degree": 1}
   },
+  "bundle": {
+    "format": "sog",
+    "drop_fraction": 0.0,
+    "groups": {
+      "floor": ["floor"],
+      "ceiling": ["ceiling"],
+      "walls": ["wall_*"],
+      "openings": ["door", "window"],
+      "electrical": ["light switch", "power socket", "ceiling light", "tube light", "lamp", "air conditioner", "ceiling fan"],
+      "other": ["other"]
+    },
+    "template": null,
+    "evaluate": true
+  },
   "sweep": {
     "drop_fractions": [0.0, 0.1, 0.2, 0.3],
     "sh_degree": null,

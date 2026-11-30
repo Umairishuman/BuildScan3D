@@ -289,3 +289,46 @@ def test_significance_exclude_and_scoring_views():
     assert set(e) == set(range(0, 100, 10)) and not set(s) & set(e) and len(s) == 90
     assert sweep.overlap(100, sc, ev) == 0
     assert sweep.overlap(100, dict(sc, exclude_eval_views=False), ev) == 10  # stride 1 without exclusion shares the held-out views
+
+
+def test_bundle_group_masks_patterns_and_leftovers():
+    from splat_compress.v3_gpu import bundle
+    names = ["other", "floor", "wall_0", "wall_1", "door"]
+    labels = np.array([0, 1, 2, 3, 4, 2, 0])
+    groups = {"floor": ["floor"], "walls": ["wall_*"], "openings": ["door", "window"], "other": ["other"]}
+    m = bundle.group_masks(labels, names, groups)               # 'window' is not a class here: ignored, no error
+    assert m["walls"].tolist() == [0, 0, 1, 1, 0, 1, 0] and m["openings"].sum() == 1
+    assert sum(int(v.sum()) for v in m.values()) == len(labels)
+    with pytest.raises(ValueError):                              # a splat in no group must not silently vanish
+        bundle.group_masks(labels, names, {"floor": ["floor"]})
+    with pytest.raises(ValueError):
+        bundle.group_masks(labels, names, {"a": ["floor", "other"], "b": ["wall_*", "door", "floor"]})
+
+
+def test_bundle_scan_json_follows_the_groups_written(tmp_path):
+    from splat_compress.v3_gpu import bundle
+    tpl = tmp_path / "tpl"
+    tpl.mkdir()
+    (tpl / "mesh.glb").write_bytes(b"glb")
+    (tpl / "scan.json").write_text(json.dumps(dict(floor_area=12.5, mesh="mesh.glb", groups=[
+        dict(key="floor", url="floor.spz", splats=10, color="#fff"), dict(key="walls", url="walls.spz", splats=20, color="#000"),
+        dict(key="openings", url="openings.spz", splats=1, color="#00f")])))
+    out = tmp_path / "out"
+    out.mkdir()
+    bundle.write_scan_json(str(tpl), str(out), dict(groups=dict(floor=dict(file="floor.sog", splats=7),
+                                                                 walls=dict(file="walls.sog", splats=15))))
+    scan = json.loads((out / "scan.json").read_text())
+    assert scan["floor_area"] == 12.5 and [g["url"] for g in scan["groups"]] == ["floor.sog", "walls.sog"]
+    assert [g["splats"] for g in scan["groups"]] == [7, 15] and scan["groups"][0]["color"] == "#fff"
+    assert (out / "mesh.glb").read_bytes() == b"glb"
+
+
+def test_concat_joins_groups_and_normals_rule(tmp_path):
+    from splat_compress.v3_gpu.splat_io import concat
+    a = read_ply(make_ply(tmp_path / "a.ply", n=30, seed=1, normals=False))
+    b = read_ply(make_ply(tmp_path / "b.ply", n=20, seed=2, normals=False))
+    c = concat([a, b])
+    assert len(c["xyz"]) == 50 and c["rest"].shape == (50, 3, 15) and c["normals"] is None
+    assert torch.equal(c["xyz"][30:], b["xyz"])
+    with pytest.raises(ValueError):
+        concat([])
