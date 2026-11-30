@@ -666,7 +666,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       name already (`scripts/buildscan publish <scan> <tag> --room "<name>"`).
 - [ ] **[new 2026-11-23] Compression v3 (Zaid): run it on a real GPU.** Code and plan are in
       `src/splat_compress/v3_gpu/` (PLAN.md); 15 unit tests pass on CPU torch only. Nothing has run on CUDA and
-      `evaluate.py` (PSNR / SSIM, gsplat) has never run. To do: (a) lab GPU access over Tailscale (`gpu-lab-precision-3680`,
+      `evaluate.py` (PSNR / SSIM, gsplat) has never run. **Update 2026-11-30 (R-148): ran on the lab PC (RTX 4000 Ada) on scan #3: v3 = v1 byte for byte, `vq_sh` 8x faster on GPU, `evaluate.py` works (SH 1 PLY 32.89 dB / SSIM 0.9738 vs original), `.spz` 9.1 – 10.1 MB; one scan only.** Of the list below: (a) done (login by password, key not installed, Tailscale SSH off), (b) done, (c) partly (PLY and `.spz` size; `.spz` quality and `.ksplat` not measured, second scan missing), (d) done, (e) - (g) open. Original text: To do: (a) lab GPU access over Tailscale (`gpu-lab-precision-3680`,
       port 22 open from Zaid's PC; Linux username and key install still missing); (b) check defaults reproduce v1 on the
       R-030 `splat.ply` (51.3 MB per v1 README); (c) `evaluate` on 2 scans for PLY / `.spz` / `.ksplat` (= COMPLETION_PLAN
       5.4 / E6); (d) measure `vq_sh` (experimental, off by default) on CPU vs GPU; (e) write the render-based prune stage

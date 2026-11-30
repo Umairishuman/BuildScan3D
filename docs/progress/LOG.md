@@ -799,3 +799,17 @@ issues, use the existing datasets, try new techniques. Branch from `exp/fast-pip
   up: Linux username unknown and the new public key is not installed there. The teammate's concern about the existing
   compression code is not known yet.
 - Next: SSH to the lab GPU, then STATUS §7.10 "Compression v3" items (a) to (g).
+
+## 2026-11-30 (compression on the lab GPU) · Zaid · `feat/splat-compress`
+- Did (agent for Zaid): reached the lab PC (`gpu-lab-precision-3680`, Umair's, RTX 4000 Ada) over Tailscale + SSH after the
+  Tailscale SSH rule failed (`User in dst are only allowed from same user`); Tailscale SSH was switched off there and the
+  login is by password (no key installed, Umair did not want account changes; the password is stored encrypted for this
+  Windows user outside the repo). Code is developed on Zaid's PC, copied to `~/zaid_compress` on the lab PC and run there
+  with Umair's `bs-ns` env; Umair's repo is only read. First GPU run of `src/splat_compress/v3_gpu`: R-148 (v3 equals v1
+  byte for byte, GPU k-means 8x faster than CPU, `evaluate.py` works, quality / size table, `.spz` sizes).
+- Runs: R-148 (kept, one scan).
+- Decisions: none made (OD-1 `.spz` vs `.ksplat` and OD-4 still open; R-148 adds numbers for them).
+- Problems: Umair should change the account password (it was shared in a chat). `evaluate.py` needs the activated `bs-ns`
+  env (compiler for gsplat). `.spz` quality needs a decoder; no `.ksplat` converter on the lab PC.
+- Next: decode `.spz` for a quality number; get `create-ksplat.js` and measure `.ksplat` on the same scan; second scan;
+  render-based pruning stage (not written); then the table for COMPLETION_PLAN 5.4 / E6.

@@ -105,6 +105,7 @@ R-101 runs). Next free: R-105, D-092.
 | R-059 | 2026-11-19 | scan #6 rerun after R-058, same recipe, PC kept quiet (`r1119b6`) | this PC (Ubuntu, RTX 4000 Ada) | 183.8 min (run_v8 162.5) | 1159/1159 frames; height 3.05 m, closed, 7 walls; 11 fixtures, 84 rejected | Kept (not checked by a person) |
 | R-103 | 2026-11-23 | scan #6 fixture check sheet from R-059 (`fixture_checklist.py --rejected`, no GPU) | this PC (Ubuntu, RTX 4000 Ada) | < 1 s | `scan_006…/checks_r085/fixture_check.md`: 11 fixtures + 84 rejected; switches 2 / 5 maybe one plate | Kept (for Umair, #21) |
 | R-104 | 2026-11-23 | Wall roughness in the mesh, where it sits (4.12, #18), four rooms, read-only, CPU | this PC (Ubuntu, RTX 4000 Ada) | 3.4 s | 16 of 20 walls ≤ 0.26 cm; rough: newRoom wall 3 (2.88, bowed), scan #8 wall 1 (1.55, offset stretches), scan #6 wall 5 (4.70, two surfaces) | Inconclusive (look in the viewer) |
+| R-148 | 2026-11-30 | v3 GPU compression (`src/splat_compress/v3_gpu`) on one real splat (scan #3 `gs_r061c1`): v1-equivalence, CPU vs GPU time, PSNR / SSIM sweep, `.spz` sizes | lab PC (Ubuntu, RTX 4000 Ada, Umair's `gpu-lab-precision-3680`, over Tailscale) | seconds per stage in the entry; session about 1 h incl. setup | v3 defaults = v1 byte for byte; `vq_sh` 0.33 s GPU vs 2.65 s CPU; SH 1 PLY 48.0 MB, 32.89 dB / SSIM 0.9738 vs original; `.spz` 9.1 MB (SH 1) / 10.1 MB (SH 3); `.spz` quality and `.ksplat` not measured | Kept (first GPU run, one scan only) |
 | R-062 | 2026-11-12 | Training speed-up: exact TV-loss / colour-affine fixes, blur colour grid once (`fast_t1`) | 3070 | 28.2 min train (was 42.5) | 25.14 / 0.8251, sharp 0.80, flat 0.81 | Kept (proposed) |
 | R-063 | 2026-11-12 | Photometric-only fast-MVS init (`fast_t2_photo`) | 3070 | init 7.5 min (was 20.1) | 25.16 / 0.8240, flat 0.78 | Kept (proposed) |
 | R-064 | 2026-11-12 | Global mapper settings (`ba1`, `noretri`, default rerun) | 3070 | mapper 9.4 – 14.5 min | default runs differ by ~16 cameras | Inputs to R-065 |
@@ -1475,3 +1476,36 @@ renumbered on 2026-11-13 when `origin/master` (which already had R-029 – R-031
   leaning (offset rising 2 cm along it, 1.47° off vertical) with broad scatter, which may be real (curtain, cupboard
   fronts) or a poorly seen wall. Flattening these like `--clean_ceiling` would move real surfaces by several cm.
 - **Verdict:** inconclusive on cause (needs a look at the three walls in the viewer); options to Umair (4.12).
+
+### R-148 · 2026-11-30 · v3 GPU compression on real scans (first run of the new engine)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (Ubuntu, RTX 4000 Ada 20 GB, Umair's machine), reached over Tailscale + SSH from Zaid's Windows PC; code developed on Zaid's PC and copied to `~/zaid_compress` on the lab PC (Umair's repo checkouts are only read, never written).
+- **Branch / commit:** `feat/splat-compress` @ cbef039 (uncommitted changes: only these records; the code was not changed during the run)
+- **Dataset:** splats from Umair's scans on the lab PC, read only: `scan_003 .../gs_r061c1/splat.ply` (136 MB) and others as noted in the results
+- **Command(s):** `python -m splat_compress.v3_gpu.compress_gpu <splat.ply> <out> --device cpu|cuda` and `python -m splat_compress.v3_gpu.evaluate <original> <compressed> --frames-json <work>/frames.json`, run with `~/micromamba/envs/bs-ns` (torch 2.1.2+cu121, gsplat 1.4.0) plus a venv `~/zaid_compress/venv` (`--system-site-packages`, pytest only)
+- **Goal:** (1) tests pass on the lab PC with CUDA; (2) v3 defaults reproduce v1 (prune + SH 1) on a real splat; (3) CPU vs GPU time per stage; (4) first measured PSNR / SSIM of compressed vs original with `evaluate.py` (never run before); (5) find what breaks on a real GPU.
+- **Start → end:** 2026-11-30, about 12:10 → 12:30 (clock of the lab PC); per-stage times in the result
+- **Errors during the run:**
+  1. setup — Tailscale SSH refused the login (`tailnet policy does not permit you to SSH to this node`); a Tailscale ACL rule for another user's machine is not allowed (`User in dst are only allowed from same user`) → workaround: Tailscale SSH switched off on the lab PC, normal SSH with the account password (no key installed on the lab PC, Umair did not want account changes) (resolved: yes, password still to be changed by Umair)
+  2. setup — `bs-ns` has no pytest → cause: not part of the pipeline env → fix: own venv with `--system-site-packages`, `bs-ns` itself left unchanged (resolved: yes)
+  3. evaluate — `subprocess.CalledProcessError: Command '['which', 'c++']' returned non-zero exit status 1` while gsplat built its CUDA code → cause: python of `bs-ns` was called directly, without `micromamba activate bs-ns` (its activate.d sets the compiler / CUDA paths) → fix: activate the env first (resolved: yes). Not a bug in the compression code.
+  4. Not done: the `.spz` file was not decoded back for a quality number (Spark has `transcodeSpz` / `writeSpz`, no PLY writer found quickly); `.ksplat`: no converter (`create-ksplat.js`) on the lab PC.
+- **Result:** one splat only: `scan_003_6de634cbb8b2/work_r061c1_sfm/gs_r061c1/splat.ply`, 550,379 splats, 136,495,585 bytes, SH degree 3. Outputs on the lab PC in `~/zaid_compress/out/` (not in git).
+  - Tests: 14 passed, 1 skipped ("no CUDA" test, by design).
+  - **v1 equivalence:** v3 defaults (prune opacity 0.05, SH 1) on cuda and on cpu give 521,582 splats and a PLY of 47,986,122 bytes that is **byte-identical** to the v1 `compress.py` output (`cmp`).
+  - **Time:** prune 0.01 – 0.04 s and SH reduce < 0.01 s on either device (no GPU benefit). `vq_sh` (256-entry codebook, 20 iterations) **0.33 s on cuda, 2.65 s on cpu**, same error (MSE 0.000119); SH rest 18.8 MB raw → 0.53 MB if stored as codebook + indices (no output format stores that, so the PLY stays 48.0 MB).
+  - **Quality** (`evaluate.py`, original vs compressed rendered with gsplat at the same 20 held-out views of `frames.json` (every 10th, half resolution); compression loss only, not accuracy against photos, measured on one room). Control original vs original: 120 dB cap, SSIM 1.0000.
+
+    | Setting | Size | Smaller | PSNR mean / min (dB) | SSIM |
+    |---|---|---|---|---|
+    | prune 0 + normals kept (round trip) | 136.5 MB | 0.0% | 120 / 120 | 1.0000 |
+    | prune 0.05, SH 3 | 123.1 MB | 9.8% | 67.86 / 65.01 | 1.0000 |
+    | prune 0.05, SH 2 | 79.3 MB | 41.9% | 37.61 / 32.62 | 0.9898 |
+    | prune 0.05, SH 1 (v1 default) | 48.0 MB | 64.8% | 32.89 / 28.08 | 0.9738 |
+    | prune 0.05, SH 0 | 29.2 MB | 78.6% | 30.85 / 26.21 | 0.9621 |
+    | SH 1, prune 0.2 | 42.8 MB | 68.7% | 32.63 / 28.10 | 0.9710 |
+    | SH 1, drop lowest 10% by opacity x volume | 43.2 MB | 68.4% | 31.91 / 27.96 | 0.9658 |
+    | SH 1, drop lowest 30% by opacity x volume | 33.6 MB | 75.4% | 28.96 / 26.68 | 0.9304 |
+    | SH 1 + `vq_sh` 256 | 48.0 MB | 64.8% | 32.67 / 27.78 | 0.9724 |
+
+  - **`.spz`** (existing `to_spz.mjs`, Spark encoder): from the SH 1 PLY **9.1 MB** (93.4% smaller than the input), from the SH 3 PLY **10.1 MB** (92.6%). So for `.spz` delivery SH reduction saves only 1 MB while costing the quality in the table; quality of the `.spz` files not measured. `.ksplat`: not measured.
+- **Verdict:** kept as the first GPU measurement of v3; inconclusive for OD-1 (`.spz` vs `.ksplat`): needs the `.spz` quality number, `.ksplat` on the same scan, and a second scan. Nothing was decided (no D-entry).
