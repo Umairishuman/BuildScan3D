@@ -600,3 +600,20 @@ loop direction, switch hysteresis, nearest wall + "turn around", follow the wall
 sectors, empty room), `TiltAdvisorTest`, `DebouncerTest`, `QualityFeedbackTest`, `CoveragePlannerTest` (loop walk →
 room done after 60 s and not at 30 s, spin hint, bad quality / tracking lost first, walk hint with arrow and mini-map,
 path bounded, summary names), `NoAndroidImportsTest`.
+
+### 12.2 Capture-screen UI as built (Track D step 3, 2026-11-30) and where it departs from the mock-ups (§6)
+
+Code: `CaptureActivity` (`showQualityCard`, `showGuidance`, `setGuidanceVisible`, `showSummaryCard`), `MiniMapView`,
+layouts `view_quality_card.xml`, `view_guidance.xml`, `view_minimap.xml`, `dialog_capture_summary.xml`. Built by CI
+only; nothing seen on a phone yet (sizes, colours over the camera image, readability while walking are untested).
+
+| Topic | Mock-up (§6) | As built | Why |
+|---|---|---|---|
+| UI refresh | posted after each tick | the existing ~5 Hz quality refresh (`updateQuality`, `runOnUiThread`) also reads `guidanceLatest` and redraws the guidance; the mini-map / % only redraw when the planner produced a new state | one UI post per refresh, never faster than the tick; nothing new on the GL thread |
+| Tracking lost | `TRACKING_PAUSED` from the planner | the planner is not ticked while tracking is lost (`drawCoverage` returns first), so the UI shows "Tracking paused: follow the card at the top" with a warning mark whenever the quality card's reason is a tracking one | otherwise the last arrow would stay on screen |
+| Icons | `[feet]` for the spin warning, per-reason icons nice-to-have | arrow (`ic_guide_arrow`), tick (`ic_guide_check`, room done), one amber "!" mark (`ic_guide_alert`) for spin / fix quality / tracking; the quality card uses a round badge with "✓" or "!" in the severity colour | core scope (G8: one coloured shape + text) |
+| Quality card | white card, 4 dp accent | as designed; GOOD shows only "✓ Good" (fix line hidden) | — |
+| Mini-map | 120 dp, unseen sectors dashed red, legend in a help sheet | 128 dp; floor cells light blue, objects slate, walls amber / green, path, target ring, phone triangle; **no** dashed unseen sectors and **no** legend sheet; at least 4 m shown so the first steps are not drawn huge | core scope; the summary card names the unseen parts instead |
+| Room done | card accent green, one vibration | same, and the % under the map becomes "Room done ✓" in green | — |
+| Summary card | quality % from QualityMonitor counters | **image quality = % of frames not marked bad** (`QualityMonitor.notBadPct()`, all frames incl. tracking lost), coverage from `CoveragePlanner.summary()`; ceiling / floor shown as % (no ✓ threshold invented), loop closed yes / no; badge "Ready" (room done) / "Not complete" / "Check" (verdict); "Show details" opens the old text; buttons Upload & Process / Scans / Close | the planner's `goodPct` counts only tracked ticks; no thresholds for a ceiling / floor tick were measured |
+| No mini-map image in the summary | nice-to-have (G9) | not built | scope |
