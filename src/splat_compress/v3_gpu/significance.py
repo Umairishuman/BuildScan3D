@@ -1,0 +1,83 @@
+"""Render-based significance pruning (LightGaussian-style): score every splat by how much it matters in real renders,
+then drop the least significant ones.
+
+Score of splat i = sum over views of |d(sum of rendered pixels) / d(opacity_i)| when every splat is white on a black
+background. That is the amount the image would change if splat i's opacity changed: it grows with the splat's opacity,
+its screen area, and how little the splats in front of it already cover it (occluded splats score ~0), which is what the
+older opacity x volume rule cannot see.
+
+Needs CUDA and gsplat. Views come from the pipeline's frames.json (same fields compare_models.py reads).
+NOT YET RUN on a GPU when written (2026-11-30).
+"""
+import json
+
+import numpy as np
+import torch
+
+from .splat_io import subset
+
+GL_TO_CV = np.diag([1, -1, -1, 1.0])
+
+
+def pick_frames(n_frames, stride, max_views):
+    """Evenly spread frame indices: every `stride`-th frame, thinned to at most `max_views` (0 = no cap)."""
+    if stride < 1:
+        raise ValueError(f"significance.stride must be >= 1, got {stride}")
+    ids = list(range(0, n_frames, stride))
+    if max_views and len(ids) > max_views:
+        ids = [ids[i] for i in np.linspace(0, len(ids) - 1, max_views).round().astype(int)]
+    return ids
+
+
+def select_drop(scores, drop_fraction, min_score):
+    """Boolean keep-mask: drop splats with score <= min_score, then the lowest `drop_fraction` of all splats by score."""
+    if not 0.0 <= drop_fraction < 1.0:
+        raise ValueError(f"significance.drop_fraction must be in [0, 1), got {drop_fraction}")
+    keep = scores > min_score
+    if drop_fraction > 0 and len(scores):
+        k = int(round(drop_fraction * len(scores)))
+        if k > 0:
+            thr = torch.kthvalue(scores, k).values
+            keep &= scores > thr
+    return keep
+
+
+def score_splats(splats, frames_json, cfg, dev):
+    """Accumulated per-splat significance over the selected views (see module doc)."""
+    from gsplat import rasterization          # here so the helpers above import and test without gsplat / CUDA
+    with open(frames_json, encoding="utf-8") as f:
+        meta = json.load(f)
+    s = cfg["scale"]
+    W, H = meta["W"] // s, meta["H"] // s
+    K = torch.tensor([[[meta["fx"] / s, 0, meta["cx"] / s], [0, meta["fy"] / s, meta["cy"] / s], [0, 0, 1]]],
+                     dtype=torch.float32, device=dev)
+    means, scales = splats["xyz"], torch.exp(splats["scale"])
+    quats = torch.nn.functional.normalize(splats["rot"], dim=-1)
+    base_op = torch.sigmoid(splats["opacity"])
+    white = torch.ones(len(means), 3, device=dev)
+    total = torch.zeros(len(means), device=dev)
+    ids = pick_frames(len(meta["frames"]), cfg["stride"], cfg["max_views"])
+    for i in ids:
+        w2c = torch.tensor(np.linalg.inv(np.array(meta["frames"][i]["c2w"]) @ GL_TO_CV), dtype=torch.float32,
+                           device=dev)[None]
+        op = base_op.clone().requires_grad_(True)
+        img, _, _ = rasterization(means, quats, scales, op, white, w2c, K, W, H, near_plane=cfg["near"],
+                                  far_plane=cfg["far"])
+        img.sum().backward()
+        total += op.grad.abs()
+    return total, len(ids)
+
+
+def significance(splats, cfg, ctx):
+    dev = ctx["device"]
+    if dev.type != "cuda":
+        raise RuntimeError("significance pruning renders with gsplat and needs device cuda")
+    if not cfg["frames_json"]:
+        raise ValueError("significance.frames_json is not set (path to the scan's frames.json)")
+    n = len(splats["xyz"])
+    scores, n_views = score_splats(splats, cfg["frames_json"], cfg, dev)
+    keep = select_drop(scores, cfg["drop_fraction"], cfg["min_score"])
+    q = torch.quantile(scores[torch.randperm(n, device=dev)[:min(n, 1_000_000)]], torch.tensor([0.1, 0.5, 0.9], device=dev))
+    return subset(splats, keep), dict(splats_in=n, splats_out=int(keep.sum()), views=n_views,
+                                      score_p10_p50_p90=[float(x) for x in q],
+                                      never_visible=int((scores == 0).sum()))

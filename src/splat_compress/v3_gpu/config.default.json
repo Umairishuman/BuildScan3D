@@ -7,6 +7,16 @@
     "max_scale_mult": 0.0,
     "importance_quantile": 0.0
   },
+  "significance": {
+    "frames_json": null,
+    "stride": 5,
+    "max_views": 60,
+    "scale": 2,
+    "near": 0.05,
+    "far": 50.0,
+    "drop_fraction": 0.0,
+    "min_score": 0.0
+  },
   "sh_reduce": {
     "sh_degree": 1,
     "drop_normals": true

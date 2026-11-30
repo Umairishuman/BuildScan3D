@@ -4,6 +4,7 @@ import math
 
 import torch
 
+from .significance import significance
 from .splat_io import SH_REST_PER_CHANNEL, subset
 
 
@@ -83,6 +84,6 @@ def vq_sh(splats, cfg, ctx):
     return out, dict(codebook_size=k, mse=mse, rest_bytes_before=n * x.shape[1] * 4, rest_bytes_packed=packed)
 
 
-STAGES = {"prune": prune, "sh_reduce": sh_reduce, "vq_sh": vq_sh}
+STAGES = {"prune": prune, "significance": significance, "sh_reduce": sh_reduce, "vq_sh": vq_sh}
 # vq_sh stores indices for the splats it saw, so nothing that removes splats may run after it
 MUST_BE_LAST = {"vq_sh"}
