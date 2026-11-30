@@ -1006,6 +1006,11 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       SfM, Umair's browser look; details prototype/web-ui/STATUS.md §8): the status pills (98.7 % accuracy, 60 FPS, iPad
       Pro), "+2 this month", "Flagged issues 2", Recent Activity (names the demo user), Worker Status (RTX 4090, 68 %)
       and Quick Actions (Sector 4 / Tower A) are fixed demo content. D-102 changed only the header and the counts.
+- [ ] **[new 2026-11-30] End-to-end phone test 2026-12-02 (exit gate a), Umair:** step-by-step checklist in
+      CHECKS_FOR_UMAIR.md section G ([PR #49](https://github.com/Umairishuman/BuildScan3D/pull/49), `docs/e2e-checklist`).
+      The server must run from `feature/server-auto` with `PROCESSING_MODE=local` in `.env` (otherwise dry_run);
+      token unset unless the new app is installed. Doc gaps it found (PROCESSING_GUIDE: Windows-only commands, no
+      `PROCESSING_MODE=local`; stage counts 15 / 16 / 19 differ) → small doc fix after PR #48.
 - [ ] **[new 2026-11-30] Turn on auto-publish** (`BUILDSCAN_AUTOPUBLISH=1` in `.env`, #32): code on
       `feature/server-auto`, off by default; Umair decides when (every finished job would go online).
 - [ ] **[new 2026-11-30] OD-20 before the server is reachable from outside Umair's network** (upload token etc.).

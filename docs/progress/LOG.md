@@ -1371,3 +1371,11 @@ plan updated (detect path holes; hole-aware loop checks).
 - Umair answered the plan's §11 questions (all as recommended) → **D-113**: minimal core only, spin warning until the
   loop is closed, dots green at ≥ 3 directions, scan #2 pose trace allowed as test fixture. Track D step 2 (planner
   classes + JUnit + CI step) given to the same opus agent on `feature/app-pathfinding`.
+- Track F E2E checklist (agent, haiku, `docs/e2e-checklist`, finished): CHECKS_FOR_UMAIR.md section G (G0 – G12) for
+  the 2026-12-02 test, fcbd8dd, [PR #49](https://github.com/Umairishuman/BuildScan3D/pull/49) → `feature/server-auto`.
+  Its branch carried four unpushed record commits of `feature/server-auto`; the orchestrator pushed that branch so #49
+  shows only the checklist. MAP row updated by the orchestrator. Findings: the server needs `PROCESSING_MODE=local`
+  (main checkout's `.env` has none → dry_run); PROCESSING_GUIDE gives Windows commands; stage counts differ (STATUS 15,
+  `buildscan watch` 16, `server/pipeline.py` 19); the deployed site builds from `master`, so #45 / #47 are not live
+  until merged; D-105 / D-109 name R-149, the run is R-158 (decisions not rewritten; D-114 will cite R-158).
+- R-158 at 19:41: matching done, `global_mapper` running (8 GB RSS, 14 GB RAM free), no errors so far.
