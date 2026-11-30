@@ -229,3 +229,29 @@ def test_report_has_peak_gpu_field_none_on_cpu(tmp_path, cfg):
     rep, _ = pipeline.run(cfg, src, str(tmp_path / "o"))
     assert rep["load_peak_gpu_mb"] is None
     assert all(s["peak_gpu_mb"] is None for s in rep["stages"])      # memory is only counted on CUDA
+
+
+def test_sog_command_builds_only_the_set_options(tmp_path):
+    from splat_compress.v3_gpu import writers
+    w = cfgmod.load_config(overrides=["device=cpu", f"write.sog.bin={tmp_path / 'st'}", "write.sog.gpu=1",
+                                      "write.sog.sh_color_error=3"])["write"]
+    cmd = writers.sog_command(w, "in.ply", "out.sog")
+    assert cmd[0] == str(tmp_path / "st") and cmd[1] == "-w" and cmd[2:4] == ["-g", "1"]
+    assert cmd.index("--sh-color-error") == cmd.index(os.path.abspath("in.ply")) + 1       # option after the input file
+    assert cmd[-1] == os.path.abspath("out.sog")
+    assert "-H" not in cmd and "--sh-palette-size" not in cmd and "--webp-effort" not in cmd   # null = tool default
+    plain = writers.sog_command(cfgmod.load_config(overrides=["device=cpu"])["write"], "a.ply", "a.sog")
+    assert "-g" not in plain and "--sh-color-error" not in plain
+
+
+def test_sog_unknown_setting_is_an_error():
+    with pytest.raises(KeyError):
+        cfgmod.load_config(overrides=["write.sog.sh_colour_error=3"])
+
+
+def test_evaluate_module_still_exposes_reference_and_summary():
+    from splat_compress.v3_gpu import evaluate as ev
+    r = ev.summarize([dict(psnr=30.0, ssim=0.9, depth_mm_median=1.0, depth_mm_p95=4.0, depth_rel_median_pct=0.1),
+                      dict(psnr=40.0, ssim=0.99, depth_mm_median=None, depth_mm_p95=None, depth_rel_median_pct=None)])
+    assert r["psnr_mean"] == 35.0 and r["psnr_min"] == 30.0 and r["depth_mm_median"] == 1.0
+    assert r["depth_mm_worst_p95"] == 4.0 and hasattr(ev, "Reference")

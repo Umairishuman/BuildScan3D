@@ -1,6 +1,7 @@
-"""Output writers. `ply` is always the reference output; `spz` and `ksplat` call the existing external converters
-(node), with every path and parameter taken from the config. A requested format that cannot be produced raises."""
+"""Output writers. `ply` is always the reference output; `spz`, `sog` and `ksplat` call external converters (node),
+with every path and parameter taken from the config. A requested format that cannot be produced raises."""
 import os
+import shutil
 import subprocess
 
 from .splat_io import write_ply
@@ -30,6 +31,48 @@ def write_spz(ply_path, out_dir, cfg, ctx):
     return out
 
 
+def _tool(path, root):
+    """A config path to a tool: `~` expanded, relative paths taken from the repo root, a bare name looked up on PATH."""
+    path = os.path.expanduser(path)
+    if os.path.isabs(path) or os.sep in path or "/" in path:
+        return _abs(path, root)
+    return shutil.which(path) or path
+
+
+def sog_command(cfg, ply_path, out_path):
+    """Argument list for PlayCanvas splat-transform: PLY -> .sog. Every optional setting that is null is left out so
+    the tool's own default applies. `extra` is a list of further arguments passed through as they are."""
+    c = cfg["sog"]
+    cmd = [_tool(c["bin"], repo_root()), "-w"]
+    if c["gpu"] is not None:
+        cmd += ["-g", str(c["gpu"])]
+    if c["filter_harmonics"] is not None:
+        cmd += ["-H", str(c["filter_harmonics"])]
+    cmd += [os.path.abspath(ply_path)]
+    if c["sh_color_error"] is not None:
+        cmd += ["--sh-color-error", str(c["sh_color_error"])]
+    if c["sh_palette_size"] is not None:
+        cmd += ["--sh-palette-size", str(c["sh_palette_size"])]
+    if c["sh_iterations"] is not None:
+        cmd += ["-i", str(c["sh_iterations"])]
+    if c["webp_effort"] is not None:
+        cmd += ["--webp-effort", str(c["webp_effort"])]
+    return cmd + list(c["extra"]) + [os.path.abspath(out_path)]
+
+
+def write_sog(ply_path, out_dir, cfg, ctx):
+    out = os.path.join(out_dir, cfg["name"] + ".sog")
+    subprocess.run(sog_command(cfg, ply_path, out), check=True, capture_output=True, text=True)
+    return out
+
+
+def decode_to_ply(path, out_ply, cfg):
+    """Turn a delivered .sog / .spz back into a PLY with splat-transform (to measure what the viewer will show)."""
+    cmd = [_tool(cfg["sog"]["bin"], repo_root()), "-w", os.path.abspath(path), os.path.abspath(out_ply)]
+    subprocess.run(cmd, check=True, capture_output=True, text=True)
+    return out_ply
+
+
 def write_ksplat(ply_path, out_dir, cfg, ctx):
     c = cfg["ksplat"]
     if not c["converter"]:
@@ -45,7 +88,7 @@ def write_ksplat(ply_path, out_dir, cfg, ctx):
     return out
 
 
-FORMATS = {"ply": write_ply_out, "spz": write_spz, "ksplat": write_ksplat}
+FORMATS = {"ply": write_ply_out, "spz": write_spz, "sog": write_sog, "ksplat": write_ksplat}
 
 
 def write_all(splats, out_dir, cfg, ctx):

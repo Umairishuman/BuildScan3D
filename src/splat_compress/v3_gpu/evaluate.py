@@ -63,35 +63,53 @@ def _mean(rows, key):
     return float(np.mean(v)) if v else None
 
 
-def evaluate(original_ply, compressed_ply, frames_json, cfg):
-    if not torch.cuda.is_available():
-        raise RuntimeError("evaluate needs CUDA (gsplat's rasterizer)")
-    from pytorch_msssim import ssim
-    dev = torch.device("cuda")
-    ev = cfg["evaluate"]
-    with open(frames_json, encoding="utf-8") as f:
-        meta = json.load(f)
-    s = ev["scale"]
-    W, H = meta["W"] // s, meta["H"] // s
-    K = torch.tensor([[[meta["fx"] / s, 0, meta["cx"] / s], [0, meta["fy"] / s, meta["cy"] / s], [0, 0, 1]]],
-                     dtype=torch.float32, device=dev)
-    a, b = read_ply(original_ply, dev), read_ply(compressed_ply, dev)
-    rows = []
-    for i in pick_views(len(meta["frames"]), ev["split"], ev["max_views"]):
-        c2w = meta["frames"][i]["c2w"]
-        (ra, da, aa), (rb, db, ab) = render(a, c2w, K, W, H, ev, dev), render(b, c2w, K, W, H, ev, dev)
-        dabs, drel = depth_stats(da, db, aa, ab)
-        rows.append(dict(frame=i, psnr=psnr(ra, rb),
-                         depth_mm_median=float(dabs.median() * 1000) if len(dabs) else None,
-                         depth_mm_p95=float(torch.quantile(dabs, 0.95) * 1000) if len(dabs) else None,
-                         depth_rel_median_pct=float(drel.median() * 100) if len(drel) else None,
-                         ssim=float(ssim(ra.permute(2, 0, 1)[None], rb.permute(2, 0, 1)[None], data_range=1.0))))
+class Reference:
+    """The original splat rendered once at the evaluation views; `score()` then compares any number of compressed
+    splats against those cached renders (a sweep over many variants costs one render per variant, not two)."""
+
+    def __init__(self, original, frames_json, cfg, dev):
+        ev = cfg["evaluate"]
+        self.ev, self.dev = ev, dev
+        with open(frames_json, encoding="utf-8") as f:
+            meta = json.load(f)
+        s = ev["scale"]
+        self.W, self.H = meta["W"] // s, meta["H"] // s
+        self.K = torch.tensor([[[meta["fx"] / s, 0, meta["cx"] / s], [0, meta["fy"] / s, meta["cy"] / s], [0, 0, 1]]],
+                              dtype=torch.float32, device=dev)
+        a = original if isinstance(original, dict) else read_ply(original, dev)
+        self.views = []
+        for i in pick_views(len(meta["frames"]), ev["split"], ev["max_views"]):
+            c2w = meta["frames"][i]["c2w"]
+            self.views.append((i, c2w, *render(a, c2w, self.K, self.W, self.H, ev, dev)))
+
+    def score(self, compressed):
+        from pytorch_msssim import ssim
+        b = compressed if isinstance(compressed, dict) else read_ply(compressed, self.dev)
+        rows = []
+        for i, c2w, ra, da, aa in self.views:
+            rb, db, ab = render(b, c2w, self.K, self.W, self.H, self.ev, self.dev)
+            dabs, drel = depth_stats(da, db, aa, ab)
+            rows.append(dict(frame=i, psnr=psnr(ra, rb),
+                             depth_mm_median=float(dabs.median() * 1000) if len(dabs) else None,
+                             depth_mm_p95=float(torch.quantile(dabs, 0.95) * 1000) if len(dabs) else None,
+                             depth_rel_median_pct=float(drel.median() * 100) if len(drel) else None,
+                             ssim=float(ssim(ra.permute(2, 0, 1)[None], rb.permute(2, 0, 1)[None], data_range=1.0))))
+        return summarize(rows)
+
+
+def summarize(rows):
     return dict(views=len(rows), psnr_mean=float(np.mean([r["psnr"] for r in rows])),
                 psnr_min=float(np.min([r["psnr"] for r in rows])),
                 depth_mm_median=_mean(rows, "depth_mm_median"), depth_mm_p95=_mean(rows, "depth_mm_p95"),
                 depth_mm_worst_p95=max([r["depth_mm_p95"] for r in rows if r["depth_mm_p95"] is not None], default=None),
                 depth_rel_median_pct=_mean(rows, "depth_rel_median_pct"),
                 ssim_mean=float(np.mean([r["ssim"] for r in rows])), per_view=rows)
+
+
+def evaluate(original_ply, compressed_ply, frames_json, cfg):
+    if not torch.cuda.is_available():
+        raise RuntimeError("evaluate needs CUDA (gsplat's rasterizer)")
+    return Reference(original_ply, frames_json, cfg, torch.device("cuda")).score(compressed_ply)
 
 
 def main(argv=None):
