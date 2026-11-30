@@ -56,8 +56,9 @@ public final class GuidanceConfig {
   public static final float SPIN_FAST_WINDOW_S = 3f;
   public static final float SPIN_FAST_TURN_DEG = 90f;
   public static final float SPIN_FAST_DISP_M = 0.3f;
-  // slow turning on one spot: what scan #2 did (704 deg in 97 s within ~1 x 1.3 m). On the recorded pose traces
-  // this rule is on 32 % of scan #2, 0 % of scan #3 and 7 % of scan #6 (plan section 4.4).
+  // slow turning on one spot: what scan #2 did (704 deg in 97 s within ~1.1 x 1.3 m). Replayed on the recorded pose
+  // traces (5 Hz, with the exit rules below) the warning is on 28 % of scan #2 (3 times), 0 % of scan #3 and 7 % of
+  // scan #6 (4 times) (plan section 4.4; scan #2's trace is the test fixture scan002_poses_5hz.csv).
   public static final float SPIN_SLOW_WINDOW_S = 10f;
   public static final float SPIN_SLOW_TURN_DEG = 75f;
   public static final float SPIN_SLOW_DISP_M = 0.5f;

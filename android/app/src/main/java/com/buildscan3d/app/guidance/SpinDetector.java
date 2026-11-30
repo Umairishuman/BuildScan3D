@@ -15,7 +15,8 @@ import static com.buildscan3d.app.guidance.GuidanceConfig.SPIN_SLOW_WINDOW_S;
  *
  * Enter when, within the last 3 s, the heading turned > 90 deg while the camera moved < 0.3 m (fast spin), or within
  * the last 10 s it turned > 75 deg while moving < 0.5 m (slow turning on one spot, what scan #2 did). Leave after
- * walking > 0.6 m from where the spin started, or when the turning stops (< 10 deg in 3 s). No warning once the
+ * walking > 0.6 m from where the spin started, or when the turning stops (< 10 deg in 3 s); after leaving, only
+ * samples from then on count, so the same turn does not switch the warning on again at once. No warning once the
  * perimeter loop is closed: the capture protocol's turns in the middle of the room are allowed then (D-113).
  */
 final class SpinDetector {
@@ -29,11 +30,13 @@ final class SpinDetector {
   private float anchorX, anchorZ;
   private int warnings;
   private float winTurnDeg, winDisp;
+  private float lastExitT = -1e9f;
 
   void reset() {
     head = count = 0;
     spinning = false;
     warnings = 0;
+    lastExitT = -1e9f;
   }
 
   boolean spinning() {
@@ -58,11 +61,11 @@ final class SpinDetector {
       return false;
     }
     if (!spinning) {
-      window(now, SPIN_FAST_WINDOW_S);
+      window(now, Math.min(SPIN_FAST_WINDOW_S, now - lastExitT));
       boolean fast = winTurnDeg > SPIN_FAST_TURN_DEG && winDisp < SPIN_FAST_DISP_M;
       boolean slow = false;
       if (!fast) {
-        window(now, SPIN_SLOW_WINDOW_S);
+        window(now, Math.min(SPIN_SLOW_WINDOW_S, now - lastExitT));
         slow = winTurnDeg > SPIN_SLOW_TURN_DEG && winDisp < SPIN_SLOW_DISP_M;
       }
       if (fast || slow) {
@@ -76,6 +79,7 @@ final class SpinDetector {
       float dx = px - anchorX, dz = pz - anchorZ;
       if ((float) Math.sqrt(dx * dx + dz * dz) > SPIN_EXIT_DISP_M || winTurnDeg < SPIN_EXIT_TURN_DEG) {
         spinning = false;
+        lastExitT = now;
       }
     }
     return spinning;
