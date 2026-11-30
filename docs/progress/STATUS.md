@@ -1000,8 +1000,10 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       [#46](https://github.com/Umairishuman/BuildScan3D/pull/46) (→ #45) open, CI green; previews
       `build-scan-3d-git-fix-0bb777-…vercel.app` (#45) and `build-scan-3d-git-feat-a08608-…vercel.app` (#46) wait for
       Umair's Chrome / phone check.
-- [ ] **[new 2026-11-30] Dashboard demo panels** (decided D-110: real data, otherwise hidden on the deployed site; agent at
-      work on `fix/dashboard-real-data`, 2026-11-30 night): the status pills (98.7 % accuracy, 60 FPS, iPad
+- [ ] **[new 2026-11-30] Dashboard demo panels** (decided D-110: real data, otherwise hidden on the deployed site;
+      2026-11-30 night: coded, [PR #47](https://github.com/Umairishuman/BuildScan3D/pull/47) → `feature/server-auto`, CI green,
+      preview `build-scan-3d-git-fix-303cc2-…vercel.app/dashboard`; to do: headless screenshots deployed + local mode after
+      SfM, Umair's browser look; details prototype/web-ui/STATUS.md §8): the status pills (98.7 % accuracy, 60 FPS, iPad
       Pro), "+2 this month", "Flagged issues 2", Recent Activity (names the demo user), Worker Status (RTX 4090, 68 %)
       and Quick Actions (Sector 4 / Tower A) are fixed demo content. D-102 changed only the header and the counts.
 - [ ] **[new 2026-11-30] Turn on auto-publish** (`BUILDSCAN_AUTOPUBLISH=1` in `.env`, #32): code on

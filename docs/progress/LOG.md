@@ -1354,3 +1354,9 @@ plan updated (detect path holes; hole-aware loop checks).
   [PR #48](https://github.com/Umairishuman/BuildScan3D/pull/48), CI pending. docs/SECURITY.md is not on this PC
   (Tayyab's `feature/ux-security`), so its S1 – S4 lines wait for him. Umair: orchestrator's job is assignments,
   logging and tracking; agents do the work.
+- Track B (agent, sonnet, `fix/dashboard-real-data`, finished for now): D-110 in `DashboardHome/*`, `dashboard/page.tsx`,
+  `useAllProjects.ts` (+ `demos` flag), MAP row; commits aec5b57, a49f939; pushed by the agent,
+  [PR #47](https://github.com/Umairishuman/BuildScan3D/pull/47) → `feature/server-auto`, CI green (checked by the
+  orchestrator: web lint / types / build, Python 3.10 – 3.12). Deployed mode: real scan count, labelled rooms, latest
+  scan, recently processed; worker card, New Capture and demo quick actions hidden. Local eslint / build and the
+  headless screenshots are not done (SfM flag): to do after SfM. Not checked in a real browser or on a phone.
