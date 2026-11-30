@@ -1059,7 +1059,55 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   feature freeze (2026-12-03 evening); mini-map and arrows go to future work. The change is under `android/`, so its
   merge releases a new app version.
 - **Rejected:** nothing more from 1.15; the full 1.15 (risk for the freeze).
-- **By:** Umair ("Hint + position count", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+- **By:** Umair ("Hint + position count", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Superseded by D-107
+
+## D-107 · 2026-11-30 · Capture guidance: full pathfinding in the app (supersedes D-106)
+
+- **Decision:** the app guides the person while recording: where to walk next (along the walls), how to tilt the
+  phone (up for the ceiling, down for the floor), and which parts of the room are still unrecorded or seen from too
+  few directions; the "good / bad quality" banner is replaced by clearer feedback (what is wrong and what to do).
+  Built on the existing CoverageMap (10 cm voxels, 8 x 2 view directions) and QualityMonitor.
+- **Why:** recording sessions showed that walking along the walls while recording works better than standing in one
+  place and turning, and the person cannot tell which areas are not yet recorded.
+- **Rejected:** D-106 (hint and position count only).
+- **Limits:** under `android/`, so its merge releases a new app version; this PC has no Android SDK, so it is built by
+  CI and must be tested on the phone.
+- **By:** Umair · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-108 · 2026-11-30 · Next session may push branches and open PRs, never merge
+
+- **Decision:** the agent session started from docs/progress/NEXT_SESSION_PROMPT.md may push `feature/`, `fix/`,
+  `docs/`, `ci/` branches and open PRs so CI builds the APK and runs the tests. It never merges, never pushes to or
+  touches `master`, never force-pushes.
+- **Rejected:** also merging when CI is green; local commits only.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active for that session
+
+## D-109 · 2026-11-30 · "Run it" for R-149
+
+- **Decision:** Umair gives the "run it" for R-149 (scan #6, `run_v8.py --auto`, `BUILDSCAN_COLMAP` = bs-colmap2, a new
+  tag, not `auto1`). The next session starts it when no other job uses the GPU, writes the TRAINING entry and the
+  runs.tsv row first and keeps the PC quiet during SfM. Feeds D-105.
+- **Rejected:** waiting for a further confirmation.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-110 · 2026-11-30 · Dashboard demo panels: real data where we have it, otherwise hidden on the deployed site
+
+- **Decision:** the Dashboard's demo content (status pills 98.7 % / 60 FPS / iPad Pro, "+2 this month", "Flagged
+  issues 2", Recent Activity naming Ahmad Raza, Worker Status RTX 4090 68 %) shows real values where the site has
+  them (scan count, dates, server status) and is hidden on the deployed site otherwise; local mode keeps it (D-103).
+- **Rejected:** removing the panels everywhere; keeping them as they are.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-111 · 2026-11-30 · Upload-server security: shared token, `/config` from the PC only, size limits (settles OD-20)
+
+- **Decision:** implement docs/SECURITY.md S1 – S4: a shared upload token (server env var; a field in the app's Server
+  tab; the app sends it on every request), `/config` writes only from the PC itself, a name check on `/reprocess`,
+  upload size limits. Real user accounts on the web (W7) stay out of scope.
+- **Why:** anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key
+  (D-100).
+- **Limits:** the app part ships in the same app release as D-107.
+- **Rejected:** keeping the server open on the home network only.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
 
 ## Open decisions (need the team; agents must not decide these)
 
@@ -1084,4 +1132,4 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-17 | ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (partly CPU contention). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). Licence check still first (D-098) |
 | OD-18 | Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
 | OD-19 | Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
-| OD-20 | Upload-server security (docs/SECURITY.md S1 – S4, A8): shared upload token, `/config` only from the PC itself, name check on `/reprocess`, upload size limits? Real user accounts on the web (W7)? | Found 2026-11-28 (D-100): anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key. Umair's area; the token needs a field in the app's Server tab |
+| ~~OD-20~~ | ~~Upload-server security (docs/SECURITY.md S1 – S4, A8): shared upload token, `/config` only from the PC itself, name check on `/reprocess`, upload size limits? Real user accounts on the web (W7)?~~ Settled by D-111 (2026-11-30) | Found 2026-11-28 (D-100): anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key. Umair's area; the token needs a field in the app's Server tab |
