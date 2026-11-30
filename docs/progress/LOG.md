@@ -1277,3 +1277,4 @@ plan updated (detect path holes; hole-aware loop checks).
   slides for later, product first): 12 test runs deleted (D-101); `feature/auto-pipeline` and our speed work merged on
   the new local branch `feature/final-product` (not pushed, `master` untouched); DA3 installed here; R-105 – R-116
   added to `runs.tsv` (the agent had left them out on 2026-11-23). Started: R-148.
+- Later: R-148 stopped at 12:21:52 at Umair's request, no model; nothing is started again until he asks.
