@@ -234,7 +234,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 |---|---|
 | `main.py` | FastAPI app: `/upload`, `/status`, `/jobs`, `/logs`, `/retry`, `/datasets`, `/reprocess`, `/download`, `/config`, `/health`; modes local / runpod / remote / dry_run. Logs devices that connect, uploads while they arrive and every failed request; answers the app's server search on UDP 8001 (D-057). Saves uploads as `dataset/scan_<NNN>_<id>` and answers with the scan number (D-065) |
 | `scan_numbers.py` | Scan numbers: every recording in `dataset/` numbered 1, 2, 3 in arrival order, register `dataset/.scan_numbers.tsv`; folders without capture files (e.g. `dataset/r061/` test logs) get no number; used by `main.py` and `scripts/buildscan` (D-065) |
-| `pipeline.py` | Local runner: fallback → prepare → sfm_colmap → export_nerfstudio → ns-train splatfacto → ns-export (the **v3** recipe). Windows paths (`nerfstudio-env\Scripts\*.exe`) |
+| `pipeline.py` | Local runner: `scripts/run_full.sh` (v9 pipeline, default since D-105; recipe `BUILDSCAN_RECIPE` v9 / auto), own tag per job, one GPU run at a time, done only on `=== all done`, optional auto-publish to R2 (`BUILDSCAN_AUTOPUBLISH`, #32). `BUILDSCAN_PIPELINE=v3` keeps the old fallback → prepare → COLMAP → splatfacto steps |
 | `runpod_client.py` | RunPod API: create pod from `umairishuman/buildscan-gpu:latest`, setup script (skipped if nerfstudio exists), SCP up, run, SCP down, always terminate, watchdog |
 | `remote_gpu.py` | Same flow over SSH to an always-on machine (a friend's GPU) |
 | `test_upload.py` | Manual test: upload a dataset to a running server and poll |
