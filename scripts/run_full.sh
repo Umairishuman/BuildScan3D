@@ -6,7 +6,7 @@
 #
 #   screen -dmS r028 bash -c 'scripts/run_full.sh dataset/scan_x v9 -- --sfm_args "--retrieval 20" --init fmvs \
 #       --planar 0.2 --blur 0.0222 --pgsr'          # detached; watch with `screen -r r028`
-#   scripts/run_full.sh dataset/scan_x auto1 -- --auto   # recipe + analyzer choices made by run_v8.py (D-099),
+#   scripts/run_full.sh dataset/scan_x auto1             # = -- --auto, the default (D-101): recipe + analyzer choices,
 #                                                        # its reasons in gs_auto1/auto.json
 #
 # Stages, in order (--from restarts at one; earlier outputs are reused):
@@ -35,6 +35,12 @@ FROM=select
 if [[ "${1:-}" == "--from" ]]; then FROM="$2"; shift 2; fi
 [[ "${1:-}" == "--" ]] && shift
 V8_ARGS=("$@")
+# D-101: a new run without run_v8 arguments is --auto. --from without arguments keeps what the run was started as
+# (an --auto run left auto.json), so an older hand-set run is not resumed with another recipe.
+if [[ ${#V8_ARGS[@]} -eq 0 ]]; then
+  if [[ "$FROM" == select || -f "$D/work_${TAG}_sfm/gs_${TAG}/recipe_auto" ||
+        -f "$D/work_${TAG}_sfm/gs_${TAG}/auto.json" ]]; then V8_ARGS=(--auto); fi
+fi
 
 export MAMBA_ROOT_PREFIX="${MAMBA_ROOT_PREFIX:-$HOME/micromamba}"
 MM="${BUILDSCAN_MAMBA:-$HOME/.local/bin/micromamba}"
@@ -49,6 +55,7 @@ idx() { local i; for i in "${!ALL[@]}"; do [[ "${ALL[$i]}" == "$1" ]] && { echo 
 FROM_I=$(idx "$FROM")
 
 mkdir -p "$M"
+if [[ " ${V8_ARGS[*]} " == *" --auto "* ]]; then touch "$M/recipe_auto"; fi   # auto.json only exists after analyze
 LOG="$M/run_full.log"
 exec > >(tee -a "$LOG") 2>&1
 echo "=== run_full.sh $(date '+%F %T')  dataset=$D tag=$TAG from=$FROM  commit=$(git rev-parse --short HEAD)"

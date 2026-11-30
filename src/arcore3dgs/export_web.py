@@ -18,6 +18,7 @@ from plyfile import PlyData, PlyElement
 ap = argparse.ArgumentParser()
 ap.add_argument("--ply", required=True); ap.add_argument("--semantic", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--glb", default="")
+ap.add_argument("--height_unknown", action="store_true", help="the room height is not trustworthy: leave it out (D-103)")
 args = ap.parse_args()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 WEB = os.path.join(ROOT, "prototype", "web-ui")
@@ -45,6 +46,7 @@ for g, members in GROUPS.items():
     print(f"{g}: {int(sel.sum())} splats")
 if args.glb:
     shutil.copy(args.glb, os.path.join(args.out, "mesh.glb"))
+HEIGHT_NOTE = "room height unknown: the ceiling was not reconstructed reliably, so wall heights and areas are not shown"
 keep = ("id", "cls", "position", "height_above_floor", "bottom", "top", "wall", "along_wall", "width", "height", "views",
         "source")                                             # source: "wall gap (layout)" for #9 openings
 scan = dict(floor_area=sem["floor_area"], ceiling_height=sem["ceiling_height"],
@@ -54,6 +56,9 @@ scan = dict(floor_area=sem["floor_area"], ceiling_height=sem["ceiling_height"],
             groups=groups, mesh="mesh.glb" if args.glb else None,
             # #8 / #10: no roof, not a closed room, layout warnings (absent in older bundles)
             open_top=sem.get("open_top", False), room_closed=sem.get("room_closed"), warnings=sem.get("layout_warnings", []))
+if args.height_unknown:                                       # D-103: the viewer shows no ceiling / wall heights
+    scan["ceiling_height"] = None
+    scan["warnings"] = scan["warnings"] + [HEIGHT_NOTE]
 json.dump(scan, open(os.path.join(args.out, "scan.json"), "w"), indent=1)
 total = sum(os.path.getsize(os.path.join(args.out, f)) for f in os.listdir(args.out)) / 1e6
 print(f"-> {args.out} ({total:.1f} MB)")

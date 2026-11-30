@@ -928,6 +928,84 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   server controls are proposals for Umair (OD-20).
 - **Status:** Active.
 
+## D-101 · 2026-11-30 · `--auto` is the default recipe for new rooms (OD-16)
+
+- **Decision:** a new recording is processed with `--auto` (D-099). `scripts/run_full.sh <dataset> <tag>` without
+  run_v8 arguments now means `--auto`; explicit arguments still win, and a hand-set run resumed with `--from` without
+  arguments is not changed.
+- **Why:** the product is "the user inputs video -> gets web viewer output".
+- **Evidence:** R-134 (bedroom), R-136 (tape room: 25.35 vs hand-set 25.51 dB on the same 49 frames, tape -1.86 %),
+  R-145 (scan_009, with ALIKED). Cost against the hand recipe: that -0.16 dB and no tuning per room.
+- **Not changed:** the server (`server/pipeline.py`) and `scripts/buildscan` are Umair's and still pass the hand-set
+  v9 arguments: FINAL_PLAN M1.
+- **Rejected alternatives:** keeping the hand recipe as the default.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active.
+
+## D-102 · 2026-11-30 · ALIKED matching only for weak-texture recordings (OD-17; licence part open)
+
+- **Decision:** SIFT stays for textured recordings. ALIKED is for recordings normal SfM cannot place. Built as
+  `run_v8.py --auto --weak_aliked`: when the analyzer picks the sensor route, SfM is repeated with ALIKED and the SIFT
+  solution is kept in `work_<tag>_sfm_sift`. **Off by default.**
+- **Why:** R-145 (scan_009) 25.68 vs 23.07 with SIFT; R-146 (textured) no gain, SfM 52.6 vs 28.4 min.
+- **Why off:** the recommendation Tayyab accepted was "weak-texture recordings only, *if the licence is clear enough
+  for you*". It is not stated for the weights (read 2026-11-30): ALIKED's repository is BSD-3-Clause and says only
+  "The pretrained ALIKED models are provided in `models/`"; the files come from
+  `github.com/colmap/colmap/releases/download/3.13.0/` (`aliked-n16rot.onnx`, `aliked-lightglue.onnx`, names and
+  SHA-256 in COLMAP's binary), whose release notes name no origin or licence. D-098 therefore keeps it off until
+  Tayyab says the licence is enough (OD-17).
+- **Rejected alternatives:** ALIKED for every recording (R-146); ALIKED never.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active (the default waits for OD-17).
+
+## D-103 · 2026-11-30 · scan_009 in the final demo: R-145, without its room height (OD-18)
+
+- **Decision:** the demo shows R-145 (`scan_009_057ed3beb4fc_auto4`). Its room height is not shown: no ceiling height,
+  no wall heights and no wall areas (`--height_unknown` in `export_web.py` / `plan_export.py`; the viewer's layer panel
+  writes "height unknown").
+- **Why:** best scan_009 model (25.68 dB on 61 common frames, best hand-made 24.46); height 4.27 m is not trustworthy
+  (floaters; no reliable ceiling).
+- **Limits to say in the demo:** it used ALIKED (licence open, D-102); the outline is not closed; fixture heights above
+  the floor are still shown and are unchecked.
+- **Rejected alternatives:** R-133 (hand-made, lower score).
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active.
+
+## D-104 · 2026-11-30 · Final report in LaTeX, chapters by proposal workflow (OD-19)
+
+- **Decision:** `report/final-eval/BuildScan3D_Final_Report/` (LaTeX, mid report's template). Chapters are owned by
+  proposal workflow: Umair capture and server (A), Tayyab reconstruction (B), Zaid semantics, compression and web
+  delivery (B / C).
+- **Why:** the draft exists in the same template as the mid report.
+- **Rejected alternatives:** Word.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active (Umair and Zaid to be told; they were away until 2026-11-30).
+
+## D-105 · 2026-11-30 · CLIP stays for the demo, replaced before any deployment (OD-21)
+
+- **Decision:** the fixture check keeps CLIP ViT-B/16 for the FYP demo; the report states the limit; it must be
+  replaced before any deployment. An exception to D-098 for the demo only.
+- **Why:** the model card puts "any deployed use case ... currently out of scope"; replacing it in the last week would
+  need the fixture check tuned and scored again.
+- **Rejected alternatives:** dropping the check (its effect would have to be measured); replacing it now.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active.
+
+## D-106 · 2026-11-30 · The photometric initialisation stays out of `--auto` for now (OD-10)
+
+- **Decision:** `--auto` keeps the full fast-PatchMatch initialisation.
+- **Why:** R-144: -7.1 min net but -0.22 dB (25.11 vs 25.33 aligned on the same 62 frames), one room, one run each;
+  too little evidence to change the recipe days before the freeze. R-063 found equal quality on the older recipe.
+- **Rejected alternatives:** adopting it. Still available as `--init_args=--photometric`.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active ("for now").
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
@@ -941,15 +1019,15 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-7 | Server / RunPod: wire in the v9/v10 pipeline? | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) |
 | OD-8 | Archive (never delete, D-049) `train_fixed2_backup.py`, `train_v3_backup.py`, the old `run_*.bat`, `scratch/`, `ViewerHUD.tsx`? Into which folder? | Owners must agree |
 | OD-9 | Update README / AGENTS.md content that no longer matches (MEP layers, ~75 min, `structure.py`)? | Facts changed by D-023, D-024, D-033 |
-| OD-10 | Adopt the fast recipe (normal SfM + `--init_args=--photometric` + the `geo_splatfacto.py` speed-ups) as the default? | Same quality on newRoom's SfM (TRAINING R-062, R-063); ~67 min instead of 96 end to end (estimate from measured stages); 48.8 min on the new room (R-066). The SfM shortcut was rejected (R-065). Recommended: yes. Tayyab to decide |
+| OD-10 | **Decided 2026-11-30: D-106.** Adopt the fast recipe (normal SfM + `--init_args=--photometric` + the `geo_splatfacto.py` speed-ups) as the default? | Same quality on newRoom's SfM (TRAINING R-062, R-063); ~67 min instead of 96 end to end (estimate from measured stages); 48.8 min on the new room (R-066). The SfM shortcut was rejected (R-065). Recommended: yes. Tayyab to decide |
 | OD-11 | SfM on hard captures: keep GLOMAP (`global_mapper`, ~9 min) and add a scale check that falls back to the incremental `mapper` (25 min on 842 frames, R-067) when part of the model is shrunken; or switch to the incremental mapper always; or keep GLOMAP and only warn? | GLOMAP shrank ~175 frames of the lecture hall into a "mini room" (TRAINING R-066, R-067); incremental mapper gave a correct but partial model (R-068); on newRoom GLOMAP is fine (scale check: 0 shrunken frames). Recommended: check + fallback. Tayyab to decide |
 | ~~OD-12~~ | ~~How to merge `origin/master` (Tayyab's PR #7) with Umair's Step 4 branches: run IDs R-032 … R-040 given to different runs on both sides~~ | IDs settled by **D-079** (2026-11-19, Umair: Tayyab's nine renumbered R-062 – R-070; D-069 did not clash after all: master has no D-069). Still open: `layout.py` now runs Tayyab's ceiling candidates (`d052301`, `--above_frac`) first and the D-072 wall-top rule after them; re-run the four R-057 rooms to check the heights (not done, GPU busy with R-061) |
 | ~~OD-13~~ | ~~Step 4 defaults from 2026-11-19 (issues #8 – #18)~~ | Settled by D-075 (2026-11-19, Umair: all options on) |
 | ~~OD-14~~ | Closed 2026-11-18 by D-080 (Tayyab): option 1, then continue | — |
 | OD-15 | scan_009 / captures where SfM fails: (a) add the sensor-path recipe (`gyro_loop_bias.py` → `rot_sfm.py --bg_json --max_dt 300` → `prior_ba.py`) as a pipeline option used when the SfM scale check fails; (b) keep it as a manual experiment; (c) drop it and re-record such rooms. Also: which scan_009 model to show (`scan-009-gyro` R-047 or `scan-009-loop` R-071)? | R-071: loop closed, 680 frames, scale check ok, training-view PSNR ≈ R-047 (370 frames), scale ~2× off; R-072: position error 72 → 31 cm median on newRoom, still far worse than normal SfM. Recommended: (a) as an opt-in fallback, with the scale shown as unknown; show R-071. 2026-11-22 (R-096): with the loops closed (`loop_path.py` + `prior_ba.py --pair_priors`) the recipe gains +0.96 dB aligned on scan_009's held-out frames; if (a), the loop step belongs in it. Show R-099 (R-096's recipe on all frames). Tayyab to decide |
-| OD-16 | Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)? | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
-| OD-17 | ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (extraction 25.2 vs 0.6, matching 18.4 vs 1.0, mapper 5.8 vs 21.4 min). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). **Licences read 2026-11-30:** LightGlue code and weights Apache-2.0; ALIKED repository BSD-3-Clause, no separate statement on its weights; the exact ONNX files COLMAP downloads were not traced. Enough for D-098? Tayyab's call |
-| OD-21 | CLIP (`openai/clip-vit-base-patch16`, fixture check; D-098): keep, replace or drop? | Model card read 2026-11-30: "Any deployed use case of the model - whether commercial or not - is currently out of scope"; no licence field on the page. Grounding DINO tiny and SAM ViT-B: Apache-2.0 on their cards. Agent's recommendation: keep for the FYP demo and state it as a limit; replace before any deployment |
-| OD-18 | Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
-| OD-19 | Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
+| OD-16 | **Decided 2026-11-30: D-101.** Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)? | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
+| OD-17 | **Scope decided 2026-11-30: D-102 (weak-texture only). Still open: is the licence of the ALIKED weights clear enough (D-098) to switch `--weak_aliked` on by default?** ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (extraction 25.2 vs 0.6, matching 18.4 vs 1.0, mapper 5.8 vs 21.4 min). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). **Licences read 2026-11-30:** LightGlue code and weights Apache-2.0; ALIKED repository BSD-3-Clause, no separate statement on its weights; the exact ONNX files COLMAP downloads were not traced. Enough for D-098? Tayyab's call |
+| OD-21 | **Decided 2026-11-30: D-105.** CLIP (`openai/clip-vit-base-patch16`, fixture check; D-098): keep, replace or drop? | Model card read 2026-11-30: "Any deployed use case of the model - whether commercial or not - is currently out of scope"; no licence field on the page. Grounding DINO tiny and SAM ViT-B: Apache-2.0 on their cards. Agent's recommendation: keep for the FYP demo and state it as a limit; replace before any deployment |
+| OD-18 | **Decided 2026-11-30: D-103.** Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
+| OD-19 | **Decided 2026-11-30: D-104.** Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
 | OD-20 | Upload-server security (docs/SECURITY.md S1 – S4, A8): shared upload token, `/config` only from the PC itself, name check on `/reprocess`, upload size limits? Real user accounts on the web (W7)? | Found 2026-11-28 (D-100): anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key. Umair's area; the token needs a field in the app's Server tab |

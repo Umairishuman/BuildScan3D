@@ -20,6 +20,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--layout", required=True); ap.add_argument("--semantic", default="")
 ap.add_argument("--out", default=""); ap.add_argument("--title", default="")
 ap.add_argument("--square", action="store_true"); ap.add_argument("--square_tol", type=float, default=5.0)
+ap.add_argument("--height_unknown", action="store_true", help="the room height is not trustworthy: leave it out (D-103)")
 args = ap.parse_args()
 lay = json.load(open(args.layout))
 sem = json.load(open(args.semantic)) if args.semantic else None
@@ -106,7 +107,7 @@ for it in items:
     it["p0"], it["p1"] = sh(it["p0"]), sh(it["p1"])
 W = max(p[0] for s in segs for p in s); H = max(p[1] for s in segs for p in s)
 
-height = lay.get("height"); area = sem.get("floor_area") if sem else None
+height = None if args.height_unknown else lay.get("height"); area = sem.get("floor_area") if sem else None
 title = args.title or os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(args.layout))))
 facts = [(f"walls {height:.2f} m high (no roof)" if lay.get("open_top") else f"height {height:.2f} m")
          if height is not None and math.isfinite(height) else "height unknown",

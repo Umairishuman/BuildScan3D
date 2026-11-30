@@ -189,6 +189,7 @@ Umair's side continues at R-105.
 | R-146 | 2026-11-28 | newRoomAttemptSadness: `--auto` with ALIKED matching (`auto5`), R-136's split, + tape | 3070 | 12:45 → paused 13:02 → resumed 14:53 → 16:45 (eval 16:54); run_v8 109.9 (sfm 52.6 vs 28.4), after 4.2 min (`SEMANTICS=0`) | aligned 25.24 vs R-136 25.33 (same 62 frames); layout wrong (far wall dropped as `outside`), end walls about 6.56 m apart by hand (-2.2 %) | Inconclusive (OD-17: same quality, slower SfM); layout bug found |
 | R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
 | R-148 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
+| R-149 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-102 | 3070 | (running) | | running |
 
 ## Runs
 
@@ -4012,3 +4013,18 @@ igs.txt`):
 - **Verdict:** kept on `feature/auto-pipeline` in place of R-147's rule (Tayyab asked for the fix; open to his review).
   Evidence is one room: both repairs are on newRoomAttemptSadness, the thresholds (20 / 80 %, 75 %) were chosen on R-146,
   and no L-shaped room was tested.
+
+### R-149 · 2026-11-30 · scan_009: `--auto --weak_aliked` (`auto6`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC (the PC is in use for other things)
+- **Branch / commit:** `feature/auto-pipeline` @ the commit that adds this entry
+- **Dataset:** `dataset/scan_009_057ed3beb4fc`, raw video
+- **Command(s):** `dataset/day_r149.sh`: `SEMANTICS=0 GPU_EVERY=120 bash scripts/run_full.sh
+  dataset/scan_009_057ed3beb4fc auto6 -- --auto --weak_aliked --split dataset/scan_009_057ed3beb4fc/s10_test.txt`, then
+  `eval_align.py`
+- **Goal:** D-102: does the retry (SIFT SfM, sensor route chosen, SfM again with ALIKED) run end to end, and does it
+  reach R-145 (ALIKED from the start: 25.68 on 61 common frames, 25.10 on all 69)? Expected cost: SIFT SfM (R-135: 3.9 min).
+- **Start → end:** (running)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
