@@ -1118,6 +1118,19 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** three agents in parallel (NEXT_SESSION_PROMPT.md §1).
 - **By:** Umair ("after these agents finish … limit it to 2 agents") · **Source:** session 2026-11-30 night · **Status:** Active
 
+## D-113 · 2026-11-30 · Pathfinding (D-107): minimal core before the freeze, spin warning until the loop is closed, dots at 3 directions, scan #2 pose trace as test data
+
+- **Decision:** from `docs/progress/PATHFINDING_PLAN.md` (§11 questions) only the **minimal core** is built before the
+  feature freeze (floor grid, coverage % and "room done", spin warning, walk-next arrow, tilt hint, simple mini-map,
+  quality card, summary card, JUnit tests + CI step); the "still missing" list before Stop, `guidance.csv` and the other
+  nice-to-haves are future work. The spin warning shows only until the walk along the walls has closed the loop (the
+  §7.8 360° turns stay allowed after that). The coverage dots turn green at ≥ 3 directions, the same rule as the %.
+  A short camera-pose trace from scan #2 (text only, no images) may be committed as a unit-test fixture.
+- **Why:** one phone test is possible before 2026-12-03; screen and % must agree; the protocol's middle turns are
+  useful once the walls are done; a real walk tests the spin detector better than synthetic rooms.
+- **Rejected:** always / never warn; dots at 4; core + "still missing" list; everything in the plan; synthetic tests only.
+- **By:** Umair (all four as the agent recommended) · **Source:** session 2026-11-30 night · **Status:** Active
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |

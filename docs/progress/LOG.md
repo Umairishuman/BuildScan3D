@@ -1368,3 +1368,6 @@ plan updated (detect path holes; hole-aware loop checks).
   ceiling / floor footprints; "room done" rule; message debouncing; 18 plain-Java classes in
   `com.buildscan3d.app.guidance` + 14 JUnit tests; minimal core vs nice-to-have. All thresholds are initial values, all
   costs estimates; nothing measured. Five scope questions (plan §11) asked to Umair.
+- Umair answered the plan's §11 questions (all as recommended) → **D-113**: minimal core only, spin warning until the
+  loop is closed, dots green at ≥ 3 directions, scan #2 pose trace allowed as test fixture. Track D step 2 (planner
+  classes + JUnit + CI step) given to the same opus agent on `feature/app-pathfinding`.
