@@ -33,6 +33,14 @@ def pick_views(n_frames, split, max_views):
     return ids
 
 
+def depth_stats(da, db, aa, ab, min_alpha=0.5):
+    """Depth difference between two renders where both are solid (alpha > min_alpha) and have depth. Returns the
+    absolute differences (scene units, metres in this pipeline) and the relative ones (share of the original depth)."""
+    m = (aa > min_alpha) & (ab > min_alpha) & (da > 0) & (db > 0)
+    d = (da - db).abs()[m]
+    return d, d / da[m]
+
+
 def psnr(a, b):
     mse = ((a - b) ** 2).mean().clamp(min=1e-12)
     return float(-10 * torch.log10(mse))
@@ -44,10 +52,15 @@ def render(splats, c2w_gl, K, W, H, cfg, dev):
     w2c = torch.tensor(np.linalg.inv(np.array(c2w_gl) @ GL_TO_CV), dtype=torch.float32, device=dev)[None]
     colors = torch.cat([splats["dc"][:, None, :], splats["rest"].transpose(1, 2)], 1)   # (N, 1 + K, 3)
     quats = torch.nn.functional.normalize(splats["rot"], dim=-1)
-    out, _, _ = rasterization(splats["xyz"], quats, torch.exp(splats["scale"]), torch.sigmoid(splats["opacity"]),
-                              colors, w2c, K, W, H, sh_degree=sh_degree_of(splats),
-                              near_plane=cfg["near"], far_plane=cfg["far"])
-    return out[0, ..., :3].clamp(0, 1)
+    out, alphas, _ = rasterization(splats["xyz"], quats, torch.exp(splats["scale"]), torch.sigmoid(splats["opacity"]),
+                                   colors, w2c, K, W, H, sh_degree=sh_degree_of(splats), render_mode="RGB+ED",
+                                   near_plane=cfg["near"], far_plane=cfg["far"])
+    return out[0, ..., :3].clamp(0, 1), out[0, ..., 3], alphas[0, ..., 0]
+
+
+def _mean(rows, key):
+    v = [r[key] for r in rows if r[key] is not None]
+    return float(np.mean(v)) if v else None
 
 
 def evaluate(original_ply, compressed_ply, frames_json, cfg):
@@ -66,11 +79,18 @@ def evaluate(original_ply, compressed_ply, frames_json, cfg):
     rows = []
     for i in pick_views(len(meta["frames"]), ev["split"], ev["max_views"]):
         c2w = meta["frames"][i]["c2w"]
-        ra, rb = render(a, c2w, K, W, H, ev, dev), render(b, c2w, K, W, H, ev, dev)
+        (ra, da, aa), (rb, db, ab) = render(a, c2w, K, W, H, ev, dev), render(b, c2w, K, W, H, ev, dev)
+        dabs, drel = depth_stats(da, db, aa, ab)
         rows.append(dict(frame=i, psnr=psnr(ra, rb),
+                         depth_mm_median=float(dabs.median() * 1000) if len(dabs) else None,
+                         depth_mm_p95=float(torch.quantile(dabs, 0.95) * 1000) if len(dabs) else None,
+                         depth_rel_median_pct=float(drel.median() * 100) if len(drel) else None,
                          ssim=float(ssim(ra.permute(2, 0, 1)[None], rb.permute(2, 0, 1)[None], data_range=1.0))))
     return dict(views=len(rows), psnr_mean=float(np.mean([r["psnr"] for r in rows])),
                 psnr_min=float(np.min([r["psnr"] for r in rows])),
+                depth_mm_median=_mean(rows, "depth_mm_median"), depth_mm_p95=_mean(rows, "depth_mm_p95"),
+                depth_mm_worst_p95=max([r["depth_mm_p95"] for r in rows if r["depth_mm_p95"] is not None], default=None),
+                depth_rel_median_pct=_mean(rows, "depth_rel_median_pct"),
                 ssim_mean=float(np.mean([r["ssim"] for r in rows])), per_view=rows)
 
 
@@ -85,6 +105,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     res = evaluate(a.original, a.compressed, a.frames_json, load_config(a.config, a.set))
     print(f"{res['views']} views: PSNR mean {res['psnr_mean']:.2f} dB (min {res['psnr_min']:.2f}), SSIM {res['ssim_mean']:.4f}")
+    if res["depth_mm_median"] is not None:
+        print(f"depth difference vs original: median {res['depth_mm_median']:.2f} mm, p95 {res['depth_mm_p95']:.2f} mm "
+              f"(worst view p95 {res['depth_mm_worst_p95']:.2f} mm), median {res['depth_rel_median_pct']:.3f} % of depth")
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(res, f, indent=1)

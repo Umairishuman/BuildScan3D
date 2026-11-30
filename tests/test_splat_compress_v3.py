@@ -210,3 +210,15 @@ def test_significance_offset_avoids_evaluation_views():
     scored = set(sig.pick_frames(200, 10, 0, offset=5))
     assert scored and not (scored & ev)
     assert set(sig.pick_frames(200, 5, 0)) & ev                     # the old default overlaps them
+
+
+def test_depth_stats_masks_and_units():
+    from splat_compress.v3_gpu.evaluate import depth_stats
+    da = torch.tensor([[2.0, 2.0], [4.0, 0.0]])
+    db = torch.tensor([[2.01, 2.0], [4.04, 1.0]])
+    aa = torch.tensor([[1.0, 1.0], [1.0, 1.0]])
+    ab = torch.tensor([[1.0, 0.2], [1.0, 1.0]])           # pixel (0,1) not solid in b, pixel (1,1) has no depth in a
+    d, rel = depth_stats(da, db, aa, ab)
+    assert d.shape == (2,)
+    assert torch.allclose(d, torch.tensor([0.01, 0.04]), atol=1e-6)
+    assert torch.allclose(rel, torch.tensor([0.005, 0.01]), atol=1e-6)
