@@ -96,6 +96,8 @@ export const ScanLayersPanel: React.FC<ScanLayersPanelProps> = ({
   if (!scan) {
     return <p className="pt-3 text-xs text-[#64748b]">Loading scan labels…</p>;
   }
+  // No ceiling and not an open-top room: the wall heights, and every area made from them, are unknown too (D-103).
+  const heightsKnown = scan.ceiling_height !== null || scan.open_top === true;
   const netWall = scan.walls.reduce((s, w) => s + w.net_area, 0);
   return (
     <div className="space-y-4 pt-2">
@@ -103,7 +105,7 @@ export const ScanLayersPanel: React.FC<ScanLayersPanelProps> = ({
         {[
           ["Floor", scan.floor_area !== null ? `${scan.floor_area.toFixed(1)} m²` : "–"],
           ["Ceiling", scan.ceiling_height !== null ? `${scan.ceiling_height.toFixed(2)} m` : "–"],
-          ["Net walls", `${netWall.toFixed(1)} m²`],
+          ["Net walls", heightsKnown ? `${netWall.toFixed(1)} m²` : "–"],
         ].map(([k, v]) => (
           <div key={k} className="p-2 rounded-xl bg-slate-50 border border-[#f1f5f9]">
             <div className="text-[10px] text-[#64748b] font-semibold">{k}</div>
@@ -148,10 +150,10 @@ export const ScanLayersPanel: React.FC<ScanLayersPanelProps> = ({
           {scan.walls.map((w) => (
             <div key={w.id} className="flex items-center justify-between text-[11px] text-[#334155]">
               <span>
-                Wall {w.id} · {w.length.toFixed(2)} × {w.height.toFixed(2)} m
+                Wall {w.id} · {w.length.toFixed(2)}{heightsKnown ? ` × ${w.height.toFixed(2)}` : ""} m
               </span>
               <span className="text-[#64748b]">
-                {w.net_area.toFixed(1)} m² net{w.openings.length ? ` · ${w.openings.length} opening${w.openings.length > 1 ? "s" : ""}` : ""}
+                {heightsKnown ? `${w.net_area.toFixed(1)} m² net` : "height unknown"}{w.openings.length ? ` · ${w.openings.length} opening${w.openings.length > 1 ? "s" : ""}` : ""}
               </span>
             </div>
           ))}
