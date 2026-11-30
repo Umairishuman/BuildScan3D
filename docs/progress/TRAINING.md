@@ -4735,11 +4735,30 @@ igs.txt`):
 
 ### R-153 · 2026-11-30 · Big-scan stress test of the v3 stages and the new sweep (scan_008, 621 MB)
 - **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (Ubuntu, RTX 4000 Ada 20 GB); code in `~/zaid_compress`, scan read from Umair's dataset (read only)
-- **Branch / commit:** `feat/splat-compress` @ 50e3f49 (uncommitted changes: only these records)
-- **Dataset:** `scan_008_7b486c855ed6/work_r1116w9_sfm/gs_r1116w9/splat.ply` (621,548,122 bytes) and the `frames.json` of `work_r1116w9_sfm`
-- **Command(s):** `python -m splat_compress.v3_gpu.sweep <splat.ply> out/r153_scan008 --frames-json <frames.json> --device cuda --set significance.stride=10 --set significance.offset=5 --set significance.max_views=60 --set write.sog.bin=~/zaid_compress/node/node_modules/.bin/splat-transform --set write.sog.gpu=1 --set write.spz.script=<Umair checkout>/src/arcore3dgs/to_spz.mjs --set write.spz.cwd=<Umair checkout>/prototype/web-ui` (default sweep: fractions 0 / 0.1 / 0.2 / 0.3 x PLY, `.spz`, `.sog`)
-- **Goal:** do `significance`, `evaluate` (Reference), the PLY writer and both encoders work on a 621 MB model (about 2.4 M splats?) inside 20 GB; time and peak GPU memory per step; size / quality / depth table for scan_008 (first big scan; before this only scan #3, 136 MB). Baseline for comparison: R-150 – R-152 on scan #3.
-- **Start → end:** (to be filled in)
-- **Errors during the run:** (none so far; each one is written here as it happens)
-- **Result:** (to be filled in)
-- **Verdict:** (to be filled in)
+- **Branch / commit:** `feat/splat-compress` @ 50e3f49 (first sweep), 5325a04 + the `exclude_eval_views` commit (second sweep)
+- **Dataset:** `scan_008_7b486c855ed6/work_r1116w9_sfm/gs_r1116w9/splat.ply` (621,548,122 bytes, 2,506,236 splats, SH 3) and the `frames.json` of `work_r1116w9_sfm` (1,118 frames)
+- **Command(s):** `~/zaid_compress/sweep.sh <name> scan_008_7b486c855ed6 work_r1116w9_sfm gs_r1116w9 <--set ...>` = `python -m splat_compress.v3_gpu.sweep <splat.ply> out/<name> --frames-json <frames.json> --device cuda` with `write.sog.bin` = splat-transform in `~/zaid_compress/node`, `write.sog.gpu=1`, `write.spz.*` = Umair's `to_spz.mjs`. Run A (`r153_scan008`): `significance.stride=10 offset=5 max_views=60`. Run B (`r153b_scan008_allviews`): `significance.stride=1 max_views=0 exclude_eval_views=true` (every frame that is not an evaluation view). Fractions 0 / 0.1 / 0.2 / 0.3 x PLY, `.spz` (Spark encoder), `.sog` (default palette).
+- **Goal:** do `significance`, `evaluate.Reference`, the PLY writer and both encoders work on a 621 MB model inside 20 GB; time and peak memory; first size / quality / depth table on a big scan (before this only scan #3, 136 MB: R-149 - R-152).
+- **Start → end:** 2026-11-30 about 13:10 → 13:16 (lab PC clock); run A 72 s wall (`/usr/bin/time`), run B about 1.5 min (rows written 13:14:17 - 13:15:24; its console log was lost, see error 2)
+- **Errors during the run:**
+  1. 13:10 launcher script — `micromamba.sh: No such file` and `micromamba: command not found` (my script sourced a path that does not exist on the lab PC) → cause: the `labrun.ps1` wrapper had already activated `bs-ns`, so python and gsplat were found anyway and the run was not affected → fix: later scripts do not source it (resolved: yes)
+  2. 13:13 run B — I redirected the script's output to `/dev/null`, so its console log (significance time) was lost; the rows and `results.tsv` were written normally → the all-views significance time is taken from the bundle runs of R-154 (6.2 s for 1,098 views) (resolved: yes, lesson: always log to a file)
+  3. 13:12 run A result — **found a problem in the stage's default recipe on a big scan**, not a crash: scoring over 60 of the 112 candidate views left holes (see result) → fix: `significance.exclude_eval_views` + `stride 1` (commit "significance can score every non-held-out view"), run B (resolved: yes)
+- **Result:** `~/zaid_compress/out/r153_scan008/` and `.../r153b_scan008_allviews/` on the lab PC (not in git). Reference = the original `splat.ply`, 20 held-out views (every 10th frame, half resolution), compression loss only, not accuracy against photos. Cost: peak GPU memory 2.9 GB (torch, whole sweep incl. both encoders' decode and 12 evaluations; limit 20 GB), peak host memory 2.8 GB, `Reference` of the original 2.1 s, `.spz` encode 5.0 - 7.1 s, `.sog` encode (GPU palette) 3.6 - 4.7 s, whole run A 72 s. Nothing had to be chunked or scaled down at 2.5 M splats.
+
+  | Dropped | Encoder | Splats | Size MB | PSNR mean / min dB, **A: 60 scoring views** | PSNR mean / min dB, **B: all 1,098 views** | Depth median / worst-view p95 mm, A | Depth median / worst-view p95 mm, B |
+  |---|---|---|---|---|---|---|---|
+  | 0 % | PLY | 2,441,441 (A) / 2,505,576 (B) | 605 / 621 | 82.18 / 25.34 | **120.00 / 120.00** | 0.00 / 28.7 | 0.00 / 0.0 |
+  | 0 % | `.spz` | same | 46.2 / 47.4 | 33.37 / 25.26 | 34.82 / 33.06 | 0.16 / 29.3 | 0.15 / 4.1 |
+  | 0 % | `.sog` | same | 29.1 / 30.2 | 34.64 / 25.03 | **36.54 / 34.05** | 0.33 / 30.4 | 0.32 / 6.4 |
+  | 10 % | PLY | 2,255,612 | 559 | 40.75 / 18.05 | 42.42 / 31.36 | 0.00 / 48.8 | 0.00 / 5.5 |
+  | 10 % | `.sog` | 2,255,612 | 27.1 / 26.9 | 32.05 / 18.15 | 34.50 / 29.98 | 0.36 / 50.0 | 0.35 / 8.3 |
+  | 20 % | PLY | 2,004,989 | 497 | 32.82 / 16.19 | 35.09 / 26.30 | 0.03 / 66.0 | 0.05 / 14.4 |
+  | 20 % | `.sog` | 2,004,989 | 24.1 | 29.86 / 16.32 | 31.88 / 25.89 | 0.44 / 66.0 | 0.45 / 14.9 |
+  | 30 % | PLY | 1,754,365 | 435 | 28.88 / 15.19 | 30.92 / 23.58 | 0.22 / 70.2 | 0.33 / 24.6 |
+  | 30 % | `.sog` | 1,754,365 | 21.1 | 27.60 / 15.15 | 29.31 / 23.42 | 0.64 / 70.5 | 0.72 / 24.6 |
+
+  (`.spz` rows for 10 - 30 % in the lab files: 42.6 / 37.8 / 33.0 MB; B: 33.41 / 31.21 / 28.99 dB.)
+  - **Reading:** (1) **scoring over a thinned set of 60 views is not safe on a big scan**: with the "never seen in these views" splats dropped (64,795 splats = 2.6 %) the unpruned PLY already falls to 82 dB mean and 25 dB at its worst view, and the worst-view depth p95 is 29 mm; with every non-held-out view (1,098) only 660 splats are invisible and the unpruned PLY is exact (120 dB cap, 0 mm). At every row B is 1.4 - 2.5 dB better than A and the worst-view depth p95 is 3 - 9 times smaller (0 % PLY: 28.7 mm against 0). Cost of B: significance over 1,098 views takes 6.2 s on this scan (R-154), so there is no reason to thin the views. The 60-view default of R-150 / R-151 / R-152 (scan #3: 88 candidates, 60 used) therefore probably understated what pruning keeps; to be re-run (R-154). (2) `.sog` default is 35 % smaller than `.spz` and 1.7 dB sharper on this scan too (30.2 vs 47.4 MB, 36.54 vs 34.82 dB). (3) Pruning pays little here: 10 % dropped saves 3.3 MB of the `.sog` (30.2 → 26.9) and costs 2.0 dB (36.54 → 34.50); the `.sog`'s worst-view depth p95 grows from 6.4 mm (0 %) to 8.3 / 14.9 / 24.6 mm at 10 / 20 / 30 %.
+  - **Not covered:** one camera path, 20 held-out views of 1,118; browser not involved here (R-155).
+- **Verdict:** kept: the stages, `Reference` caching and both encoders run on a 621 MB model in about a minute and 3 GB of GPU memory. The 60-view significance setting is **rejected** for scans of this size (run A kept only as the evidence); `exclude_eval_views` + all views is the setting used from here on. No decision made (the preset is Zaid's).
