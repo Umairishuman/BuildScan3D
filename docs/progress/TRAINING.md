@@ -4773,3 +4773,14 @@ igs.txt`):
 - **Errors during the run:** none so far
 - **Result:** (to be filled in)
 - **Verdict:** (to be filled in)
+
+### R-156 · 2026-11-30 · `.sog` dials after the `-H` fix: palette error 3 / 4 and SH bands 2 / 1 / 0, four big scans
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (RTX 4000 Ada), code in `~/zaid_compress`, scans read only
+- **Branch / commit:** `feat/splat-compress` (commit "fix(compress): splat-transform -H is an action after the input file")
+- **Dataset:** scan_003 `gs_r061c1`, scan_006 `gs_r1119b6`, scan_007 `gs_r1118`, scan_008 `gs_r1116w9` (as R-154)
+- **Command(s):** `~/zaid_compress/sweep.sh r156_s<N> <scan> <work> <gs> --config src/splat_compress/v3_gpu/config.dials.json` (fractions 0 / 0.1 x `.sog` default, `--sh-color-error` 3 and 4, `-H` 2 / 1 / 0), `batch_r156.sh`
+- **Goal:** R-154 found that `-H` had no effect (it was placed before the input file); after the fix, how much do SH bands cost / save in the `.sog`, and is there a palette error between 2 (R-154: +5 dB, +40 % size) and 5 (default) that is a better trade.
+- **Start → end:** 2026-11-30, to be filled in
+- **Errors during the run:** none so far
+- **Result:** (to be filled in)
+- **Verdict:** (to be filled in)
