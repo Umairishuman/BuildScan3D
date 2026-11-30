@@ -1,0 +1,55 @@
+# bs-colmap2: build env for COLMAP 4.2.0 with Ceres 2.3 (CUDA + cuDSS), D-078. EXPERIMENT: the pipeline still uses
+# bs-colmap until Umair decides otherwise after the R-061 accuracy test. COLMAP itself is compiled from source by
+# scripts/build_colmap_cudss.sh (no conda colmap accepts Ceres >= 2.3: every 4.2.x build pins ceres-solver <2.3).
+# Versions below mirror bs-colmap (its conda-meta, 2026-11-19) so only Ceres differs.
+name: bs-colmap2
+channels:
+  - conda-forge/label/ceres_solver_dev   # ceres-solver 2.3.0dev1 (master snapshot, uploaded 2026-09-10)
+  - conda-forge
+dependencies:
+  # the one intended difference: Ceres 2.3 GPU build (CUDA 12.9, libcudss 0.8, SuiteSparse)
+  - conda-forge/label/ceres_solver_dev::ceres-solver=2.3.0dev1=gpugpl*
+  - libcudss=0.8.0.10
+  - libcudss-dev=0.8.0.10   # headers + cudssConfig.cmake, needed by CeresConfig.cmake (R-061)
+  # CUDA 12.9 as in bs-colmap, plus the dev parts needed to compile
+  - cuda-version=12.9
+  - cuda-nvcc
+  - cuda-cudart-dev
+  - libcurand-dev
+  - libcublas-dev
+  - libcusparse-dev
+  - libcusolver-dev
+  # toolchain
+  - c-compiler
+  - cxx-compiler
+  - cmake
+  - ninja
+  - pkg-config
+  - git
+  # COLMAP dependencies, same versions as bs-colmap
+  - eigen=5.0.1
+  - glog=0.7.1
+  - gflags=2.3.1
+  - libboost-devel=1.90
+  - flann=1.9.2
+  - metis=5.1.0
+  - suitesparse=7.10.1
+  - libblas=*=*openblas
+  - liblapack=*=*openblas
+  - libsqlite
+  - openimageio=3.1
+  - glew=2.3.0             # COLMAP 4.2.0 CMake requires OpenGL + GLEW even with OPENGL_ENABLED=OFF (R-061)
+  - libgl-devel=1.7.0
+  - libglx-devel=1.7.0
+  - libopengl-devel=1.7.0
+  - libegl-devel=1.7.0
+  - libglu=9.0.3
+  - fmt                    # OpenImageIOConfig.cmake find_dependency(fmt), header-only; not pulled in by the package (R-061)
+  - libfaiss=1.14.3=*cuda*
+  - onnxruntime-cpp=1.28.0=*cuda129*
+  - poselib=2.0.5
+  - lz4-c=1.10
+  - libcurl
+  - openssl
+  - gmp
+  - mpfr

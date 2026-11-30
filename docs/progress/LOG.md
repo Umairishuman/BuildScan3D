@@ -1171,3 +1171,106 @@ plan updated (detect path holes; hole-aware loop checks).
   `run_times.py check --training git:exp/colmap-cudss`; layout: the slanted wall at the tape room's near-end corner
   (STATUS §7).
 
+## 2026-11-19 (cuDSS, merge to master) · Umair · `exp/colmap-cudss`, `feature/vercel-deploy`, `docs/renumber-3070-runs`
+- Done (agent for Umair): cuDSS GPU COLMAP path searched (STATUS §7.2, step 1); Umair chose build path A (**D-078**).
+  `envs/linux/colmap2.yml` + `scripts/build_colmap_cudss.sh` (env `bs-colmap2`, Ceres 2.3.0dev1 GPU, cuDSS 0.8,
+  COLMAP 4.2.0 from source, 3.0 min compile); test scripts `scripts/sfm_map_test.sh`, `r061_series.sh`, `r061_extra.sh`,
+  `src/arcore3dgs/compare_sfm.py` (MAP rows). Umair: run the whole R-061 series automatically after R-059.
+- Merge: Umair asked to put everything except the cuDSS work on `master`: Tayyab's 9 runs on `master` renumbered
+  R-032..R-040 → R-062..R-070 (Umair's choice; branch `docs/renumber-3070-runs`, table in the TRAINING run index),
+  `feature/vercel-deploy` merged with `master` (conflicts resolved, both ceiling rules kept, **D-079**, OD-12 IDs
+  settled), CI fix (`server/pipeline.py` V9_STAGES lacked "plan"), **PR #39 merged** (`7e5ff85`). Scan #6 `r1119b6`
+  published to R2 (8 bundles, 0.28 GB of the 9.5 GB cap).
+- Runs: R-059 (scan #6) finished; R-061 started 20:49:01.
+- Problems: R-061 errors 1–10 (env downloads, missing build deps, a CMake flag that dropped the CUDA includes, a
+  waiter that matched a finished screen session and lost ~55 min, a non-robust Umeyama in compare_sfm). On the deployed
+  site Tayyab's hand-written scan cards point at local-only files (`/splats/hall_v10inc.spz` 404), from before the merge;
+  not fixed.
+- Next: tell Tayyab about the renumbering; re-run the R-057 rooms and R-030 layout for OD-12 (both ceiling rules now run
+  in sequence); R-060 scan #5. `exp/colmap-cudss` is not rebased on the new `master` (will conflict on merge).
+
+## 2026-11-20 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): R-061 finished (series end 02:29, extra runs 02:41, evals 02:41). `scripts/r061_evals.sh`
+  added for error 11. Results and verdict in TRAINING R-061: GPU reconstruction 1.2–1.4× faster (scan #3), 2.0× (scan
+  #6, 75.6 → 37.2 min); scan #6 within CPU noise on every value; scan #3 inside the CPU runs' two clusters, four values
+  marginally outside the three-run CPU range; GPU off-path PSNR 27.39 vs CPU 27.36 / 27.32; GPU copy's layout closed the
+  room (CPU copies did not). Verdict inconclusive under the strict rule, brought to Umair.
+- Runs: R-061 (done).
+- Decisions: D-082 pending (Umair: switch or not).
+- Problems: R-061 error 11, `run_full.sh` exits 1 after "all done" when its GPU monitor subshell died at the start of
+  training (`set -e` + `pipefail` on the train.log grep, then the EXIT trap's `kill` fails); the fix (two `|| true`)
+  waits for Umair.
+- Next: D-082; if switch: binary choice in its own commit with `bs-colmap` as fallback (VRAM check for the 8 GB 3070);
+  then R-060 scan #5; OD-12 layout re-runs.
+
+## 2026-11-23 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): explained R-061 to Umair (what was made faster: only the COLMAP map step inside SfM; R-061
+  on scan #6 was map-stage only). Umair asked for a full scan #6 run on the GPU COLMAP before switching: **R-101**
+  (`r071g6`) started 10:18:34 with `BUILDSCAN_COLMAP` → `bs-colmap2` (no code / default changed). Per-phase GPU memory
+  from R-061: global positioning 12.9 GB, BA / retriangulation < 0.65 GB; GPU BA gave no measured gain on scan #6
+  (TRAINING R-101). `scripts/buildscan view` menu fixed (`9e3897d`): only runs with their own 3D model, newest first,
+  with date, state, R-number, note from `dataset/run_notes.tsv` (gitignored; notes written for the R-061 / R-059 / R-101
+  runs); recordings show runs / models; an open viewer is replaced; re-run tags found in their parent's folder.
+  `server/scan_numbers.py`: folders without capture files get no number (the agent's `dataset/r061/` log folder had
+  become recording #9; register entry removed, backup `dataset/.scan_numbers.tsv.bak-2026-11-23`; next upload is #9).
+- Runs: R-101 (running).
+- Decisions: none (D-082 waits for R-101).
+- Problems: `dataset/r061/` registered as a recording (fixed above). Tests for `scan_numbers.py` not run yet (PC kept
+  quiet during SfM).
+- Next: R-101 results (time and quality vs R-059) → Umair decides D-082; then the next session's CPU / GPU split and
+  parallel-stages work (STATUS §7.2); `run_full.sh` exit-1 fix (R-061 error 11) waits for Umair; run the
+  `tests/test_scan_numbers.py` tests after SfM.
+- Later (agent for Umair, R-101 still in SfM at 10:45, so reading and docs only): Umair's OK for the `run_full.sh`
+  exit-1 fix ("fix this too"): committed `da145a1` on a new branch `fix/run-full-exit-code`, made in a separate worktree
+  (`../BuildScan3D-wt-exitfix`) so the script R-101 is executing was not changed under it; reproduced (old: exit 1, monitor
+  dies on the first tick, so `gpu.csv` stops) and verified (new: exit 0) with a minimal script; not yet in a real run, not
+  merged. Umair asked for live walk-through capture guidance (what was missed, what to record next, which way to move;
+  walk the room instead of standing and turning): COMPLETION_PLAN row 1.15 + STATUS §7.7 / §7.8; the code shows the app's
+  "Directions n/8" counts only facing direction, so turning on one spot scores 8/8. Plan rows 1.9, 3.3, 3.19 brought up
+  to date (not yet in the live doc). CPU / GPU split step 1 (read-only): STATUS §7.2 (no thread limit in the options;
+  the reduced system holds points + cameras, solved by serial CHOLMOD work, inferred; BA already uses 28 threads, measured
+  on R-101). `tests/test_scan_numbers.py` run (no pytest in the envs: a small runner in the scratch folder): 6 / 7 passed;
+  the failing new test assumed an empty register, which numbered-upload ordering does not give; test fixed, 7 / 7.
+- Decisions: none recorded (the exit fix is a plain bug fix with Umair's OK; priority of plan 1.15 is Umair's).
+- Later (Umair: faster BA too; GP on as much GPU + CPU as possible when VRAM is short; steps, then test): read the
+  COLMAP / Ceres / cuDSS options (STATUS §7.2 steps A–E: BA's Schur complement is formed on the CPU even with the GPU on;
+  Caspar GPU BA cannot take our OPENCV camera; cuDSS hybrid memory exists but Ceres never enables it). Added
+  `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default) and `scripts/r072_series.sh`; **R-102** queued in screen
+  `r072` at 11:03:54, starts by itself when R-101 has ended (scores R-101 first, then six scan #3 map configurations).
+  Umair: merge nothing; he tests the exit fix himself first.
+- Later: Umair: do not use scan #3 (not a very good recording), use #5, #6 or #7; R-102 screen stopped at 11:07 before it ran anything; asked for a plain table of what he wants / what it is now / what can be done (given in chat).
+- Later (agent for Umair, Step 4 session): before merging, every branch's TRAINING.md was checked: Tayyab's pushed
+  `docs/featureless-tracking-plan` already uses R-047 – R-052, R-071 – R-100, D-080 / D-081. Umair chose "renumber ours"
+  (**D-091**): R-071 → R-101, R-072 → R-102, D-080 → D-082 here (docs, `dataset/run_notes.tsv`, `scripts/r072_series.sh`
+  comments); speed session told and acknowledged (takes R-105+, D-092+). R-101 (screen `run-r071g6`) not touched.
+- Later (agent for Umair, speed session, 12:47 – 21:41; Umair: "once this run finishes run the next stuff yourself"):
+  **R-101 closed** (148.2 min vs R-059 183.8; SfM 50.4 vs 86.1; same SfM, layout, 11 fixtures, render score). Test
+  series on scan #6 copies of R-059's database (`scripts/r105_series.sh`, `r109_series.sh`, `r114_series.sh`; T0 – T8 of
+  COMPLETION_PLAN 3.19): **R-105** T1 BA on the CPU (25.1 min reconstruction), **R-106** T2 no fixed-rotation pass,
+  **R-107** T3 2 BA rounds, **R-108** T4 cuDSS threads (no gain), **R-109** T5 8.2 GB VRAM free → `CUDSS_STATUS_ALLOC_FAILED`,
+  no model, no CPU fallback, **R-110** T6 scan #7 GPU (46.9 vs 85.0 min, 14.8 GB VRAM), **R-111** 400 k tracks (8.8 GB),
+  **R-112** 200 k tracks (5.7 GB, 19.2 min, slightly outside the CPU band: max 0.180 vs 0.143 cm), **R-113** all CPU new
+  binary (67.2 min, third CPU reference; `GLOG_v=2` ignored by absl logging, so no Ceres full report; thread times show
+  CPU GP on one thread), **R-114** T1 repeated: BA 1,251.5 s, not 620.6 s: R-105 had stopped BA after 2 of 3 rounds; per
+  round CPU and GPU BA take about the same time, **R-115** T1 downstream: render / layout equal, 12 fixtures (fan rejected
+  at 1.93 m width, +1 switch, +1 socket), **R-116** GPU out-of-memory fallback test: works (GPU failed after 191.7 s, CPU
+  rerun, model inside the CPU band). Umair: "do that gpu + cpu" → **D-092** (T1 after two checks; now under review after
+  R-114); "fix this" (R-109) → **D-093** fallback in `sfm_colmap.py` on `feature/gpu-oom-fallback` (`b613bc6`, worktree
+  `../BuildScan3D-wt-gpufallback`, unit test `tests/test_sfm_gpu_fallback.py` 3 / 3, not merged). `scripts/buildscan
+  watch`: recording menu shows each recording's latest run; a latest map-stage test is shown in the usual watch view
+  (`5d400ac`, `5ed63f3`; the separate view `96b8b15` was replaced at Umair's request).
+- Runs: R-101 closed; R-105 – R-116 (all closed).
+- Decisions: D-092 (under review after R-114), D-093 (on the branch, not merged); D-082 still open.
+- Problems: R-105's speed was a short-BA run (found by R-114); `GLOG_v` has no effect on COLMAP 4.2 (R-113 error 1);
+  `run_full.sh` exit 1 again in R-101 / R-115 (R-061 error 11, fix waits for Umair).
+- Next: Umair decides D-082 (switch to `bs-colmap2` + fallback), D-092 (BA on CPU: no speed reason left), how to handle
+  8 GB GPUs (200 k tracks slightly outside the band / CPU fallback / prediction), whether to merge
+  `feature/gpu-oom-fallback`; T9 (Ceres hybrid memory) and T10 (stage overlap) not started.
+
+## 2026-11-30 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): state of all branches read; [WEEK_PLAN_2026-11-30.md](WEEK_PLAN_2026-11-30.md) written. Agent's
+  2026-11-23 claim that BA uses every point when tracks are limited was wrong; corrected in STATUS / COMPLETION_PLAN.
+- Runs: none. No open run entries found by a text search of TRAINING.md here and on `origin/feature/auto-pipeline`.
+- Decisions: none (six brought to Umair). Problems: `master` CI red (`test_changelog` only); disk 92 % full.
+- Next: Umair's answers, then the Monday row of the plan.
+

@@ -112,6 +112,55 @@ def parse(run_dir):
     return st
 
 
+def parse_map(sfm_dir):
+    """A map-stage test (scripts/sfm_map_test.sh: work_<tag>_sfm/r061/test.log, no run_full.log): only the sfm
+    stage runs. Returns the same fields as parse()."""
+    tl = os.path.join(sfm_dir, "r061", "test.log")
+    lines = open(tl, errors="replace").read().splitlines() if os.path.exists(tl) else []
+    st = {"started": None, "done": {}, "current": "sfm", "cur_since": None, "gpu": None, "last": "", "finished": False,
+          "errors": [], "last_gpu_t": None, "ended": None, "stages": ["sfm"]}
+    stamp = re.compile(r"^\[(\d{4}-\d\d-\d\d (\d\d:\d\d:\d\d))\] (.*)$")
+    for ln in lines:
+        m = stamp.match(ln)
+        if not m:
+            continue
+        if st["started"] is None:
+            st["started"], st["cur_since"] = m.group(1), m.group(2)
+        if m.group(3).startswith("done:"):
+            st["finished"], st["ended"], st["current"] = True, m.group(1), None
+            t0 = time.mktime(time.strptime(st["started"], "%Y-%m-%d %H:%M:%S"))
+            st["done"]["sfm"] = (time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S")) - t0) / 60
+    gl = os.path.join(sfm_dir, "global_mapper.log")
+    if os.path.exists(gl):
+        for ln in open(gl, errors="replace").read().splitlines():
+            if re.search(r"Traceback|\bFAILED\b|ALLOC_FAILED|out of memory|Global mapping failed", ln):
+                st["errors"].append(ln)
+            if ln.strip():
+                st["last"] = ln
+    gc = os.path.join(sfm_dir, "r061", "gpu.csv")
+    if os.path.exists(gc):
+        with open(gc, "rb") as f:
+            f.seek(max(0, os.path.getsize(gc) - 300))
+            rows = f.read().decode(errors="replace").strip().splitlines()
+        g = re.match(r"\S+ (\d\d:\d\d:\d\d)\.\d+, (\d+) MiB, (\d+) %", rows[-1]) if rows else None
+        if g:
+            st["gpu"] = (g.group(1), g.group(3), g.group(2), "20475", "?", "?")
+            try:
+                tot = subprocess.run(["nvidia-smi", "--query-gpu=memory.total,temperature.gpu",
+                                      "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.split(",")
+                st["gpu"] = (g.group(1), g.group(3), g.group(2), tot[0].strip(), tot[1].strip(), "?")
+            except (OSError, IndexError):
+                pass
+    return st
+
+
+def map_running(sfm_dir):
+    try:
+        return subprocess.run(["pgrep", "-f", os.path.basename(sfm_dir.rstrip("/"))], capture_output=True).returncode == 0
+    except OSError:
+        return None
+
+
 def train_progress(run_dir):
     p = os.path.join(run_dir, "train.log")
     if not os.path.exists(p) or time.time() - os.path.getmtime(p) > 120:
@@ -144,10 +193,16 @@ def fmt_min(m):
 
 
 def render(run_dir, label, session, root):
-    st = parse(run_dir)
+    is_map = not os.path.exists(os.path.join(run_dir, "run_full.log")) and \
+        os.path.exists(os.path.join(run_dir, "r061", "test.log"))
+    st = parse_map(run_dir) if is_map else parse(run_dir)
+    names = st.get("stages", NAMES)
     out = []
     now = time.strftime("%H:%M:%S")
-    head = f"Run {os.path.basename(run_dir).replace('gs_', '', 1)} on {label}" if label else f"Run {run_dir}"
+    tag = os.path.basename(run_dir.rstrip("/")).replace('gs_', '', 1)
+    if is_map:
+        tag = tag.replace("work_", "", 1).rsplit("_sfm", 1)[0] + " (map-stage test: sfm only)"
+    head = f"Run {tag} on {label}" if label else f"Run {run_dir}"
     out.append(head)
     if st["started"]:
         t0 = time.mktime(time.strptime(st["started"], "%Y-%m-%d %H:%M:%S"))
@@ -157,17 +212,17 @@ def render(run_dir, label, session, root):
         else:
             out.append(f"started {st['started']}, running for {fmt_min((time.time() - t0) / 60)}   (now {now})")
     out.append("")
-    alive = session_running(session)
+    alive = map_running(run_dir) if is_map else session_running(session)
     if st["finished"]:
-        out.append(f"FINISHED: all {len(NAMES)} stages done.  Results: scripts/buildscan results <scan> <tag>")
+        out.append(f"FINISHED: all {len(names)} stages done.  Results: scripts/buildscan results <scan> <tag>")
     elif alive is False:
-        out.append(f"STOPPED: the run is not running any more ({session} ended) and did not finish.")
+        out.append(f"STOPPED: the run is not running any more ({session or 'its process'} ended) and did not finish.")
         out.append("  Look at the last lines below, or the full log with --raw. Continue later with --from <stage>.")
     cur = st["current"]
     if cur and not st["finished"]:
         i = NAMES.index(cur)
         desc, ref = STAGES[i][1], STAGES[i][2]
-        out.append(f"NOW: stage {i + 1} of {len(NAMES)}: {cur}  -  {desc}")
+        out.append(f"NOW: stage {names.index(cur) + 1} of {len(names)}: {cur}  -  {desc}")
         since = ""
         if st["cur_since"]:
             el = (hms_to_s(now) - hms_to_s(st["cur_since"])) % 86400 / 60
@@ -179,9 +234,9 @@ def render(run_dir, label, session, root):
             bar = "#" * int(pct / 5) + "-" * (20 - int(pct / 5))
             out.append(f"     training step {step}  [{bar}] {pct:.0f}% of the training" + (f", about {eta} left" if eta else ""))
     out.append("")
-    done = [f"{n} {fmt_min(st['done'][n])}" for n in NAMES if n in st["done"]]
-    left = [n for n in NAMES if n not in st["done"] and n != cur]
-    out.append(f"Done ({len(done)} of {len(NAMES)}): " + (", ".join(done) if done else "none yet"))
+    done = [f"{n} {fmt_min(st['done'][n])}" for n in names if n in st["done"]]
+    left = [n for n in names if n not in st["done"] and n != cur]
+    out.append(f"Done ({len(done)} of {len(names)}): " + (", ".join(done) if done else "none yet"))
     if left and not st["finished"]:
         out.append("Still to come: " + ", ".join(left))
     if st["gpu"]:
