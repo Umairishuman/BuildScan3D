@@ -57,6 +57,8 @@ def sog_command(cfg, ply_path, out_path):
         cmd += ["-i", str(c["sh_iterations"])]
     if c["webp_effort"] is not None:
         cmd += ["--webp-effort", str(c["webp_effort"])]
+    if c["sog_version"] is not None:                  # 2 = for older viewers (Spark 2.3.1, see R-155), default of the tool: 3
+        cmd += ["--sog-version", str(c["sog_version"])]
     return cmd + list(c["extra"]) + [os.path.abspath(out_path)]
 
 

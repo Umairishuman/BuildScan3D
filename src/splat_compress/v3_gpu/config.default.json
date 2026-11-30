@@ -33,7 +33,7 @@
     "name": "splat",
     "spz": {"node": "node", "script": "src/arcore3dgs/to_spz.mjs", "cwd": "prototype/web-ui"},
     "sog": {"bin": "splat-transform", "gpu": null, "sh_color_error": null, "sh_palette_size": null,
-            "sh_iterations": null, "filter_harmonics": null, "webp_effort": null, "extra": []},
+            "sh_iterations": null, "filter_harmonics": null, "webp_effort": null, "sog_version": null, "extra": []},
     "ksplat": {"node": "node", "converter": null, "level": 2, "alpha_threshold": 13,
                "center": "0,0,0", "block_size": 5.0, "bucket_size": 256, "sh_degree": 1}
   },
