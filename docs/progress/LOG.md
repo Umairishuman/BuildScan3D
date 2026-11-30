@@ -1407,3 +1407,10 @@ plan updated (detect path holes; hole-aware loop checks).
   CaptureActivity's existing ~5 Hz UI update, `QualityMonitor.notBadPct()`; PATHFINDING_PLAN §12.2 lists departures
   from the mock-ups. Commits 5f911a8, 7fa4d11, 9e1f778, 66857df; CI run 46449256016 green (checked: 70 tests, 0 failed;
   APK `app-debug-apk`). Lint report not read. Nothing on a phone. Steps 4 (token field) + 5 (app PR) given to the same agent.
+- Track D step 4 (same sonnet agent): app side of D-111, `UploadToken.java` (OkHttp interceptor; empty token → no
+  header, today's behaviour), Server-tab "UPLOAD TOKEN" card (masked, show toggle), header on the upload-server
+  clients only (not the GitHub update check), `UploadTokenTest` (5); f2157ec; CI run 46450222552 green (checked: 75
+  tests, 0 failed; APK). Step 5: the agent's `gh pr create` was refused by the permission check; the orchestrator opened
+  it under Umair's "Yes, all branches": [PR #50](https://github.com/Umairishuman/BuildScan3D/pull/50)
+  (`feature/app-pathfinding` → `feature/server-auto`, 12 commits, body with "Not tested on a device"). Track D code is
+  complete; nothing tested on a phone; lint report not read.

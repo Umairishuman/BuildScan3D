@@ -672,7 +672,9 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       one app PR, one release** (`feature/app-pathfinding`): 1 design → `docs/progress/PATHFINDING_PLAN.md` (done
       2026-11-30 night, f6ddda3; D-113), 2 planner done 2026-11-30 (`guidance/` package, 70 JUnit tests, CI run
       46445035321 green incl. APK; D-114), 3 UI done 2026-11-30 (quality card, walk arrow + hints, tilt line, MiniMapView +
-      coverage % / room done, summary card; CI run 46449256016 green, 70 tests, APK built), 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
+      coverage % / room done, summary card; CI run 46449256016 green, 70 tests, APK built), 4 token field done 2026-11-30 (`UploadToken.java`, Server-tab card, header `X-BuildScan-Token` only when
+      set; CI run 46450222552 green, 75 tests), 5 [PR #50](https://github.com/Umairishuman/BuildScan3D/pull/50) →
+      `feature/server-auto` opened 2026-11-30. **Umair: phone test with the CI APK (`app-debug-apk`).** 2 planner classes + JUnit tests + CI step, 3 UI, 4 token field, 5 PR + CI APK. Not tested
       on a device until Umair records a room with the CI APK.
 - [ ] **[new 2026-11-28] Check the usability pass on a phone** (`feature/ux-security`, docs/HCI.md §3): record button
       double-tap guard, 48 dp buttons, TalkBack labels; and that updates still download (HTTPS-only GitHub, A2). The
