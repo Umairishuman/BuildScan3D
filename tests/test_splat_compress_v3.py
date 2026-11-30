@@ -353,3 +353,23 @@ def test_bundle_scan_json_in_place_keeps_the_mesh(tmp_path):
     bundle.write_scan_json(str(tmp_path), str(tmp_path), dict(groups=dict(floor=dict(file="floor.sog", splats=9))))
     scan = json.loads((tmp_path / "scan.json").read_text())
     assert scan["groups"][0]["url"] == "floor.sog" and (tmp_path / "mesh.glb").read_bytes() == b"glb"
+
+
+def test_choose_drop_fraction_stops_at_the_first_failure():
+    from splat_compress.v3_gpu.significance import choose_drop_fraction
+    table = {0.0: (0.0, 120.0, 120.0), 0.1: (5.0, 42.0, 31.0), 0.2: (14.0, 35.0, 26.0), 0.3: (25.0, 31.0, 23.0)}
+    calls = []
+
+    def score(f):
+        calls.append(f)
+        d, p, m = table[f]
+        return dict(depth_mm_worst_p95=d, psnr_mean=p, psnr_min=m)
+
+    best, rows = choose_drop_fraction(score, [0.3, 0.1, 0.2], depth_mm_worst_p95=15.0)
+    assert best == 0.2 and calls == [0.0, 0.1, 0.2, 0.3] and [ok for _, _, ok in rows] == [True, True, True, False]
+    calls.clear()
+    best, _ = choose_drop_fraction(score, [0.1, 0.2, 0.3], depth_mm_worst_p95=15.0, psnr_mean=40.0)
+    assert best == 0.1 and calls == [0.0, 0.1, 0.2]                     # PSNR budget binds first; 0.3 is never evaluated
+    best, rows = choose_drop_fraction(score, [0.1], depth_mm_worst_p95=0.0, psnr_min=130.0)
+    assert best == 0.0 and len(rows) == 1 and not rows[0][2]            # even no pruning misses the budget: answer 0.0
+    assert choose_drop_fraction(score, [0.1, 0.2, 0.3])[0] == 0.3       # no budget = every candidate passes

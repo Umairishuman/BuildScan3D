@@ -45,6 +45,27 @@ def select_drop(scores, drop_fraction, min_score):
     return keep
 
 
+def choose_drop_fraction(score_fn, candidates, depth_mm_worst_p95=None, psnr_mean=None, psnr_min=None):
+    """Largest candidate drop fraction whose result still meets the budget; (fraction, [(fraction, result, ok), ...]).
+
+    `score_fn(fraction)` returns the evaluate.py result of the model pruned by that fraction. Budget (None = no limit):
+    worst-view depth p95 at most `depth_mm_worst_p95` mm, mean PSNR at least `psnr_mean` dB, worst-view PSNR at least
+    `psnr_min` dB. Candidates are tried from small to large and the search stops at the first one that fails (pruning
+    more never helps), so the cost is one evaluation per candidate tried. 0.0 is always tried first; if even that
+    fails the budget the answer is 0.0 (the budget cannot be met by pruning, the encoder alone may already exceed it)."""
+    rows, best = [], 0.0
+    for f in sorted(set([0.0] + list(candidates))):
+        r = score_fn(f)
+        ok = ((depth_mm_worst_p95 is None or (r["depth_mm_worst_p95"] or 0.0) <= depth_mm_worst_p95)
+              and (psnr_mean is None or r["psnr_mean"] >= psnr_mean)
+              and (psnr_min is None or r["psnr_min"] >= psnr_min))
+        rows.append((f, r, ok))
+        if not ok:
+            break
+        best = f
+    return best, rows
+
+
 def eval_view_ids(n_frames, eval_cfg):
     """The frames evaluate.py measures on (the held-out views), so scoring can leave them out."""
     from .evaluate import pick_views

@@ -4,7 +4,8 @@
       [--set bundle.format=sog] [--set bundle.drop_fraction=0.1] [--set bundle.template=<existing bundle dir>]
 
 1. scores every splat once over the WHOLE model (a splat hidden by another group must still count as hidden),
-2. drops the lowest `bundle.drop_fraction`,
+2. drops the lowest `bundle.drop_fraction` (or, when `bundle.budget` is set, the largest fraction whose pruned model stays
+   inside the depth / PSNR budget against the original; the budget values are the team's to set, off by default),
 3. splits what is left into the groups of `bundle.groups` (class names or `prefix*` patterns, from the semantic folder's
    `labels.npy` + `semantic.json`), encodes every group as `bundle.format` (`sog`, `spz`, `ply`),
 4. copies `scan.json` (group urls and counts updated) and `mesh.glb` from `bundle.template`, an existing bundle of the
@@ -24,7 +25,7 @@ import torch
 
 from .config import load_config
 from .evaluate import Reference
-from .significance import eval_view_ids, score_splats, select_drop
+from .significance import choose_drop_fraction, eval_view_ids, score_splats, select_drop
 from .splat_io import concat, read_ply, resolve_device, subset, write_ply
 from .writers import FORMATS, decode_to_ply
 
@@ -83,11 +84,22 @@ def run_bundle(cfg, src, semantic_dir, out_dir, frames_json, log=print):
     exclude = eval_view_ids(n_frames, cfg["evaluate"]) if cfg["significance"]["exclude_eval_views"] else ()
     t = time.perf_counter()
     scores, n_views = score_splats(splats, frames_json, cfg["significance"], dev, exclude)
-    keep = select_drop(scores, b["drop_fraction"], cfg["significance"]["min_score"])
+    min_score, frac, budget_rows = cfg["significance"]["min_score"], b["drop_fraction"], None
+    bud = b["budget"]
+    if any(bud[k] is not None for k in ("depth_mm_worst_p95", "psnr_mean", "psnr_min")):
+        if ref is None:
+            raise ValueError("bundle.budget needs bundle.evaluate = true (it scores each candidate against the original)")
+        frac, rows = choose_drop_fraction(lambda f: ref.score(subset(splats, select_drop(scores, f, min_score))),
+                                          bud["candidates"], bud["depth_mm_worst_p95"], bud["psnr_mean"], bud["psnr_min"])
+        budget_rows = [dict(drop=f, ok=ok, psnr_mean=r["psnr_mean"], psnr_min=r["psnr_min"],
+                            depth_mm_worst_p95=r["depth_mm_worst_p95"]) for f, r, ok in rows]
+        log(f"budget {({k: v for k, v in bud.items() if k != 'candidates' and v is not None})}: drop {frac:.0%} "
+            f"(tried {[f'{f:.0%}' for f, _, _ in rows]})")
+    keep = select_drop(scores, frac, min_score)
     score_s = time.perf_counter() - t
     log(f"significance over {n_views} views: {score_s:.1f} s, keep {int(keep.sum()):,} of {n0:,}")
-    report = dict(input=os.path.abspath(src), format=fmt, drop_fraction=b["drop_fraction"], input_splats=n0,
-                  score_views=n_views, score_seconds=round(score_s, 1), groups={})
+    report = dict(input=os.path.abspath(src), format=fmt, drop_fraction=frac, input_splats=n0,
+                  score_views=n_views, score_seconds=round(score_s, 1), budget_tried=budget_rows, groups={})
     wcfg = dict(cfg["write"])
     decoded = []
     for g, m in masks.items():
