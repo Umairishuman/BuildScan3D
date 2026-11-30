@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warning mark for the guidance card ("walk, don't spin", fix the image first): white "!" in an amber circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/bs_warn" android:pathData="M1,12A11,11 0,1 1,23 12A11,11 0,1 1,1 12Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M11,5H13V14H11Z M11,16.5H13V18.5H11Z"/>
+</vector>

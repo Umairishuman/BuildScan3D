@@ -25,7 +25,7 @@
       android:layout_height="fill_parent"
       android:layout_gravity="top"/>
 
-  <!-- Live coverage overlay: red = seen from 1 direction, yellow = 2-3, green = 4+; no dot = unmapped -->
+  <!-- Live coverage overlay: red = seen from 1 direction, yellow = 2, green = 3+ (azimuth bins, D-113); no dot = unmapped -->
   <com.buildscan3d.app.CoverageOverlayView
       android:id="@+id/coverage_overlay"
       android:layout_width="match_parent"
@@ -54,29 +54,35 @@
       android:shadowDy="1"
       android:shadowRadius="2" />
 
-  <!-- Live capture quality (QualityMonitor): colour-coded instruction + coverage checklist -->
-  <TextView
-      android:id="@+id/tv_quality"
+  <!-- Live capture quality card (QualityMonitor + guidance.QualityFeedback): reason and fix, colour-coded (D-107) -->
+  <include
+      layout="@layout/view_quality_card"
+      android:id="@+id/quality_card"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_below="@id/tv_camera_info"
+      android:layout_below="@+id/logo_badge"
       android:layout_centerHorizontal="true"
-      android:layout_marginTop="8dp"
-      android:text="Checking quality..."
-      android:textColor="#FFFFFF"
-      android:textSize="16sp"
-      android:textStyle="bold"
-      android:background="#CC2E7D32"
-      android:paddingStart="14dp"
-      android:paddingEnd="14dp"
-      android:paddingTop="6dp"
-      android:paddingBottom="6dp" />
+      android:layout_marginStart="16dp"
+      android:layout_marginEnd="16dp"
+      android:layout_marginTop="4dp" />
 
+  <!-- Mini-map + room coverage % (D-107), right side, while recording -->
+  <include
+      layout="@layout/view_minimap"
+      android:id="@+id/minimap_card"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_below="@id/quality_card"
+      android:layout_alignParentEnd="true"
+      android:layout_marginTop="10dp"
+      android:layout_marginEnd="16dp" />
+
+  <!-- Old coverage checklist line (Ceiling / Floor / Directions); no longer shown, the mini-map and % replace it -->
   <TextView
       android:id="@+id/tv_coverage"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_below="@id/tv_quality"
+      android:layout_below="@id/quality_card"
       android:layout_centerHorizontal="true"
       android:layout_marginTop="4dp"
       android:text=""
@@ -113,7 +119,19 @@
       android:src="@drawable/ic_settings"
       android:background="@android:color/transparent"/>
 
+  <!-- Guidance card (D-107): walk-next arrow, main hint, tilt hint; above the record button while recording -->
+  <include
+      layout="@layout/view_guidance"
+      android:id="@+id/guidance_card"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_above="@+id/record_box"
+      android:layout_marginStart="16dp"
+      android:layout_marginEnd="16dp"
+      android:layout_marginBottom="4dp" />
+
   <LinearLayout
+      android:id="@+id/record_box"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:orientation="vertical"

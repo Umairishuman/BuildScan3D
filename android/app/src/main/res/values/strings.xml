@@ -31,4 +31,47 @@
     <item>Enable Instant Placement</item>
   </string-array>
 
+  <!-- Capture screen: live guidance (D-107). The hint texts themselves come from the guidance package (plain Java,
+       unit-tested); these are the screen's own labels. -->
+  <string translatable="false" name="quality_checking">Checking quality…</string>
+  <string translatable="false" name="quality_icon_good">✓</string>
+  <string translatable="false" name="quality_icon_problem">!</string>
+  <string translatable="false" name="guide_starting">Starting the guidance… walk slowly along a wall</string>
+  <string translatable="false" name="guide_tracking_paused">Tracking paused: follow the card at the top</string>
+  <string translatable="false" name="guide_arrow_desc">Direction to walk</string>
+  <string translatable="false" name="minimap_desc">Map of the room from above</string>
+  <string translatable="false" name="coverage_pct">Room %1$d %%</string>
+  <string translatable="false" name="coverage_done">Room done ✓</string>
+  <!-- Server tab: upload token (D-111) -->
+  <string translatable="false" name="token_header">UPLOAD TOKEN</string>
+  <string translatable="false" name="token_explain">Only needed when the server has an upload token set (BUILDSCAN_UPLOAD_TOKEN in the server\'s .env). Type the same token here; leave it empty if the server has none.</string>
+  <string translatable="false" name="token_hint">Token (empty = none)</string>
+  <string translatable="false" name="token_show">Show token</string>
+  <string translatable="false" name="token_save">Save token</string>
+  <string translatable="false" name="token_state_set">A token is saved and sent with every request to the server.</string>
+  <string translatable="false" name="token_state_none">No token saved: requests are sent without one.</string>
+  <string translatable="false" name="token_saved">Token saved.</string>
+  <string translatable="false" name="token_cleared">Token removed.</string>
+  <!-- End-of-recording summary card -->
+  <string translatable="false" name="summary_title_ok">Room recorded</string>
+  <string translatable="false" name="summary_title_again">Record again?</string>
+  <string translatable="false" name="summary_badge_ready">Ready</string>
+  <string translatable="false" name="summary_badge_partial">Not complete</string>
+  <string translatable="false" name="summary_badge_again">Check</string>
+  <string translatable="false" name="summary_quality">Image quality</string>
+  <string translatable="false" name="summary_coverage">Room coverage</string>
+  <string translatable="false" name="summary_pct">%1$d %%</string>
+  <string translatable="false" name="summary_not_measured">–</string>
+  <string translatable="false" name="summary_surfaces">Ceiling %1$d %% · Floor %2$d %% · Loop around the room: %3$s</string>
+  <string translatable="false" name="summary_yes">yes</string>
+  <string translatable="false" name="summary_no">no</string>
+  <string translatable="false" name="summary_missing">Not recorded well:</string>
+  <string translatable="false" name="summary_missing_none">Every part of the room was recorded from enough directions.</string>
+  <string translatable="false" name="summary_no_guidance">Room coverage not measured (tracking never started).</string>
+  <string translatable="false" name="summary_details_show">Show details</string>
+  <string translatable="false" name="summary_details_hide">Hide details</string>
+  <string translatable="false" name="summary_upload">Upload &amp; Process</string>
+  <string translatable="false" name="summary_gallery">Scans</string>
+  <string translatable="false" name="summary_close">Close</string>
+
 </resources>

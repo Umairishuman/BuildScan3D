@@ -89,6 +89,7 @@ public class GalleryActivity extends AppCompatActivity {
       .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
       .writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
       .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
+      .addInterceptor(UploadToken.INTERCEPTOR)   // upload token header when one is set (D-111)
       .build();
 
   /** The server answered the upload with an error: retrying will not help, so no automatic restart. */
@@ -109,6 +110,7 @@ public class GalleryActivity extends AppCompatActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    UploadToken.load(this);
     setContentView(R.layout.activity_gallery);
 
     prefs = PreferenceManager.getDefaultSharedPreferences(this);

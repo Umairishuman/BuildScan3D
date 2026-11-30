@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Walk-next arrow on the capture screen (points up = straight ahead; the code rotates it). Drawn for BuildScan 3D. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/bs_primary" android:pathData="M12,2L20,13H15V22H9V13H4Z"/>
+</vector>
