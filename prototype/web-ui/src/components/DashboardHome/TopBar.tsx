@@ -184,7 +184,8 @@ export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
         </div>
         <div className="text-left hidden md:block leading-tight">
           <div className="text-xs font-bold text-[#0f172a]">BuildScan team</div>
-          <div className="text-[10px] text-[#64748b]">FYP demo workspace</div>
+          {/* the demo subtitle is local-only (D-103); the deployed site gets a neutral one */}
+          <div className="text-[10px] text-[#64748b]">{demoMode ? "FYP demo workspace" : "Final-year project"}</div>
         </div>
       </div>
     </div>

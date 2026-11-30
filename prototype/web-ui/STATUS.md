@@ -946,6 +946,7 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 
 ## 8. Changelog
 
+- **2026-11-30** — Header subtitle on the deployed site is neutral "Final-year project" (Navbar always; dashboard top bar keeps "FYP demo workspace" only in local mode, D-102 / D-103).
 - **2026-11-25** — Full-window 3D viewer with floating controls (D10); placeholders removed from real scans (sample measurements, fake export, sample tabs).
 - **2026-11-25** — `scan-009-dense` (R-128), `scan-009-planes` (R-126), `scan-009-planesnap` (R-125), `scan-009-r120` added to the project list.
 - **2026-11-23** — `scan-009-poseopt` (R-122, loop-closed cameras refined during training, all frames) added to the project list.
