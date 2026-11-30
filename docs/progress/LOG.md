@@ -1396,3 +1396,7 @@ plan updated (detect path holes; hole-aware loop checks).
   green. Turbopack refused a symlinked `node_modules` outside the project; the agent used a hardlinked copy in its
   worktree (`.claude/worktrees/agent-ac4296a4cd9766663`; shares files with BuildScan3D-final's node_modules, must not
   be written into). Leftover found: "FYP demo workspace" under the team chip.
+- "FYP demo workspace" fix (haiku agent, PR #47, 1f4ac97): `DashboardHome/TopBar.tsx:187` shows "Final-year project"
+  on the deployed site (demo text kept locally via `demoMode`); `Navbar.tsx:162` has no demos flag, so it says
+  "Final-year project" in both modes. The agent also added a §8 line to prototype/web-ui/STATUS.md on that branch:
+  merging #47 into `feature/server-auto` will conflict with the orchestrator's §8 line there (keep both lines). CI pending.
