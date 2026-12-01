@@ -357,6 +357,18 @@ def test_matrix_config_is_valid_over_the_defaults():
         assert e["format"] in ("ply", "spz", "sog") and isinstance(w, dict)
 
 
+def test_ksplat_config_overrides_name_real_settings():
+    from splat_compress.v3_gpu import sweep
+    path = os.path.join(ROOT, "src", "splat_compress", "v3_gpu", "config.ksplat.json")
+    c = cfgmod.load_config(path, ["device=cpu"])
+    ks = [e for e in c["sweep"]["encoders"] if e["format"] == "ksplat"]
+    assert len(ks) >= 3
+    for e in c["sweep"]["encoders"]:
+        w = sweep.encoder_cfg(c["write"], e)
+        if e["format"] == "ksplat":
+            assert w["ksplat"]["level"] in (0, 1, 2) and w["ksplat"]["sh_degree"] in (0, 1, 2, 3)
+
+
 def test_web_config_is_the_preset_zaid_chose():
     """D-115: per-group .sog written as SOG v2, palette error 3, no pruning beyond invisible splats, all non-held-out views."""
     from splat_compress.v3_gpu import writers
