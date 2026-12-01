@@ -162,6 +162,7 @@ webc_run() {   # 0 = bundle rewritten, 1 = skipped or failed (.spz bundle untouc
     echo "WARNING webc skipped: $tool is not installed (scripts/setup_linux.sh, step 9); the web bundle keeps its .spz files"; return 1
   fi
   if ! PYTHONPATH="$ROOT/src" ns -m splat_compress.v3_gpu.bundle "$M/splat.ply" "$M/semantic_v10" "$WEB_OUT"          --frames-json "$S/frames.json" --config "$ROOT/src/splat_compress/v3_gpu/config.web.json" --device cuda          --set bundle.template="$WEB_OUT"; then
+    rm -f "$WEB_OUT"/_*.ply      # the engine's temporary files: up to the model's size, in a folder that gets published (R-185)
     echo "WARNING webc failed (see above): the web bundle keeps its .spz files"; return 1
   fi
   # the bundle folder is published as it is (publish_scan.py): the report holds local paths, keep it with the model

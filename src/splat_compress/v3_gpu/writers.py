@@ -36,7 +36,7 @@ def _tool(path, root):
     path = os.path.expanduser(path)
     if os.path.isabs(path) or os.sep in path or "/" in path:
         full = _abs(path, root)
-        if os.name == "nt" and not os.path.exists(full) and os.path.exists(full + ".cmd"):   # npm's Windows shim
+        if os.name == "nt" and os.path.exists(full + ".cmd"):   # npm installs both; the one without .cmd is a Unix script (R-185)
             return full + ".cmd"
         return full
     return shutil.which(path) or path
