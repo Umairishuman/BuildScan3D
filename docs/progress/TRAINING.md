@@ -239,6 +239,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | not run | none | Not started |
 | R-191 | 2026-12-01 | scan_009: gravity in the rotation averaging and gyro-gated pairs on the matches of R-186 (CPU, SfM only) | 3070 | about 21:47 → 21:55:27 and about 21:58 → 22:05:24 | matches agree with the gyro (96 - 99 %), COLMAP's rotations do not; with gravity 1.2 - 1.5 deg tilt but three pieces (414 / 236 / 99); known rotations: 367 / 217 / 79, not checked | Inconclusive, stopped by Tayyab |
 | R-192 | 2026-12-01 | scan_009 cameras: rotations corrected at revisited places (loops + gyro + gravity), then positions (CPU) | 3070 | about 23:47 → 2026-12-02 00:08 | look-alike places at 110 / 150 s found; clean SfM pieces at 1.0 px (ALIKED pairs), but many pieces | Inconclusive, stopped by Tayyab |
+| R-193 | 2026-12-02 | scan_009: join the clean camera pieces of R-192 (CPU, agent) | 3070 | (running) | | |
+| R-194 | 2026-12-02 | Metric scale: sources, repeatability over existing SfM models (CPU, agent) | 3070 | (running) | | |
 
 ## Runs
 
@@ -5470,6 +5472,8 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   1. 00:10:11 sfm, `model_converter`: CalledProcessError, exit 1 → cause: at the moment the run was stopped, most likely the stop itself (not verified)
 - **Result:** no model; capture check passed, SfM mapping placed 1005 of 1005
 - **Verdict:** stopped by Tayyab ("ok stop"); resume with `--from sfm`
+- **Resumed:** 2026-12-02 00:50:40 at `sfm` (`dataset/night_r188d.sh`, commit aaa4b70; Tayyab: "ok resume ... you have the entire night"); two CPU agents
+  (R-193, R-194) run at the same time, so its stage times are not comparable. The verdict above is of the stopped part.
 
 ### R-189 · 2026-12-01 · scan_009: `--auto --weak_sift` from the raw video (`auto8`)
 
@@ -5561,3 +5565,23 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   The clean SfM is eight pieces of 29 - 191 frames (757 of 894); they are not joined. R-191's figures for pairs over 15 s include the look-alike
   places, so its "22 % / 36 %" for R-145 is too pessimistic; the clean value is 42 %. A pair error cannot see scale.
 - **Verdict:** inconclusive, stopped by Tayyab. Next: join the pieces with the gyro, gravity and accelerometer between them; nothing trained.
+
+### R-193 · 2026-12-02 · scan_009: one metric camera model from the clean pieces of R-192 (CPU)
+
+- **Who / machine:** Tayyab (subagent; "create other agents if needed") · RTX 3070 PC, CPU, 3 threads
+- **Branch / commit:** `feature/robust-capture`, `dataset/r193_*.py`
+- **Goal:** pieces, gyro, accelerometer, ARCore segments and clean loops in one model; judged by gravity, gyro to 15 s, held-out loops, scale
+- **Start → end:** 2026-12-02 00:5x → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-194 · 2026-12-02 · Metric scale: where its error comes from, repeatability over existing models (CPU)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
+- **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/scale_check_metric.py` (new)
+- **Goal:** a repeatable scale from the recording alone; the tape is looked at once, at the end
+- **Start → end:** 2026-12-02 00:5x → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
