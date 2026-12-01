@@ -6,7 +6,7 @@
 #
 #   screen -dmS r028 bash -c 'scripts/run_full.sh dataset/scan_x v9 -- --sfm_args "--retrieval 20" --init fmvs \
 #       --planar 0.2 --blur 0.0222 --pgsr'          # detached; watch with `screen -r r028`
-#   scripts/run_full.sh dataset/scan_x auto1             # = -- --auto, the default (D-101): recipe + analyzer choices,
+#   scripts/run_full.sh dataset/scan_x auto1             # = -- --auto, the default (D-120): recipe + analyzer choices,
 #                                                        # its reasons in gs_auto1/auto.json
 #
 # Stages, in order (--from restarts at one; earlier outputs are reused):
@@ -35,7 +35,7 @@ FROM=select
 if [[ "${1:-}" == "--from" ]]; then FROM="$2"; shift 2; fi
 [[ "${1:-}" == "--" ]] && shift
 V8_ARGS=("$@")
-# D-101: a new run without run_v8 arguments is --auto. --from without arguments keeps what the run was started as
+# D-120: a new run without run_v8 arguments is --auto. --from without arguments keeps what the run was started as
 # (an --auto run left auto.json), so an older hand-set run is not resumed with another recipe.
 if [[ ${#V8_ARGS[@]} -eq 0 ]]; then
   if [[ "$FROM" == select || -f "$D/work_${TAG}_sfm/gs_${TAG}/recipe_auto" ||
@@ -94,6 +94,7 @@ if [[ "${GPU_EVERY:-30}" != 0 ]]; then
   # the trap's status is the script's exit status at a normal end: a monitor that had already stopped made a
   # finished run exit 1 (R-136, R-140); keep the real status
   trap 'rc=$?; kill $MON 2>/dev/null; exit $rc' EXIT
+  trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP   # without these a killed run could end with status 0 (R-162)
 fi
 
 stage() {   # stage <name> <command...>: skipped before --from, timed, recorded in stages.tsv

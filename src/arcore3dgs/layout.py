@@ -241,7 +241,7 @@ cand = [w for w in walls if w["t1"] - w["t0"] >= args.min_len and (w["y1"] - w["
 # hid the far wall; cameras alongside it on both sides, every real wall 100 % one-sided). A partition wall reaching the
 # ceiling stays, wherever the cameras are.
 # "Both sides" = 20 - 80 % of those cameras on either side. Under 20 % is NOT both sides: the normal is chosen from all
-# cameras, so an inner wall of an L-shaped room can have nearly all the cameras alongside it on its other side (R-148).
+# cameras, so an inner wall of an L-shaped room can have nearly all the cameras alongside it on its other side (R-161).
 def cams_inside(w):
     t = (C[:, [0, 2]] - w["cen"]) @ w["dir"]
     sel = (t > w["t0"]) & (t < w["t1"])

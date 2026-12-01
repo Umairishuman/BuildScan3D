@@ -8,7 +8,7 @@ and keep the recording as the fallback for the live demo (R6).
 - Viewer started on the demo PC only (`npm run start -- -H 127.0.0.1 -p 4173` in `prototype/web-ui`, after `npm run build`).
 - The code has `fix/viewer-perf` and `feature/ux-security` merged (Controls panel, "height unknown").
 - Both bundles open once so they are cached: `newRoomAttemptSadness_auto1` (R-136), `scan_009_057ed3beb4fc_auto4`
-  (R-145, D-103). Check that scan_009 shows **no** room height.
+  (R-145, D-122). Check that scan_009 shows **no** room height.
 - The processed result is prepared: a run takes 72 - 106 minutes, so nobody waits for it on stage. Say so.
 - Phone charged, app installed, USB cable.
 

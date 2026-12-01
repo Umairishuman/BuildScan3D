@@ -149,7 +149,7 @@ twice. Empty cells: not recorded for that run.
 NFR3 (a 60-second video in 15 minutes on an RTX~4090) is not met and was not measured on a 4090. A known saving not yet
 in the automatic recipe: the photometric initialisation, 17.5 $\rightarrow$ 7.5\,min inside the automatic pipeline
 (7.1\,min net, as training took 2.9\,min longer) at $-0.22$\,dB on the same held-out frames (R-144; R-063 on the older
-recipe: 20.1 $\rightarrow$ 7.5\,min at equal quality); it stays out of the default recipe for now (D-106).
+recipe: 20.1 $\rightarrow$ 7.5\,min at equal quality); it stays out of the default recipe for now (D-125).
 
 \section{Metric Accuracy}
 \label{sec:eval-accuracy}
@@ -158,7 +158,7 @@ On the v3 model, six tape-measured lengths from 0.46 to 6.70\,m differed by 4.8\
 6.70\,m on the tape ($-1.24$ to $-1.5$\,\%), still inside NFR6; its scale changes between SfM runs (known limit).
 With the automatic pipeline (R-136) the main room comes out as a closed room of 6.575 $\times$ 4.380\,m; the tape
 gives 6.700\,m for its length ($-1.86$\,\%, inside NFR6; the hand-set v9: 6.617\,m, $-1.24$\,\%). With ALIKED features it is 6.553\,m ($-2.2$\,\%, R-146 with the
-layout of R-148).
+layout of R-161).
 % TODO(Umair): tape sheets for scans #3, #6, #7, #8 (issue #20).
 
 \section{Room Layout}
@@ -169,14 +169,14 @@ R-134), the classroom (2.52\,m, R-035). It fails when the floor is not reconstru
 3.4\,m below the cameras was taken as the floor (7.28\,m room, R-135). A plausibility check (camera 0.5--2.2\,m above
 the floor, room 2--5\,m high) now replaces such a floor and leaves the textured rooms unchanged (R-137), but scan\_009
 still comes out 5.25\,m high: floaters make its walls look 4.4\,m tall and the rule that the ceiling may not lie below
-the wall tops (D-072) raises it again. Its height is not trustworthy and is not shown in the demonstration (D-103).
+the wall tops (D-072) raises it again. Its height is not trustworthy and is not shown in the demonstration (D-122).
 
 Furniture standing in the room could be taken for a wall and hide the real wall behind it: two of four models of
 the main room had a wrong plan for this reason (R-144, R-146), although the closed-room check passed. A surface with
 20 to 80\,\% of the cameras alongside it on either side, and whose top is below 75\,\% of the room height, is no
 longer a wall. Both plans then give the room (6.582 $\times$ 4.367 and 6.553 $\times$ 4.374\,m; tape length
 6.700\,m), five other models are unchanged, and on scan\_009, whose outline stays open, some wall pieces disappear
-(R-148). The thresholds were chosen on this room and no L-shaped room was tested. A short slanted wall piece at one
+(R-161). The thresholds were chosen on this room and no L-shaped room was tested. A short slanted wall piece at one
 corner of the main room remains.
 
 \section{Semantic Labels}

@@ -1173,17 +1173,17 @@ plan updated (detect path holes; hole-aware loop checks).
 
 ## 2026-11-30 · Tayyab (agent, `feature/auto-pipeline`)
 
-- Tayyab: "ok immediately start ... finish it all". **R-148**: R-147's layout rule dropped one-sided surfaces (R-145, 13 %);
+- Tayyab: "ok immediately start ... finish it all". **R-161**: R-147's layout rule dropped one-sided surfaces (R-145, 13 %);
   made two-sided and measured before / after on nine models. Corrections to R-146 / R-147 in TRAINING: the "+1.22 dB"
   comparison, "identical" (was inferred), the scan_009 claim, the SfM time split, two unrecorded probe runs.
 - Licences read: OD-17 updated, **OD-21** new (CLIP's model card puts deployed use out of scope).
 - Final report: chapter 10 rewritten (the mid report's plan is mostly built; team to confirm), chapter 3 status table,
   chapters 7 / 8 / 8b, PDF rebuilt. Merge rehearsal: only three record files conflict; pytest on the combined code passes.
-- Later the same day: Tayyab answered the open decisions with "all as recommended": **D-101** (`--auto` default; server and
-  `scripts/buildscan` left to Umair), **D-102** (ALIKED weak-texture only, built as `--weak_aliked`, off until Tayyab settles
-  the licence), **D-103** (R-145 in the demo without its height; local bundle patched in both trees, original kept as
+- Later the same day: Tayyab answered the open decisions with "all as recommended": **D-120** (`--auto` default; server and
+  `scripts/buildscan` left to Umair), **D-121** (ALIKED weak-texture only, built as `--weak_aliked`, off until Tayyab settles
+  the licence), **D-122** (R-145 in the demo without its height; local bundle patched in both trees, original kept as
   `gs_auto4/scan_with_height.json`, `plan.png` renamed because the height is printed on it; viewer change on
-  `feature/ux-security` 9c057b1), **D-104**, **D-105**, **D-106**. **R-149** started (tests `--weak_aliked` on scan_009).
+  `feature/ux-security` 9c057b1), **D-123**, **D-124**, **D-125**. **R-162** started (tests `--weak_aliked` on scan_009).
 - Report: app / server / usability section drafted for Umair, security review, stale paths and times in chapters 1, 4, 9, 10
   and the appendices, long lines. Drafts: `DEMO_SCRIPT.md`, `UAT_SHEET.md`, slides. None reviewed by a person.
 - Next: Tayyab: licence question (OD-17), push and PRs, review the drafts. Umair / Zaid: report TODOs, FINAL_PLAN M1 - M4.

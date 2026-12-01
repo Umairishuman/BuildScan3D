@@ -55,7 +55,7 @@ ap.add_argument("--frame_budget", type=int, default=1100,
                 help="--auto: most training frames (keyframes + densified); RAM, ~5.8 MB each")
 ap.add_argument("--weak_aliked", action="store_true",
                 help="--auto: when SfM with SIFT did not place the recording (sensor route), run SfM again with ALIKED "
-                     "before the sensor path (D-102; off until the licence of the ALIKED weights is settled, OD-17)")
+                     "before the sensor path (D-121; off until the licence of the ALIKED weights is settled, OD-17)")
 ap.add_argument("--sfm_args", default="", help='extra sfm_colmap.py args, e.g. "--retrieval 20" or "--feature aliked"')
 ap.add_argument("--init", default="fmvs", choices=["mono", "fmvs", "fmvs_mono"],
                 help="dense init: mono depth (12 s), fast PatchMatch on every 7th frame (fast_mvs.py), or both")
@@ -193,7 +193,7 @@ if args.auto:
         timing["analyze"] = round(timing["analyze"] + t_an, 2)
         AUTO["sfm_sift_min"] = t_sift
         AUTO["decisions"].append(
-            f"SfM repeated with ALIKED: SIFT placed {100 * an['placed_share']:.0f} % of the keyframes (D-102)")
+            f"SfM repeated with ALIKED: SIFT placed {100 * an['placed_share']:.0f} % of the keyframes (D-121)")
         an = json.load(open(analysis))
     AUTO["analysis"] = {k: an[k] for k in ("duration_s", "selected", "placed", "placed_share", "obs_median",
                                            "arcore_tracked", "hole_time_s", "labels", "route")}

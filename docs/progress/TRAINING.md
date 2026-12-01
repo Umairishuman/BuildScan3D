@@ -188,8 +188,8 @@ Umair's side continues at R-105.
 | R-145 | 2026-11-28 | scan_009: `--auto` with ALIKED matching (`auto4`), R-128's split | 3070 | 06:24 → 07:56 (eval 08:02); run_v8 73.2 (sfm 20.5, sensor 20.7), 91.5 min wall | **25.68 vs R-128 24.46 / R-133 24.47 / R-135 23.07 (61 common)**; blank wall 28.66; 134 - 140 s 22.05 | Kept (best scan_009 model, automatic) |
 | R-146 | 2026-11-28 | newRoomAttemptSadness: `--auto` with ALIKED matching (`auto5`), R-136's split, + tape | 3070 | 12:45 → paused 13:02 → resumed 14:53 → 16:45 (eval 16:54); run_v8 109.9 (sfm 52.6 vs 28.4), after 4.2 min (`SEMANTICS=0`) | aligned 25.24 vs R-136 25.33 (same 62 frames); layout wrong (far wall dropped as `outside`), end walls about 6.56 m apart by hand (-2.2 %) | Inconclusive (OD-17: same quality, slower SfM); layout bug found |
 | R-147 | 2026-11-28 | Layout: free-standing furniture is no wall (R-146 far wall), nine existing models, no training | 3070 | 17:15 → 17:42 (27.3 min) + R-144 before 4.5 min | R-146 6.553 x 4.374 closed (was 4.374 m "length"), R-144 6.582 x 4.367 closed (was corners 49 - 72 deg); five models identical; scan_009 two fewer walls, still open | Kept |
-| R-148 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
-| R-149 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-102 | 3070 | (running) | | running |
+| R-161 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
+| R-162 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-121 | 3070 | 11:27 → 12:38 (71.0 min), died in the sensor path | no model; the retry up to the sensor path works | Stopped, inconclusive |
 
 ## Runs
 
@@ -3978,13 +3978,18 @@ igs.txt`):
 - **Corrections (2026-11-30):** "identical" was inferred, not measured; the rule also dropped one-sided surfaces
   (R-145's 13 % one); R-145's plan was judged by eye and R-135's not viewed; the thresholds were chosen on R-146.
   Two further layout runs (a copy of `layout.py` printing `cam_side`, on R-146 and R-136, after 17:00 on
-  2026-11-28, scratchpad `probe_auto5` / `probe_auto1`) had no entry. Superseded by R-148.
+  2026-11-28, scratchpad `probe_auto5` / `probe_auto1`) had no entry. Superseded by R-161.
 - **Verdict:** kept (committed on `feature/auto-pipeline`): the free-standing rule fixes the tape room's layout in two of
   its four models (R-146, R-144; with today's code both were wrong before) and changes nothing where nothing stands in
   the room. On the tape room it now gives 6.553 - 6.617 m (-1.2 to -2.2 %) in all four models. The stored R-146 /
   R-144 outputs (semantics, mesh labels, web bundle) still use the old layout; R-136 stays the room's model.
 
-### R-148 · 2026-11-30 · layout: R-147's free-standing rule made two-sided, real before / after on nine models (layout only)
+**Renumbered (2026-12-01).** Tayyab's session of 2026-11-30 took R-148, R-149 and D-101 – D-106 while Umair (R-148, D-101 –
+D-114; R-148 and D-101 already on `master`) and Zaid (R-149 – R-157) used them too. Ours move, as in D-091: **R-148 → R-161,
+R-149 → R-162, D-101 – D-106 → D-120 – D-125** (same order). Commits e2198b7, c071bcc, 9649875, 8f346ac and 9c057b1 and the
+file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: R-164, D-126.
+
+### R-161 · 2026-11-30 · layout: R-147's free-standing rule made two-sided, real before / after on nine models (layout only)
 
 - **Who / machine:** Tayyab (agent; Tayyab: "ok immediately start") · RTX 3070 PC
 - **Branch / commit:** `feature/auto-pipeline`; before = `layout.py` of 5e1b146, after = e554fd8 + this change
@@ -4014,7 +4019,7 @@ igs.txt`):
   Evidence is one room: both repairs are on newRoomAttemptSadness, the thresholds (20 / 80 %, 75 %) were chosen on R-146,
   and no L-shaped room was tested.
 
-### R-149 · 2026-11-30 · scan_009: `--auto --weak_aliked` (`auto6`)
+### R-162 · 2026-11-30 · scan_009: `--auto --weak_aliked` (`auto6`)
 
 - **Who / machine:** Tayyab (agent) · RTX 3070 PC (the PC is in use for other things)
 - **Branch / commit:** `feature/auto-pipeline` @ the commit that adds this entry
@@ -4022,9 +4027,19 @@ igs.txt`):
 - **Command(s):** `dataset/day_r149.sh`: `SEMANTICS=0 GPU_EVERY=120 bash scripts/run_full.sh
   dataset/scan_009_057ed3beb4fc auto6 -- --auto --weak_aliked --split dataset/scan_009_057ed3beb4fc/s10_test.txt`, then
   `eval_align.py`
-- **Goal:** D-102: does the retry (SIFT SfM, sensor route chosen, SfM again with ALIKED) run end to end, and does it
+- **Goal:** D-121: does the retry (SIFT SfM, sensor route chosen, SfM again with ALIKED) run end to end, and does it
   reach R-145 (ALIKED from the start: 25.68 on 61 common frames, 25.10 on all 69)? Expected cost: SIFT SfM (R-135: 3.9 min).
-- **Start → end:** (running)
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-11-30 11:27:53 → 12:38:51 (71.0 min), ended inside the sensor path, step 7 (loop closure). Stage
+  times (`timing.json`): select 1.75, SfM 29.51 (SIFT 3.8, then ALIKED 25.7), analyze 0.01; sensor-path steps
+  (`sensor_path.log`): gyro bias 3.8, rot_sfm 4.0, prior BA 5.2, video tracks 5.0, mid export 4.1, scale drift 7.6, loop
+  closure unfinished.
+- **Errors during the run:**
+  1. 12:38:51 sensor / loop_path: the log stops in the middle of the bundle adjustment (iteration 13 of round 2, 1.085 px),
+     no error message. The agent's Claude Code session, whose background task this was, ended before it was finished
+     (reported on 2026-12-01); that its end killed the run is likely but not proven. No Windows restart event was found
+     between 11:00 and 14:00. Not resumed.
+  2. `day_r149.status` says `exit 0` although the run died: the `EXIT` trap of `run_full.sh` passes on the status it
+     finds when a signal arrives, which can be 0. Fixed 2026-12-01: INT / TERM / HUP exit with 130 / 143 / 129.
+- **Result:** no model. What it did show: the retry itself works (SIFT, sensor route chosen, SIFT files moved to
+  `work_auto6_sfm_sift`, ALIKED SfM, analyzer again, sensor path started). Quality against R-145: not measured.
+- **Verdict:** stopped, inconclusive. `--weak_aliked` stays off (D-121). Can be resumed with `--from sensor`.

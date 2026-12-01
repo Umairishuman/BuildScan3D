@@ -20,7 +20,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--layout", required=True); ap.add_argument("--semantic", default="")
 ap.add_argument("--out", default=""); ap.add_argument("--title", default="")
 ap.add_argument("--square", action="store_true"); ap.add_argument("--square_tol", type=float, default=5.0)
-ap.add_argument("--height_unknown", action="store_true", help="the room height is not trustworthy: leave it out (D-103)")
+ap.add_argument("--height_unknown", action="store_true", help="the room height is not trustworthy: leave it out (D-122)")
 args = ap.parse_args()
 lay = json.load(open(args.layout))
 sem = json.load(open(args.semantic)) if args.semantic else None

@@ -18,7 +18,7 @@ from plyfile import PlyData, PlyElement
 ap = argparse.ArgumentParser()
 ap.add_argument("--ply", required=True); ap.add_argument("--semantic", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--glb", default="")
-ap.add_argument("--height_unknown", action="store_true", help="the room height is not trustworthy: leave it out (D-103)")
+ap.add_argument("--height_unknown", action="store_true", help="the room height is not trustworthy: leave it out (D-122)")
 args = ap.parse_args()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 WEB = os.path.join(ROOT, "prototype", "web-ui")
@@ -56,7 +56,7 @@ scan = dict(floor_area=sem["floor_area"], ceiling_height=sem["ceiling_height"],
             groups=groups, mesh="mesh.glb" if args.glb else None,
             # #8 / #10: no roof, not a closed room, layout warnings (absent in older bundles)
             open_top=sem.get("open_top", False), room_closed=sem.get("room_closed"), warnings=sem.get("layout_warnings", []))
-if args.height_unknown:                                       # D-103: the viewer shows no ceiling / wall heights
+if args.height_unknown:                                       # D-122: the viewer shows no ceiling / wall heights
     scan["ceiling_height"] = None
     scan["warnings"] = scan["warnings"] + [HEIGHT_NOTE]
 json.dump(scan, open(os.path.join(args.out, "scan.json"), "w"), indent=1)

@@ -29,7 +29,7 @@ that the mesh can use (P\&S~4.17).
 PatchMatch cut the initialisation from 20.1 to 7.5 minutes at the same held-out quality (R-062, R-063). MCMC
 densification and skipping SfM re-triangulation were tried and rejected on quality (R-070, R-065).
 Inside the automatic pipeline the photometric initialisation saved 7.1~minutes net at $-0.22$\,dB (R-144, one room);
-it is not part of the default recipe (D-106).
+it is not part of the default recipe (D-125).
 
 \section{Room Layout, Semantics, Mesh and Floor Plan}
 \paragraph{Room layout.} \texttt{layout.py} finds the floor, the ceiling and any number of walls from planar regions of
@@ -87,7 +87,7 @@ stretch, the best so far (R-133).
 The remaining model pages were read on 30~November~2026: Grounding~DINO tiny and SAM ViT-B are marked Apache~2.0,
 LightGlue releases code and weights under Apache~2.0, and the ALIKED repository is BSD 3-Clause without a separate
 statement on its weights. The CLIP ViT-B/16 card declares any deployed use out of scope, so the fixture check needs
-a different model before deployment; it is kept for the demonstration only (D-105).
+a different model before deployment; it is kept for the demonstration only (D-124).
 
 \section{The Automatic Pipeline}
 \label{sec:auto}
@@ -104,8 +104,8 @@ its reason to \texttt{auto.json}:
     \item extra video frames in the weak and featureless windows, and Depth Anything~3 priors with the confidence cut-off.
 \end{itemize}
 \texttt{scripts/run\_full.sh <recording> <tag> -{}- -{}-auto} then runs the layout, semantics, mesh, web bundle and floor plan.
-Since 30~November~2026 this is the default for a new recording (D-101). Learned ALIKED features are meant only for
-recordings that normal SfM cannot place (D-102); repeating SfM with them is an option that stays off until the licence
+Since 30~November~2026 this is the default for a new recording (D-120). Learned ALIKED features are meant only for
+recordings that normal SfM cannot place (D-121); repeating SfM with them is an option that stays off until the licence
 of the ALIKED weights is settled. The results are in Chapter~\ref{ch:evaluation}.
 % TODO(Umair): the server runs this command for phone uploads (COMPLETION_PLAN 2.3).
 
