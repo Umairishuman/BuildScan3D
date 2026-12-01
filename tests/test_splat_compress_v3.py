@@ -212,6 +212,17 @@ def test_significance_offset_avoids_evaluation_views():
     assert set(sig.pick_frames(200, 5, 0)) & ev                     # the old default overlaps them
 
 
+def test_depth_stats_max_depth_leaves_out_far_pixels():
+    from splat_compress.v3_gpu.evaluate import depth_stats
+    da = torch.tensor([[1.0, 2.0, 9.0]])
+    db = torch.tensor([[1.001, 2.002, 9.5]])
+    a = torch.ones(1, 3)
+    d_all, _ = depth_stats(da, db, a, a)
+    d_cap, rel = depth_stats(da, db, a, a, max_depth=6.0)
+    assert len(d_all) == 3 and len(d_cap) == 2 and float(d_cap.max()) < 0.003 and float(rel.max()) < 0.0011
+    assert len(depth_stats(da, db, a, a, max_depth=None)[0]) == 3          # off by default
+
+
 def test_depth_stats_masks_and_units():
     from splat_compress.v3_gpu.evaluate import depth_stats
     da = torch.tensor([[2.0, 2.0], [4.0, 0.0]])
