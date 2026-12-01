@@ -7,24 +7,32 @@ Endpoints:
   GET  /jobs            List all jobs
   GET  /download/{job_id}  Download the finished splat.ply
   GET  /config          Show current processing mode
-  POST /config          Switch between local and RunPod processing
+  POST /config          Switch between local and RunPod processing (only from this PC: 127.0.0.1 / ::1)
+
+Security (D-111, docs/SECURITY.md S1 - S4): when BUILDSCAN_UPLOAD_TOKEN is set, every request that changes something
+(POST /upload, /config, /reprocess, /retry/<id>, /jobs/<id>/cancel, /run-on-pod) must carry the same value in the
+header "X-BuildScan-Token"; reads (status, jobs, datasets, download, health) stay open. Uploads larger than
+BUILDSCAN_MAX_UPLOAD_MB (default 4096) are refused with 413 before the body is read.
 
 Run (local):   python -m uvicorn server.main:app --host 0.0.0.0 --port 8000
 Run (RunPod):  RUNPOD_API_KEY=your_key python -m uvicorn server.main:app --host 0.0.0.0 --port 8000
 """
 
+import hmac
+import json
 import os
+import re
 import time
 import shutil
 import uuid
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, File, UploadFile, Form, HTTPException
+from fastapi import FastAPI, File, UploadFile, Form, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from .pipeline import Job, JobStatus, start_pipeline_thread
+from .pipeline import Job, JobStatus, pipeline_recipe, start_pipeline_thread, v9_recipe
 from . import scan_numbers
 from .runpod_client import start_runpod_pipeline_thread, start_existing_pod_pipeline_thread
 from .remote_gpu import start_remote_pipeline_thread
@@ -134,6 +142,105 @@ class ErrorLogger:
             raise
 
 
+TOKEN_ENV = "BUILDSCAN_UPLOAD_TOKEN"
+TOKEN_HEADER = "X-BuildScan-Token"
+MAX_UPLOAD_ENV = "BUILDSCAN_MAX_UPLOAD_MB"
+# Largest recordings measured so far: 815 MB (scan #3 over USB, TRAINING.md) and 772.5 MB (lab Wi-Fi, DECISIONS.md
+# D-062). 4096 MB leaves room for recordings about five times as large, while one upload cannot fill the PC's disk.
+DEFAULT_MAX_UPLOAD_MB = 4096
+LOCAL_HOSTS = ("127.0.0.1", "::1")
+# POST paths that change something: the token is checked on these (reads stay open for the app's status polling)
+_GUARDED = re.compile(r"^/(upload|config|reprocess|run-on-pod|retry/[^/]+|jobs/[^/]+/cancel)/?$")
+
+
+def upload_token() -> str:
+    """The shared upload token, or "" when the server runs open (env var not set)."""
+    return os.environ.get(TOKEN_ENV, "").strip()
+
+
+def token_ok(sent: bytes | None) -> bool:
+    """True when no token is configured, or the sent one matches it (constant-time compare)."""
+    want = upload_token()
+    if not want:
+        return True
+    return sent is not None and hmac.compare_digest(sent.strip(), want.encode("utf-8"))
+
+
+def max_upload_bytes() -> int:
+    raw = os.environ.get(MAX_UPLOAD_ENV, "").strip()
+    try:
+        mb = float(raw) if raw else DEFAULT_MAX_UPLOAD_MB
+    except ValueError:
+        log.warning("%s=%r is not a number; using %d MB", MAX_UPLOAD_ENV, raw, DEFAULT_MAX_UPLOAD_MB)
+        mb = DEFAULT_MAX_UPLOAD_MB
+    return int(mb * 1024 * 1024)
+
+
+class _TooLarge(Exception):
+    pass
+
+
+async def _reply(send, status: int, detail: str):
+    body = json.dumps({"detail": detail}).encode()
+    await send({"type": "http.response.start", "status": status,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+    await send({"type": "http.response.body", "body": body})
+
+
+class RequestGuard:
+    """ASGI middleware (D-111): checks the upload token on every POST that changes something, and the size of
+    POST /upload, before the body is read, so a refused upload is never saved (FastAPI reads the whole multipart
+    body before a route or a dependency runs)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "POST" or not _GUARDED.match(scope["path"]):
+            return await self.app(scope, receive, send)
+        headers = dict(scope.get("headers") or [])
+        if not token_ok(headers.get(TOKEN_HEADER.lower().encode())):
+            return await _reply(send, 401, f"Missing or wrong upload token (header {TOKEN_HEADER}). "
+                                           "Enter the server's token in the app's Server tab.")
+        if scope["path"].rstrip("/") != "/upload":
+            return await self.app(scope, receive, send)
+
+        limit = max_upload_bytes()
+        too_big = f"Upload too large: this server accepts at most {limit // (1024 * 1024)} MB ({MAX_UPLOAD_ENV})."
+        try:
+            declared = int(headers.get(b"content-length", b"0") or 0)
+        except ValueError:
+            declared = 0
+        if declared > limit:
+            return await _reply(send, 413, too_big)
+
+        # no Content-Length (chunked) or a false one: count the bytes as they arrive
+        state = {"got": 0, "over": False, "started": False}
+
+        async def counted_receive():
+            msg = await receive()
+            if msg["type"] == "http.request":
+                state["got"] += len(msg.get("body", b""))
+                if state["got"] > limit:
+                    state["over"] = True
+                    raise _TooLarge()
+            return msg
+
+        async def guarded_send(msg):
+            if state["over"]:
+                return                      # the app's own error answer is replaced by the 413 below
+            if msg["type"] == "http.response.start":
+                state["started"] = True
+            await send(msg)
+
+        try:
+            await self.app(scope, counted_receive, guarded_send)
+        except _TooLarge:
+            pass
+        if state["over"] and not state["started"]:
+            await _reply(send, 413, too_big)
+
+
 DISCOVERY_PORT = int(os.environ.get("DISCOVERY_PORT", "8001"))
 DISCOVERY_MAGIC = b"BUILDSCAN_DISCOVER"
 
@@ -141,7 +248,6 @@ DISCOVERY_MAGIC = b"BUILDSCAN_DISCOVER"
 def _discovery_loop():
     """Answer the app's UDP broadcast "BUILDSCAN_DISCOVER" with this server's URL, so the app's server list finds it
     on any network size (the app's own address sweep only covers its /24)."""
-    import json
     import socket
     port = int(os.environ.get("PORT", "8000"))
     try:
@@ -171,12 +277,24 @@ def _discovery_loop():
 
 app = FastAPI(title="BuildScan 3D Processing Server")
 app.add_middleware(UploadProgressLogger)
+app.add_middleware(RequestGuard)       # inside ErrorLogger, so refused requests are logged as FAILED
 app.add_middleware(ErrorLogger)
+
+
+def _security_notice():
+    if upload_token():
+        log.info("Upload token set (%s): uploads, cancels, reprocess and config changes need header %s",
+                 TOKEN_ENV, TOKEN_HEADER)
+    else:
+        log.warning("%s is not set: the server is OPEN, anyone on this network can upload, cancel, reprocess and "
+                    "retry. Set it in .env and in the app's Server tab (docs/PROCESSING_GUIDE.md).", TOKEN_ENV)
+    log.info("Upload size limit: %d MB (%s)", max_upload_bytes() // (1024 * 1024), MAX_UPLOAD_ENV)
 
 
 @app.on_event("startup")
 async def _start_discovery():
     import threading
+    _security_notice()
     threading.Thread(target=_discovery_loop, name="discovery", daemon=True).start()
 
 jobs: dict[str, Job] = {}
@@ -202,10 +320,21 @@ class ConfigUpdate(BaseModel):
     remote_skip_setup: bool = None
 
 
+def _recipe_or_error() -> str:
+    try:
+        return v9_recipe() if pipeline_recipe() == "v9" else "v3"
+    except ValueError as e:
+        return f"invalid: {e}"
+
+
 @app.get("/config")
 async def get_config():
     return {
         "mode": processing_config["mode"],
+        # read-only here (set in .env): what a local job runs (D-105) and whether it is published (#32)
+        "pipeline": pipeline_recipe(),
+        "recipe": _recipe_or_error(),
+        "autopublish": os.environ.get("BUILDSCAN_AUTOPUBLISH") == "1",
         "runpod_gpu_type": processing_config["runpod_gpu_type"],
         "runpod_api_key_set": bool(processing_config["runpod_api_key"]),
         "remote_host": processing_config["remote_host"],
@@ -216,7 +345,13 @@ async def get_config():
 
 
 @app.post("/config")
-async def update_config(cfg: ConfigUpdate):
+async def update_config(cfg: ConfigUpdate, request: Request):
+    # the processing target, SSH host and RunPod key change only from the PC itself (D-111, S2). A phone on the USB
+    # cable (adb reverse) also arrives on 127.0.0.1, but the app never posts here.
+    host = request.client.host if request.client else ""
+    if host not in LOCAL_HOSTS:
+        raise HTTPException(status_code=403, detail="Config changes are only accepted from the server PC itself "
+                                                    "(127.0.0.1): edit .env or use scripts/jobs.py on the PC.")
     if cfg.mode and cfg.mode in ("local", "runpod", "dry_run", "remote"):
         processing_config["mode"] = cfg.mode
     if cfg.runpod_api_key is not None:
@@ -361,6 +496,10 @@ async def list_jobs():
             "status": j.status.value,
             "current_step_label": j.current_step_label,
             "progress_pct": j.progress_pct,
+            "recipe": j.recipe,
+            "tag": j.tag,
+            "web_bundle": j.web_bundle,
+            "publish": j.publish,
         }
         for j in jobs.values()
     ]
@@ -489,6 +628,21 @@ async def cancel_job(job_id: str):
     return {"job_id": job_id, "status": "cancelled"}
 
 
+# A recording folder directly under dataset/: scan_<NNN>_<id> from uploads, or a hand-copied name such as newRoom
+# (D-065). Letters, digits, "_", "-" and "." only, not starting with "." (so no "/", "\\", ".." or hidden folders).
+_DATASET_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+
+
+def _dataset_dir(name: str) -> Path:
+    """dataset/<name> for a safe recording name; 400 for anything that could point outside dataset/ (D-111, S3)."""
+    if not _DATASET_NAME.match(name or "") or ".." in name:
+        raise HTTPException(status_code=400, detail=f"Invalid dataset name {name!r}: use a folder name from /datasets")
+    d = DATASET_ROOT / name
+    if d.exists() and d.resolve().parent != DATASET_ROOT.resolve():     # a symlink that leads out of dataset/
+        raise HTTPException(status_code=400, detail=f"Invalid dataset name {name!r}: not a folder in dataset/")
+    return d
+
+
 @app.post("/run-on-pod")
 async def run_on_existing_pod(dataset_name: str = Form(...), pod_id: str = Form(...),
                                iterations: int = Form(30000)):
@@ -496,7 +650,7 @@ async def run_on_existing_pod(dataset_name: str = Form(...), pod_id: str = Form(
     api_key = processing_config["runpod_api_key"]
     if not api_key:
         raise HTTPException(status_code=400, detail="RunPod API key not set")
-    dataset_dir = DATASET_ROOT / dataset_name
+    dataset_dir = _dataset_dir(dataset_name)
     if not dataset_dir.is_dir():
         raise HTTPException(status_code=404, detail=f"Dataset '{dataset_name}' not found")
     if not (dataset_dir / "dataset.mp4").exists():
@@ -529,7 +683,7 @@ async def run_on_existing_pod(dataset_name: str = Form(...), pod_id: str = Form(
 @app.post("/reprocess")
 async def reprocess_dataset(dataset_name: str = Form(...), iterations: int = Form(30000)):
     """Queue processing for an existing dataset on disk — no re-upload needed."""
-    dataset_dir = DATASET_ROOT / dataset_name
+    dataset_dir = _dataset_dir(dataset_name)
     if not dataset_dir.is_dir():
         raise HTTPException(status_code=404, detail=f"Dataset '{dataset_name}' not found in {DATASET_ROOT}")
     if not (dataset_dir / "dataset.mp4").exists():

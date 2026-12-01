@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build COLMAP 4.2.0 against Ceres 2.3 (CUDA + cuDSS) into the micromamba env bs-colmap2 (D-078). EXPERIMENT:
-# bs-colmap, toolpaths.py and run_full.sh are not touched; switching is a separate decision after R-061.
+# bs-colmap and run_full.sh are not touched. Since D-082 (2026-11-30) toolpaths.colmap() uses this build when it exists.
 #
 #   scripts/build_colmap_cudss.sh            # create env if missing, download, configure, build, install, check
 #   JOBS=4 scripts/build_colmap_cudss.sh     # fewer parallel compile jobs (less RAM)

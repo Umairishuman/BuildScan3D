@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { ScanThumbnail } from "@/components/ScanThumbnail";
 import { hasBuildingPlan, Project } from "@/lib/mockData";
 import { Calendar, Shield, MoreHorizontal } from "lucide-react";
 
@@ -25,13 +25,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
       <div>
         {/* Card Thumbnail with Status Badge */}
         <div className="relative w-full h-44 bg-slate-100 overflow-hidden group/img">
-          <Image
-            src={project.thumbnail}
-            alt={project.name}
-            unoptimized={/^https?:/.test(project.thumbnail)} // published plan.png in R2 (D-076): no remote image config
-            fill
-            className="object-cover group-hover/img:scale-105 transition-transform duration-300"
-          />
+          <ScanThumbnail src={project.thumbnail} alt={project.name} className="object-cover group-hover/img:scale-105 transition-transform duration-300" />
 
           {/* Status Badge Overlay */}
           <div className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-1.25rem)]">

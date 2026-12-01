@@ -42,7 +42,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | D-027 | 2026-11-03 | Semantics v10 changes | Active |
 | D-028 | 2026-10-27 | Priors matched by frame name; don't use the v8_geofast15 model | Active |
 | D-029 | 2026-10-27 | Checkpoint every 2500 steps, `--resume` | Active |
-| D-030 | 2026-10-24 | Web viewer renders splats in the browser (Spark) from `.spz` | Active (see OD-1) |
+| D-030 | 2026-10-24 | Web viewer renders splats in the browser (Spark) from `.spz` | Active (Spark); bundle format `.sog` v2 since D-115 |
 | D-031 | 2026-10-12 | App logs exposure, rolling shutter, anchors and lens calibration | Active |
 | D-032 | 2026-10-23 | App: predicted-blur IQA, lighter recording; overlay features reverted | Active |
 | D-033 | 2026-10-22 | Scope and claims fixed for the mid report | Active |
@@ -970,6 +970,8 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   on the CPU, reconstruction 36.8 min, not R-105's 620.6 s / 25.1 min. R-105 had stopped BA after 2 of 3 rounds; per
   round, CPU and GPU BA take about the same time (R-114 entry). The check D-092 required did not pass on speed.
   **Status: under review**, waiting for Umair's answer.
+- **Update 2026-11-30:** Umair: "No, keep BA as is" (agent recommended no, citing R-114). **Status: Rejected**
+  (not built in; BA stays where the GPU COLMAP puts it). The 8 GB case is covered by the D-093 fallback (D-082).
 
 ## D-093 · 2026-11-23 · When global positioning runs out of GPU memory, rerun the map step on the CPU
 - **Decision:** `sfm_colmap.py` (branch `feature/gpu-oom-fallback`, `b613bc6`): if `global_mapper` exits with a GPU
@@ -1002,27 +1004,281 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** archiving everything (no second disk offered).
 - **By:** Umair ("delete the test copies of scan 6", 2026-11-30) · **Status:** Active
 
+## D-082 · 2026-11-30 · GPU COLMAP (`bs-colmap2`) is the default on this PC, with the D-093 CPU fallback
+
+- **Decision:** on this PC the pipeline runs COLMAP from `~/micromamba/envs/bs-colmap2/bin/colmap` (cuDSS GPU build,
+  R-061) by default; when global positioning runs out of GPU memory, D-093 reruns the map step on the CPU. Other
+  machines keep their COLMAP until tested. (Number reserved for this choice since 2026-11-19, D-091.)
+- **Why:** R-101: scan #6 end to end 148.2 min vs R-059 183.8, SfM 50.4 vs 86.1 min, same layout, 11 fixtures and
+  render score. R-116: the fallback works (GPU failed after 191.7 s, CPU rerun, model inside the CPU band).
+- **Rejected:** staying on the CPU `bs-colmap` (slower); GPU without fallback (R-109: no model on 8.2 GB free).
+- **Limits:** one scan (#6) end to end; not tested on the RTX 3070 or RunPod; the merged `--auto` pipeline has not run
+  with it yet (R-149 will).
+- **By:** Umair ("Yes, with fallback", agent recommended yes) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-102 · 2026-11-30 · Website header: real counts from the listed scans, "BuildScan team" instead of the demo user
+
+- **Decision:** the Projects header counts (sites, ready, processing, signed off) and the Dashboard tiles are computed
+  from the projects the page lists; the user chip shows "BuildScan team" (there is no login, so no real user).
+- **Why:** the header showed fixed demo numbers ("32 sites captured · 12 ready") and a demo person, which a visitor
+  of the deployed site reads as real.
+- **Rejected:** real counts with the demo user; leaving the demo header.
+- **By:** Umair ("Real counts, team name", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-103 · 2026-11-30 · Demo cards hidden on the deployed site, kept on local PCs
+
+- **Decision:** the six demo projects without a real scan (Sector 4 MEP Room, Tower A, West Wing, Parking Garage,
+  North Tower, East Wing) are not listed on the deployed site; on a PC that serves its own scans they stay. Nothing is
+  removed from `mockData.ts`.
+- **Why:** the deployed site shows only what it can open (Umair, 2026-11-19); their pictures were never committed
+  (the 10 HTTP 400 thumbnails found 2026-11-30).
+- **Rejected:** keeping them with a placeholder picture; removing them everywhere.
+- **By:** Umair ("Hide on deployed site", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-104 · 2026-11-30 · Scan #8 stays public
+
+- **Decision:** both published copies of scan #8 (`r1116w9`, `r1119c`) stay in the R2 bucket and on the site,
+  although a person is visible in the recording.
+- **Rejected:** unpublishing both; deciding later.
+- **By:** Umair ("Keep public"; the agent gave no recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-105 · 2026-11-30 · Server recipe for new rooms: `--auto` if R-149 passes by Wednesday noon, otherwise v9 (settles OD-7, OD-16)
+
+- **Decision:** the processing server runs the v9 pipeline (OD-7: yes). It uses `run_v8.py --auto` (D-099) for new
+  rooms if R-149 (scan #6, `--auto`, GPU COLMAP) passes by 2026-12-02 12:00 against R-101 / R-059: room height,
+  closed walls, fixtures, render score, time; otherwise the hand-set v9 recipe. Both stay selectable on the server.
+- **Why:** `--auto` is kept on R-134 / R-136 / R-145 (OD-16) but has never run on this PC (R-148 stopped in matching).
+- **Rejected:** v9 now with `--auto` only as an option; `--auto` now without R-149.
+- **Limits:** R-149 compares a different keyframe selection (1,013 frames) with R-101; one room.
+- **By:** Umair ("--auto if R-149 passes", agent's recommendation) · **Source:** session 2026-11-30 · **Status:**
+  Active (choice of recipe pending R-149)
+
+## D-106 · 2026-11-30 · Capture guidance for this submission: the "walk, don't spin" hint and the position count only
+
+- **Decision:** of COMPLETION_PLAN 1.15 only the "walk, don't spin" hint and the position count are built before the
+  feature freeze (2026-12-03 evening); mini-map and arrows go to future work. The change is under `android/`, so its
+  merge releases a new app version.
+- **Rejected:** nothing more from 1.15; the full 1.15 (risk for the freeze).
+- **By:** Umair ("Hint + position count", agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Superseded by D-107
+
+## D-107 · 2026-11-30 · Capture guidance: full pathfinding in the app (supersedes D-106)
+
+- **Decision:** the app guides the person while recording: where to walk next (along the walls), how to tilt the
+  phone (up for the ceiling, down for the floor), and which parts of the room are still unrecorded or seen from too
+  few directions; the "good / bad quality" banner is replaced by clearer feedback (what is wrong and what to do).
+  Built on the existing CoverageMap (10 cm voxels, 8 x 2 view directions) and QualityMonitor.
+- **Why:** recording sessions showed that walking along the walls while recording works better than standing in one
+  place and turning, and the person cannot tell which areas are not yet recorded.
+- **Rejected:** D-106 (hint and position count only).
+- **Limits:** under `android/`, so its merge releases a new app version; this PC has no Android SDK, so it is built by
+  CI and must be tested on the phone.
+- **By:** Umair · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-108 · 2026-11-30 · Next session may push branches and open PRs, never merge
+
+- **Decision:** the agent session started from docs/progress/NEXT_SESSION_PROMPT.md may push `feature/`, `fix/`,
+  `docs/`, `ci/` branches and open PRs so CI builds the APK and runs the tests. It never merges, never pushes to or
+  touches `master`, never force-pushes.
+- **Rejected:** also merging when CI is green; local commits only.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active for that session
+
+## D-109 · 2026-11-30 · "Run it" for R-149
+
+- **Decision:** Umair gives the "run it" for R-149 (scan #6, `run_v8.py --auto`, `BUILDSCAN_COLMAP` = bs-colmap2, a new
+  tag, not `auto1`). The next session starts it when no other job uses the GPU, writes the TRAINING entry and the
+  runs.tsv row first and keeps the PC quiet during SfM. Feeds D-105.
+- **Rejected:** waiting for a further confirmation.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-110 · 2026-11-30 · Dashboard demo panels: real data where we have it, otherwise hidden on the deployed site
+
+- **Decision:** the Dashboard's demo content (status pills 98.7 % / 60 FPS / iPad Pro, "+2 this month", "Flagged
+  issues 2", Recent Activity naming Ahmad Raza, Worker Status RTX 4090 68 %) shows real values where the site has
+  them (scan count, dates, server status) and is hidden on the deployed site otherwise; local mode keeps it (D-103).
+- **Rejected:** removing the panels everywhere; keeping them as they are.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-111 · 2026-11-30 · Upload-server security: shared token, `/config` from the PC only, size limits (settles OD-20)
+
+- **Decision:** implement docs/SECURITY.md S1 – S4: a shared upload token (server env var; a field in the app's Server
+  tab; the app sends it on every request), `/config` writes only from the PC itself, a name check on `/reprocess`,
+  upload size limits. Real user accounts on the web (W7) stay out of scope.
+- **Why:** anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key
+  (D-100).
+- **Limits:** the app part ships in the same app release as D-107.
+- **Rejected:** keeping the server open on the home network only.
+- **By:** Umair (agent's recommendation) · **Source:** session 2026-11-30 · **Status:** Active
+
+## D-112 · 2026-11-30 · At most 2 agents at a time
+
+- **Decision:** an orchestrator session runs at most two subagents at the same time (the brief said "about 3"); a new
+  one starts only when fewer than two run. The three started first in the 2026-11-30 night session finish as planned.
+  Small git / CI / record steps are done by the orchestrator itself; pipeline and CI watchers are not agents.
+- **Why:** Umair has to keep his usage limit in check.
+- **Rejected:** three agents in parallel (NEXT_SESSION_PROMPT.md §1).
+- **By:** Umair ("after these agents finish … limit it to 2 agents") · **Source:** session 2026-11-30 night · **Status:** Active
+
+## D-113 · 2026-11-30 · Pathfinding (D-107): minimal core before the freeze, spin warning until the loop is closed, dots at 3 directions, scan #2 pose trace as test data
+
+- **Decision:** from `docs/progress/PATHFINDING_PLAN.md` (§11 questions) only the **minimal core** is built before the
+  feature freeze (floor grid, coverage % and "room done", spin warning, walk-next arrow, tilt hint, simple mini-map,
+  quality card, summary card, JUnit tests + CI step); the "still missing" list before Stop, `guidance.csv` and the other
+  nice-to-haves are future work. The spin warning shows only until the walk along the walls has closed the loop (the
+  §7.8 360° turns stay allowed after that). The coverage dots turn green at ≥ 3 directions, the same rule as the %.
+  A short camera-pose trace from scan #2 (text only, no images) may be committed as a unit-test fixture.
+- **Why:** one phone test is possible before 2026-12-03; screen and % must agree; the protocol's middle turns are
+  useful once the walls are done; a real walk tests the spin detector better than synthetic rooms.
+- **Rejected:** always / never warn; dots at 4; core + "still missing" list; everything in the plan; synthetic tests only.
+- **By:** Umair (all four as the agent recommended) · **Source:** session 2026-11-30 night · **Status:** Active
+
+## D-114 · 2026-11-30 · Pathfinding planner as built: second spin rule, walk 0.8 m from the wall, "room done" at 65 %
+
+- **Decision:** the spin warning has two rules: the plan's (> 90° in 3 s, < 0.3 m moved) and a slow one (> 75° in
+  10 s, < 0.5 m moved). The walk target is 0.8 m from the wall (plan: 1.2 m) and "room done" needs 65 % coverage
+  from ≥ 3 directions (plan: 75 %). All are initial values, to be tuned after Umair's phone test.
+- **Why / evidence:** replaying recorded camera paths, the plan's rule never fired, not even on scan #2 (704° in 97 s
+  inside ~1.1 × 1.3 m); with both rules it warns on 28 % of scan #2 (3 warnings), 0 % of scan #3, 7 % of scan #6 (4);
+  the Java test on the scan #2 fixture gives the same. In a perfect synthetic box room a loop 1.0 m from the walls
+  reaches only 57 % at ≥ 3 directions (0.5 m: 78 %). Real rooms will score lower. Not tested on a phone.
+- **Rejected:** the plan's spin rule only; "room done" at 50 % or at 75 %.
+- **By:** Umair (both as the agent recommended) · **Source:** session 2026-11-30 night, `feature/app-pathfinding`
+  PATHFINDING_PLAN.md §12 · **Status:** Active
+
+## D-115 · 2026-12-01 · Web bundles as `.sog` (SOG v2), palette error 3, no pruning beyond invisible splats; written by a `webc` stage
+
+- **Decision:** the web viewer's per-label-group splat files are delivered as `.sog` written as **SOG v2**
+  (PlayCanvas splat-transform, `--sog-version 2`), with `--sh-color-error 3` and 0 % significance pruning (only splats
+  that no training view sees are dropped). Preset file: `src/splat_compress/v3_gpu/config.web.json` (option A of
+  STATUS 7.10). Zaid also allowed the integration as a `webc` stage of `scripts/run_full.sh` (feature branch, nothing
+  pushed; the files belong to Umair / Tayyab, who review it before it reaches `master`). `export_web.py` and its `.spz`
+  stay as they are and remain the fallback.
+- **Why:** against today's `.spz` bundles, whole-file matrix of R-157 (a), scans 003 / 006 / 007 / 008: 8.3 / 27.1 / 26.0 /
+  33.7 MB against 10.7 / 38.7 / 36.7 / 47.4 MB (22 – 30 % smaller) and 3.5 – 7.8 dB higher PSNR against the original
+  splat (43.7 / 39.5 / 37.5 / 40.2 dB against 35.9 / 34.4 / 34.0 / 34.8 dB). Pruning beyond the invisible splats costs
+  more quality than the bytes it saves (R-154, R-156, R-157).
+- **Evidence:** TRAINING R-152 – R-157 (compression loss against the original `splat.ply`, 20 held-out views per scan,
+  one camera path per scan, lab GPU for the numbers, desktop headless Chrome on an Intel iGPU for the viewer; **not
+  measured on a phone, not accuracy against photos**). Spark 2.3.1 renders SOG v3 (the splat-transform default)
+  wrongly, hence v2 (R-155, R-157).
+- **Rejected alternatives:** (B) error 5, 0 – 10 % pruning (smallest, 2.9 – 6.0 dB lower than A at 0 % pruning); (C) error 2 (+3 – 8 dB
+  and +16 – 39 % bytes over B, R-157 (a)); (D) stay on `.spz` (34 – 39 % larger than B, 0.5 – 2.2 dB worse, but works in
+  every Spark version); `.ksplat` (converter missing, not measured).
+- **By:** Zaid Fareed (2026-12-01, chose option A and allowed the `webc` stage) · **Status:** Active. Settles OD-1 for the
+  bundle format of the viewer (`.ksplat` stays unmeasured); the depth budget `bundle.budget` stays unset (no N mm chosen).
+
+## D-120 · 2026-11-30 · `--auto` is the default recipe for new rooms (OD-16)
+
+- **Decision:** a new recording is processed with `--auto` (D-099). `scripts/run_full.sh <dataset> <tag>` without
+  run_v8 arguments now means `--auto`; explicit arguments still win, and a hand-set run resumed with `--from` without
+  arguments is not changed.
+- **Why:** the product is "the user inputs video -> gets web viewer output".
+- **Evidence:** R-134 (bedroom), R-136 (tape room: 25.35 vs hand-set 25.51 dB on the same 49 frames, tape -1.86 %),
+  R-145 (scan_009, with ALIKED). Cost against the hand recipe: that -0.16 dB and no tuning per room.
+- **Not changed:** the server (`server/pipeline.py`) and `scripts/buildscan` are Umair's and still pass the hand-set
+  v9 arguments: FINAL_PLAN M1.
+- **Rejected alternatives:** keeping the hand recipe as the default.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active.
+
+## D-121 · 2026-11-30 · ALIKED matching only for weak-texture recordings (OD-17; licence part open)
+
+- **Decision:** SIFT stays for textured recordings. ALIKED is for recordings normal SfM cannot place. Built as
+  `run_v8.py --auto --weak_aliked`: when the analyzer picks the sensor route, SfM is repeated with ALIKED and the SIFT
+  solution is kept in `work_<tag>_sfm_sift`. **Off by default.**
+- **Why:** R-145 (scan_009) 25.68 vs 23.07 with SIFT; R-146 (textured) no gain, SfM 52.6 vs 28.4 min.
+- **Why off:** the recommendation Tayyab accepted was "weak-texture recordings only, *if the licence is clear enough
+  for you*". It is not stated for the weights (read 2026-11-30): ALIKED's repository is BSD-3-Clause and says only
+  "The pretrained ALIKED models are provided in `models/`"; the files come from
+  `github.com/colmap/colmap/releases/download/3.13.0/` (`aliked-n16rot.onnx`, `aliked-lightglue.onnx`, names and
+  SHA-256 in COLMAP's binary), whose release notes name no origin or licence. D-098 therefore keeps it off until
+  Tayyab says the licence is enough (OD-17).
+- **Rejected alternatives:** ALIKED for every recording (R-146); ALIKED never.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active (the default waits for OD-17).
+
+## D-122 · 2026-11-30 · scan_009 in the final demo: R-145, without its room height (OD-18)
+
+- **Decision:** the demo shows R-145 (`scan_009_057ed3beb4fc_auto4`). Its room height is not shown: no ceiling height,
+  no wall heights and no wall areas (`--height_unknown` in `export_web.py` / `plan_export.py`; the viewer's layer panel
+  writes "height unknown").
+- **Why:** best scan_009 model (25.68 dB on 61 common frames, best hand-made 24.46); height 4.27 m is not trustworthy
+  (floaters; no reliable ceiling).
+- **Limits to say in the demo:** it used ALIKED (licence open, D-121); the outline is not closed; fixture heights above
+  the floor are still shown and are unchecked.
+- **Rejected alternatives:** R-133 (hand-made, lower score).
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active.
+
+## D-123 · 2026-11-30 · Final report in LaTeX, chapters by proposal workflow (OD-19)
+
+- **Decision:** `report/final-eval/BuildScan3D_Final_Report/` (LaTeX, mid report's template). Chapters are owned by
+  proposal workflow: Umair capture and server (A), Tayyab reconstruction (B), Zaid semantics, compression and web
+  delivery (B / C).
+- **Why:** the draft exists in the same template as the mid report.
+- **Rejected alternatives:** Word.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active (Umair and Zaid to be told; they were away until 2026-11-30).
+
+## D-124 · 2026-11-30 · CLIP stays for the demo, replaced before any deployment (OD-21)
+
+- **Decision:** the fixture check keeps CLIP ViT-B/16 for the FYP demo; the report states the limit; it must be
+  replaced before any deployment. An exception to D-098 for the demo only.
+- **Why:** the model card puts "any deployed use case ... currently out of scope"; replacing it in the last week would
+  need the fixture check tuned and scored again.
+- **Rejected alternatives:** dropping the check (its effect would have to be measured); replacing it now.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active.
+
+## D-125 · 2026-11-30 · The photometric initialisation stays out of `--auto` for now (OD-10)
+
+- **Decision:** `--auto` keeps the full fast-PatchMatch initialisation.
+- **Why:** R-144: -7.1 min net but -0.22 dB (25.11 vs 25.33 aligned on the same 62 frames), one room, one run each;
+  too little evidence to change the recipe days before the freeze. R-063 found equal quality on the older recipe.
+- **Rejected alternatives:** adopting it. Still available as `--init_args=--photometric`.
+- **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
+  OD-18, OD-19 and OD-21).
+- **Status:** Active ("for now").
+
+## D-126 · 2026-12-01 · Everything merged into `master`; the better layout rule kept; the app held back
+
+- **Decision:** `feature/integration` (Umair's #45 - #49, Zaid's `feat/splat-compress`, Tayyab's branches) goes into `master`. Of
+  the layout versions, the one that does best on the nine models is kept: R-180's rule plus Umair's phantom-wall test applied
+  after the merge step (R-184), instead of Umair's version as pushed (R-183) or none. `android/` stays at v0.3.10.
+- **Why:** one tested code base before the freeze; R-183 / R-184. Any change under `android/` on `master` publishes an app release
+  and those changes never ran on a phone.
+- **Evidence:** TRAINING R-183 - R-185, [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md).
+- **Not decided here:** the server's recipe (D-105, OD-16: its default stays v9), ALIKED (OD-17), PR #50.
+- **By:** Muhammad Tayyab ("keep whats better, and merge that to origin master and leave a note in some document", 2026-12-01). Which
+  layout is better was the agent's reading of R-183 / R-184; holding the app was the agent's, as a precaution, told to Tayyab
+  before the merge. Umair and Zaid were not asked by the agent. **Status:** Active.
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
 |---|---|---|
-| OD-1 | `.spz` (in the viewer now) or `.ksplat` (proposal, Zaid's `feat/splat-compress`)? | `.spz` 148 → 12.5 MB; `.ksplat` v2-A 40 MB visually lossless, v1 18 MB with a small loss |
+| ~~OD-1~~ | ~~`.spz` (in the viewer now) or `.ksplat` (proposal, Zaid's `feat/splat-compress`)?~~ Settled for the web bundles by D-115 (Zaid, 2026-12-01: `.sog` v2); `.ksplat` first measured later the same day (R-164: larger than `.spz` and `.sog`) | `.spz` 148 → 12.5 MB; `.ksplat` v2-A 40 MB visually lossless, v1 18 MB with a small loss |
 | OD-2 | Keep the FastAPI + thread server, or build the proposal's Redis / Node queue (FR4)? | Proposal CCP claim 5 ("beyond standard practice") cites the queue |
 | ~~OD-3~~ | ~~When to merge `feature/semantics-mesh` into `master`?~~ | Settled by D-051 (2026-11-06) |
 | OD-4 | Merge, keep or close `origin/feat/splat-compress` and `origin/exp/trainer-arkitscenes`? | Both by Zaid, unmerged |
 | OD-5 | Re-implement any of the app overlay features reverted on 2026-10-23? | Notes in archive/TODO.md; the patch is lost |
 | OD-6 | Should the v9 pipeline use the IMU fallback (the stated novelty)? | SfM now registers 1165/1166 frames on newRoom |
-| OD-7 | Server / RunPod: wire in the v9/v10 pipeline? | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) |
+| ~~OD-7~~ | ~~Server / RunPod: wire in the v9/v10 pipeline?~~ Settled by D-105 (2026-11-30) for this PC's server; RunPod not decided. | The image's torch / CUDA base is settled by D-047 / D-048 (same versions, same script) 2026-11-30 survey (LOG): RunPod / remote SSH run the v3 steps (`server/runpod_client.py:314`), the image has no v9 parts; options (a) port to v9, (b) keep v3 *(agent's recommendation for the freeze)*, (c) hide the remote modes; Umair to decide |
 | OD-8 | Archive (never delete, D-049) `train_fixed2_backup.py`, `train_v3_backup.py`, the old `run_*.bat`, `scratch/`, `ViewerHUD.tsx`? Into which folder? | Owners must agree |
 | OD-9 | Update README / AGENTS.md content that no longer matches (MEP layers, ~75 min, `structure.py`)? | Facts changed by D-023, D-024, D-033 |
-| OD-10 | Adopt the fast recipe (normal SfM + `--init_args=--photometric` + the `geo_splatfacto.py` speed-ups) as the default? | Same quality on newRoom's SfM (TRAINING R-062, R-063); ~67 min instead of 96 end to end (estimate from measured stages); 48.8 min on the new room (R-066). The SfM shortcut was rejected (R-065). Recommended: yes. Tayyab to decide |
+| OD-10 | **Decided 2026-11-30: D-125.** Adopt the fast recipe (normal SfM + `--init_args=--photometric` + the `geo_splatfacto.py` speed-ups) as the default? | Same quality on newRoom's SfM (TRAINING R-062, R-063); ~67 min instead of 96 end to end (estimate from measured stages); 48.8 min on the new room (R-066). The SfM shortcut was rejected (R-065). Recommended: yes. Tayyab to decide |
 | OD-11 | SfM on hard captures: keep GLOMAP (`global_mapper`, ~9 min) and add a scale check that falls back to the incremental `mapper` (25 min on 842 frames, R-067) when part of the model is shrunken; or switch to the incremental mapper always; or keep GLOMAP and only warn? | GLOMAP shrank ~175 frames of the lecture hall into a "mini room" (TRAINING R-066, R-067); incremental mapper gave a correct but partial model (R-068); on newRoom GLOMAP is fine (scale check: 0 shrunken frames). Recommended: check + fallback. Tayyab to decide |
 | ~~OD-12~~ | ~~How to merge `origin/master` (Tayyab's PR #7) with Umair's Step 4 branches: run IDs R-032 … R-040 given to different runs on both sides~~ | IDs settled by **D-079** (2026-11-19, Umair: Tayyab's nine renumbered R-062 – R-070; D-069 did not clash after all: master has no D-069). Still open: `layout.py` now runs Tayyab's ceiling candidates (`d052301`, `--above_frac`) first and the D-072 wall-top rule after them; re-run the four R-057 rooms to check the heights (not done, GPU busy with R-061) |
 | ~~OD-13~~ | ~~Step 4 defaults from 2026-11-19 (issues #8 – #18)~~ | Settled by D-075 (2026-11-19, Umair: all options on) |
 | ~~OD-14~~ | Closed 2026-11-18 by D-080 (Tayyab): option 1, then continue | — |
 | OD-15 | scan_009 / captures where SfM fails: (a) add the sensor-path recipe (`gyro_loop_bias.py` → `rot_sfm.py --bg_json --max_dt 300` → `prior_ba.py`) as a pipeline option used when the SfM scale check fails; (b) keep it as a manual experiment; (c) drop it and re-record such rooms. Also: which scan_009 model to show (`scan-009-gyro` R-047 or `scan-009-loop` R-071)? | R-071: loop closed, 680 frames, scale check ok, training-view PSNR ≈ R-047 (370 frames), scale ~2× off; R-072: position error 72 → 31 cm median on newRoom, still far worse than normal SfM. Recommended: (a) as an opt-in fallback, with the scale shown as unknown; show R-071. 2026-11-22 (R-096): with the loops closed (`loop_path.py` + `prior_ba.py --pair_priors`) the recipe gains +0.96 dB aligned on scan_009's held-out frames; if (a), the loop step belongs in it. Show R-099 (R-096's recipe on all frames). Tayyab to decide |
-| OD-16 | Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)? | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
-| OD-17 | ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (partly CPU contention). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). Licence check still first (D-098) |
-| OD-18 | Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
-| OD-19 | Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
-| OD-20 | Upload-server security (docs/SECURITY.md S1 – S4, A8): shared upload token, `/config` only from the PC itself, name check on `/reprocess`, upload size limits? Real user accounts on the web (W7)? | Found 2026-11-28 (D-100): anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key. Umair's area; the token needs a field in the app's Server tab |
+| ~~OD-20~~ | ~~Upload-server security (docs/SECURITY.md S1 – S4, A8): shared upload token, `/config` only from the PC itself, name check on `/reprocess`, upload size limits? Real user accounts on the web (W7)?~~ Settled by D-111 (2026-11-30) | Found 2026-11-28 (D-100): anyone on the same network can upload, cancel, reprocess and change the processing target / RunPod key. Umair's area; the token needs a field in the app's Server tab |
+| OD-16 | **Two answers, to be settled by Tayyab and Umair:** D-120 (Tayyab: `--auto` is the default of `run_full.sh`) and D-105 (Umair: the server uses `--auto` only if the scan #6 run passes by 2026-12-02 12:00, otherwise v9; R-158 was inconclusive). Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)? | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
+| OD-17 | **Scope decided 2026-11-30: D-121 (weak-texture only). Still open: is the licence of the ALIKED weights clear enough (D-098) to switch `--weak_aliked` on by default?** ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (extraction 25.2 vs 0.6, matching 18.4 vs 1.0, mapper 5.8 vs 21.4 min). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). **Licences read 2026-11-30:** LightGlue code and weights Apache-2.0; ALIKED repository BSD-3-Clause, no separate statement on its weights; the exact ONNX files COLMAP downloads were not traced. Enough for D-098? Tayyab's call |
+| OD-21 | **Decided 2026-11-30: D-124.** CLIP (`openai/clip-vit-base-patch16`, fixture check; D-098): keep, replace or drop? | Model card read 2026-11-30: "Any deployed use case of the model - whether commercial or not - is currently out of scope"; no licence field on the page. Grounding DINO tiny and SAM ViT-B: Apache-2.0 on their cards. Agent's recommendation: keep for the FYP demo and state it as a limit; replace before any deployment |
+| OD-18 | **Decided 2026-11-30: D-122.** Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
+| OD-19 | **Decided 2026-11-30: D-123.** Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |

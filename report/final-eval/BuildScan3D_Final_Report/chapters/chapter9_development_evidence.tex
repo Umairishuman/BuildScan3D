@@ -46,13 +46,13 @@ In total, there are \textbf{133} commits divided among four contributors: 85 by 
 \section{Repository and Version Control Evidence}
 The GitHub is used to host a project repository that has the following statistics --
 \begin{itemize}
-    \item \textbf{Repository} -- \texttt{github.com/Umairishuman/FYP} (private)
+    \item \textbf{Repository} -- \texttt{github.com/Umairishuman/BuildScan3D} (public on 1~December~2026)
     \item \textbf{Branches} -- \texttt{master} branch (stable) including work branches such as \texttt{ci/github-actions}, \texttt{ci/pipeline-updates} and \texttt{exp/trainer-arkitscenes}
     \item \textbf{Commits history} -- 133 commits (85/26/20, including 2 other bot commits)
     \item \textbf{CI} -- GitHub Actions runs on work branches, pull requests and (through the CD process) on the \texttt{master} branch: ruff lint and pytest in Python versions 3.10, 3.11, and 3.12; Node.js build of the web UI (this is just a placeholder of FYP-2); Gradle APK build checking signing and the manifest; repository hygiene including limitation of files' sizes, secrets checking, and workflow's linting
     \item \textbf{CD} -- on a push to \texttt{master}, build artifacts; on a version tag, a GitHub release with the APK and web app bundle
     \item \textbf{Code review} -- there is a pull request template with area checkboxes as well as testing checklist
-    \item \textbf{Task monitoring} -- there is \texttt{docs/progress/TODO.md}, which is a dated task log of various statuses marked with links to commits and analysis documents
+    \item \textbf{Task monitoring} -- \texttt{docs/progress/}: \texttt{STATUS.md} (done and open work), \texttt{LOG.md} (dated log), \texttt{DECISIONS.md} and \texttt{TRAINING.md} (every run with its errors)
 \end{itemize}
 
 Table~\ref{tab:repo} matches repository layout with the modules mentioned in this report.
@@ -68,8 +68,8 @@ Table~\ref{tab:repo} matches repository layout with the modules mentioned in thi
 \textbf{Path} & \textbf{Contents} \\
 \midrule
 \endhead
-\texttt{googleARCore/samples/}\allowbreak\texttt{hello\_ar\_java/} & Android capture app; Java sources in \texttt{app/src/main/java/.../helloar/} \\
-\quad\texttt{HelloArActivity.java} & main AR activity, recording, settings \\
+\texttt{android/} & Android capture app (package \texttt{com.buildscan3d.app}, D-063) \\
+\quad\texttt{CaptureActivity.java} & main AR activity, recording, settings \\
 \quad\texttt{CaptureLogger.java} & sensor data recording \\
 \quad\texttt{QualityMonitor.java} & live IQA analysis \\
 \quad\texttt{CoverageMap.java, CoverageOverlayView.java} & voxel coverage tracker and dot overlay \\
@@ -79,14 +79,15 @@ Table~\ref{tab:repo} matches repository layout with the modules mentioned in thi
 \quad\texttt{fallback.py, imu.py, relocalize\_pnp.py} & IMU tracking-gap bridging and post-gap re-alignment \\
 \quad\texttt{prepare.py, select\_sharp.py} & keyframe extraction; gyro-aware frame selection \\
 \quad\texttt{sfm\_colmap.py, export\_nerfstudio.py} & COLMAP SfM + Sim3 alignment; Nerfstudio export \\
-\quad\texttt{mvs\_init.py, structure.py} & dense MVS initialisation; structural layer \\
+\quad\texttt{run\_v8.py, sensor\_path.py} & the pipeline driver with \texttt{-{}-auto}; sensor-assisted cameras \\
+\quad\texttt{layout.py, semantic3d.py, mesh.py} & room layout; labels; mesh \\
 \quad\texttt{fair\_compare.py, fit\_diag.py} & evaluation tools \\
 \texttt{server/} & processing server: \texttt{main.py}, \texttt{pipeline.py}, \texttt{runpod\_client.py}, \texttt{remote\_gpu.py} \\
 \texttt{.github/workflows/} & CI/CD: \texttt{ci.yml}, \texttt{cd.yml}, \texttt{docker-gpu.yml} \\
 \texttt{scripts/} & launchers: \texttt{start\_server.bat}, \texttt{view\_splat.bat}, job tools \\
 \texttt{tests/} & pytest suite (12 files + \texttt{conftest.py}) \\
 \texttt{prototype/web-ui/} & web UI prototype \\
-\texttt{docs/progress/} & \texttt{TODO.md}, \texttt{Training\_Analysis.md}, \texttt{Problems\_and\_Solutions.md} \\
+\texttt{docs/progress/} & \texttt{STATUS.md}, \texttt{LOG.md}, \texttt{DECISIONS.md}, \texttt{TRAINING.md}, \texttt{Problems\_and\_Solutions.md}, \texttt{runs.tsv} \\
 \texttt{.env} & RunPod API key and processing mode; ignored and untracked since 22~October~2026 (\texttt{.env.example} documents the variables) \\
 \bottomrule
 \end{longtable}
@@ -184,12 +185,12 @@ Table~\ref{tab:risks} is the project's risk register. Likelihood and impact are 
 \midrule
 \endhead
 R1 & Cloud GPU cost exceeds budget & Medium & High & Per-step timeouts, pod watchdog, \texttt{terminate\_pod()} in \texttt{finally}; cost per scan not yet measured (measure in Iteration~2a). \\
-R2 & RTX 4090 unavailable on RunPod & Medium & Medium & GPU type selectable at runtime; existing-pod mode; local RTX 3070 fallback ($\sim$75\,min). \\
+R2 & RTX 4090 unavailable on RunPod & Medium & Medium & GPU type selectable at runtime; existing-pod mode; local RTX 3070 fallback (72--106\,min). \\
 R3 & Tracking loss on featureless surfaces & High & Medium & Live IQA and coverage overlay; IMU fallback (3.8 vs 30.6\,cm over 9\,s; 49.7 $\rightarrow$ 8.2\,px); unverified segments kept out of training. \\
 R4 & Mirrors and glass cause SfM outliers & Medium & Medium & Documented limitation; reflective-region masking in Iteration~2b. \\
 R5 & Large rooms exceed GPU memory & Medium & Medium & 24\,GB RTX 4090 (not yet measured); default densification thresholds; fewer keyframes. \\
 R6 & RTX 4090 time unmeasured; $<$35\,min target may be missed & High & Medium & Benchmark first in Iteration~2a; speed up matching (23 of 75\,min) first; pod watchdog default raised to 2\,h. \\
-R7 & FYP-2 scope not delivered in time & Medium & High & Fixed order: v6 pipeline, web viewer, structural layer, dashboard (cut first); mesh unscheduled. \\
+R7 & FYP-2 scope not delivered in time & Medium & High & Viewer, layout and mesh were built in FYP-1; the remaining order is in Chapter~\ref{ch:plan}. \\
 R8 & Measurement evidence too thin (four measurements, one room) & Medium & Medium & Tape-measure comparisons on $\geq$5 rooms in FYP-2, including structural-layer wall lengths. \\
 R9 & Only one phone model tested (realme) & Medium & Medium & Record on a second ARCore phone; exposure and lens metadata logged for comparison. \\
 R10 & Nerfstudio/gsplat changes or lost local patch & Low & Medium & Nerfstudio pinned to 1.1.5; pin-memory patch documented; GPU Docker image built by CI. \\
@@ -201,18 +202,30 @@ R12 & Team member unavailability & Low & Medium & One shared repository; owned m
 
 \section{Security and Privacy Considerations}
 \begin{itemize}
-    \item \textbf{API credential management}: The RunPod API credential is loaded at runtime from environment variables or a \texttt{.env} file and is never mentioned in the source code directly. Nonetheless, the \texttt{.env} file was not in \texttt{.gitignore} and was uploaded to the repository on the 18th of October, 2026, contrary to NFR-S2. It was untracked and added to \texttt{.gitignore} on the 22nd of October, 2026; the key committed earlier is still in the repository history and must be rotated.
+    \item \textbf{API credential management}: The RunPod API credential is loaded at runtime from environment variables or a \texttt{.env} file and is never mentioned in the source code directly. Nonetheless, the \texttt{.env} file was not in \texttt{.gitignore} and was uploaded to the repository on the 18th of October, 2026, contrary to NFR-S2. It was untracked and added to \texttt{.gitignore} on the 22nd of October, 2026; the key committed earlier is still in the repository history and has since been rotated.
     \item \textbf{CI secret scanning}: The CI hygiene job cannot pass if it keeps a \texttt{.env} file or key or certificate documents; also, it scans tracked files for private keys, AWS keys and GitHub tokens (it has no pattern for RunPod keys). The last time CI ran (run \#6) was before \texttt{.env} was committed; the file has since been untracked, so this rule no longer blocks the next CI run on \texttt{master}.
     \item \textbf{Data privacy}: The gathered scanning data is sent to the processing server via a local network. When in production, an HTTPS mode will need to be applied. Collected data can be processed and deleted via the API.
     \item \textbf{Cloud GPU security}: the RunPod pods are formed when they are needed and can only be used in a single operation; no data can be kept on the cloud GPU after.
 \end{itemize}
+
+\paragraph{Framework and review (28~November~2026, D-100).} A written framework (\texttt{docs/SECURITY.md}) lists
+the assets, nine principles, the data flow with its trust boundaries, the threats per component (STRIDE) and the state
+of every control. Added by the first pass: a content security policy and the usual security headers in the web viewer,
+an HTTPS-only update path in the app, and model weights loaded without executing code in the VGGT script; false
+``256-bit encrypted'' and ``SOC~2 compliant'' badges were removed from the sign-in page. The server findings S1--S4 were then
+answered by the app and server owner (D-111): a shared upload token, checked on every request that changes something;
+\texttt{/config} writes only from the PC itself; a check of the dataset name; and an upload size limit (4096\,MB by
+default). Eighteen unit tests cover them. Limits: the token is optional, so without it the server accepts everyone as
+before; the app's token field is part of an app version not yet tested on a phone; and the depth archive is unpacked
+without a limit on its unpacked size.
+% feature/ux-security and feature/server-token, merged on feature/integration only.
 
 \section{Current Limitations}
 \begin{enumerate}
     \item \textbf{Mirrors and Glass}: The presence of highly reflective surfaces results in SfM outliers with an inaccurate depth model found in those areas. The planned FYP-2 experiment will attempt to detect and mask reflective surfaces.
     \item \textbf{Large Rooms}: Rooms that exceed roughly 8$\times$8 meters may exceed the GPU capacity limit when training takes place on an RTX 3070 (8\,GB). It is expected that a cloud GPU with 24\,GB of memory can handle larger scenes. However, this fact has yet to be confirmed.
     \item \textbf{Outdoor Scenes}: The system has been designed for indoor use; outdoor scenes with sky, vegetation, and long distances are beyond the system capabilities.
-    \item \textbf{Real-Time Processing}: Processing takes 75 minutes on the developing RTX 3070, whereas cloud-GPU timing has yet to be carried out. Real-time processing is not possible using existing 3DGS training times.
+    \item \textbf{Real-Time Processing}: The automatic pipeline takes 72 to 106 minutes on the development RTX 3070, whereas cloud-GPU timing has yet to be carried out. Real-time processing is not possible using existing 3DGS training times.
     \item \textbf{Single-Floor Only}: The current coverage map and measurement tools rely on a single-floor environment. Multi-floor buildings require manual editing.
-    \item \textbf{No Web Viewer Yet}: At the moment, 3D models can be viewed only in a desktop program. A web-based viewer based on Three.js will be developed for FYP-2.
+    \item \textbf{Web Viewer on Phones}: The web viewer has been measured on a desktop only; its frame rate on a mid-range phone (NFR5) is not measured.
 \end{enumerate}

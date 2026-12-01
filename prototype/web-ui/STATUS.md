@@ -1,7 +1,12 @@
 # BuildScan 3D — Build Status & Handoff
 
 **Single source of truth for what is built, what is next, and what has already been decided.**
-Last updated: 2026-11-25 (`scan-009-dense` R-128 and three more scan_009 models added to the project list; same day: full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
+Last updated: 2026-11-28 (usability and security pass on the viewer, branch `feature/ux-security`: load progress, recoverable errors, keyboard shortcuts and Controls panel, phone layout, accessibility, security headers, honest sign-in; repo docs/HCI.md, docs/SECURITY.md); before that 2026-11-26 (viewer lag on heavy scans fixed, branch `fix/viewer-perf`); before that 2026-11-25 (full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
+
+Last updated: 2026-11-30 night (Dashboard demo panels replaced by real scan data on the deployed site, D-110, PR #47 `fix/dashboard-real-data`, not merged); before that 2026-11-25 (`scan-009-dense` R-128 and three more scan_009 models added to the project list; same day: full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
+
+Last updated: 2026-11-30 (measurements are now visible on the scan: markers, line, label, live preview, return-to-view from the side panel; branch `feature/measure-markers`, Zaid's ask); before that: 2026-11-25 (`scan-009-dense` R-128 and three more scan_009 models added to the project list; same day: full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
+
 
 ---
 
@@ -132,6 +137,71 @@ real path.** Currently only `/dashboard` has a href.
 ---
 
 ## 4. Completed
+
+### Usability and security pass ✅ (2026-11-28, Tayyab: "refining the web viewer ... in terms of usability, ensure good HCI principles" and "a decent framework of information security principles", branch `feature/ux-security`)
+- **Why / what:** review against Nielsen's heuristics and WCAG 2.2 AA (repo `docs/HCI.md` §2 has every finding and
+  change) and the security framework (repo `docs/SECURITY.md`, controls W1 – W6).
+- **Modified** `src/components/Viewer3D/SplatCanvas.tsx`: download progress (Spark `onProgress`, MB + bar); a failed
+  load explains the cause with Try again / All projects and the raw error under "Technical details" (`scan.json` HTTP
+  status checked); measuring prompt by step with the last distance; controls hint hides after the first interaction,
+  touch wording on touch screens; `role` status / alert / application. `MeasurementTool.ts`: `cancelPending()` (no
+  orphan first point). `src/app/viewer/[id]/page.tsx`: shortcuts M L T R I F ? and Esc (backs out one step), ignored
+  while typing; Controls panel; tools one row lower on phones; on phones the measurements list opens when measuring
+  stops. `ProjectDetail/ViewerChrome.tsx`: `ControlsHelp`, `useDismiss` (outside click / Esc for popups), 44 px
+  targets on coarse pointers, greyed buttons focusable, darker labels, key names in tooltips.
+  `ProjectDetail/FloatingSidePanel.tsx`: fits phone width, `role="dialog"`. `src/app/globals.css`: `:focus-visible`
+  outline, `prefers-reduced-motion`. `next.config.ts`: CSP, X-Frame-Options DENY, nosniff, Referrer-Policy,
+  Permissions-Policy, no X-Powered-By. `src/app/page.tsx`: the "256-bit encrypted" / "SOC 2 compliant" badges
+  replaced by a true note (no accounts; published scans are public).
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` 0 errors, 1 known warning (ExportModal.tsx:29);
+  `npx next build` ok. `next start` on 127.0.0.1:4173 with the R2 bucket, headless Chrome with software rendering
+  (the GPU was training): `/`, `/viewer/sector-4-mep` and `/viewer/run-umair-scan_007_e6d4f090f88e_r1119c` load with
+  the CSP enforced, no violation, exception or console error; scan #7 rendered fully at 1440 × 900; at 390 × 844 with
+  touch emulation: `?` opens Controls, Esc closes it, `m` shows the prompt above the toolbar with the model clear.
+  **Not checked:** a real phone, a screen reader, measuring clicks end to end, Tayyab's browser.
+
+### Viewer lag on heavy scans fixed ✅ (2026-11-26, Tayyab: "the web viewer lags when opening heavy scenes like the brick room. it flickers or refreshes sometimes", branch `fix/viewer-perf`)
+- **Cause (measured):** the hover XYZ readout ran a splat raycast on the main thread every 120 ms while the mouse
+  moved, dragging included; on 1.8 – 2.5 M splats each call took 150 – 290 ms. Scan #7 (brick room, 1,840,851
+  splats): a 6 s drag drew 168 frames and lost 5.4 s to long tasks. The GPU was not the limit (idle 5 ms frames).
+  The gizmo angles also re-rendered the whole page on every camera frame that turned more than ~1°.
+- **Modified** `src/components/Viewer3D/SplatCanvas.tsx`: hover raycast only once, 250 ms after the mouse rests with no
+  button pressed (moving clears the readout); gizmo updates at most every 100 ms; pixel ratio capped at 1.5 (was 2);
+  `powerPreference: "high-performance"`; a lost WebGL context (graphics memory) shows "Graphics memory ran out;
+  reloading the scan…" and the scene is rebuilt when the context returns (it used to go blank).
+- **Verification:** `npx tsc --noEmit` silent; eslint on the file clean; `npx next build` ok. Frame-time test through
+  Chrome DevTools protocol, headless with GPU (RTX 3070, D3D11), `next start` with the R2 bucket, 1600 × 900
+  (scratch script `viewer_perf.mjs`): scan #7 drag 168 → 1,174 frames in 6 s, worst frame 195 → 15 ms, long tasks
+  5,379 → 0 ms; hover 133 → 798 frames, 0 long tasks; scan #8 (2,506,236 splats) drag worst frame 290 → 20 ms. Load
+  6.3 – 7.7 s (network). Not yet checked by Tayyab in his browser; not tested on a weaker GPU.
+- **Compression measured, not changed:** re-encoding a bundle group (`walls.spz` of the bedroom, 7.1 MB) with fewer
+  SH bands gives 6.2 MB at SH 0 (−13 %), with an opacity cut 0.05 5.8 MB (−18 %). Spark 2.3.1 also reads its
+  streaming LoD format RAD (paged, coarse first) and PlayCanvas SOG: the candidates for load time (next step).
+
+### Measurements visible on the scan ✅ (2026-11-30, Zaid's ask, branch `feature/measure-markers`)
+- **Why:** after choosing two points the viewer showed only the distance in the side panel: the two points and the line could not be
+  seen on the scan, so a measurement could not be recalled or checked. Cause found: `MeasurementManager` drew opaque spheres and a
+  1-pixel dashed line (`linewidth` is ignored by WebGL); three.js draws opaque objects first and the splats are transparent, so
+  the splats blended over the markers and hid them.
+- **Modified** `src/components/Viewer3D/MeasurementTool.ts` (rewritten, same exports): markers (dot + white ring) and a solid line with a
+  white outline, drawn in the transparent pass (`renderOrder` 100000, no depth test / write) and kept a constant size on screen
+  (`worldPerPixel`, perspective and orthographic); a label "#n · 3.42 m" at the middle of each line, numbered like the side panel
+  (HTML overlay in the canvas container, moved every frame); while measuring a ring follows the cursor and, after the first point, a line
+  with the live distance and "click to place"; a short pulse when a measurement is made or focused; the first point is now removed when
+  measuring is switched off or cancelled (it used to stay behind, and got a second marker on completion); each record also keeps the
+  camera position and target it was made from (`viewPosition`, `viewTarget`); `dispose()` removes labels, objects and geometry.
+  New methods `update()` (once per frame), `setMeasureMode()`, `cancelPending()`, `setPreview()`, `focus()`, `setCamera()`, `dispose()`.
+- **Modified** `SplatCanvas.tsx`: `measurement.update()` in the frame loop, the hover hit (already computed for the XYZ readout) feeds the
+  preview, **Esc** cancels the first point, `focusMeasurement(id)` on the handle (returns to the stored viewpoint; older records: looks at
+  it from the room side), `dispose()` on unmount, banner text. `Canvas3D.tsx` (demo scene): per-frame `update()` with the active
+  camera, `setMeasureMode`, `dispose`; `Canvas3DHandle.focusMeasurement?` added. `ProjectDetail/MeasurementsPanel.tsx`: on real scans a row
+  is clickable ("Look at this measurement in the 3D view") and says so; delete stops the click. `app/viewer/[id]/page.tsx`: wires it.
+- **Verification:** `npx tsc --noEmit` silent; `npx eslint src` 0 errors, 1 known warning (ExportModal.tsx:29); `npx next build` ok.
+  Headless Chrome (1600 x 900, Intel iGPU, `next start` of the branch's files in a temporary worktree) on `/viewer/run-b003_v2_sog_f00`: Measure
+  on -> ring follows the cursor -> first point -> live line "1.12 m · click to place" -> second point: both markers, the line and the label
+  "#1 · 1.12 m" are drawn on the scan, the panel shows 1.12 m; after turning the camera away, clicking the row returns to the same view with the
+  points, line and label centred. **Not checked:** the demo scene (`/viewer/sector-4-mep`) in a browser, a phone, touch input, several
+  measurements at once, a measurement against tape.
 
 ### Full-window 3D viewer with floating controls ✅ (2026-11-25, Tayyab's ask, D10, branch `feature/viewer-ui`)
 - **Why:** three bars (navbar 64 px, breadcrumb 44 px, project bar ~40 px) sat above the model, and many controls were
@@ -913,13 +983,14 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 | 1 pre-existing lint warning | `ExportModal.tsx:29` | Unused `filename` param. Harmless; clean up when touching the file. (FloorPlanView deleted — its 3 warnings gone with it.) |
 | Non-functional controls | dashboard date-range button, `View all activity →` footer link in the notifications panel, "Export as PDF" in `ReportTab.tsx` | Bell is now wired (Step 5); the rest stay stubs. `Generate Report` in ReportTab shows a spinner + updates the timestamp but doesn't produce a file. |
 | Search is shallow | `dashboard/page.tsx` | Filters name/block/floor only. |
-| Dashboard KPI deltas are static strings | `components/DashboardHome/Overview.tsx` | Each KPI card shows a helper caption ("+2 this month", "Training on RTX 4090", …). The number itself is real (derived from fixtures) but the caption is fixed text — swap in real trend data when there is any. |
+| Dashboard KPI deltas are static strings | `components/DashboardHome/Overview.tsx` | Each KPI card shows a helper caption ("+2 this month", "Training on RTX 4090", …). The number itself is real (derived from fixtures) but the caption is fixed text — swap in real trend data when there is any. **2026-11-30 (D-110, PR #47):** on the deployed site replaced by values from the listed scans; still static in local mode. |
 | Every floor-plan room opens the same 3D model | `components/FloorPlan/FloorPlanCanvas.tsx` (`openRoom`) | POC scope — clicking any room routes to the parent project's own `/viewer/[id]` rather than a per-room scan. Wire per-room `targetProjectId` on `FloorPlanRoom` when real per-room captures land. |
 | Non-length measurement types are inert | `ProjectDetail/MeasurementsPanel.tsx` (Tools tab) | The five-chip grid shows length/height/pipe/width/beam but only `length` maps to a canvas mode — the others render for demo completeness and ship in Stage 5. |
 | Saved-measurement overflow menu is inert | `ProjectDetail/MeasurementsPanel.tsx` (Saved tab) | The `…` button on saved rows is present but not wired (no rename/export/delete actions yet). |
 | Nav items are inert | `lib/navigation.ts` | Projects/Scans/Reports/Team/Settings have `href: null` by design until built. |
 | ~~Mock-scene controls on real scans~~ | `viewer/[id]/page.tsx` | Resolved 2026-10-24: hidden for splat projects. Bring back once real semantic layers exist. |
 | ~~148 MB PLY over HTTP~~ | `public/splats/` | Resolved 2026-10-24: served as 12.5 MB `.spz`. |
+| Hover / click picking is slow on big scans | `Viewer3D/SplatCanvas.tsx` | `raycastable: true` makes every mouse move (hover readout, and now the measure preview) raycast all splats on the CPU: 0.6 - 0.9 s stalls on a 2.5 M-splat scan on an integrated GPU (measured 2026-11-30: 25 frames in 6 s of dragging, 159 with picking off). The fix is on Tayyab's unpushed `fix/viewer-perf`. |
 | Small fixture markers | `Viewer3D/SplatCanvas.tsx` | Markers are 4.5 cm spheres, so clicking one in 3D needs a close view; the list in Scan Layers is the reliable way. |
 | Scan #8 bundle exists only on the Ubuntu PC | `mockData.ts` (`scan-008`) | `public/scans/scan_008_7b486c855ed6_r1116w9/` is gitignored (D-061), so on any other machine `/viewer/scan-008` cannot load the scan. The scan #8 layout also covers two small rooms next to the main one (see `plan.png`). |
 | Auto-listed scans need a Node server | `src/lib/scanBundles.ts`, `src/app/api/scans/` | The list is read from disk on each request, so it works with `next dev` / `next start`, not a static export. Each machine lists only its own bundles (gitignored, D-061). Cards say "Scan #N · tag" because room names are not recorded anywhere yet. `/viewer/run-<unknown>` answers 200 first and then shows the not-found page on the client. |
@@ -945,6 +1016,14 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 ---
 
 ## 8. Changelog
+
+- **2026-11-26** — Viewer lag on heavy scans fixed (hover raycast only at rest, throttled gizmo, pixel ratio 1.5, WebGL context-loss recovery); measured 195 → 15 ms worst frame on scan #7.
+
+- **2026-11-30** — Header subtitle on the deployed site is neutral "Final-year project" (Navbar always; dashboard top bar keeps "FYP demo workspace" only in local mode, D-102 / D-103).
+
+- **2026-11-30** — Dashboard (D-110, PR #47, not merged): on the deployed site the status pills, KPI captions, flagged issues, demo activity, worker card, bell badge, New Capture and demo quick actions are replaced by real values from the listed scans (Scans Online, Labelled Rooms, Latest Scan, Recently Processed, newest scan as featured card) or hidden; local mode unchanged. CI green; eslint + `next build` green locally; headless screenshots desktop + 390 px in both modes looked at; "1 scans" → "1 scan" fixed (942fcb0). Not checked in a real browser or on a phone; phone-width thumbnails were blank in the headless capture. Open: "FYP demo workspace" under the team chip.
+
+- **2026-11-30** — Measurements are drawn on the scan (constant-size markers, line, "#n · distance" label, live preview, Esc to cancel); a side-panel row returns to the viewpoint where it was made.
 
 - **2026-11-25** — Full-window 3D viewer with floating controls (D10); placeholders removed from real scans (sample measurements, fake export, sample tabs).
 - **2026-11-25** — `scan-009-dense` (R-128), `scan-009-planes` (R-126), `scan-009-planesnap` (R-125), `scan-009-r120` added to the project list.

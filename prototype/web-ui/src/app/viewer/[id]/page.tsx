@@ -2,12 +2,13 @@
 
 import React, { useCallback, useEffect, useRef, useState, use } from "react";
 import { notFound } from "next/navigation";
-import { Download, Layers as LayersIcon, Maximize2, Minimize2, Ruler as RulerIcon } from "lucide-react";
+import { Download, Keyboard, Layers as LayersIcon, Maximize2, Minimize2, Ruler as RulerIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/Sidebar";
 import type { NavItem } from "@/lib/navigation";
 import {
   ChromeIconButton,
+  ControlsHelp,
   CoordinateReadout,
   ViewerInfoCard,
   ViewerTitleChip,
@@ -46,7 +47,11 @@ interface ViewerPageProps {
   params: Promise<{ id: string }>;
 }
 
-type PanelKey = "layers" | "measurements" | null;
+type PanelKey = "layers" | "measurements" | "help" | null;
+
+/** Typing in a field must never trigger a viewer shortcut. */
+const isTypingTarget = (t: EventTarget | null) =>
+  t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 /** Ids of scan bundles listed automatically from public/scans/ or the R2 bucket (src/lib/scanBundles.ts BUNDLE_ID_PREFIX). */
 const BUNDLE_ID_PREFIX = "run-";
@@ -64,7 +69,9 @@ export default function ViewerPage({ params }: ViewerPageProps) {
 
 function BundleViewer({ projectId }: { projectId: string }) {
   const { projects, loading, error } = useAllProjects();
-  const project = projects.find((p) => p.id === projectId);
+  // a listed bundle shown under a hand-written card (scan-008 → run-umair-scan_008_…) opens through that card
+  const project =
+    projects.find((p) => p.id === projectId) ?? projects.find((p) => p.aliases?.includes(projectId));
   // wait for the list even for a hand-written project: its scanUrl may still change to the published copy
   if (project && !loading) return <ViewerWorkspace project={project} />;
   if (loading) {
@@ -171,6 +178,53 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
+  /** The Measure button: real scans start / stop measuring at once; the demo opens its panel. */
+  const toggleMeasure = () => {
+    if (isRealScan) {
+      setMeasurementsSubTab("current");
+      // On a phone the list would cover the model the visitor has to tap: it opens when measuring stops (if there is
+      // a result); each result is also shown in the measuring prompt. Wide screens keep the list open alongside.
+      const wide = window.matchMedia("(min-width: 640px)").matches;
+      if (wide) setOpenPanel("measurements");
+      else if (isMeasureMode && measurements.length > 0) setOpenPanel("measurements");
+      else setOpenPanel((p) => (p === "measurements" ? null : p));
+      setIsMeasureMode(!isMeasureMode);
+    } else {
+      setOpenPanel((p) => (p === "measurements" ? null : "measurements"));
+    }
+  };
+  const layersAvailable = !isRealScan || Boolean(project.scanUrl);
+
+  // Keyboard (HCI: user control and freedom, shortcuts for frequent users). Esc always backs out one step: stop
+  // measuring, then close the open panel, then the details card. W/A/S/D, E/Q, arrows and Shift stay with the camera.
+  useEffect(() => {
+    if (detailTab !== "viewer") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.key === "Escape") {
+        if (isMeasureMode) setIsMeasureMode(false);
+        else if (openPanel) setOpenPanel(null);
+        else if (isInfoOpen) setIsInfoOpen(false);
+        else return;
+        e.preventDefault();
+        return;
+      }
+      if (isMenuOpen) return;
+      const k = e.key.toLowerCase();
+      if (e.key === "?") setOpenPanel((p) => (p === "help" ? null : "help"));
+      else if (k === "m") toggleMeasure();
+      else if (k === "l" && layersAvailable) setOpenPanel((p) => (p === "layers" ? null : "layers"));
+      else if (k === "f") handleToggleFullscreen();
+      else if (k === "r") canvasRef.current?.resetView();
+      else if (k === "t") setViewMode((v) => (v === "top" ? "3d" : "top"));
+      else if (k === "i") setIsInfoOpen((v) => !v);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   // Auto-hide the top strip after 2.5s of no cursor movement while the 3D
   // viewer is open. Any mousemove (or leaving the viewport) restores it. Other
   // tabs always show the strip regardless of `isChromeVisible`.
@@ -222,6 +276,7 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
   const handleDeleteMeasurement = (id: string) =>
     canvasRef.current?.deleteMeasurement(id);
   const handleClearMeasurements = () => canvasRef.current?.clearMeasurements();
+  const handleFocusMeasurement = (id: string) => canvasRef.current?.focusMeasurement?.(id);
 
   const activeDetailTab = DETAIL_TABS.find((t) => t.id === detailTab);
 
@@ -283,7 +338,7 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
         />
 
         {/* top left: menu, back, identity, details */}
-        <div className="absolute top-3 left-3 z-30 flex flex-col items-start gap-2">
+        <div className={`absolute top-3 left-3 ${isInfoOpen ? "z-40" : "z-30"} flex flex-col items-start gap-2`}>
           <ViewerTitleChip
             project={project}
             backHref="/projects"
@@ -302,12 +357,12 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
           {isInfoOpen && <ViewerInfoCard project={project} onClose={() => setIsInfoOpen(false)} />}
         </div>
 
-        {/* top right: tools; panels open underneath */}
-        <div className="absolute top-3 right-3 z-30 flex flex-col items-end gap-2">
+        {/* top right: tools; panels open underneath. Phones: one row lower, so the name chip keeps the full width */}
+        <div className="absolute top-16 sm:top-3 right-3 z-30 flex flex-col items-end gap-2">
           <div className="flex items-center gap-1.5">
             <ChromeIconButton
               Icon={LayersIcon}
-              label="Semantic layers"
+              label="Semantic layers (L)"
               active={openPanel === "layers"}
               onClick={() => setOpenPanel((p) => (p === "layers" ? null : "layers"))}
               disabledReason={
@@ -318,18 +373,10 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
             />
             <ChromeIconButton
               Icon={RulerIcon}
-              label={isMeasureMode ? "Measuring: click two points on the model (click here to stop)" : "Measure"}
+              label={isMeasureMode ? "Stop measuring (Esc)" : "Measure a distance (M)"}
               active={isMeasureMode || openPanel === "measurements"}
               badge={measurements.length}
-              onClick={() => {
-                if (isRealScan) {
-                  setMeasurementsSubTab("current");
-                  setIsMeasureMode((m) => !m);
-                  setOpenPanel("measurements");
-                } else {
-                  setOpenPanel((p) => (p === "measurements" ? null : "measurements"));
-                }
-              }}
+              onClick={toggleMeasure}
             />
             {project.splatUrl && !project.scanUrl ? (
               <ChromeIconButton Icon={Download} label="Download the model (.spz)" href={project.splatUrl} download />
@@ -343,11 +390,23 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
               />
             )}
             <ChromeIconButton
+              Icon={Keyboard}
+              label="Controls and shortcuts (?)"
+              active={openPanel === "help"}
+              onClick={() => setOpenPanel((p) => (p === "help" ? null : "help"))}
+            />
+            <ChromeIconButton
               Icon={isFullscreen ? Minimize2 : Maximize2}
-              label={isFullscreen ? "Exit full screen" : "Full screen"}
+              label={isFullscreen ? "Exit full screen (F)" : "Full screen (F)"}
               onClick={handleToggleFullscreen}
             />
           </div>
+
+          {openPanel === "help" && (
+            <FloatingSidePanel title="Controls" Icon={Keyboard} onClose={() => setOpenPanel(null)}>
+              <ControlsHelp layers={layersAvailable} />
+            </FloatingSidePanel>
+          )}
 
           {openPanel === "layers" && project.scanUrl && (
             <FloatingSidePanel title="Scan Layers" Icon={LayersIcon} onClose={() => setOpenPanel(null)}>
@@ -434,6 +493,7 @@ export function ViewerWorkspace({ project }: { project: (typeof MOCK_PROJECTS)[n
                 isMeasureMode={isMeasureMode}
                 onToggleMeasureMode={handleToggleMeasureMode}
                 onDeleteMeasurement={handleDeleteMeasurement}
+                onFocusMeasurement={isRealScan ? handleFocusMeasurement : undefined}
                 onClearAll={handleClearMeasurements}
               />
             </FloatingSidePanel>

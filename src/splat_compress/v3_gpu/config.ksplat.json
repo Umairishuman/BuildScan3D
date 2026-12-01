@@ -1,0 +1,19 @@
+{
+  "_comment": "R-164: .ksplat (GaussianSplats3D create-ksplat.js, the proposal's format) against .spz and the chosen .sog preset on the same scans, same scoring. ksplat.alpha_threshold stays at its default (13 / 255: the converter itself drops splats below that opacity).",
+  "significance": {"stride": 1, "max_views": 0, "exclude_eval_views": true},
+  "sweep": {
+    "drop_fractions": [0.0],
+    "sh_degree": null,
+    "encoders": [
+      {"name": "ply", "format": "ply"},
+      {"name": "spz", "format": "spz"},
+      {"name": "sog_e3", "format": "sog", "set": {"sog.sh_color_error": 3}},
+      {"name": "ks_l0_sh3", "format": "ksplat", "set": {"ksplat.level": 0, "ksplat.sh_degree": 3}},
+      {"name": "ks_l1_sh3", "format": "ksplat", "set": {"ksplat.level": 1, "ksplat.sh_degree": 3}},
+      {"name": "ks_l2_sh3", "format": "ksplat", "set": {"ksplat.level": 2, "ksplat.sh_degree": 3}},
+      {"name": "ks_l2_sh1", "format": "ksplat", "set": {"ksplat.level": 2, "ksplat.sh_degree": 1}},
+      {"name": "ks_l2_sh0", "format": "ksplat", "set": {"ksplat.level": 2, "ksplat.sh_degree": 0}}
+    ],
+    "keep_files": false
+  }
+}

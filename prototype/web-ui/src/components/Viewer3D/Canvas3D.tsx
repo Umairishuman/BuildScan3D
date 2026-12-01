@@ -23,6 +23,8 @@ export interface Canvas3DHandle {
   clearMeasurements: () => void;
   /** Real scans only: move the camera to look at a point (metric model coordinates). */
   flyTo?: (point: [number, number, number]) => void;
+  /** Real scans only: look at a finished measurement (its id from the measurement list) and pulse it. */
+  focusMeasurement?: (id: string) => void;
 }
 
 interface Canvas3DProps {
@@ -480,7 +482,11 @@ export const Canvas3D = forwardRef<Canvas3DHandle, Canvas3DProps>(
       const animate = () => {
         animationFrameId = requestAnimationFrame(animate);
         const camera = activeCamera();
-        if (camera) renderer.render(sceneBuilder.scene, camera);
+        if (camera) {
+          measurementManager.setCamera(camera); // the 2D view uses the orthographic camera
+          measurementManager.update();
+          renderer.render(sceneBuilder.scene, camera);
+        }
       };
       animate();
 
@@ -506,6 +512,7 @@ export const Canvas3D = forwardRef<Canvas3DHandle, Canvas3DProps>(
         container.removeEventListener("contextmenu", handleContextMenu);
         container.removeEventListener("mouseleave", handlePointerLeave);
         resizeObserver.disconnect();
+        measurementManager.dispose();
         renderer.dispose();
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -514,7 +521,7 @@ export const Canvas3D = forwardRef<Canvas3DHandle, Canvas3DProps>(
     // Measure mode
     useEffect(() => {
       if (measurementManagerRef.current) {
-        measurementManagerRef.current.isMeasureModeActive = isMeasureMode;
+        measurementManagerRef.current.setMeasureMode(isMeasureMode);
       }
     }, [isMeasureMode]);
 

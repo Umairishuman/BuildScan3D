@@ -235,11 +235,29 @@ for w, cl in zip(walls, clusters):
 # a wall is tall and long
 hmin = 0.5 * height if np.isfinite(height) else 1.0
 cand = [w for w in walls if w["t1"] - w["t0"] >= args.min_len and (w["y1"] - w["y0"]) >= hmin]
+# phantom walls: clusters join planes by angle and offset only, so a few small patches that happen to lie on one line
+# metres apart become one long "wall" (R-159, scan #6 R-158: 8.16 m from 5 small regions, area 0.4 % of the strongest
+# wall, largest gap 4.14 m) that crosses the room and drops the real walls behind it as "outside" (the L-shaped room
+# became a rectangle). Every real wall there is continuous (largest gap <= 0.14 m). A candidate with a gap of more
+# than 1.5 m along its points AND a weak area (< 5 % of the strongest candidate) is dropped; a real wall broken by a
+# wardrobe or an opening keeps its large area and stays. Found after the merge below (R-101's model: three weak pieces,
+# 1.67 - 8.45 m, merge into a 9.65 m phantom only there). A phantom takes part in the merge and may be dropped as a
+# furniture front like any surface: it can absorb short furniture pieces, which without it became walls (R-146, R-183).
+# But it hides nothing (no real wall is "front" or "outside" because of it) and never becomes a wall itself.
+def max_gap(w):
+    xz = w["Q"][:, [0, 2]]; t = (xz - w["cen"]) @ w["dir"]
+    t = np.sort(t[(np.abs((xz - w["cen"]) @ w["nrm"]) < 0.1) & (t >= w["t0"]) & (t <= w["t1"])])
+    return float(np.diff(np.concatenate([[w["t0"]], t, [w["t1"]]])).max())
+def find_phantoms(cand):
+    amax = max((w["area"] for w in cand), default=0)
+    return [w for w in cand if max_gap(w) > 1.5 and w["area"] < 0.05 * amax]
 # free-standing furniture (a cupboard side or shelf back standing in the room): the cameras walking alongside it are on
 # both sides of it, and it stops well below the ceiling. It is no room boundary: dropped here, so it can neither become
 # a wall nor hide the real walls behind it as "outside" (R-146: a 2.25 m face, 1.83 m high, in the middle of the room
 # hid the far wall; cameras alongside it on both sides, every real wall 100 % one-sided). A partition wall reaching the
 # ceiling stays, wherever the cameras are.
+# "Both sides" = 20 - 80 % of those cameras on either side. Under 20 % is NOT both sides: the normal is chosen from all
+# cameras, so an inner wall of an L-shaped room can have nearly all the cameras alongside it on its other side (R-180).
 def cams_inside(w):
     t = (C[:, [0, 2]] - w["cen"]) @ w["dir"]
     sel = (t > w["t0"]) & (t < w["t1"])
@@ -247,7 +265,7 @@ def cams_inside(w):
         return 1.0
     return float(np.mean((C[sel][:, [0, 2]] - w["cen"]) @ w["nrm"] > 0))
 top_max = 0.75 * height if np.isfinite(height) else 1.9
-standing = [w for w in cand if cams_inside(w) < 0.8 and w["y1"] - floor_y < top_max]
+standing = [w for w in cand if 0.2 < cams_inside(w) < 0.8 and w["y1"] - floor_y < top_max]
 if standing:
     cand = [w for w in cand if not any(w is x for x in standing)]
     print(f"{len(standing)} free-standing surface(s) dropped (cameras on both sides, top below {top_max:.2f} m): "
@@ -270,12 +288,14 @@ while merged:
             cand.pop(j); merged = True; break
         if merged:
             break
+phantom = find_phantoms(cand)
+is_phantom = lambda w: any(w is x for x in phantom)
 # drop surfaces in front of a wall (furniture fronts, doors, pictures): something parallel lies behind them
 inner = []
 for w in cand:
     behind = False
     for o in cand:
-        if o is w or o["nrm"] @ w["nrm"] < np.cos(np.radians(10)):
+        if o is w or is_phantom(o) or o["nrm"] @ w["nrm"] < np.cos(np.radians(10)):
             continue
         depth_ = (o["cen"] - w["cen"]) @ (-w["nrm"])             # > 0: o is behind w (further from the room)
         p = [o["cen"] + o["dir"] * o["t0"], o["cen"] + o["dir"] * o["t1"]]
@@ -285,6 +305,11 @@ for w in cand:
             behind = True; break
     if not behind:
         inner.append(w)
+broken = [w for w in inner if is_phantom(w)]
+if broken:
+    inner = [w for w in inner if not is_phantom(w)]
+    print(f"{len(broken)} broken weak surface(s) dropped (gap > 1.5 m, area < 5 % of the strongest): "
+          + ", ".join(f"{w['t1'] - w['t0']:.2f} m long, gap {max_gap(w):.2f} m, area {w['area']}" for w in broken))
 # drop surfaces outside the room (seen through a doorway): beyond a long wall, within its extent
 final = []
 for w in inner:
@@ -310,6 +335,7 @@ if args.debug:
         st_ = ("WALL" if any(w is x for x in final) else "raised" if any(w is x for x in raised) else
                "outside" if any(w is x for x in inner) else
                "free-standing" if any(w is x for x in standing) else
+               "broken + weak" if any(w is x for x in broken) else
                "front" if any(w is x for x in cand) else "short, low or merged")
         print(f"  cand mid=({_mid(w)[0]:.2f},{_mid(w)[1]:.2f}) len {w['t1'] - w['t0']:.2f} h {w['y0'] - floor_y:.2f}-{w['y1'] - floor_y:.2f} "
               f"nrm ({w['nrm'][0]:.2f},{w['nrm'][1]:.2f}) area {w['area']} -> {st_}")

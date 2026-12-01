@@ -1019,6 +1019,13 @@ plan updated (detect path holes; hole-aware loop checks).
   runs.tsv, 22 of Tayyab's rows given their model folder (exact times from `timing.json`); `run_times.py check`: 3 FAIL,
   all Umair's unpushed `exp/colmap-cudss` runs (R-061, R-101, R-102), the same on `master` alone. On Windows the script
   needs `PYTHONIOENCODING=utf-8` (it crashes printing "→" to a cp1252 console). Not touched: `android/CHANGELOG.md`.
+
+## 2026-11-26 · Tayyab (agent, `feature/viewer-ui`)
+
+- Disk: C: 2.0 → 76.0 GB free. Deleted 85 regenerable intermediates (33.6 GB, `dataset/cleanup_2026-11-26.txt`) and
+  moved the old datasets + `outputs/` (47.3 GB, verified) to `G:\Software\FYPDataset\` with junctions at the old paths
+  (`dataset/moved_to_G_2026-11-26.txt`); paths checked by reading files through the junctions. STATUS §6 / §7.
+
 - PR #43 (`docs/featureless-tracking-plan` → `master`) merged by Tayyab on 2026-11-23 (`3165033`). CI red only on the
   known `test_changelog` failure that `master` already had (v0.3.9 has no line in `android/CHANGELOG.md`, Umair's notice
   §3); ruff and every other test passed locally, coverage 39.9 %. Umair to be told.
@@ -1278,3 +1285,272 @@ plan updated (detect path holes; hole-aware loop checks).
   the new local branch `feature/final-product` (not pushed, `master` untouched); DA3 installed here; R-105 – R-116
   added to `runs.tsv` (the agent had left them out on 2026-11-23). Started: R-148.
 - Later: R-148 stopped at 12:21:52 at Umair's request, no model; nothing is started again until he asks.
+- Later (Umair: "merge it ... test the deployed app and ci stuff make sure it clears"; Zaid works on compression):
+  **PR #44 merged** to `master` (`6450098`) with every check green; CD green; app **v0.3.10** released (pending change
+  217101b; v0.3.9 changelog line added, the condition Umair set on 2026-11-23). The merged pipeline has still not run end to end.
+  Deployed site tested in Chrome 158 (Intel GPU, desktop): CORS and files of all 8 published scans fine, 7 of 8 direct
+  viewer links render. Problems: (1) `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9` shows a 404 page (with HTTP 200):
+  `mergeProjects.ts` replaces the listed copy by the hand-written `scan-008`; (2) Projects and Dashboard request
+  thumbnails that are not deployed (10 URLs, HTTP 400); (3) the Projects header shows demo numbers and a demo user.
+  Not tested: phone browser, measuring, size cards, the APK on a phone.
+- Next: fix (1) – (3); server runs the new recipe (2.3); full `--auto` test (new run ID, R-149) when Umair says so.
+- Later (agent for Umair, worktree `../BuildScan3D-final`; Umair: finished product by 2026-12-06, report parked; no
+  GPU run until he says "run it"): Tayyab's `fix/viewer-perf` / `feature/ux-security` are not on origin, so nothing
+  to merge first. Website problems reproduced on the deployed site with headless Chrome screenshots: (a) the 404
+  page on `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9`; (b) the error cards are local-only `/splats/*.spz`
+  (newroom-v9e2e: "Failed to fetch … newroom_v9e2e.spz: 404"); (c) the 10 HTTP 400 thumbnails were never committed
+  (only `scan_008_plan.png` exists anywhere), the cards showed their alt text; (d) demo header. Fixed on
+  `fix/site-cards`: alias id for the replaced copy, `/api/local` (local splats + demo switch), `ScanThumbnail`
+  placeholder, Dashboard on `useAllProjects`, team chip (D-102), demo cards hidden on the deployed site (D-103), real
+  featured card. Checked in a local production build in deployed mode (`SCANS_LOCAL=0` + the R2 URL): Projects lists
+  the 8 published scans, 8 / 8 ready / 0 / 0; local mode keeps the demo cards. **Not checked:** splat rendering
+  (headless Chrome here stays on "Loading" for every scan, also scan #7 on the unchanged site; the GPU flag crashed
+  Chrome), phone layout. Umair answered eight questions (all as recommended except scan #8, where no recommendation
+  was given): D-082, D-092 rejected, D-102 – D-106; R-148's `work_auto1` / `work_auto1_sfm` (3.1 GB) kept for now.
+  Server (#31 / #32) on `feature/server-auto` (fast-forwarded onto `fix/site-cards`): v9 default, `BUILDSCAN_RECIPE`
+  v9 / auto, tag per job, GPU queue, `=== all done` check, results in `/status` / `/jobs`, read-only recipe in
+  `/config`, `BUILDSCAN_AUTOPUBLISH` (off); `toolpaths.colmap()` prefers `bs-colmap2` (D-082). Tests in a scratch
+  venv from `tests/requirements.txt` (bs-server's Python; the system Python has no venv module): 346 passed,
+  1 skipped (keytool); ruff clean; `next build` + eslint clean (one old warning in `ExportModal.tsx`); server started
+  in dry_run on port 8917, `/config` answers `pipeline v9, recipe v9`.
+- Runs: none (R-149 waits for Umair's "run it"). Decisions: D-082, D-092 (rejected), D-102 – D-106; OD-7 / OD-16
+  settled by D-105. Nothing pushed, `master` untouched.
+- Next: Umair looks at the site in his Chrome / phone and says whether to push + PR `fix/site-cards` then
+  `feature/server-auto`; Dashboard demo panels (STATUS §7.10); "run it" → R-149 (`run_full.sh … -- --auto`,
+  tag not auto1); D-106 app hint (new app version on merge); OD-20 before exposing the server.
+
+## 2026-11-30 (night) · Umair + agents (orchestrator session from NEXT_SESSION_PROMPT.md) · feature/server-auto
+
+**WAITING FOR UMAIR**
+1. RunPod / remote recipe (OD-7, RunPod part): (b) keep v3 there and say so in the docs *(agent's recommendation for
+   the freeze)*, (a) port to v9 (several days, image rebuild, paid pod tests), (c) hide the remote modes. Also: does
+   the image `umairishuman/buildscan-gpu:latest` exist, and is the friend's PC still available?
+2. Check the deployed preview of PR #45 / #46 in Chrome and on the phone (splats, `/viewer/run-umair-scan_008_7b486c855ed6_r1116w9`);
+   headless Chrome here cannot render splats.
+
+- Did: session started 19:2x from the brief (NEXT_SESSION_PROMPT.md); records read, open runs checked
+  (`run_times.py check`: 0 FAIL, 43 WARN, no open run). Run number: the brief's R-149 – R-157 are already Zaid's
+  (`origin/feat/splat-compress`, compression runs of 2026-11-30), so the scan #6 `--auto` run is **R-158** (D-091 /
+  D-096 rule); D-112 is still free. The first `git push` was refused by Claude Code's permission check; Umair then
+  confirmed in the session ("Yes, all branches"): push `fix/site-cards`, `feature/server-auto` and the agents' own
+  branches and open PRs, never merge (as D-108). Pushed both; PRs
+  [#45](https://github.com/Umairishuman/BuildScan3D/pull/45) (`fix/site-cards` → `master`) and
+  [#46](https://github.com/Umairishuman/BuildScan3D/pull/46) (`feature/server-auto` → `fix/site-cards`), CI pending.
+  Agents started (each in its own worktree, branch from `feature/server-auto`): Track D step 1 pathfinding design
+  (opus, `feature/app-pathfinding`), Track C upload token (sonnet, `feature/server-token`), Track B Dashboard panels
+  (sonnet, `fix/dashboard-real-data`), Track F RunPod survey (haiku, read-only, finished). Umair: after these, **at
+  most 2 agents at a time** (usage limit).
+- RunPod survey (checked by the orchestrator against the files): local server = v9 (`server/pipeline.py:62`,
+  `BUILDSCAN_PIPELINE` default v9); RunPod and remote SSH run the v3 `PIPELINE_COMMANDS`
+  (`server/runpod_client.py:314`, image `umairishuman/buildscan-gpu:latest` at line 111); `docker/Dockerfile.gpu`
+  has no bs-colmap2, DA3 weights, semantic env or `run_full.sh`; PROCESSING_GUIDE line 148 already says "not ported".
+  Hub image contents not confirmed.
+- Runs: R-158 scan #6 `run_full.sh … auto2 -- --auto`, GPU COLMAP, started 2026-11-30 19:27:49 in screen `r149`
+  from `BuildScan3D-final` @ 5db49d8 (running; `SFM_RUNNING` flag set for the agents).
+- Decisions: none new (push confirmation falls under D-108).
+- Next: close R-158 and write the D-105 outcome (D-112); agent results → PRs; Track D steps 2 – 5 one after the other.
+- Later the same night: CI on #45 and #46 green ("CI passed"; #45 web build + hygiene, #46 Python 3.10 – 3.12 + web
+  build; Android skipped, no app change); Vercel previews in STATUS §7.10. Umair: **at most 2 agents at a time**
+  → D-112, CLAUDE.md §6 (Umair) and NEXT_SESSION_PROMPT.md updated; the brief's next-number line corrected (R-158).
+  OD-7 row: RunPod options added. STATUS §7.1 / §7.7 / §7.10 and "Last updated" updated.
+- Track C (agent, sonnet, `feature/server-token`, finished): D-111 server part in `server/main.py` (token middleware,
+  `/config` from the PC only, name check, size limit 4096 MB default), `scripts/jobs.py` and `server/test_upload.py`
+  send the token, 18 tests in `tests/test_server_security.py`, PROCESSING_GUIDE "Server security", MAP rows; commits
+  45bef46, cf11243, c9856f2, 3aa1bb2. Not run locally (SfM flag; ruff not installed on this PC); the agent's own push
+  was refused by the permission check, the orchestrator pushed it under Umair's "Yes, all branches":
+  [PR #48](https://github.com/Umairishuman/BuildScan3D/pull/48), CI pending. docs/SECURITY.md is not on this PC
+  (Tayyab's `feature/ux-security`), so its S1 – S4 lines wait for him. Umair: orchestrator's job is assignments,
+  logging and tracking; agents do the work.
+- Track B (agent, sonnet, `fix/dashboard-real-data`, finished for now): D-110 in `DashboardHome/*`, `dashboard/page.tsx`,
+  `useAllProjects.ts` (+ `demos` flag), MAP row; commits aec5b57, a49f939; pushed by the agent,
+  [PR #47](https://github.com/Umairishuman/BuildScan3D/pull/47) → `feature/server-auto`, CI green (checked by the
+  orchestrator: web lint / types / build, Python 3.10 – 3.12). Deployed mode: real scan count, labelled rooms, latest
+  scan, recently processed; worker card, New Capture and demo quick actions hidden. Local eslint / build and the
+  headless screenshots are not done (SfM flag): to do after SfM. Not checked in a real browser or on a phone.
+- PR #48 CI green (Python 3.10 – 3.12 lint + tests, so the 18 new security tests and ruff ran there; not locally).
+- Track D step 1 (agent, opus, `feature/app-pathfinding`, finished): `docs/progress/PATHFINDING_PLAN.md` + MAP row,
+  f6ddda3, not pushed. Floor grid 20 cm (128 × 128) from CoverageMap's changed voxels on the ~5 Hz coverage task (GL
+  thread only copies the view matrix); wall column covered when seen from ≥ 3 of 8 azimuth bins; coverage % over 16
+  sectors; spin warning (> 90° in 3 s, < 0.3 m moved); nearest uncovered wall as target with a loop bias; tilt hint from
+  ceiling / floor footprints; "room done" rule; message debouncing; 18 plain-Java classes in
+  `com.buildscan3d.app.guidance` + 14 JUnit tests; minimal core vs nice-to-have. All thresholds are initial values, all
+  costs estimates; nothing measured. Five scope questions (plan §11) asked to Umair.
+- Umair answered the plan's §11 questions (all as recommended) → **D-113**: minimal core only, spin warning until the
+  loop is closed, dots green at ≥ 3 directions, scan #2 pose trace allowed as test fixture. Track D step 2 (planner
+  classes + JUnit + CI step) given to the same opus agent on `feature/app-pathfinding`.
+- Track F E2E checklist (agent, haiku, `docs/e2e-checklist`, finished): CHECKS_FOR_UMAIR.md section G (G0 – G12) for
+  the 2026-12-02 test, fcbd8dd, [PR #49](https://github.com/Umairishuman/BuildScan3D/pull/49) → `feature/server-auto`.
+  Its branch carried four unpushed record commits of `feature/server-auto`; the orchestrator pushed that branch so #49
+  shows only the checklist. MAP row updated by the orchestrator. Findings: the server needs `PROCESSING_MODE=local`
+  (main checkout's `.env` has none → dry_run); PROCESSING_GUIDE gives Windows commands; stage counts differ (STATUS 15,
+  `buildscan watch` 16, `server/pipeline.py` 19); the deployed site builds from `master`, so #45 / #47 are not live
+  until merged; D-105 / D-109 name R-149, the run is R-158 (decisions not rewritten; D-114 will cite R-158).
+- R-158 at 19:41: matching done, `global_mapper` running (8 GB RSS, 14 GB RAM free), no errors so far.
+- PROCESSING_GUIDE fix (agent, haiku, pushed onto PR #48 as 75c777b): Linux commands (`scripts/start_server.sh`,
+  `scripts/buildscan server start|stop|log`, `python3 scripts/jobs.py`), `PROCESSING_MODE=local` required (default
+  dry_run, `server/main.py:303`), stage count: job progress over 19 names (`server/pipeline.py:42-43`), a default v9 job
+  runs 16, `--auto` adds analyze / sensor / densify; STATUS's "15 stages" corrected by the orchestrator. Not confirmed:
+  progress % on a 16-stage job; nothing run. The first token agent's worktree branch is behind (3aa1bb2).
+- Track D step 2 (opus agent, `feature/app-pathfinding`, finished): plain-Java `guidance/` package (CoveragePlanner,
+  FloorGrid, RoomModel, SpinDetector, TargetChooser, TiltAdvisor, HintArbiter, Debouncer, QualityFeedback, …), hooks in
+  CoverageMap (changed voxels; dots green at ≥ 3 / yellow 2 / red 1), QualityMonitor (QualityReason), CaptureActivity
+  (tick on the coverage executor, state not shown yet); 13 test classes + scan #2 pose fixture (472 rows); CI step
+  `testDebugUnitTest`. Commits 308c639 … 7f9c124, pushed, no PR yet. CI run 46445035321 green (checked: 70 tests,
+  0 failed; APK built; lint). Departures → asked Umair → **D-114** (second spin rule, walk 0.8 m, room done 65 %).
+  Not compiled locally (no JDK), nothing on a phone. CI shows old ruff warnings in `src/arcore3dgs/ba.py` (F841, F401).
+- Track B finished (sonnet agent): eslint + `next build` green locally, headless screenshots desktop + 390 px both
+  modes (looked at by the agent and the orchestrator), "1 scan" plural fix 942fcb0, PR #47 description updated, CI
+  green. Turbopack refused a symlinked `node_modules` outside the project; the agent used a hardlinked copy in its
+  worktree (`.claude/worktrees/agent-ac4296a4cd9766663`; shares files with BuildScan3D-final's node_modules, must not
+  be written into). Leftover found: "FYP demo workspace" under the team chip.
+- "FYP demo workspace" fix (haiku agent, PR #47, 1f4ac97): `DashboardHome/TopBar.tsx:187` shows "Final-year project"
+  on the deployed site (demo text kept locally via `demoMode`); `Navbar.tsx:162` has no demos flag, so it says
+  "Final-year project" in both modes. The agent also added a §8 line to prototype/web-ui/STATUS.md on that branch:
+  merging #47 into `feature/server-auto` will conflict with the orchestrator's §8 line there (keep both lines). CI green after 1f4ac97 (web build, Python 3.10 – 3.12).
+- Track D step 3 (sonnet agent, `feature/app-pathfinding`, finished): MiniMapView (room-fixed, walls amber < 3
+  directions / green covered, path, target ring, phone triangle), quality card (reason + fix, green / amber / red),
+  guidance card (arrow, walk hint, tilt line; "Tracking paused" when tracking is lost), summary card (badge, quality and
+  coverage bars, ceiling / floor %, loop yes / no, "Not recorded well" list) replacing the text dialog; wiring in
+  CaptureActivity's existing ~5 Hz UI update, `QualityMonitor.notBadPct()`; PATHFINDING_PLAN §12.2 lists departures
+  from the mock-ups. Commits 5f911a8, 7fa4d11, 9e1f778, 66857df; CI run 46449256016 green (checked: 70 tests, 0 failed;
+  APK `app-debug-apk`). Lint report not read. Nothing on a phone. Steps 4 (token field) + 5 (app PR) given to the same agent.
+- Track D step 4 (same sonnet agent): app side of D-111, `UploadToken.java` (OkHttp interceptor; empty token → no
+  header, today's behaviour), Server-tab "UPLOAD TOKEN" card (masked, show toggle), header on the upload-server
+  clients only (not the GitHub update check), `UploadTokenTest` (5); f2157ec; CI run 46450222552 green (checked: 75
+  tests, 0 failed; APK). Step 5: the agent's `gh pr create` was refused by the permission check; the orchestrator opened
+  it under Umair's "Yes, all branches": [PR #50](https://github.com/Umairishuman/BuildScan3D/pull/50)
+  (`feature/app-pathfinding` → `feature/server-auto`, 12 commits, body with "Not tested on a device"). Track D code is
+  complete; nothing tested on a phone; lint report not read.
+- PR #50 CI green (all jobs incl. Android debug build; APK in Actions run 46450714672, artifact `app-debug-apk`).
+- **R-158 closed** (21:07:14, 99.4 min, exit 0; `--auto` analyzer chose normal SfM): SfM 31.1 / train 36.5 / model 87.5
+  min vs R-101 148.2 min total; height 3.042 m, closed, but 4 walls (2.61 × 4.01 m rectangle) instead of R-101's
+  7-wall L, floor 10.7 vs 19.78 m², 8 vs 11 fixtures (door, window, 2 switches missing); render score not measured.
+  Verdict **inconclusive**. R-159 opened (opus agent, layout only, CPU): current code vs pre-R-147 code on R-158's model,
+  current code on R-101's model. runs.tsv: R-101's missing stage times filled from its files by `run_times.py
+  update`; `check` 0 FAIL.
+- **R-160 closed** (sonnet agent, 21:09:31 → 21:10:53, GPU): render score of R-158. R-101's protocol is not valid across
+  SfMs (R-158 on R-101's cameras 20.72 / 0.596; same metric frame, 0.34 cm / 0.12° median offset, own photos). Own
+  cameras, same 64 frames: R-101 23.55 dB / SSIM 0.849, **R-158 22.83 / 0.803** (−0.72 dB). Added to R-158's result.
+  Verified by the orchestrator against `eval_r160/*/metrics.json`. Kept.
+- **R-159 closed** (opus agent, 20:59 → 21:33, GPU because layout.py needs CUDA): R-147 rule not the cause (with and
+  without it byte-identical). Cause: an 8.16 m "phantom wall" of 5 small patches on one line (gap 4.14 m, 0.4 % of the
+  strongest wall) crosses the L and drops its real walls (`layout.py:191-199`, `:288-299`). Fix 4ff52d4 on
+  `exp/r159-layout-lshape` (pushed, no PR): R-158's model → 6 walls / 6 corners, closed; R-101 byte-identical; 7 other
+  models unchanged or ≤ 2 mm, scan_003 one free wall end longer. Not tested on Tayyab's tape-room models. Verified by
+  the orchestrator with `cmp` and the layout.json files. Questions to Umair: the fix, and D-115.
+
+
+## 2026-11-23 (compression) · Zaid · `feat/splat-compress`
+- Did (agent for Zaid): found the compression work (`feat/splat-compress`, v1 / v2 notes) and the remaining tasks in
+  COMPLETION_PLAN Step 5 (5.1, 5.2, 5.4, E5, E6). Merged `origin/master` into `feat/splat-compress` (no conflicts). Wrote
+  the v3 GPU compression plan and first code in `src/splat_compress/v3_gpu/` (config-driven prune / SH reduce / VQ
+  stages, writers for PLY, `.spz`, `.ksplat`, `report.json`, `evaluate.py`) and `tests/test_splat_compress_v3.py`
+  (15 pass on CPU torch 2.15 in a scratch venv; with defaults v3 equals the v1 script's output). MAP.md and STATUS §7.10
+  updated.
+- Runs: none (no GPU run yet; nothing to put in TRAINING.md).
+- Decisions: none made. Open: which branch carries the work (agent recommended `feat/splat-compress`, Zaid has not
+  answered); OD-1 `.spz` vs `.ksplat` and OD-4 stay open.
+- Problems: lab GPU (`gpu-lab-precision-3680`) reachable over Tailscale (ping via relay, port 22 open) but SSH not set
+  up: Linux username unknown and the new public key is not installed there. The teammate's concern about the existing
+  compression code is not known yet.
+- Next: SSH to the lab GPU, then STATUS §7.10 "Compression v3" items (a) to (g).
+
+## 2026-11-30 (compression on the lab GPU) · Zaid · `feat/splat-compress`
+- Did (agent for Zaid): reached the lab PC (`gpu-lab-precision-3680`, Umair's, RTX 4000 Ada) over Tailscale + SSH after the
+  Tailscale SSH rule failed (`User in dst are only allowed from same user`); Tailscale SSH was switched off there and the
+  login is by password (no key installed, Umair did not want account changes; the password is stored encrypted for this
+  Windows user outside the repo). Code is developed on Zaid's PC, copied to `~/zaid_compress` on the lab PC and run there
+  with Umair's `bs-ns` env; Umair's repo is only read. First GPU run of `src/splat_compress/v3_gpu`: R-149 (v3 equals v1
+  byte for byte, GPU k-means 8x faster than CPU, `evaluate.py` works, quality / size table, `.spz` sizes).
+- Runs: R-149 (kept, one scan).
+- Decisions: none made (OD-1 `.spz` vs `.ksplat` and OD-4 still open; R-149 adds numbers for them).
+- Problems: Umair should change the account password (it was shared in a chat). `evaluate.py` needs the activated `bs-ns`
+  env (compiler for gsplat). `.spz` quality needs a decoder; no `.ksplat` converter on the lab PC.
+- Next: decode `.spz` for a quality number; get `create-ksplat.js` and measure `.ksplat` on the same scan; second scan;
+  render-based pruning stage (not written); then the table for COMPLETION_PLAN 5.4 / E6.
+- Later (same day): R-150: render-based significance pruning stage (`src/splat_compress/v3_gpu/significance.py`, 3 commits + tests)
+  against opacity x volume pruning on scan #3: 30% of splats dropped keeps 36.4 dB vs 31.4 dB (50%: 30.4 vs 24.4; 70%: 26.4
+  vs 13.8), scoring views disjoint from the evaluation views (a first run overlapped and was re-done). The agent also merged
+  `origin/master` again (172 commits; master had taken R-148, so this run's first number R-148 became R-149). No decision made.
+  Next: combine with SH reduction and `.spz` / `.sog`, decode with `spz_quality.py`, browser load time with `viewer_perf.mjs`.
+- Later: R-151: pruned splats -> `.spz` -> decoded with `spz_quality.py` against the original (87 held-out frames): keep SH 3
+  and prune (20 %: 8.5 MB, 35.89 dB) rather than cut SH (SH 1: 9.5 MB, 33.94 dB). Not measured: `.sog` (npm install on the lab
+  PC was blocked by the permission system and is waiting for Zaid's answer), browser load time of the bundles. No decision made.
+- Later: Zaid approved the `npm install` on the lab PC (own folder, `--ignore-scripts`). R-152: `.sog` vs `.spz` vs PLY with the
+  new depth-difference check (`evaluate.py`, commit e9c068f): `.sog` 35 % smaller than `.spz`, sub-millimetre median depth
+  change, pruning moves surfaces more than the encoders do. Not measured: browser load time of `.sog`. No decision made.
+
+## 2026-11-30 (compression, second session) · Zaid · `feat/splat-compress`
+- Did (agent for Zaid): worked from Zaid's instruction that all compression and evaluation run on the lab GPU and that the result must be judged in the real web viewer.
+  New code in `src/splat_compress/v3_gpu/`: `.sog` writer and decoder (splat-transform, config-driven), `sweep.py` (pruning fraction x encoder, each file decoded and scored against the
+  original), `bundle.py` (per-label-group web bundle like `export_web.py`, with `scan.json` / `mesh.glb` from a template, merged-bundle quality, optional depth / PSNR budget for the
+  pruning fraction), `evaluate.Reference` (renders of the original cached), significance scoring over all non-held-out views (`exclude_eval_views`), peak GPU memory in `report.json`,
+  config files for the sweeps; 33 unit tests (CPU and lab PC). New scripts: `viewer_loadtime.mjs`, `viewer_shots.mjs`, `throttle_proxy.mjs`. Built the real viewer in a temporary
+  git worktree outside the repo (`npm ci`, `next build`, `next start`) and measured bundles of scans 003 / 007 / 008 in headless Chrome. MAP.md, PLAN.md, STATUS §7.10 / §8 updated.
+- Runs: R-153 (stress test, scan_008 621 MB), R-154 (matrix on four big scans, 17 bundles), R-155 (browser load times, found SOG v3 renders wrongly), R-156 (`.sog` dials after the `-H`
+  fix), R-157 (SOG v2: bundles, matrix, pictures, load times). All closed; `scripts/run_times.py check`: 0 FAIL.
+- Decisions: none made (format, palette error and pruning fraction are Zaid's; options and a recommendation are in STATUS §7.10).
+- Problems found: (1) scoring significance over 60 of 112 views drops splats other views need (unpruned PLY 82 dB): fixed, all views are used; (2) splat-transform's `-H` is an action after
+  the input file, it was silently ignored (R-154 error 1); (3) **Spark 2.3.1 cannot display SOG v3** (the splat-transform default): needles in the viewer; `.sog` is now written as v2;
+  (4) my first browser harness missed the Spark worker's downloads and Chrome's network emulation hung it: replaced by a throttling proxy; (5) a broad `taskkill` of Chrome was refused by the
+  permission system (it would have closed Zaid's own browser) and a later clean-up matched only my own shells: test processes are now stopped by PID only.
+- Next: Zaid chooses the format / preset; integration as a `webc` step in `scripts/run_full.sh` (needs Zaid's go-ahead, files are Umair's / Tayyab's); phone test; LoD; why the worst-view
+  depth is 35 – 70 mm on scans 006 / 007 for every encoder; Umair to change the lab PC password. Nothing pushed.
+- Later (same day, `feature/measure-markers`, from `feat/splat-compress`): Zaid asked that measurements be visible on the scan. Cause: opaque markers / a 1-pixel line under transparent splats.
+  `MeasurementTool.ts` rewritten (constant-size markers, line, label, live preview, return to the viewpoint), `SplatCanvas.tsx`, `Canvas3D.tsx`, `MeasurementsPanel.tsx`, `viewer/[id]/page.tsx`;
+  tsc / eslint / build clean, one headless-Chrome run. Also measured the viewer lag on Zaid's PC: the CPU picking raycast (`raycastable: true`), not the compression (fix waits on Tayyab's `fix/viewer-perf`). No decision made.
+
+## 2026-12-01 (compression: format chosen, `webc` stage) · Zaid · `feature/webc-stage` (from `feat/splat-compress`)
+- Did (agent for Zaid): asked Zaid for the two open choices of STATUS 7.10; **Zaid chose option A** (`.sog` v2 per group, palette error 3, 0 % pruning) and **allowed the integration**. Recorded as **D-115** (OD-1 settled for the web bundles; `.ksplat` never measured) and made `src/splat_compress/v3_gpu/config.web.json` + a unit test (37 tests: all pass on CPU; on the lab PC 36 pass and the one CPU-only test is skipped). New branch `feature/webc-stage`: stage `webc` at the end of `scripts/run_full.sh` (rewrites the bundle `web` made, in place; old `.spz` moved to `gs_<tag>/web_spz/`, `report.json` to `gs_<tag>/webc_report.json`; `WEBC=0`, a missing `tools/splat-transform` or a failure keep the `.spz` bundle and are not recorded as done), step 9 in `scripts/setup_linux.sh` (`splat-transform` 3.12.0 into `tools/splat-transform`, now in `.gitignore`), `webc` in `server/pipeline.py` and `scripts/watch_run.py` stage lists (a test ties the server list to `run_full.sh`), lines in COMMANDS / RUN_PIPELINE / PROCESSING_GUIDE; `bundle.py` refuses a group the template lacks, `writers.py` finds npm's `.cmd` shim on Windows. MAP, STATUS 7.10 / 8, PLAN updated.
+- Runs: **R-161** (the stage end to end on the lab PC, scans 003 and 008, guard paths, viewer check of scan_003): per-group bundle 17 % (003) / 27 % (008) smaller than the `.spz` bundle, 44.06 / 41.06 dB against the original splat, 16 / 24 s; closed, `run_times.py check` 0 FAIL.
+- Decisions: D-115 (Zaid). The 22 - 30 % quoted for option A was the whole-file matrix; the per-group bundles save 17 / 27 % (R-161).
+- Problems: four stage bugs found by the guard runs and fixed before the real runs (a failed stage logged as done, an exit status 1, a raw tab in an `awk` format, `report.json` with a local path inside the published bundle folder; R-161 errors 1 - 4); `splat-transform` on the CPU / llvmpipe / Intel adapter does not finish in minutes, only the NVIDIA adapter (default here) takes seconds (R-161 error 5). The agent's edits through the tool lost backslash escapes twice (caught by `bash -n` and `cat -A`).
+- Later (same day): **R-162**, the worst-view depth difference of scans 006 / 007 (STATUS 7.10): it comes from far surfaces seen through openings (original depth 6 m and farther: p95 59 - 165 mm for `.spz` and `.sog`; under 4 m 0.4 - 5.1 mm); the worst views look out through the open roof (007) or a window (006). New optional `evaluate.depth_max_m` (off by default, 38 tests pass; with 4 m the worst view is 4.7 - 11 mm). No decision made (a value for the cap / for `bundle.budget` is Zaid's).
+- Later (same day): **R-163**, the matrix and the preset-A bundles on scans 001, 002 and newRoomAttemptSadness (3 min on the lab PC): preset A 29.8 / 31.0 / 22.8 % smaller than `.spz`, +7.0 / +6.2 / +8.3 dB; bundles 33.6 % (001) / 29.6 % (002) smaller than Umair's `.spz` bundles. The report table has seven scans now. No decision made.
+- Later (same day): Zaid asked for `feature/webc-stage` to be merged into `feat/splat-compress` so the one branch can be pushed to `master` later (not now); fast-forward merge done, 0 behind `origin/master`, nothing pushed.
+- Later (same day): Zaid asked why `.sog` and not the proposal's `.ksplat`, and to run the same GPU code on `.ksplat`. **R-164**: got GaussianSplats3D's `create-ksplat.js` (not in the npm package; fetched the 46-line script from GitHub, read it, `three` installed next to it, all in `~/zaid_compress/ksplat/`) and ran the same sweep on scans 003 / 006 / 007 / 008 (8 min): `.ksplat` is 2.2 - 2.4 x the `.spz` and 3.0 - 3.4 x the `.sog` size at SH 3, with lower picture quality than `.sog` (-2.1 to -6.7 dB) and +1.2 - 2.5 dB over `.spz`; positions are more precise. New `config.ksplat.json`. No decision made (D-115 stands).
+- Later (same day): Zaid: "run the full pipeline with webc and test it". **R-165**: scan 002 from the raw recording with R-030's recipe on the lab PC, in a copy of the branch under `~/zaid_compress/full/` (Umair's envs and the recording linked read-only): 42.2 min against R-030's 50.2, no errors, `webc` ran last in 14 s, `.spz` 12.25 -> `.sog` 8.94 MB (27 % smaller), 43.42 dB; `--from webc` and `--from web` restarts work; the bundle loads in the viewer in 1.37 s (`.spz` 1.32 s) and looks like the `.spz` one. The room's layout and floaters are wrong as in R-030 and in Umair's earlier model (not touched). Found: Tayyab's `feature/auto-pipeline` has its own opt-in `COMPRESS=sog` (second bundle) that overlaps with `webc`; records now use R-165 (R-161 - R-179 are Zaid's / Umair's, Tayyab continues at R-184). No decision made.
+- Not done (kept below for the earlier run): a full pipeline run with `webc` (only `--from webc`), Windows RTX 3070 PC, `scripts/buildscan run` / server path, phone, push / PR / merge (Zaid has not asked; Umair and Tayyab own the edited shared scripts).
+- Next: Zaid decides about merging `feature/webc-stage` into `feat/splat-compress` and a PR; Umair / Tayyab review `run_full.sh`, `setup_linux.sh`, `server/pipeline.py`, `watch_run.py`; worst-view depth on scans 006 / 007; phone test; LoD.
+
+## 2026-11-30 · Tayyab (agent, `feature/auto-pipeline`)
+
+- Tayyab: "ok immediately start ... finish it all". **R-180**: R-147's layout rule dropped one-sided surfaces (R-145, 13 %);
+  made two-sided and measured before / after on nine models. Corrections to R-146 / R-147 in TRAINING: the "+1.22 dB"
+  comparison, "identical" (was inferred), the scan_009 claim, the SfM time split, two unrecorded probe runs.
+- Licences read: OD-17 updated, **OD-21** new (CLIP's model card puts deployed use out of scope).
+- Final report: chapter 10 rewritten (the mid report's plan is mostly built; team to confirm), chapter 3 status table,
+  chapters 7 / 8 / 8b, PDF rebuilt. Merge rehearsal: only three record files conflict; pytest on the combined code passes.
+- Later the same day: Tayyab answered the open decisions with "all as recommended": **D-120** (`--auto` default; server and
+  `scripts/buildscan` left to Umair), **D-121** (ALIKED weak-texture only, built as `--weak_aliked`, off until Tayyab settles
+  the licence), **D-122** (R-145 in the demo without its height; local bundle patched in both trees, original kept as
+  `gs_auto4/scan_with_height.json`, `plan.png` renamed because the height is printed on it; viewer change on
+  `feature/ux-security` 9c057b1), **D-123**, **D-124**, **D-125**. **R-181** started (tests `--weak_aliked` on scan_009).
+- Report: app / server / usability section drafted for Umair, security review, stale paths and times in chapters 1, 4, 9, 10
+  and the appendices, long lines. Drafts: `DEMO_SCRIPT.md`, `UAT_SHEET.md`, slides. None reviewed by a person.
+- Next: Tayyab: licence question (OD-17), push and PRs, review the drafts. Umair / Zaid: report TODOs, FINAL_PLAN M1 - M4.
+
+## 2026-12-01 · Tayyab (agent, `feature/auto-pipeline`)
+
+- Tayyab: "i believe zaid pushed compression part, can you pull it merge with our pipeline". `origin/feat/splat-compress`
+  @ 481088c merged (6437e30; only record files conflicted, both sides kept). It brings compression v3, the measurement
+  markers and `origin/master` v0.3.10. New: `scripts/compress_bundle.sh`, `COMPRESS=sog` in `run_full.sh` (opt-in, writes a
+  second bundle). Zaid's proposed command would have used 60 scoring views (config default), which R-153 found harmful; the
+  script uses every non-held-out view.
+- **R-182** (three models, `.sog` against `.spz`); **R-181 closed** (stopped, no model); the end of a killed run no longer
+  reports status 0. Our R-148 / R-149 and D-101 - D-106 clashed with Umair's and Zaid's: now R-180 / R-181, D-120 - D-125.
+- pytest on the merged code: all pass except three of Umair's GPU-fallback tests (Windows only, same without our commits);
+  Zaid's tests pass here with plyfile. tsc and `next build` ok.
+- Next: OD-1 (Zaid, Tayyab); merge `feature/ux-security` by hand (two viewer files conflict); Umair's layout fix and ours together.
+
+## 2026-12-01 (evening) · Tayyab (agent, `feature/integration`)
+
+- Tayyab: "check what umair worked on", "ok do all whats best", "keep whats better, and merge that to origin master and leave a note".
+  All branches merged on `feature/integration` (Umair #45 - #49, Zaid's latest push with `webc`, ours with `fix/viewer-perf` and
+  `feature/ux-security`); hand-merged: `MeasurementTool.ts` / `SplatCanvas.tsx`, `run_full.sh`, the OD table, `android/CHANGELOG.md`
+  (git had put four unreleased lines under v0.3.10).
+- **R-183** (Umair's layout fix + ours: breaks R-146), **R-184** (same test, later: 8 of 9 identical, kept), **R-185** (`webc` on
+  Windows: two bugs fixed). Decision **D-126**. Our runs renumbered R-180 - R-185 (Zaid used R-161 - R-164).
+- Report: server, token, capture guidance, `.ksplat`, scan #6, key rotated; PDF rebuilt. Note for the team:
+  [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md).
+- Next: Umair: scan #6 layout, server recipe, 2 December end-to-end test; Zaid: phone, report paragraphs; all: freeze.

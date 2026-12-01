@@ -1,0 +1,18 @@
+{
+  "significance": {"stride": 1, "max_views": 0, "exclude_eval_views": true},
+  "sweep": {
+    "drop_fractions": [0.0, 0.1, 0.2, 0.3],
+    "sh_degree": null,
+    "encoders": [
+      {"name": "ply", "format": "ply"},
+      {"name": "spz", "format": "spz"},
+      {"name": "sog", "format": "sog"},
+      {"name": "sog_e2", "format": "sog", "set": {"sog.sh_color_error": 2}},
+      {"name": "sog_e12", "format": "sog", "set": {"sog.sh_color_error": 12}},
+      {"name": "sog_H1", "format": "sog", "set": {"sog.filter_harmonics": 1}},
+      {"name": "sog_H0", "format": "sog", "set": {"sog.filter_harmonics": 0}},
+      {"name": "sog_w9", "format": "sog", "set": {"sog.webp_effort": 9}}
+    ],
+    "keep_files": false
+  }
+}

@@ -143,7 +143,7 @@ export default function LoginPage() {
             <div className="text-center pt-1">
               <button
                 type="button"
-                onClick={() => alert("Password reset link sent to demo email")}
+                onClick={() => alert("This prototype has no user accounts yet, so there is no password to reset: any details sign in.")}
                 className="text-xs text-[#2563eb] hover:text-[#1d4ed8] hover:underline font-medium transition-colors cursor-pointer"
               >
                 Forgot password?
@@ -151,15 +151,17 @@ export default function LoginPage() {
             </div>
           </form>
 
-          {/* Security & Compliance Badges */}
-          <div className="w-full flex items-center justify-center gap-3 mt-12 pt-4">
-            <div className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-[#e2e8f0] bg-white text-[11px] font-medium text-[#64748b] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-              <Lock className="w-3.5 h-3.5 text-[#64748b]" />
-              <span>256-bit encrypted</span>
-            </div>
-            <div className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-[#e2e8f0] bg-white text-[11px] font-medium text-[#64748b] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#64748b]" />
-              <span>SOC 2 compliant</span>
+          {/* Honest status instead of compliance badges this prototype does not have (security framework, docs/SECURITY.md) */}
+          <div className="w-full mt-12 pt-4">
+            <div
+              role="note"
+              className="flex items-start gap-2 py-2.5 px-3 rounded-xl border border-[#e2e8f0] bg-white text-[12px] leading-relaxed text-[#475569] shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+            >
+              <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#64748b]" />
+              <span>
+                Prototype sign-in: there are no user accounts yet, so any details continue to the dashboard. Published
+                scans can be opened by anyone with the link.
+              </span>
             </div>
           </div>
         </div>

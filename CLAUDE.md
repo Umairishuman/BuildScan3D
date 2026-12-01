@@ -125,6 +125,10 @@ and changes need agreement.
 - **Branches:** wants to use (and try out) the feature-branch flow: a new branch per piece of work, tested before it is
   merged.
 - **Decisions:** do not decide for him. Bring every choice to him with options and a recommendation; record his answer in DECISIONS.md.
+- **At most 2 agents at a time** (2026-11-30, D-112): he has to keep his usage limit in check. An orchestrator starts a
+  new subagent only when fewer than two run; small git / CI / record steps it does itself.
+- **Pushing:** allowed for `feature/`, `fix/`, `docs/`, `ci/` branches and PRs in the session that D-108 names
+  (confirmed again 2026-11-30 night for the agents' branches too); never merge, never `master`, never force-push.
 - **Runs are always closed** (2026-11-23): every TRAINING.md entry gets its end time, stage times, result and verdict
   as soon as the run ends (failed, stopped or never started too: say so and why), and its index row gets the time and
   verdict; never leave "(running)", "(pending)", "none so far" or "waiting" on a run that is over. At the start of every

@@ -1,6 +1,12 @@
 \chapter{Testing and Early Validation}
 \label{ch:testing}
 
+\noindent\textit{The test tables and results in this chapter are those of the mid evaluation (October 2026, v6
+recipe); results of the current pipeline are in Chapter~\ref{ch:evaluation}. On 28~November~2026 the suite had
+20 test files; 327 tests passed and one failed (the app changelog check, fixed on the branch
+\texttt{feature/ux-security}).}
+% TODO(team): final numbers from CI after the merge; new files in the test table.
+
 \section{Testing Strategy}
 Our approach to testing involves utilizing automated unit/integration tests alongside manual validation of the system on real-life indoor scans. This is justified based on the fact that unit tests manage to test only algorithm correctness (coordinate transformations, file processing, API agreements), while complete validation on actual data checks for reconstruction quality and metrics accuracy, which cannot be tested through unit tests.
 

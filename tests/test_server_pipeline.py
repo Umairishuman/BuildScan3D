@@ -97,15 +97,38 @@ def test_setup_script_installs_what_the_pipeline_needs():
 
 
 # ---------------------------------------------------------------- BUILDSCAN_PIPELINE=v9 (scripts/run_full.sh)
-def test_default_recipe_is_still_v3(monkeypatch):
-    monkeypatch.delenv("BUILDSCAN_PIPELINE", raising=False)
-    assert pl.pipeline_recipe() == "v3"
-    monkeypatch.setenv("BUILDSCAN_PIPELINE", "v9")
+@pytest.fixture(autouse=True)
+def _clean_recipe_env(monkeypatch):
+    for k in ("BUILDSCAN_PIPELINE", "BUILDSCAN_RECIPE", "BUILDSCAN_V9_ARGS", "BUILDSCAN_AUTOPUBLISH"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(pl, "other_gpu_run", lambda: False)     # tests never wait for a real run on the PC
+
+
+def test_default_pipeline_is_v9_and_v3_stays_selectable(monkeypatch):      # D-105
     assert pl.pipeline_recipe() == "v9"
+    monkeypatch.setenv("BUILDSCAN_PIPELINE", "v3")
+    assert pl.pipeline_recipe() == "v3"
+
+
+def test_recipe_v9_by_default_auto_on_request_and_bad_names_refused(monkeypatch):
+    assert pl.v9_recipe() == "v9" and "--pgsr" in pl.v9_args()
+    monkeypatch.setenv("BUILDSCAN_RECIPE", "auto")
+    assert pl.v9_recipe() == "auto" and pl.v9_args() == ["--auto"]
+    monkeypatch.setenv("BUILDSCAN_RECIPE", "fast")
+    with pytest.raises(ValueError):
+        pl.v9_recipe()
+    monkeypatch.setenv("BUILDSCAN_V9_ARGS", "--init fmvs")      # explicit arguments win over the name
+    assert pl.v9_recipe() == "custom" and pl.v9_args() == ["--init", "fmvs"]
+
+
+def test_each_job_gets_its_own_tag():
+    t = pl.new_v9_tag("auto", now=0)
+    assert t.startswith("srva") and len(t) == len("srva") + 8
+    assert pl.new_v9_tag("v9", now=0)[:4] == "srvv"
+    assert pl.new_v9_tag("v9", now=0) != pl.new_v9_tag("v9", now=3600)
 
 
 def test_v9_command_runs_run_full_with_the_default_recipe(monkeypatch):
-    monkeypatch.delenv("BUILDSCAN_V9_ARGS", raising=False)
     cmd = pl.build_v9_command("/data/scan_7")
     assert cmd[1].endswith(os.path.join("scripts", "run_full.sh")) and os.path.exists(cmd[1])
     assert cmd[2:5] == ["/data/scan_7", pl.V9_TAG, "--"]
@@ -146,21 +169,120 @@ class _FakeProc:
         pass
 
 
-def _run_v9(monkeypatch, tmp_path, lines, rc):
-    monkeypatch.setenv("BUILDSCAN_PIPELINE", "v9")
-    monkeypatch.setattr(pl.subprocess, "Popen", lambda *a, **k: _FakeProc(lines, rc))
-    job = pl.Job(job_id="j1", dataset_dir=str(tmp_path))
+def _run_v9(monkeypatch, tmp_path, lines, rc, all_done=None, web=True, captured=None):
+    """Fake run_full.sh: like the real one it writes run_full.log (+ splat, web bundle) under the job's tag."""
+    monkeypatch.setattr(pl, "PROJECT_ROOT", str(tmp_path / "repo"))
+    def popen(cmd, **k):
+        tag = cmd[3]
+        out = pl.v9_outputs(cmd[2], tag)
+        os.makedirs(out["model_dir"], exist_ok=True)
+        done = (rc == 0) if all_done is None else all_done
+        with open(out["log"], "w") as f:
+            f.writelines(lines + (["=== all done 2026-11-30 12:00:00: model x\n"] if done else []))
+        if done:
+            open(out["splat"], "wb").write(b"ply")
+            if web:
+                os.makedirs(out["web_dir"])
+        if captured is not None:
+            captured.append((cmd, k.get("env", {})))
+        return _FakeProc(lines, rc)
+    monkeypatch.setattr(pl.subprocess, "Popen", popen)
+    ds = tmp_path / "scan_006_abc"; ds.mkdir(parents=True, exist_ok=True)
+    job = pl.Job(job_id="j1", dataset_dir=str(ds))
     pl.run_pipeline(job)
     return job
 
 
 def test_v9_job_follows_the_stages_and_completes(monkeypatch, tmp_path):
-    out = tmp_path / f"work_{pl.V9_TAG}_sfm" / f"gs_{pl.V9_TAG}"
-    out.mkdir(parents=True); (out / "splat.ply").write_bytes(b"ply")
     job = _run_v9(monkeypatch, tmp_path, ["== select: x\n", "== train: y\n", "=== [03:00:00] web\n"], 0)
     assert job.status == pl.JobStatus.COMPLETED and job.progress_pct == 100
     assert job.total_steps == len(pl.V9_STAGES) and job.current_step == "web"
-    assert job.output_path.endswith("splat.ply")
+    assert job.output_path.endswith("splat.ply") and f"gs_{job.tag}" in job.output_path
+    assert job.recipe == "v9" and job.web_bundle == f"scan_006_abc_{job.tag}"
+    d = job.to_dict()
+    assert d["web_bundle"] == job.web_bundle and d["tag"] == job.tag and d["publish"] is None
+
+
+def test_v9_job_passes_the_colmap_choice_and_the_auto_recipe(monkeypatch, tmp_path):
+    monkeypatch.setenv("BUILDSCAN_RECIPE", "auto")
+    monkeypatch.setenv("BUILDSCAN_COLMAP", "/opt/colmap-gpu/colmap")
+    seen = []
+    job = _run_v9(monkeypatch, tmp_path, ["== select: x\n"], 0, captured=seen)
+    cmd, env = seen[0]
+    assert cmd[5:] == ["--auto"] and cmd[3] == job.tag and job.tag.startswith("srva")
+    assert env["BUILDSCAN_COLMAP"] == "/opt/colmap-gpu/colmap"
+
+
+def test_v9_job_uses_toolpaths_colmap_when_none_is_set(monkeypatch, tmp_path):
+    monkeypatch.delenv("BUILDSCAN_COLMAP", raising=False)
+    monkeypatch.setattr(pl.toolpaths, "colmap", lambda: "/from/toolpaths/colmap")
+    seen = []
+    _run_v9(monkeypatch, tmp_path, ["== select: x\n"], 0, captured=seen)
+    assert seen[0][1]["BUILDSCAN_COLMAP"] == "/from/toolpaths/colmap"
+
+
+def test_v9_job_without_all_done_is_a_failure(monkeypatch, tmp_path):
+    job = _run_v9(monkeypatch, tmp_path, ["== select: x\n", "=== [02:00:00] mesh\n"], 0, all_done=False)
+    assert job.status == pl.JobStatus.FAILED and "all done" in job.error and "mesh" in job.error
+
+
+def test_v9_job_with_a_bad_recipe_name_fails_before_starting(monkeypatch, tmp_path):
+    monkeypatch.setenv("BUILDSCAN_RECIPE", "turbo")
+    def popen(*a, **k):
+        raise AssertionError("must not start run_full.sh")
+    monkeypatch.setattr(pl.subprocess, "Popen", popen)
+    job = pl.Job(job_id="j3", dataset_dir=str(tmp_path)); pl.run_pipeline(job)
+    assert job.status == pl.JobStatus.FAILED and "BUILDSCAN_RECIPE" in job.error
+
+
+def test_a_job_waits_while_another_run_uses_the_gpu(monkeypatch, tmp_path):
+    busy = iter([True, True, False])
+    monkeypatch.setattr(pl, "other_gpu_run", lambda: next(busy))
+    monkeypatch.setattr(pl, "GPU_WAIT_POLL_SEC", 0)
+    labels = []
+    real_sleep = pl.time.sleep
+    def sleep(sec):
+        labels.append(job.current_step_label)
+        real_sleep(0)
+    monkeypatch.setattr(pl.time, "sleep", sleep)
+    job = pl.Job(job_id="j4", dataset_dir=str(tmp_path / "scan_006_abc"))
+    monkeypatch.setattr(pl, "PROJECT_ROOT", str(tmp_path / "repo"))
+    seen = []
+    def popen(cmd, **k):
+        seen.append(cmd); return _FakeProc([], 1)
+    monkeypatch.setattr(pl.subprocess, "Popen", popen)
+    pl.run_pipeline(job)
+    assert len(labels) == 2 and all("Waiting" in x for x in labels) and len(seen) == 1
+
+
+class _Done:
+    def __init__(self, rc, out):
+        self.returncode, self.stdout, self.stderr = rc, out, ""
+
+
+@pytest.mark.parametrize("rc,out,status", [
+    (0, "published scans/umair/scan_006_abc_srvv11301200/\n", "published"),
+    (1, "publish_scan: NOT published: x would bring the bucket to 9.61 GB, above the 9.50 GB cap (D-077). ...", "refused"),
+    (1, "publish_scan: R2 keys missing in .env", "failed"),
+])
+def test_autopublish_reports_published_refused_or_failed(monkeypatch, tmp_path, rc, out, status):
+    monkeypatch.setenv("BUILDSCAN_AUTOPUBLISH", "1")
+    calls = []
+    monkeypatch.setattr(pl.subprocess, "run", lambda cmd, **k: calls.append(cmd) or _Done(rc, out))
+    job = _run_v9(monkeypatch, tmp_path, ["== select: x\n"], 0)
+    assert job.status == pl.JobStatus.COMPLETED            # a refused publish does not fail the processed job
+    assert job.publish["status"] == status and len(calls) == 1      # never retried
+    assert calls[0][-3:] == ["publish", "scan_006_abc", job.tag]
+
+
+def test_no_publish_without_the_switch_or_without_a_bundle(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(pl.subprocess, "run", lambda cmd, **k: calls.append(cmd) or _Done(0, ""))
+    job = _run_v9(monkeypatch, tmp_path, ["== select: x\n"], 0)
+    assert job.publish is None and calls == []
+    monkeypatch.setenv("BUILDSCAN_AUTOPUBLISH", "1")
+    job = _run_v9(monkeypatch, tmp_path / "b", ["== select: x\n"], 0, web=False)
+    assert job.publish["status"] == "failed" and calls == []
 
 
 def test_v9_job_failure_names_the_stage(monkeypatch, tmp_path):
@@ -170,9 +292,24 @@ def test_v9_job_failure_names_the_stage(monkeypatch, tmp_path):
 
 
 def test_v9_job_reports_a_missing_bash(monkeypatch, tmp_path):
-    monkeypatch.setenv("BUILDSCAN_PIPELINE", "v9")
     def boom(*a, **k):
         raise FileNotFoundError("bash")
     monkeypatch.setattr(pl.subprocess, "Popen", boom)
     job = pl.Job(job_id="j2", dataset_dir=str(tmp_path)); pl.run_pipeline(job)
     assert job.status == pl.JobStatus.FAILED and "not found" in job.error
+
+
+# ---------------------------------------------------------------- COLMAP choice (D-082)
+def test_colmap_prefers_the_gpu_build_where_it_is_installed(monkeypatch, tmp_path):
+    tp = pl.toolpaths
+    monkeypatch.delenv("BUILDSCAN_COLMAP", raising=False)
+    monkeypatch.setattr(tp, "WINDOWS", False)
+    monkeypatch.setattr(tp, "MAMBA", str(tmp_path))
+    cpu = tmp_path / "envs" / "bs-colmap" / "bin" / "colmap"
+    gpu = tmp_path / "envs" / "bs-colmap2" / "bin" / "colmap"
+    cpu.parent.mkdir(parents=True); cpu.write_text("")
+    assert tp.colmap() == str(cpu)                    # other machines: no bs-colmap2, unchanged
+    gpu.parent.mkdir(parents=True); gpu.write_text("")
+    assert tp.colmap() == str(gpu)                    # this PC
+    monkeypatch.setenv("BUILDSCAN_COLMAP", "/x/colmap")
+    assert tp.colmap() == "/x/colmap"                 # an explicit choice always wins

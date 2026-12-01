@@ -53,6 +53,9 @@ ap.add_argument("--no_sensor_path", action="store_true",
                 help="--auto: never run the sensor-path chain (continue with the frames SfM placed)")
 ap.add_argument("--frame_budget", type=int, default=1100,
                 help="--auto: most training frames (keyframes + densified); RAM, ~5.8 MB each")
+ap.add_argument("--weak_aliked", action="store_true",
+                help="--auto: when SfM with SIFT did not place the recording (sensor route), run SfM again with ALIKED "
+                     "before the sensor path (D-121; off until the licence of the ALIKED weights is settled, OD-17)")
 ap.add_argument("--sfm_args", default="", help='extra sfm_colmap.py args, e.g. "--retrieval 20" or "--feature aliked"')
 ap.add_argument("--init", default="fmvs", choices=["mono", "fmvs", "fmvs_mono"],
                 help="dense init: mono depth (12 s), fast PatchMatch on every 7th frame (fast_mvs.py), or both")
@@ -125,6 +128,12 @@ def run(stage, cmd, log=None, extra_env=None):
 
 
 py, nspy = sys.executable, toolpaths.ns_cmd("python")   # nspy is a command list
+SIFT_FIRST = os.path.join(D, f"work_{args.tag}_sfm_sift")     # the SIFT solution, kept when ALIKED replaced it
+ALIKED_MARK = os.path.join(OUT, "sfm_aliked_retry.txt")      # a resumed run must go on with the ALIKED solution
+if STAGES.index(args.from_stage) <= STAGES.index("sfm") and os.path.exists(ALIKED_MARK):
+    os.remove(ALIKED_MARK)
+if os.path.exists(ALIKED_MARK):
+    args.sfm_args = (args.sfm_args + " --feature aliked").strip()
 run("select", [py, os.path.join(HERE, "select_sharp.py"), "--dataset", D, "--out", W, "--window", str(args.window)]
     + (["--pose_free"] if args.pose_free else []))
 run("sfm", [py, os.path.join(HERE, "sfm_colmap.py"), "--work", W, "--out", S, "--pairs", "arcore"] + args.sfm_args.split())
@@ -165,6 +174,27 @@ if args.auto:
     analysis = os.path.join(S, "analysis.json")
     run("analyze", [py, os.path.join(HERE, "analyze_recording.py"), "--selection", W, "--model", S, "--out", analysis])
     an = json.load(open(analysis))
+    if (args.weak_aliked and an["route"] != "normal SfM" and "--feature" not in args.sfm_args
+            and STAGES.index(args.from_stage) <= STAGES.index("analyze")):
+        AUTO["analysis_sift"] = {k: an[k] for k in ("placed", "placed_share", "hole_time_s", "labels", "route")}
+        # everything SfM wrote moves away (the undistorted images belong to the old calibration); gs_<tag> stays
+        shutil.rmtree(SIFT_FIRST, ignore_errors=True)
+        os.makedirs(SIFT_FIRST)
+        for f_ in os.listdir(S):
+            if os.path.join(S, f_) != OUT:
+                shutil.move(os.path.join(S, f_), os.path.join(SIFT_FIRST, f_))
+        args.sfm_args = (args.sfm_args + " --feature aliked").strip()
+        args.from_stage = "sfm"                                     # a run resumed at analyze still needs this SfM
+        t_sift, t_an = timing.get("sfm", 0), timing.get("analyze", 0)
+        open(ALIKED_MARK, "w").write("SfM repeated with ALIKED; SIFT solution in " + SIFT_FIRST + "\n")
+        run("sfm", [py, os.path.join(HERE, "sfm_colmap.py"), "--work", W, "--out", S, "--pairs", "arcore"] + args.sfm_args.split())
+        run("analyze", [py, os.path.join(HERE, "analyze_recording.py"), "--selection", W, "--model", S, "--out", analysis])
+        timing["sfm"] = round(timing["sfm"] + t_sift, 2)
+        timing["analyze"] = round(timing["analyze"] + t_an, 2)
+        AUTO["sfm_sift_min"] = t_sift
+        AUTO["decisions"].append(
+            f"SfM repeated with ALIKED: SIFT placed {100 * an['placed_share']:.0f} % of the keyframes (D-121)")
+        an = json.load(open(analysis))
     AUTO["analysis"] = {k: an[k] for k in ("duration_s", "selected", "placed", "placed_share", "obs_median",
                                            "arcore_tracked", "hole_time_s", "labels", "route")}
     AUTO["analysis"]["windows"] = label_string(an)

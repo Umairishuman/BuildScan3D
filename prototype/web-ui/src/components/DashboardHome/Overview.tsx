@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ScanThumbnail } from "@/components/ScanThumbnail";
 import {
   ArrowRight,
   Box,
@@ -12,6 +13,7 @@ import {
   Flag,
   FolderKanban,
   Loader2,
+  Tags,
   Map,
   Play,
   Plus,
@@ -20,6 +22,7 @@ import {
   MOCK_CHANGE_LOG,
   MOCK_PROJECTS,
   Project,
+  hasBuildingPlan,
 } from "@/lib/mockData";
 
 const STATUS_STYLES: Record<
@@ -33,24 +36,66 @@ const STATUS_STYLES: Record<
   archived: { bg: "bg-slate-100", fg: "text-[#475569]", dot: "bg-[#64748b]", label: "Archived" },
 };
 
+/* ------------- Facts from the real scans (D-110): no made-up numbers ------------- */
+
+/** A project with a real scan behind it (a published or local bundle, or a hand-written real capture). */
+export const isRealScan = (p: Project): boolean => !!(p.scanUrl || p.splatUrl);
+
+const capturedAt = (p: Project): number => {
+  const t = Date.parse(p.dateCaptured);
+  return Number.isNaN(t) ? 0 : t;
+};
+
+/** Newest first, by the date on the card (the processing date for listed bundles). */
+export const newestFirst = (projects: Project[]): Project[] =>
+  [...projects].sort((a, b) => capturedAt(b) - capturedAt(a));
+
+/** How many of the projects carry a date in the current calendar month. */
+const countThisMonth = (projects: Project[]): number => {
+  const now = new Date();
+  return projects.filter((p) => {
+    const t = capturedAt(p);
+    if (!t) return false;
+    const d = new Date(t);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  }).length;
+};
+
+const isLabelled = (p: Project): boolean => /labelled/i.test(p.statusLabel);
+
 interface OverviewProps {
   onQuickCapture: () => void;
+  /** The page's list (useAllProjects); without demo mode only real scans. */
+  projects: Project[];
+  /** true: the demo content of a local PC (D-103); false: only real values (deployed site, D-110). */
+  demoMode: boolean;
+  loading: boolean;
 }
 
-export const DashboardOverview: React.FC<OverviewProps> = ({ onQuickCapture }) => {
-  const total = MOCK_PROJECTS.length;
-  const active = MOCK_PROJECTS.filter((p) => p.status === "processing").length;
-  const ready = MOCK_PROJECTS.filter(
+export const DashboardOverview: React.FC<OverviewProps> = ({
+  onQuickCapture,
+  projects,
+  demoMode,
+  loading,
+}) => {
+  const total = projects.length;
+  const active = projects.filter((p) => p.status === "processing").length;
+  const ready = projects.filter(
     (p) => p.status === "ready" || p.status === "complete"
   ).length;
   const flagged = MOCK_CHANGE_LOG.filter((c) => c.flagged).length;
 
-  const featured =
-    MOCK_PROJECTS.find((p) => p.status === "processing") ?? MOCK_PROJECTS[0];
-  const recentProjects = MOCK_PROJECTS.filter((p) => p.id !== featured.id).slice(
-    0,
-    3
-  );
+  const byDate = newestFirst(projects);
+  const latest = byDate[0];
+  const thisMonth = countThisMonth(projects);
+  const labelled = projects.filter(isLabelled).length;
+
+  const featured = demoMode
+    ? projects.find((p) => p.status === "processing") ?? projects[0] ?? MOCK_PROJECTS[0]
+    : latest ?? MOCK_PROJECTS[0];
+  const recentProjects = (demoMode ? projects : byDate)
+    .filter((p) => p.id !== featured.id)
+    .slice(0, 3);
 
   return (
     <div className="space-y-4">
@@ -72,6 +117,8 @@ export const DashboardOverview: React.FC<OverviewProps> = ({ onQuickCapture }) =
             <FolderKanban className="w-3.5 h-3.5" />
             All Projects
           </Link>
+          {/* the capture dialog is a simulation: only with the demo content */}
+          {demoMode && (
           <button
             onClick={onQuickCapture}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[11px] font-bold shadow-sm cursor-pointer"
@@ -79,10 +126,12 @@ export const DashboardOverview: React.FC<OverviewProps> = ({ onQuickCapture }) =
             <Plus className="w-3.5 h-3.5" />
             New Capture
           </button>
+          )}
         </div>
       </div>
 
-      {/* KPI row */}
+      {/* KPI row: demo tiles on a local PC; on the deployed site only values read from the listed scans */}
+      {demoMode ? (
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <KpiCard
           label="Total Projects"
@@ -114,16 +163,53 @@ export const DashboardOverview: React.FC<OverviewProps> = ({ onQuickCapture }) =
           delta={flagged === 0 ? "Nothing to escalate" : "Needs coordinator sign-off"}
         />
       </div>
+      ) : (
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <KpiCard
+          label="Scans Online"
+          value={loading ? "…" : String(total)}
+          Icon={FolderKanban}
+          tone="blue"
+          delta={
+            loading
+              ? "Loading the scan list"
+              : thisMonth > 0
+                ? `${thisMonth} processed this month`
+                : "All open in 3D"
+          }
+        />
+        <KpiCard
+          label="Labelled Rooms"
+          value={loading ? "…" : String(labelled)}
+          Icon={Tags}
+          tone="emerald"
+          delta="Doors, windows and fixtures marked"
+        />
+        <KpiCard
+          label="Latest Scan"
+          value={loading || !latest ? "…" : shortDate(latest.dateCaptured)}
+          Icon={Calendar}
+          tone="amber"
+          delta={latest ? latest.name : "No scan listed yet"}
+        />
+      </div>
+      )}
 
       {/* Featured active + quick actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div className="lg:col-span-2">
           <FeaturedActiveCard project={featured} />
         </div>
-        <QuickActionsCard onNewCapture={onQuickCapture} />
+        <QuickActionsCard
+          onNewCapture={onQuickCapture}
+          demoMode={demoMode}
+          latest={latest}
+          total={total}
+        />
       </div>
 
-      {/* Recent projects strip */}
+      {/* Recent projects strip (left out when there is nothing besides the featured scan) */}
+      {recentProjects.length > 0 && (
       <section className="rounded-2xl bg-white border border-[#e2e8f0] shadow-sm">
         <div className="px-4 py-3 flex items-center justify-between border-b border-[#f1f5f9]">
           <div>
@@ -145,6 +231,7 @@ export const DashboardOverview: React.FC<OverviewProps> = ({ onQuickCapture }) =
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 };
@@ -176,6 +263,9 @@ const TONE_STYLES: Record<Tone, { chip: string; iconBg: string; iconFg: string }
   },
 };
 
+/** "Nov 28, 2026" -> "Nov 28" (the full date is on the scan's card); anything else unchanged. */
+const shortDate = (d: string): string => d.replace(/,\s*\d{4}$/, "");
+
 const KpiCard: React.FC<{
   label: string;
   value: string;
@@ -202,7 +292,7 @@ const KpiCard: React.FC<{
           <Icon className={`w-4 h-4 ${animated ? "animate-spin [animation-duration:3s]" : ""}`} />
         </span>
       </div>
-      <p className={`text-[10px] font-bold mt-3 ${t.chip}`}>{delta}</p>
+      <p className={`text-[10px] font-bold mt-3 truncate ${t.chip}`} title={delta}>{delta}</p>
     </div>
   );
 };
@@ -212,18 +302,24 @@ const KpiCard: React.FC<{
 const FeaturedActiveCard: React.FC<{ project: Project }> = ({ project }) => {
   const status = STATUS_STYLES[project.status];
   const isProcessing = project.status === "processing";
+  // a real scan shows its own picture and numbers; the demo training strip is only for demo projects (D-102)
+  const isReal = !!(project.scanUrl || project.splatUrl);
 
   return (
     <div className="relative h-full rounded-2xl bg-white border border-[#e2e8f0] shadow-sm overflow-hidden">
       <div className="grid grid-cols-1 sm:grid-cols-[1.15fr_1fr] h-full">
         {/* Hero panel */}
         <div className="relative min-h-[220px] bg-[#f8fafc]">
-          <Image
-            src="/images/dashboard background.png"
-            alt={`${project.name} render`}
-            fill
-            className="object-contain object-center"
-          />
+          {isReal ? (
+            <ScanThumbnail src={project.thumbnail} alt={`${project.name} plan`} className="object-contain object-center" />
+          ) : (
+            <Image
+              src="/images/dashboard background.png"
+              alt={`${project.name} render`}
+              fill
+              className="object-contain object-center"
+            />
+          )}
           <span
             className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${status.bg} ${status.fg}`}
             style={{ borderColor: "rgba(15,23,42,0.05)" }}
@@ -247,7 +343,8 @@ const FeaturedActiveCard: React.FC<{ project: Project }> = ({ project }) => {
             </p>
           </div>
 
-          {/* Progress mini strip (fake but grounded in fixture) */}
+          {/* Progress mini strip: demo numbers, so only on a processing demo project */}
+          {isProcessing && !isReal && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[10px]">
               <span className="font-bold text-[#0f172a]">3DGS Training</span>
@@ -263,11 +360,12 @@ const FeaturedActiveCard: React.FC<{ project: Project }> = ({ project }) => {
               Step 4 of 6 · Iter 20,400 / 30,000 · PSNR 29.4 dB
             </p>
           </div>
+          )}
 
           {/* Stats trio */}
           <div className="grid grid-cols-3 gap-2 pt-1">
             <MetaStat label="Scans" value={String(project.scansCount)} />
-            <MetaStat label="Accuracy" value={project.accuracy ?? "—"} mono />
+            <MetaStat label="Area" value={project.area.replace(/^≈\s*/, "≈ ") || "—"} mono />
             <MetaStat
               label="Gaussians"
               value={project.gaussianCount ? formatShort(project.gaussianCount) : "—"}
@@ -284,13 +382,15 @@ const FeaturedActiveCard: React.FC<{ project: Project }> = ({ project }) => {
               <Box className="w-3.5 h-3.5" />
               Open 3D
             </Link>
+            {(hasBuildingPlan(project.id) || !isReal) && (
             <Link
-              href={`/floorplan/tower-a-floors-5-8`}
+              href={isReal ? `/floorplan/${project.id}` : `/floorplan/tower-a-floors-5-8`}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#e2e8f0] bg-white text-[11px] font-bold text-[#0f172a] hover:bg-slate-50 cursor-pointer"
             >
               <Map className="w-3.5 h-3.5" />
               Plans
             </Link>
+            )}
           </div>
         </div>
       </div>
@@ -325,9 +425,12 @@ const formatShort = (n: string) => {
 
 /* ------------------- Quick actions ------------------- */
 
-const QuickActionsCard: React.FC<{ onNewCapture: () => void }> = ({
-  onNewCapture,
-}) => (
+const QuickActionsCard: React.FC<{
+  onNewCapture: () => void;
+  demoMode: boolean;
+  latest?: Project;
+  total: number;
+}> = ({ onNewCapture, demoMode, latest, total }) => (
   <div className="p-4 rounded-2xl bg-gradient-to-br from-[#2563eb] to-[#1d4ed8] text-white shadow-sm flex flex-col">
     <div>
       <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
@@ -336,6 +439,7 @@ const QuickActionsCard: React.FC<{ onNewCapture: () => void }> = ({
       <h3 className="mt-1 text-base font-extrabold">Jump into work</h3>
     </div>
 
+    {demoMode ? (
     <div className="mt-3 space-y-1.5">
       <QuickAction
         Icon={Plus}
@@ -356,6 +460,38 @@ const QuickActionsCard: React.FC<{ onNewCapture: () => void }> = ({
         href="/viewer/sector-4-mep"
       />
     </div>
+    ) : (
+    <>
+    {/* only actions that work on the deployed site: the newest real scan and the scan list (D-110) */}
+    <div className="mt-3 space-y-1.5">
+      {latest && (
+        <QuickAction
+          Icon={Play}
+          label="Review Latest Scan"
+          subtitle={latest.name}
+          href={`/viewer/${latest.id}`}
+        />
+      )}
+      {latest && hasBuildingPlan(latest.id) && (
+        <QuickAction
+          Icon={Map}
+          label="Open Floor Plan"
+          subtitle={latest.name}
+          href={`/floorplan/${latest.id}`}
+        />
+      )}
+      <QuickAction
+        Icon={FolderKanban}
+        label="Browse All Scans"
+        subtitle={total > 0 ? `${total} room${total === 1 ? "" : "s"} to open in 3D` : "Every published room"}
+        href="/projects"
+      />
+    </div>
+    <p className="mt-auto pt-3 text-[10px] text-white/70 leading-snug">
+      New rooms are recorded with the BuildScan phone app and appear here once processed and published.
+    </p>
+    </>
+    )}
   </div>
 );
 
@@ -373,7 +509,7 @@ const QuickAction: React.FC<{
       </span>
       <div className="flex-1 min-w-0 text-left">
         <p className="text-[12px] font-bold leading-tight">{label}</p>
-        <p className="text-[10px] text-white/70 leading-tight">{subtitle}</p>
+        <p className="text-[10px] text-white/70 leading-tight truncate">{subtitle}</p>
       </div>
       <ChevronRight className="w-4 h-4 text-white/70" />
     </div>
@@ -404,13 +540,7 @@ const MiniProjectCard: React.FC<{ project: Project }> = ({ project }) => {
   const body = (
     <>
       <div className="relative h-24 bg-slate-100">
-        <Image
-          src={project.thumbnail}
-          alt={project.name}
-          unoptimized={/^https?:/.test(project.thumbnail)} // published plan.png in R2 (D-076): no remote image config
-          fill
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
-        />
+        <ScanThumbnail src={project.thumbnail} alt={project.name} className="object-cover group-hover:scale-105 transition-transform duration-300" />
         <span
           className={`absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.bg} ${status.fg}`}
           style={{ borderColor: "rgba(15,23,42,0.05)" }}
@@ -434,7 +564,7 @@ const MiniProjectCard: React.FC<{ project: Project }> = ({ project }) => {
           <Calendar className="w-3 h-3" />
           <span>{project.dateCaptured}</span>
           <span>·</span>
-          <span>{project.scansCount} scans</span>
+          <span>{project.scansCount} scan{project.scansCount === 1 ? "" : "s"}</span>
         </div>
       </div>
     </>

@@ -137,29 +137,29 @@ export const Navbar: React.FC<NavbarProps> = ({
           />
         </div>
 
-        {/* Team Avatars Overlapping Stack */}
-        <div className="hidden lg:flex items-center -space-x-2 overflow-hidden pl-1">
+        {/* Team avatars: Muhammad Umair, Muhammad Tayyab, Zaid Fareed */}
+        <div className="hidden lg:flex items-center -space-x-1 overflow-hidden pl-1">
           <div className="w-7 h-7 rounded-full bg-slate-300 border-2 border-white flex items-center justify-center text-[10px] font-bold text-slate-700">
-            JD
+            MU
           </div>
           <div className="w-7 h-7 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center text-[10px] font-bold text-white">
-            SK
+            MT
           </div>
           <div className="w-7 h-7 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-[10px] font-bold text-white">
-            MR
+            ZF
           </div>
         </div>
 
         <div className="h-5 w-[1px] bg-[#e2e8f0]" />
 
-        {/* User Profile Snippet (Ahmad Raza) */}
+        {/* Who is using the site: no login exists, so the team (D-102) */}
         <div className="flex items-center gap-2.5 pl-1">
           <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-            AR
+            BS
           </div>
           <div className="text-left hidden sm:block">
-            <div className="text-xs font-bold text-[#0f172a]">Ahmad Raza</div>
-            <div className="text-[10px] text-[#64748b]">Project Manager</div>
+            <div className="text-xs font-bold text-[#0f172a]">BuildScan team</div>
+            <div className="text-[10px] text-[#64748b]">Final-year project</div>
           </div>
         </div>
       </div>

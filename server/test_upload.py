@@ -6,6 +6,7 @@ Usage:
   2. Run this:           python server/test_upload.py dataset/newRoomAttemptSadness
 """
 
+import os
 import sys
 import time
 import requests
@@ -36,7 +37,10 @@ def main():
         "meta": files.get("meta", ("meta.json", b"")),
     }
 
-    resp = requests.post(f"{SERVER}/upload", files=upload_files, data={"iterations": 30000})
+    # the server's shared token (D-111), if it has one: export BUILDSCAN_UPLOAD_TOKEN=... before running this
+    token = os.environ.get("BUILDSCAN_UPLOAD_TOKEN", "").strip()
+    headers = {"X-BuildScan-Token": token} if token else {}
+    resp = requests.post(f"{SERVER}/upload", files=upload_files, data={"iterations": 30000}, headers=headers)
     resp.raise_for_status()
     result = resp.json()
     job_id = result["job_id"]

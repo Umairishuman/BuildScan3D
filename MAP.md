@@ -2,7 +2,7 @@
 
 **What is where, and what each file does.** Read this first in a new session (human or agent), then
 [CLAUDE.md](CLAUDE.md) (how we work) and [docs/progress/STATUS.md](docs/progress/STATUS.md) (where the project stands).
-Last checked against the code: 2026-11-19 (online site: `publish_scan.py`, `remoteBundles.ts`, D-076, branch `feature/vercel-deploy`; web UI: `/api/scans` lists every scan bundle, D-074; earlier 2026-11-12: branch `feature/iqa-timing`: app changelog `android/CHANGELOG.md`, update checks on start and return, `iqa_ms`; earlier: app moved to `android/` §6, USB upload, light UI).
+Last checked against the code: 2026-12-01 (web bundle compression: `webc` stage of `run_full.sh`, `config.web.json`, `tools/splat-transform/`, D-115, branch `feature/webc-stage`; earlier 2026-11-19: online site: `publish_scan.py`, `remoteBundles.ts`, D-076, branch `feature/vercel-deploy`; web UI: `/api/scans` lists every scan bundle, D-074; earlier 2026-11-12: branch `feature/iqa-timing`: app changelog `android/CHANGELOG.md`, update checks on start and return, `iqa_ms`; earlier: app moved to `android/` §6, USB upload, light UI).
 When you add, move, retire or repurpose a file, update this map in the same commit.
 
 Markers: **[v9]** = part of the current best pipeline (v9 processing + v10 semantics) · [eval] = evaluation /
@@ -40,6 +40,9 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `README.md` | Overview and setup (its folder tree is out of date, STATUS §7.1) |
 | `src/arcore3dgs/` | **The reconstruction pipeline** (all Python stages, section 3) |
 | `src/Metric3D_v2/`, `src/process_dataset.py`, `src/visualize_trajectory.py` | First prototype (Sept 2026): Metric3D depth + ARCore poses → dense cloud. Superseded; `process_dataset.py` still has a test |
+| `src/splat_compress/` | **Compression** (Zaid, branch `feat/splat-compress`): `v1_ply_prune_sh_ksplat/` (numpy prune + SH reduce, notes), `v2_ksplat_high_fidelity/` (notes only), **`v3_gpu/`** (config-driven torch engine, run on the lab GPU since 2026-11-30, R-149 - R-154): `PLAN.md`, `config.default.json` (all settings), `config.matrix.json` / `config.dials.json` / `config.v2.json` (the sweeps of R-154 / R-156 / R-157), **`config.ksplat.json` (R-164: `.ksplat` levels / SH degrees against `.spz` and `.sog`; needs the GaussianSplats3D converter outside the repo), **`config.web.json`** (the web preset, D-115: `.sog` as SOG v2, palette error 3, no pruning beyond invisible splats; used by the `webc` stage), `compress_gpu.py` (CLI: stages -> PLY / `.spz` / `.sog`), `pipeline.py`, `stages.py` (prune, sh_reduce, vq_sh), `significance.py` (render-based pruning: scores every splat over the training views with gsplat; `exclude_eval_views` keeps the scoring views away from the held-out ones), `writers.py` (PLY, `.spz` via `to_spz.mjs`, `.sog` via PlayCanvas splat-transform written as **SOG v2** because Spark 2.3.1 renders v3 wrongly (R-155), `.ksplat` wrapper; `decode_to_ply`), `evaluate.py` (original vs compressed rendered at the held-out views: PSNR, SSIM, depth difference in mm, optional `depth_max_m` cap; `Reference` caches the original's renders), **`sweep.py`** (one scan: pruning fraction x encoder, each row decoded back and scored against the original), **`bundle.py`** (web bundle per label group like `export_web.py`, with `scan.json` / `mesh.glb` from a template bundle, merged-bundle quality), `splat_io.py`, `config.py`. **[current]** (the viewer's bundles are first made by `arcore3dgs/export_web.py` as `.spz`; the `webc` stage of `scripts/run_full.sh` then rewrites them as `.sog` with `bundle.py`, on branch `feature/webc-stage` since 2026-12-01, not merged, R-161)
+| `docs/progress/MERGE_NOTE_2026-12-01.md` | What the merge of 2026-12-01 into `master` contains, what was chosen, what each member has to do, what was not tested |
+| `scripts/legacy/` | Retired scripts (README inside): `compress_bundle.sh`, replaced by the `webc` stage (D-115) |
 | `server/` | Phone-upload processing server (FastAPI) + RunPod / remote-GPU runners (section 4) |
 | `scripts/` | Windows `.bat` launchers + the job-manager CLI (section 5) |
 | `android/` | **The capture app** (Android, our code; moved here from `googleARCore/samples/hello_ar_java/` on 2026-11-12, D-063), section 6 |
@@ -51,7 +54,7 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `.github/` | CI (`ci.yml`), CD (`cd.yml`), Docker build (`docker-gpu.yml`), APK checks (`android/`), PR template |
 | `docs/` | Records, guides, proposal, papers (section 8) |
 | `report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
-| `report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside |
+| `report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30) |
 | `UI designs/` | Two design reference images for the web UI |
 | `scratch/` | One-off Python scripts that once patched web-UI files (dashboard, logo, login image). Not used; to be archived once the owner agrees (D-049) |
 | `envs/linux/` | Linux micromamba env files (`colmap.yml` → `bs-colmap`, `colmap2.yml` → `bs-colmap2` [exp, D-078: Ceres 2.3 cuDSS build env for `scripts/build_colmap_cudss.sh`], `nerfstudio.yml` → `bs-ns`, `system.yml` → `bs-system`) `requirements-nerfstudio.txt` (the Windows freeze minus Windows-only packages) and `bs-ns-activate.sh` (CUDA paths for gsplat's JIT build, copied into the env's `activate.d`). Used by this PC and, later, the Docker image (D-047, D-048) |
@@ -59,10 +62,10 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `requirements-system.txt` | System Python 3.10: `run_v8.py`, COLMAP wrappers, Metric3D |
 | `requirements-semantic.txt` | `semantic-env`: Grounding DINO, SAM, CLIP |
 | `pytest.ini`, `.coveragerc`, `ruff.toml` | Test / lint config |
-| `.env.example` | Template for `.env` (RunPod key, processing mode); `.env` is never committed |
+| `.env.example` | Template for `.env` (RunPod key, processing mode, upload token and size limit); `.env` is never committed |
 
 **Not in git (gitignored), on the RTX 3070 PC only:** `dataset/`, `saved_models/`, `outputs/`, `tools/colmap_dl/`
-(COLMAP 4.2 CUDA + vocabulary trees), `tools/cudnn9/`, `nerfstudio-env/`, `semantic-env/` (section 9).
+(COLMAP 4.2 CUDA + vocabulary trees), `tools/cudnn9/`, `tools/splat-transform/` (npm, setup step 9), `nerfstudio-env/`, `semantic-env/` (section 9).
 
 ## 2. The current pipeline (v9 processing + v10 semantics), in order
 
@@ -94,6 +97,8 @@ semantic3d.py      again with --verdicts
 mesh.py            TSDF mesh of rendered depth                              [nerfstudio-env] -> gs_v9/mesh/
 mesh_labels.py     labels onto the mesh, areas, .glb                        [nerfstudio-env]
 export_web.py      .spz groups + scan.json + mesh for the viewer (to_spz.mjs, Node) -> prototype/web-ui/public/scans/<name>/
+plan_export.py     floor plan                                               [nerfstudio-env] -> gs_v9/layout/
+webc               splat_compress.v3_gpu.bundle: the groups as .sog v2, in place [bs-ns, GPU]  (D-115, optional: WEBC=0 / no tools/splat-transform = skipped; .spz -> gs_v9/web_spz/)
 ```
 
 ## 3. `src/arcore3dgs/`, file by file
@@ -232,9 +237,9 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 
 | File | Does |
 |---|---|
-| `main.py` | FastAPI app: `/upload`, `/status`, `/jobs`, `/logs`, `/retry`, `/datasets`, `/reprocess`, `/download`, `/config`, `/health`; modes local / runpod / remote / dry_run. Logs devices that connect, uploads while they arrive and every failed request; answers the app's server search on UDP 8001 (D-057). Saves uploads as `dataset/scan_<NNN>_<id>` and answers with the scan number (D-065) |
+| `main.py` | FastAPI app: `/upload`, `/status`, `/jobs`, `/logs`, `/retry`, `/datasets`, `/reprocess`, `/download`, `/config`, `/health`; modes local / runpod / remote / dry_run. Logs devices that connect, uploads while they arrive and every failed request; answers the app's server search on UDP 8001 (D-057). Saves uploads as `dataset/scan_<NNN>_<id>` and answers with the scan number (D-065). Security (D-111): shared token `BUILDSCAN_UPLOAD_TOKEN` in header `X-BuildScan-Token` on every POST that changes something (open with a start-up warning when unset), `POST /config` only from 127.0.0.1 / ::1, dataset-name check on `/reprocess` and `/run-on-pod`, upload size limit `BUILDSCAN_MAX_UPLOAD_MB` (default 4096) |
 | `scan_numbers.py` | Scan numbers: every recording in `dataset/` numbered 1, 2, 3 in arrival order, register `dataset/.scan_numbers.tsv`; folders without capture files (e.g. `dataset/r061/` test logs) get no number; used by `main.py` and `scripts/buildscan` (D-065) |
-| `pipeline.py` | Local runner: fallback → prepare → sfm_colmap → export_nerfstudio → ns-train splatfacto → ns-export (the **v3** recipe). Windows paths (`nerfstudio-env\Scripts\*.exe`) |
+| `pipeline.py` | Local runner: `scripts/run_full.sh` (v9 pipeline, default since D-105; recipe `BUILDSCAN_RECIPE` v9 / auto), own tag per job, one GPU run at a time, done only on `=== all done`, optional auto-publish to R2 (`BUILDSCAN_AUTOPUBLISH`, #32). `BUILDSCAN_PIPELINE=v3` keeps the old fallback → prepare → COLMAP → splatfacto steps |
 | `runpod_client.py` | RunPod API: create pod from `umairishuman/buildscan-gpu:latest`, setup script (skipped if nerfstudio exists), SCP up, run, SCP down, always terminate, watchdog |
 | `remote_gpu.py` | Same flow over SSH to an always-on machine (a friend's GPU) |
 | `test_upload.py` | Manual test: upload a dataset to a running server and poll |
@@ -246,8 +251,8 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 |---|---|
 | `buildscan` | **Linux: one command for everything**: `status`, `server start/stop/log`, `datasets`, `check`, `run` (calls `run_full.sh` in screen `run-<tag>`), `watch`, `results`, `view` (port 7010; lists only runs with their own `splat.ply`, with date, state, R-number and the note from gitignored `dataset/run_notes.tsv`; replaces an open viewer), `web` (port 3000), `publish` / `unpublish` / `published` (online site, D-076), `attach`, `stop`, `ip`, `gpu`. `latest` = newest recording. The recording menu shows each recording's latest run (R-number, tag, date, "RUNNING now", "(map test)" for map-stage tests without a `gs_` folder) |
 | `watch_run.py` | Live view behind `buildscan watch`: stage n of 15 and what it does, time vs R-030, training step, GPU, last message without paths (reads `run_full.log` / `train.log`; standard library only); also a map-stage test folder (`work_<tag>_sfm` with `r061/test.log`: the sfm stage only) |
-| `run_full.sh` | **Linux: the whole pipeline in one command**, recording → 3DGS → layout → semantics → mesh → web bundle, each stage in its env; `--from <stage>` restarts; prints GPU use / temperature / training progress every 30 s (`gpu.csv`). Guide: [docs/RUN_PIPELINE.md](docs/RUN_PIPELINE.md) |
-| `setup_linux.sh` | **Linux setup** (no sudo): micromamba, envs `bs-colmap` / `bs-ns` / `bs-system`, `semantic-env`, vocabulary tree, web-ui packages, then checks (GPU, COLMAP, gsplat, Open3D). `--check` = checks only. Same script for the Docker image (D-048) |
+| `run_full.sh` | **Linux: the whole pipeline in one command**, recording → 3DGS → layout → semantics → mesh → web bundle, each stage in its env; the last stage `webc` writes the web bundle as `.sog` (D-115, skipped without `tools/splat-transform` or with `WEBC=0`); `--from <stage>` restarts; prints GPU use / temperature / training progress every 30 s (`gpu.csv`). Guide: [docs/RUN_PIPELINE.md](docs/RUN_PIPELINE.md) |
+| `setup_linux.sh` | **Linux setup** (no sudo): micromamba, envs `bs-colmap` / `bs-ns` / `bs-system`, `semantic-env`, vocabulary tree, web-ui packages, `tools/splat-transform` (step 9, PlayCanvas splat-transform 3.12.0 for the `webc` stage), then checks (GPU, COLMAP, gsplat, Open3D). `--check` = checks only. Same script for the Docker image (D-048) |
 | `r061_extra.sh` | **[exp]** R-061 follow-up after `r061_series.sh`: a third CPU and a second GPU map run on scan #3, then `compare_sfm.py` on all five; log `dataset/r061/extra.log` |
 | `r061_evals.sh` | **[exp]** R-061 error 11 workaround: `eval_offpath.py` on the three scan #3 downstream runs (`r061c1`, `r061c2`, `r061g`) after `r061_extra.sh` ends; log `dataset/r061/evals.log` |
 | `r061_series.sh` | **[exp]** The R-061 test series in one go (run in `screen`): scan #3 map stage CPU ×2 + GPU, scan #6 GPU, scan #3 downstream + `eval_offpath.py` on the three copies, scan #6 CPU repeat, `compare_sfm.py`; log `dataset/r061/series.log` |
@@ -264,9 +269,12 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `start_server.bat` | Loads `.env`, starts the FastAPI server on port 8000, prints the IP for the phone |
 | `start_server.sh` | Linux twin of `start_server.bat`: loads `.env`, mode defaults to `dry_run`, runs uvicorn on port 8000 in the small `bs-server` micromamba env (not the pipeline envs), prints the phone URLs. Detached: `screen -dmS bs-server scripts/start_server.sh` |
 | `run_times.py` | **Run times table**: `update` fills `docs/progress/runs.tsv` from each run's `timing.json` / `stages.tsv` / `global_mapper.log`; `check` tests it against the files and TRAINING.md (open runs, totals that do not add up, runs without a row, run folders without a row); `show <text>` prints a comparison; standard library only (D-090) |
+| `viewer_loadtime.mjs` | Cold-cache load time of one viewer page, repeated: load (pill gone = all splat meshes decoded), time of the last splat-file byte (also from Spark's download worker), time after it, bytes; screenshot at the default camera (compression test R-155, R-157) |
+| `throttle_proxy.mjs` | Rate-limiting reverse proxy (`node scripts/throttle_proxy.mjs <listen> <target> <mbit/s> [rtt ms]`): one shared slow link in front of a local viewer, for `viewer_loadtime.mjs` (Chrome's own throttling does not reach Spark's worker) |
+| `viewer_shots.mjs` | Same-camera PNG screenshots of viewer bundles (default camera and the "Top" view) to compare an original and its compressed versions by eye (R-155) |
 | `viewer_perf.mjs` | Web viewer load time and frame times through the Chrome DevTools protocol (headless Chrome on the GPU): load, idle, drag, hover; frame intervals, long tasks, context losses, a screenshot (viewer lag fix 2026-11-26, R-143) |
 | `publish_scan.py` | Puts a run's web bundle + plan.png on the online site: R2 bucket `scans/<owner>/<capture>_<tag>/` + that owner's `index.json`; `unpublish` archives in the bucket, `list`; Python + boto3 (Linux and Windows), keys from `.env`; `--target dir:` for tests (D-076). Linux: `scripts/buildscan publish / unpublish / published` |
-| `jobs.bat` / `jobs.py` | Job manager CLI (list, watch, logs, retry, reprocess, mode) |
+| `jobs.bat` / `jobs.py` | Job manager CLI (list, watch, logs, retry, reprocess, mode); sends the upload token from the env or `.env` (D-111) |
 | `release.bat` | Bumps the app version and tags a release |
 | `run_train.bat`, `run_train_fast.bat`, `run_post.bat`, `run_post_fast.bat`, `run_viewer.bat` | [dead] first splatfacto runs on roomAttemptSadness (Sept/Oct 2026): ns-train / ns-eval / ns-export / ns-viewer with MSVC set up |
 
@@ -309,6 +317,7 @@ from the logo with bottom navigation Capture / Scans / Server (D-064). Code in
 | `res/layout/activity_processing.xml` | Upload & processing status (`ProcessingActivity`) |
 | `res/menu/settings_menu.xml` | ⋮ menu on the Capture tab: camera, depth, Server (opens the Server tab), Check for updates |
 | `res/xml/update_paths.xml` | Folder shared with the installer for in-app updates |
+| `res/xml/network_security_config.xml` | Network rules: plain HTTP only for the PC server, GitHub (updates) HTTPS-only, system CAs only (docs/SECURITY.md A2, 2026-11-28) |
 | `assets/models/`, `assets/shaders/` | Google's sample 3D models and shaders for the AR rendering |
 | `AndroidManifest.xml` | Screens, permissions, update file provider |
 
@@ -328,11 +337,15 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `src/app/` | Routes: `/` login, `/dashboard`, `/projects`, `/projects/new`, `/viewer/[id]`, `/floorplan/[id]`, `/workspace/boiler-room` |
 | `src/app/api/scans/route.ts`, `src/app/api/scans/[folder]/plan/route.ts` | Lists every bundle in `public/scans/` as a project (JSON) and serves each run's `layout/plan.png` as its thumbnail (D-074) |
 | `src/lib/scanBundles.ts` | Server side: reads the bundles' `scan.json`, `dataset/.scan_numbers.tsv` and the TRAINING.md headings (run ID, date) into project cards |
-| `src/lib/useAllProjects.ts`, `src/lib/mergeProjects.ts` | Client hook: `mockData.ts` projects + the listed bundles (no duplicates; a hand-written card opens the published copy when its folder is not on the server); used by `/projects` and `/viewer/run-<folder>` |
+| `src/lib/useAllProjects.ts`, `src/lib/mergeProjects.ts` | Client hook: `mockData.ts` projects + the listed bundles (no duplicates; a hand-written card opens the published copy when its folder is not on the server, and that copy's id stays an alias of the card); on the deployed site only openable scans, no demo cards (D-103); also returns `demos` (from `/api/local`), which `/dashboard` uses to show its demo panels only on a local PC (D-110); used by `/projects`, `/dashboard` and `/viewer/run-<folder>` |
+| `src/app/api/local/route.ts`, `src/lib/siteMode.ts` | `/api/local`: the local splat files (`public/splats/`) and whether demo cards show; `listLocal()` decides local PC vs deployed site (`VERCEL`, `SCANS_LOCAL`) for this route and `/api/scans` (2026-11-30) |
+| `src/components/ScanThumbnail.tsx` | Card picture with a plain placeholder when the image is missing (Projects and Dashboard cards, 2026-11-30) |
 | `src/lib/remoteBundles.ts` | Server side: scans published to the R2 bucket (`SCANS_BASE_URL`: `owners.json`, `scans/<owner>/index.json`) as project cards, id `run-<owner>-<folder>` (D-076) |
 | `src/components/Viewer3D/SplatCanvas.tsx` | **Real scan viewer** (Spark, `.spz`, label groups, mesh mode, measuring) |
 | `src/components/Viewer3D/Canvas3D.tsx`, `SceneBuilder.ts`, `MeasurementTool.ts` | Mock 3D scene (procedural room) and measuring for mock projects |
 | `src/components/ProjectDetail/ScanLayersPanel.tsx` | Scan Layers panel for real scans |
+| `src/components/ProjectDetail/ViewerChrome.tsx` | Floating controls of the full-window viewer (D10): title chip, icon buttons, toolbar, details card, Controls (keys and gestures) panel |
+| `next.config.ts` | Security headers for every page: Content-Security-Policy, no framing, nosniff, referrer and permissions policy (docs/SECURITY.md W1 – W3) |
 | `src/components/...` | Dashboard, projects, floor plan, notifications, modals (mostly mock data) |
 | `src/lib/mockData.ts` | Mock projects and the hand-written real ones (`newroom-scan`, `scan-008`); other processed scans are listed automatically (`scanBundles.ts`) |
 | `public/scans/newroom/` | The real labelled scan bundle (from `export_web.py`) |
@@ -351,8 +364,9 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `progress/FINAL_PLAN.md` | **current** · Plan to the final submission (2026-12-06), 2026-11-28: state of each part, work by person and day, branches to merge, choices for Tayyab (follows COMPLETION_PLAN) |
 | `progress/archive/NOTICE_TAYYAB_2026-11-23.md` | **archived** 2026-11-23 · Umair's notice for Tayyab's agent (D-091 renumbering, D-090 runs.tsv, merge advice); acted on in the merge of 2026-11-23 (D-096) |
 | `progress/runs.tsv` | **current** · One row per run and room with start / end, wall, model and after-model minutes, every stage's minutes and COLMAP map phase seconds; filled from the run's files by `scripts/run_times.py update`, older / other-PC runs by hand from TRAINING.md (`source` column); empty = not measured (D-090) |
-| `progress/CHECKS_FOR_UMAIR.md` | **current** · Step 4 checks only Umair can do, on one page (room names #23, fixture sheets #21, newRoom detections #22, tape #20, browser #24, scan #3 platform #17), with the pipeline values to compare; written 2026-11-23 |
+| `progress/CHECKS_FOR_UMAIR.md` | **current** · Step 4 checks only Umair can do, on one page (and, from PR #49, section G: the 2026-12-02 end-to-end phone test, exit gate a) (room names #23, fixture sheets #21, newRoom detections #22, tape #20, browser #24, scan #3 platform #17), with the pipeline values to compare; written 2026-11-23 |
 | `progress/WEEK_PLAN_2026-11-30.md` | Umair's plan for 2026-11-30 → 2026-12-06 (proposal) |
+| `progress/NEXT_SESSION_PROMPT.md` | Prompt for the 2026-12-01 orchestrator session: agents per track, models per task, rules and the work queue (D-107 – D-111) |
 | `progress/Problems_and_Solutions.md` | Technical evidence for every problem and fix (P&S §x) |
 | `progress/Research_Notes_2026-10-24.md` | Literature behind v8/v9 |
 | `progress/archive/` | Retired files (old TODO, Training_Analysis, early notes) |
@@ -361,6 +375,8 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `RUN_PIPELINE.md` | **How to run the full pipeline on Linux** (`scripts/run_full.sh`): setup, upload, check, run, watch, restart, results, known problems |
 | `PROCESSING_GUIDE.md` | Using the phone-upload server and job manager |
 | `CI_CD.md` | What CI/CD checks and how to run it locally |
+| `SECURITY.md` | **current** · Information security framework (2026-11-28, D-100): assets, principles, data flow and trust boundaries, STRIDE threats, every control with its status (web W, app A, server S findings for Umair, pipeline P, privacy PR, CI C), PR checklist, findings log |
+| `HCI.md` | **current** · Usability principles (Nielsen heuristics, WCAG 2.2 AA, Material) and the 2026-11-28 review of the web viewer and the app: what was found, what changed, what is open |
 | `proposal/` | Proposal v1–v4 (+ unversioned copy), defence slides, guidelines, POC plans, workflow docs |
 | `Research Papers/` | 3DGS, PGSR, PocketGS, VIGS-SLAM papers and notes |
 
@@ -386,10 +402,11 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `tests/test_common_*.py`, `test_imu.py`, `test_fallback.py`, `test_relocalize_and_sfm.py` | Pipeline maths: capture loading, poses, IMU, fallback, SfM helpers |
 | `tests/test_process_dataset.py` | First-prototype script |
 | `tests/test_run_times.py` | `scripts/run_times.py`: times from the files, map log only for its own tag, hand values kept, every check (D-090) |
-| `tests/test_server_api.py`, `test_server_pipeline.py`, `test_runpod_client.py`, `test_scan_numbers.py` | Upload server, local runner, RunPod client, scan numbers |
+| `tests/test_server_api.py`, `test_server_security.py`, `test_server_pipeline.py`, `test_runpod_client.py`, `test_scan_numbers.py` | Upload server, its security checks (token, `/config` from the PC only, dataset names, size limit; D-111), local runner, RunPod client, scan numbers |
 | `tests/test_apk_checks.py` | APK / manifest checker and signing keys |
 | `tests/test_openings.py`, `tests/test_plan_export.py` | Wall-gap openings and the floor-plan export on synthetic rooms (#9, #12) |
 | `tests/test_publish_scan.py` | `publish_scan.py` against a folder bucket: index, owners, republish, unpublish to archive, refusals (D-076) |
+| `tests/test_splat_compress_v3.py` | `src/splat_compress/v3_gpu` on CPU torch with synthetic splats (skipped where torch / plyfile are missing, so CI without torch skips it) |
 | `tests/test_changelog.py` | App changelog tool (`.github/android/changelog.py`) and that `android/CHANGELOG.md` has the current version |
 | `tests/test_sources_compile.py` | Every Python file compiles |
 | `tests/test_sfm_gpu_fallback.py` | `sfm_colmap.py --stage map` with a fake COLMAP: GPU out of memory → rerun on the CPU (options replaced, not doubled), other errors and `--gpu_fallback 0` still fail (D-093) |

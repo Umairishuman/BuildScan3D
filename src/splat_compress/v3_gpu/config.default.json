@@ -1,0 +1,76 @@
+{
+  "device": "auto",
+  "seed": 0,
+  "pipeline": ["prune", "sh_reduce"],
+  "prune": {
+    "min_opacity": 0.05,
+    "max_scale_mult": 0.0,
+    "importance_quantile": 0.0
+  },
+  "significance": {
+    "frames_json": null,
+    "stride": 5,
+    "offset": 0,
+    "exclude_eval_views": false,
+    "max_views": 60,
+    "scale": 2,
+    "near": 0.05,
+    "far": 50.0,
+    "drop_fraction": 0.0,
+    "min_score": 0.0
+  },
+  "sh_reduce": {
+    "sh_degree": 1,
+    "drop_normals": true
+  },
+  "vq_sh": {
+    "codebook_size": 256,
+    "iters": 20,
+    "chunk": 262144
+  },
+  "write": {
+    "formats": ["ply"],
+    "name": "splat",
+    "spz": {"node": "node", "script": "src/arcore3dgs/to_spz.mjs", "cwd": "prototype/web-ui"},
+    "sog": {"bin": "splat-transform", "gpu": null, "sh_color_error": null, "sh_palette_size": null,
+            "sh_iterations": null, "filter_harmonics": null, "webp_effort": null, "sog_version": 2, "extra": []},
+    "ksplat": {"node": "node", "converter": null, "level": 2, "alpha_threshold": 13,
+               "center": "0,0,0", "block_size": 5.0, "bucket_size": 256, "sh_degree": 1}
+  },
+  "bundle": {
+    "format": "sog",
+    "drop_fraction": 0.0,
+    "groups": {
+      "floor": ["floor"],
+      "ceiling": ["ceiling"],
+      "walls": ["wall_*"],
+      "openings": ["door", "window"],
+      "electrical": ["light switch", "power socket", "ceiling light", "tube light", "lamp", "air conditioner", "ceiling fan"],
+      "other": ["other"]
+    },
+    "template": null,
+    "evaluate": true,
+    "budget": {"depth_mm_worst_p95": null, "psnr_mean": null, "psnr_min": null,
+               "candidates": [0.05, 0.1, 0.15, 0.2, 0.25, 0.3]}
+  },
+  "sweep": {
+    "drop_fractions": [0.0, 0.1, 0.2, 0.3],
+    "sh_degree": null,
+    "encoders": [
+      {"name": "ply", "format": "ply"},
+      {"name": "spz", "format": "spz"},
+      {"name": "sog", "format": "sog"}
+    ],
+    "keep_files": true
+  },
+  "evaluate": {
+    "enabled": false,
+    "frames_json": null,
+    "split": "every10",
+    "max_views": 20,
+    "scale": 2,
+    "near": 0.05,
+    "far": 50.0,
+    "depth_max_m": null
+  }
+}

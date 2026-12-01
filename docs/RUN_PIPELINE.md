@@ -102,6 +102,8 @@ screen -r run1          # watch it; leave with Ctrl+A then D (Ctrl+C would stop 
 | `mesh` | `mesh.py` | surface mesh → `gs_<tag>/mesh/` |
 | `meshlabels` | `mesh_labels.py` | labels and areas on the mesh, `.glb` files |
 | `web` | `export_web.py` | viewer bundle → `prototype/web-ui/public/scans/<capture>_<tag>/` |
+| `plan` | `plan_export.py` | floor plan → `gs_<tag>/layout/` |
+| `webc` | `splat_compress.v3_gpu.bundle` | the bundle's groups as `.sog` v2 (22 – 30 % smaller, D-115); old `.spz` → `gs_<tag>/web_spz/`; `WEBC=0` skips; needs `tools/splat-transform` (setup step 9) |
 
 **Restart after a crash or a stop:**
 

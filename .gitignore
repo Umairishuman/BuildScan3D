@@ -31,6 +31,7 @@ myenv/
 tools/colmap_dl/
 tools/cudnn9/
 tools/colmap2-build/
+tools/splat-transform/
 
 
 # saved best models (large binaries, kept locally)

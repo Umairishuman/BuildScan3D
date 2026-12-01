@@ -1,0 +1,12 @@
+{
+  "_comment": "Web preset chosen by Zaid on 2026-12-01 (D-115, option A of STATUS 7.10): per-group .sog written as SOG v2 (Spark 2.3.1 renders v3 wrongly, R-155), palette error 3, no pruning beyond the invisible splats. Used by the webc stage of scripts/run_full.sh. Quality = compression loss against the original splat.",
+  "significance": {"stride": 1, "max_views": 0, "exclude_eval_views": true},
+  "write": {
+    "sog": {"bin": "tools/splat-transform/node_modules/.bin/splat-transform", "sog_version": 2, "sh_color_error": 3}
+  },
+  "bundle": {
+    "format": "sog",
+    "drop_fraction": 0.0,
+    "evaluate": true
+  }
+}

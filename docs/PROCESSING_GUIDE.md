@@ -35,9 +35,23 @@ COLMAP 4.2 CUDA build in `tools\colmap_dl\`.
 
 ### 1. Start the server
 
+Set the processing mode first. The default is `dry_run` (uploads are saved, nothing is processed), so for real
+processing on this PC put `PROCESSING_MODE=local` in `.env` (see [Environment Variables](#environment-variables)).
+
 ```bash
-scripts\start_server.bat
+scripts\start_server.bat          # Windows
 ```
+
+```bash
+scripts/start_server.sh           # Linux, foreground (Ctrl+C stops it)
+scripts/buildscan server start    # Linux, detached in the screen session bs-server
+scripts/buildscan server log      # Linux: attach to that session (leave with Ctrl+A then D)
+scripts/buildscan server stop     # Linux: stop it
+```
+
+`start_server.sh` is the Linux twin of `start_server.bat`. It loads `.env`, defaults to `dry_run`, and runs the
+server in the micromamba env `bs-server` (created once; the steps are in the header of `scripts/start_server.sh`).
+`scripts/buildscan server` only wraps it in a `screen` session (`scripts/buildscan` help: `server start|stop|log`).
 
 This will show:
 - The processing mode (Dry Run / RunPod / Local)
@@ -48,7 +62,12 @@ This will show:
 Open the **Job Manager** in another terminal:
 
 ```bash
-scripts\jobs.bat
+scripts\jobs.bat                  # Windows
+```
+
+```bash
+python3 scripts/jobs.py           # Linux (same menu; needs no other setup, it talks to localhost:8000)
+python3 scripts/jobs.py mode      # Linux: show the current mode and settings only
 ```
 
 Pick option **7) Processing mode**, then choose:
@@ -59,6 +78,9 @@ Pick option **7) Processing mode**, then choose:
 | **runpod** | Use RunPod cloud GPUs (costs credits, needs `RUNPOD_API_KEY` in `.env`) |
 | **remote** | SSH into a friend's GPU machine (prompts for IP, port, user) |
 | **dry_run** | Just save uploads, don't process (for testing the app) |
+
+Option 7 changes the mode only while the server runs. For the mode to survive a restart, set `PROCESSING_MODE` in
+`.env` as well (see below). Without it, a restart goes back to `dry_run`.
 
 ### 3. Record a scan
 
@@ -108,11 +130,14 @@ beginning: the server does not keep partial uploads.
 
 ### 4. Monitor processing
 
-In the Job Manager (`scripts\jobs.bat`):
+In the Job Manager (`scripts\jobs.bat`, or `python3 scripts/jobs.py` on Linux):
 
 - **1) List jobs** — see all jobs and their status
 - **3) Watch job** — live-tail the logs as processing happens
 - **5) Full logs** — dump everything if something went wrong
+
+On Linux, `scripts/buildscan watch <scan>` shows the stage a run in `dataset/<scan>/` is on (server jobs use tags
+that start with `srv`; see the stage count under Processing Pipeline).
 
 ### 5. View the result
 
@@ -132,11 +157,29 @@ You can also hit the API directly:
 curl -X POST http://localhost:8000/reprocess -d "dataset_name=scan_1750266764fa&iterations=30000"
 ```
 
+With an upload token set, add `-H "X-BuildScan-Token: $BUILDSCAN_UPLOAD_TOKEN"` (see "Server security" below).
+
 ---
 
 ## Processing Pipeline
 
-The pipeline runs these steps in order:
+**Local mode runs the v9 pipeline** (`scripts/run_full.sh`, D-105): keyframes → COLMAP → (with `--auto`: analyze,
+sensor path, densify) → priors → 3DGS training → layout → semantics → mesh → web bundle → floor plan. The app shows
+each stage's name as it starts. Each job gets its own tag (`srv` + `v`/`a` + `MMDDHHMM`, e.g. `srva11301422`), so a
+reprocess never overwrites an earlier result: model in `dataset/<scan>/work_<tag>_sfm/gs_<tag>/`, web bundle in
+`prototype/web-ui/public/scans/<scan>_<tag>/` (`/status/<id>` → `web_bundle`). A job counts as done only when
+`run_full.log` ends with `=== all done`. One run uses the GPU at a time: a second job waits (also for a run started
+with `scripts/buildscan run`). No end-to-end time is given here: it depends on the recording (R-101: 148.2 min for
+scan #6 with the GPU COLMAP).
+
+**Stage count.** The job's progress (`progress_pct`, `total_steps` in `/status`) is counted over the 19 names in
+`V9_STAGES` (`server/pipeline.py`, lines 42-43; `total_steps` set at line 280). Those are the stages of
+`scripts/run_full.sh` (its `ALL` list, line 47). A default local job (recipe v9, no `--auto`) runs 16 of them:
+`analyze`, `sensor` and `densify` run only with `--auto` (`run_full.sh` header; `src/arcore3dgs/run_v8.py`). So
+the progress bar counts out of 19 while a default job emits 16 stage markers. The 16-stage list is the one
+`scripts/buildscan watch` uses (`scripts/watch_run.py`, `STAGES`, lines 19-36).
+
+RunPod and remote modes still run the old **v3** steps below (not ported yet); so does `BUILDSCAN_PIPELINE=v3`:
 
 | Step | What it does | Typical time |
 |------|-------------|-------------|
@@ -151,7 +194,8 @@ The pipeline runs these steps in order:
 
 ## Job Manager Reference
 
-Run `scripts\jobs.bat` for the interactive menu, or use direct commands:
+Run `scripts\jobs.bat` for the interactive menu, or use direct commands. Linux: the same commands with
+`python3 scripts/jobs.py` in place of `scripts\jobs.bat` (`scripts/jobs.py` is the one program; the `.bat` only calls it).
 
 ```
 scripts\jobs.bat                    Interactive menu
@@ -163,6 +207,19 @@ scripts\jobs.bat retry <job_id>     Retry a failed job
 scripts\jobs.bat mode               Show current processing mode
 ```
 
+```bash
+python3 scripts/jobs.py                    # Interactive menu
+python3 scripts/jobs.py list               # List all jobs
+python3 scripts/jobs.py status <job_id>    # Show status + recent logs
+python3 scripts/jobs.py logs <job_id>      # Full log dump
+python3 scripts/jobs.py watch <job_id>     # Live-tail a job
+python3 scripts/jobs.py retry <job_id>     # Retry a failed job
+python3 scripts/jobs.py mode               # Show current processing mode and settings
+```
+
+`scripts/jobs.py mode` only shows the settings. Changing the mode is done in the menu (option 7); the command
+form with an argument also opens that menu.
+
 ---
 
 ## Server API Endpoints
@@ -171,15 +228,18 @@ scripts\jobs.bat mode               Show current processing mode
 |--------|----------|-------------|
 | `GET` | `/health` | Server status + current mode |
 | `GET` | `/config` | Full configuration |
-| `POST` | `/config` | Update mode, API keys, remote GPU settings |
-| `POST` | `/upload` | Upload a new scan (multipart form) |
+| `POST` | `/config` | Update mode, API keys, remote GPU settings (only from the PC itself; token) |
+| `POST` | `/upload` | Upload a new scan (multipart form; token; at most `BUILDSCAN_MAX_UPLOAD_MB`) |
 | `GET` | `/jobs` | List all jobs |
 | `GET` | `/status/<id>` | Job status + recent logs |
 | `GET` | `/logs/<id>` | Full log output |
-| `POST` | `/retry/<id>` | Retry a failed job |
+| `POST` | `/retry/<id>` | Retry a failed job (token) |
+| `POST` | `/jobs/<id>/cancel` | Cancel a job (token) |
 | `GET` | `/datasets` | List scan datasets on disk |
-| `POST` | `/reprocess` | Queue an existing dataset for processing |
+| `POST` | `/reprocess` | Queue an existing dataset for processing (token; folder name from `/datasets`) |
 | `GET` | `/download/<id>` | Download the finished `splat.ply` |
+
+"token" = needs the header `X-BuildScan-Token` when `BUILDSCAN_UPLOAD_TOKEN` is set (D-111).
 
 Interactive API docs: http://localhost:8000/docs
 
@@ -187,10 +247,11 @@ Interactive API docs: http://localhost:8000/docs
 
 ## Environment Variables
 
-Set these in `.env` (loaded automatically by `start_server.bat`):
+Set these in `.env` (loaded automatically by `start_server.bat` and `scripts/start_server.sh`):
 
 ```env
-PROCESSING_MODE=dry_run          # dry_run, local, runpod, or remote
+PROCESSING_MODE=local            # REQUIRED for real processing. dry_run (the default if unset: uploads are only
+                                 # saved), local, runpod, or remote. The server reads it at start-up (server/main.py)
 RUNPOD_API_KEY=rpa_xxxxx         # Required for runpod mode
 RUNPOD_GPU_TYPE=NVIDIA RTX 3090  # GPU to request from RunPod
 REMOTE_GPU_HOST=192.168.1.50     # Friend's GPU machine IP (for remote mode)
@@ -198,7 +259,65 @@ REMOTE_GPU_PORT=22               # SSH port
 REMOTE_GPU_USER=root             # SSH user
 REMOTE_SKIP_SETUP=false          # Skip installing deps on remote (if already done)
 MAX_POD_LIFETIME=7200            # Safety: kill RunPod pod after this many seconds (default 2 h)
+
+# local mode (server/pipeline.py); shown read-only by GET /config, not changeable over the network (OD-20)
+BUILDSCAN_PIPELINE=v9            # v9 (default, run_full.sh) or v3 (old recipe)
+BUILDSCAN_RECIPE=v9              # v9 (default: hand-set R-023 recipe) or auto (run_v8.py --auto, D-099 / D-105)
+# BUILDSCAN_V9_ARGS="..."        # full run_v8.py arguments instead of a named recipe
+# BUILDSCAN_COLMAP=/path/colmap  # default: bs-colmap2 (GPU) if installed, else bs-colmap (D-082)
+BUILDSCAN_AUTOPUBLISH=0          # 1 = publish each finished job to the online site (R2) with publish_scan.py;
+                                 # refused, not retried, above the 9.5 GB cap (D-077); needs the R2_* / PUBLISH_OWNER keys
+
+# security (D-111, section "Server security" above)
+BUILDSCAN_UPLOAD_TOKEN=          # shared token, header X-BuildScan-Token; empty = server open (warning at start-up)
+BUILDSCAN_MAX_UPLOAD_MB=4096     # largest upload accepted (413 above it)
 ```
+
+**Web bundle compression (`run_full.sh`, stage `webc`, D-115):** after `web`, the bundle's splat groups are rewritten as
+`.sog` (SOG v2, preset `src/splat_compress/v3_gpu/config.web.json`) on the GPU, about 22 – 30 % smaller than the `.spz`
+files (measured on four scans, TRAINING R-157). It needs `tools/splat-transform` (`scripts/setup_linux.sh`, step 9);
+without it, or with `WEBC=0` in the environment of `run_full.sh`, the bundle keeps the `.spz` files. A failed `webc`
+only warns. The replaced `.spz` files are moved to `gs_<tag>/web_spz/`.
+
+---
+
+## Server security: upload token, config, size limit (D-111)
+
+Without protection anyone on the same network can upload, cancel, reprocess and change the processing target
+(D-100). The server has four controls (docs/SECURITY.md S1 – S4):
+
+| Control | What it does |
+|---|---|
+| **Upload token** (S1) | When `BUILDSCAN_UPLOAD_TOKEN` is set, every `POST` that changes something (`/upload`, `/config`, `/reprocess`, `/retry/<id>`, `/jobs/<id>/cancel`, `/run-on-pod`) must carry the same value in the HTTP header **`X-BuildScan-Token`**, or it gets `401`. Compared in constant time. Reads (`/health`, `/status`, `/jobs`, `/logs`, `/datasets`, `/download`, `GET /config`) stay open. |
+| **Open when unset** | Without the variable the server accepts everything as before and prints a warning at start-up (`BUILDSCAN_UPLOAD_TOKEN is not set: the server is OPEN ...`), so an app without the token field keeps working. |
+| **`/config` from the PC only** (S2) | `POST /config` (mode, RunPod key, SSH host) is accepted only from `127.0.0.1` / `::1`, otherwise `403`. `GET /config` never shows the RunPod key (only `runpod_api_key_set`). |
+| **Dataset-name check** (S3) | `/reprocess` and `/run-on-pod` accept only a folder name directly under `dataset/` (letters, digits, `_`, `-`, `.`; no `/`, `\`, `..`, no leading `.`, no symlink out of `dataset/`), otherwise `400`. |
+| **Upload size limit** (S4) | `BUILDSCAN_MAX_UPLOAD_MB` (default **4096**). A larger upload gets `413` before the body is saved (by its `Content-Length`, or counted while it arrives when there is none). The largest recordings so far were 815 MB (scan #3, TRAINING.md) and 772.5 MB (D-062), so 4 GB leaves room for recordings about five times larger. |
+
+**Set the token on the server** (once): make a random value and put it in `.env` (never committed):
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(24))"
+# .env
+BUILDSCAN_UPLOAD_TOKEN=<the value printed above>
+```
+
+Restart the server (`scripts/buildscan server stop`, then `start`); the log says `Upload token set`. `scripts/jobs.py`
+reads the same value from the environment or `.env` and sends it; for `server/test_upload.py` or `curl`, export it /
+pass the header:
+
+```bash
+curl -X POST http://localhost:8000/reprocess -H "X-BuildScan-Token: $BUILDSCAN_UPLOAD_TOKEN" \
+     -d "dataset_name=scan_006_1e457a214ce1&iterations=30000"
+```
+
+**Set the token in the app:** the app must send the header `X-BuildScan-Token: <token>` on its `POST /upload` (and
+on any other `POST` it makes). The field for it in the app's **Server** tab ships with the app release of D-107
+(D-111); until that release, leave `BUILDSCAN_UPLOAD_TOKEN` empty or the phone's uploads are refused with `401`
+("Missing or wrong upload token").
+
+**Changing the mode or keys** now happens on the PC: `.env`, or `scripts/jobs.py` option 7 (it talks to
+`localhost`). A phone on the USB cable also arrives on `127.0.0.1` (adb reverse), but the app never posts to `/config`.
 
 ---
 
@@ -216,6 +335,9 @@ MAX_POD_LIFETIME=7200            # Safety: kill RunPod pod after this many secon
 | Problem | Fix |
 |---------|-----|
 | Phone can't find server | Make sure phone and PC are on the same WiFi. Check the IP shown by `start_server.bat` |
+| Upload refused with 401 "Missing or wrong upload token" | The app's token differs from `BUILDSCAN_UPLOAD_TOKEN` in `.env` (or the app has no token field yet: leave the variable empty) |
+| Upload refused with 413 "Upload too large" | Raise `BUILDSCAN_MAX_UPLOAD_MB` in `.env` and restart the server |
+| `POST /config` refused with 403 | Change the config on the PC itself (`.env` or `scripts/jobs.py`), not from another device |
 | Upload stuck / slow | Check firewall isn't blocking port 8000. Try `curl http://localhost:8000/health` |
 | Job failed at COLMAP | Usually means not enough visual overlap in the scan. Re-record with slower movement |
 | Job failed at training | Check GPU memory. Reduce iterations (`iterations=10000`) for testing |
