@@ -946,10 +946,20 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
         into the `--auto` recipe (OD-17).
       - [ ] **[new 2026-11-30] Replace CLIP before any deployment** (D-124).
       - [x] 2026-12-01 Zaid's compression merged and wired in as an opt-in last step (`COMPRESS=sog`, R-182).
+      - [x] Disk on the RTX 3070 PC (2026-11-26, Tayyab: "move old archived stuff to G:\Software\FYPDataset, and also
+        delete unneeded stuff that was intermediate stuff"): C: 2.0 → 76.0 GB free. (1) Deleted 85 regenerable
+        intermediates (33.6 GB counted in full; list `dataset/cleanup_2026-11-26.txt`): keyframe image copies, undistorted
+        and text model copies, stereo / COLMAP depth maps and COLMAP databases in the four old room datasets, and the
+        bulk (depth priors, images, undistorted copies, input copies) of the rejected / not adopted scan_009 runs R-121,
+        R-123, R-126, R-127, R-129. Kept: recordings, trained models, camera models, frames.json, reports, evals, logs.
+        (2) Moved the old datasets and `outputs/` (47.3 GB, each checked by file count and bytes before the C: copy was
+        removed) to `G:\Software\FYPDataset\`, junctions at the old paths (`dataset/moved_to_G_2026-11-26.txt`); G: 29.8 GB
+        free after. Regenerating a deleted intermediate means rerunning that stage (e.g. COLMAP features + matching).
       - [x] 2026-12-01 OD-1 decided by Zaid (D-115: `.sog` v2); Zaid's `webc` stage replaces our `COMPRESS=sog` step
         (`scripts/legacy/compress_bundle.sh`).
-      - [ ] **[new 2026-12-01] `feature/ux-security` conflicts with Zaid's measurement markers** in `MeasurementTool.ts` and
-        `SplatCanvas.tsx` (both rewrote the measuring prompts / Esc): merge by hand, then check measuring in the browser.
+      - [x] 2026-12-01 `feature/ux-security` merged by hand with Zaid's markers on `feature/integration`: Zaid's
+        `MeasurementTool.ts`; the live ring shows 0.12 s after the mouse rests (no raycast while moving, as the lag fix);
+        Esc first drops a pending first point, then stops measuring.
       - [ ] **[new 2026-12-01] `tests/test_sfm_gpu_fallback.py` fails on Windows** (3 tests; the fake `colmap` is a Unix
         script), the same on Zaid's branch without our commits. Umair.
       - [ ] **[new 2026-12-01] Two layout fixes for wrong walls:** ours (R-180) and Umair's `exp/r159-layout-lshape` (R-159)

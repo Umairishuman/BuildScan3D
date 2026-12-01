@@ -8,6 +8,11 @@ Entries up to v0.3.6 were written on 2026-11-12 from the git history and docs/pr
 
 ## Unreleased
 
+- A quick double tap on the record button no longer starts and at once stops a recording: taps within a second of starting or stopping are ignored.
+- When a recording cannot start, the message says what to try (close other camera apps, free some storage).
+- Buttons are easier to hit (at least 48 dp tall), the settings button has a proper touch area, and screen readers now announce the record button ("Start recording" / "Stop recording"), the selected tab and changes of the server connection.
+- App updates are downloaded over HTTPS only and only certificates built into Android are trusted for them; uploads to the PC server work as before.
+
 ## v0.3.10 · 2026-11-30
 
 - On plain walls the quality banner asks you to keep a room corner or edge in view (where walls, floor and ceiling meet): that is what processing can still track there.

@@ -6,7 +6,9 @@ import React, {
   useImperativeHandle,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
+import Link from "next/link";
 import * as THREE from "three";
 import { MeasurementManager, MeasurementRecord } from "./MeasurementTool";
 import type { Canvas3DHandle, InteractionMode, ViewMode } from "./Canvas3D";
@@ -51,8 +53,33 @@ interface SplatCanvasProps {
   onOrbitChange?: (theta: number, phi: number) => void;
 }
 
-type LoadState = { phase: "loading" | "ready" | "error"; message?: string };
+type LoadState = { phase: "loading" | "ready" | "error"; message?: string; detail?: string };
 type Spark = typeof import("@sparkjsdev/spark");
+
+/** A failed load in words a visitor can act on (HCI: say what happened and what to do); the raw error stays as detail. */
+function explainLoadError(err: unknown): LoadState {
+  const detail = String(err instanceof Error ? err.message : err);
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  const message = offline
+    ? "You are offline, so the scan could not be downloaded. Reconnect and try again."
+    : /HTTP 404/.test(detail)
+      ? "This scan's files are not on this server (it may have been moved or not published)."
+      : /webgl|context/i.test(detail)
+        ? "Your browser could not start 3D graphics. Close other 3D tabs or try another browser."
+        : "The scan could not be loaded. Check your connection and try again.";
+  return { phase: "error", message, detail };
+}
+
+const MB = 1024 * 1024;
+
+/** Touch screens get touch wording in the controls hint. */
+const COARSE = "(pointer: coarse)";
+const subscribeCoarse = (cb: () => void) => {
+  const mq = window.matchMedia(COARSE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const isCoarse = () => window.matchMedia(COARSE).matches;
 
 export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
   function SplatCanvas(
@@ -86,6 +113,16 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
     const meshRequestedRef = useRef(false);
     const [load, setLoad] = useState<LoadState>({ phase: "loading" });
     const [meshLoading, setMeshLoading] = useState(false);
+    const [epoch, setEpoch] = useState(0);
+    // Download progress over all splat files (bytes), so a 40 MB scan does not look frozen (visibility of status).
+    const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
+    // Measuring: 1 = waiting for the first point, 2 = for the second one.
+    const [measureStep, setMeasureStep] = useState<1 | 2>(1);
+    // The last finished measurement, shown in the prompt (the list may be closed, e.g. on a phone).
+    const [lastResult, setLastResult] = useState<string | null>(null);
+    // The controls hint shows until the visitor first drags / scrolls / presses a key in the view, then hides.
+    const [hintVisible, setHintVisible] = useState(true);
+    const coarsePointer = useSyncExternalStore(subscribeCoarse, isCoarse, () => false);
 
     // Props read by imperative handlers (synced after every render, never during it).
     const onMeasurementsChangeRef = useRef(onMeasurementsChange);
@@ -221,17 +258,44 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
       cameraRef.current = camera;
       placeCamera("3d");
 
-      // Spark recommends antialias off (splats are already smooth) and handles sorting itself.
-      const renderer = new THREE.WebGLRenderer({ antialias: false });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      // Spark recommends antialias off (splats are already smooth) and handles sorting itself. Pixel ratio capped at
+      // 1.5: splat cost grows with the pixel count (2x = 4x the pixels on high-DPI screens).
+      const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(container.clientWidth, container.clientHeight);
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
       cleanups.push(() => renderer.dispose());
+      // The browser drops the WebGL context when graphics memory runs out (heavy scans, other tabs): the view went
+      // blank or "refreshed". Say so, and rebuild the scene when the context comes back.
+      const onLost = (e: Event) => {
+        e.preventDefault();
+        if (!disposed) setLoad({ phase: "loading", message: "Graphics memory ran out; reloading the scan…" });
+      };
+      const onRestored = () => !disposed && setEpoch((n) => n + 1);
+      renderer.domElement.addEventListener("webglcontextlost", onLost);
+      renderer.domElement.addEventListener("webglcontextrestored", onRestored);
+      cleanups.push(() => {
+        renderer.domElement.removeEventListener("webglcontextlost", onLost);
+        renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
+      });
 
       const measurement = new MeasurementManager(scene, camera, container, false);
       measurementRef.current = measurement;
       onMeasurementsChangeRef.current([...measurement.measurements]);
+
+      // Bytes downloaded per splat file, summed into the progress line at most ~5 times a second.
+      const bytes = new Map<string, { loaded: number; total: number }>();
+      let lastProgress = 0;
+      const onProgressOf = (key: string) => (e: ProgressEvent) => {
+        bytes.set(key, { loaded: e.loaded, total: e.lengthComputable ? e.total : 0 });
+        const now = performance.now();
+        if (disposed || now - lastProgress < 200) return;
+        lastProgress = now;
+        let loaded = 0, total = 0;
+        bytes.forEach((b) => { loaded += b.loaded; total += b.total; });
+        setProgress({ loaded, total });
+      };
 
       (async () => {
         try {
@@ -241,10 +305,12 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           const pickTargets: THREE.Object3D[] = [];
           const ready: Promise<unknown>[] = [];
           if (scanUrl) {
-            const scan: ScanInfo = await (await fetch(`${scanUrl}scan.json`)).json();
+            const res = await fetch(`${scanUrl}scan.json`);
+            if (!res.ok) throw new Error(`scan.json: HTTP ${res.status}`);
+            const scan: ScanInfo = await res.json();
             if (disposed) return;
             for (const g of scan.groups) {
-              const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true });
+              const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key) });
               scene.add(mesh);
               groups.set(g.key, { mesh, color: g.color });
               pickTargets.push(mesh);
@@ -264,7 +330,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             markersRef.current = markers;
             onScanLoadedRef.current?.(scan);
           } else if (splatUrl) {
-            const splat = new spark.SplatMesh({ url: splatUrl, raycastable: true });
+            const splat = new spark.SplatMesh({ url: splatUrl, raycastable: true, onProgress: onProgressOf("all") });
             scene.add(splat);
             groups.set("all", { mesh: splat, color: "#ffffff" });
             pickTargets.push(splat);
@@ -305,42 +371,76 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             }
             const p = hitPoint();
             if (p) {
-              measurement.handlePointClick(p);
+              const done = measurement.handlePointClick(p);
               onMeasurementsChangeRef.current([...measurement.measurements]);
+              setMeasureStep(measurement.currentStartPoint ? 2 : 1);
+              if (done) setLastResult(`${done.name}: ${done.distanceMeters.toFixed(2)} m`);
             }
           };
-          // Hover XYZ readout, throttled: a splat raycast is heavier than a mesh raycast.
-          let lastHover = 0;
+          // The first drag / scroll / key in the view hides the controls hint (it has done its job).
+          const hideHint = () => setHintVisible(false);
+          container.addEventListener("pointerdown", hideHint, { once: true });
+          container.addEventListener("wheel", hideHint, { once: true, passive: true });
+          window.addEventListener("keydown", hideHint, { once: true });
+          cleanups.push(() => {
+            container.removeEventListener("pointerdown", hideHint);
+            container.removeEventListener("wheel", hideHint);
+            window.removeEventListener("keydown", hideHint);
+          });
+          // Hover XYZ readout. A splat raycast walks every splat on the main thread (150 - 290 ms on 1.8 - 2.5 M
+          // splats, 2026-11-26 measurement): it ran every 120 ms while moving or dragging and froze the view. Now it
+          // runs once, 250 ms after the mouse comes to rest with no button pressed; moving clears the readout.
+          let hoverTimer = 0;
+          let shown = false;
+          const clearHover = () => {
+            window.clearTimeout(hoverTimer);
+            if (shown) {
+              shown = false;
+              onHoverCoordinateRef.current?.(null);
+            }
+          };
           const onMove = (e: MouseEvent) => {
-            const now = performance.now();
-            if (now - lastHover < 120) return;
-            lastHover = now;
-            toNdc(e);
-            const p = hitPoint();
-            if (measurement.isMeasureModeActive) measurement.setPreview(p);
-            onHoverCoordinateRef.current?.(
-              p ? `X: ${p.x >= 0 ? "+" : ""}${p.x.toFixed(2)}m  Y: ${p.y.toFixed(2)}m  Z: ${p.z >= 0 ? "+" : ""}${p.z.toFixed(2)}m` : null
-            );
+            clearHover();
+            const measuring = measurement.isMeasureModeActive;
+            if (measuring) measurement.setPreview(null);      // moving: no ring at an old place, no raycast
+            if (e.buttons !== 0 || (!onHoverCoordinateRef.current && !measuring)) return;
+            const x = e.clientX, y = e.clientY;
+            // at rest: the readout, and while measuring the ring and live distance (sooner, they guide the click)
+            hoverTimer = window.setTimeout(() => {
+              toNdc({ clientX: x, clientY: y } as MouseEvent);
+              const p = hitPoint();
+              shown = Boolean(p);
+              if (measurement.isMeasureModeActive) measurement.setPreview(p);
+              onHoverCoordinateRef.current?.(
+                p ? `X: ${p.x >= 0 ? "+" : ""}${p.x.toFixed(2)}m  Y: ${p.y.toFixed(2)}m  Z: ${p.z >= 0 ? "+" : ""}${p.z.toFixed(2)}m` : null
+              );
+            }, measuring ? 120 : 250);
           };
           const onLeave = () => {
+            clearHover();
             measurement.setPreview(null);
-            onHoverCoordinateRef.current?.(null);
           };
-          // Esc drops a first point that was placed by mistake.
+          // Esc backs out one step: first it drops a first point placed by mistake; only when there is none does it
+          // reach the page, which stops measuring. Capture phase, so it runs before the page's own Esc handler.
           const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") measurement.cancelPending();
+            if (e.key !== "Escape" || !measurement.isMeasureModeActive || !measurement.currentStartPoint) return;
+            measurement.cancelPending();
+            setMeasureStep(1);
+            e.preventDefault();
+            e.stopPropagation();
           };
-          window.addEventListener("keydown", onKey);
+          window.addEventListener("keydown", onKey, true);
           container.addEventListener("mousedown", onDown);
           container.addEventListener("mouseup", onUp);
           container.addEventListener("mousemove", onMove);
           container.addEventListener("mouseleave", onLeave);
           cleanups.push(() => {
+            window.clearTimeout(hoverTimer);
             container.removeEventListener("mousedown", onDown);
             container.removeEventListener("mouseup", onUp);
             container.removeEventListener("mousemove", onMove);
             container.removeEventListener("mouseleave", onLeave);
-            window.removeEventListener("keydown", onKey);
+            window.removeEventListener("keydown", onKey, true);
             measurement.dispose();
             groups.forEach(({ mesh }) => {
               scene.remove(mesh);
@@ -351,20 +451,30 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
 
           Promise.all(ready)
             .then(() => !disposed && setLoad({ phase: "ready" }))
-            .catch((err: unknown) => !disposed && setLoad({ phase: "error", message: String(err) }));
+            .catch((err: unknown) => !disposed && setLoad(explainLoadError(err)));
 
+          // The axis gizmo's angles go to React state: at most ~10 times a second and only after a visible change,
+          // otherwise every camera frame re-rendered the whole viewer page.
           const dir = new THREE.Vector3();
+          let lastOrbit = 0, lastTheta = NaN, lastPhi = NaN;
           const animate = () => {
             frameId = requestAnimationFrame(animate);
             controls.update(camera);
             measurement.update();
-            camera.getWorldDirection(dir);
-            onOrbitChangeRef.current?.(Math.atan2(dir.x, dir.z), Math.acos(THREE.MathUtils.clamp(-dir.y, -1, 1)));
+            const now = performance.now();
+            if (now - lastOrbit > 100) {
+              camera.getWorldDirection(dir);
+              const theta = Math.atan2(dir.x, dir.z), phi = Math.acos(THREE.MathUtils.clamp(-dir.y, -1, 1));
+              if (!(Math.abs(theta - lastTheta) < 0.02 && Math.abs(phi - lastPhi) < 0.02)) {
+                lastTheta = theta; lastPhi = phi; lastOrbit = now;
+                onOrbitChangeRef.current?.(theta, phi);
+              }
+            }
             renderer.render(scene, camera);
           };
           animate();
         } catch (err) {
-          if (!disposed) setLoad({ phase: "error", message: String(err) });
+          if (!disposed) setLoad(explainLoadError(err));
         }
       })();
 
@@ -387,8 +497,8 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
         resize.disconnect();
         cleanups.forEach((fn) => fn());
       };
-      // Mount once per source; camera placement helpers only read refs.
-    }, [splatUrl, scanUrl]);
+      // Mount once per source (and again after a lost WebGL context); camera placement helpers only read refs.
+    }, [splatUrl, scanUrl, epoch]);
 
     // The surface mesh (~8 MB) is loaded the first time mesh mode is switched on.
     useEffect(() => {
@@ -423,33 +533,111 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
     useEffect(() => {
       if (measurementRef.current) measurementRef.current.setMeasureMode(isMeasureMode);
     }, [isMeasureMode]);
+    // Each new measuring session starts at the first point (state adjusted during render, React's pattern for this).
+    const [measureFor, setMeasureFor] = useState(isMeasureMode);
+    if (measureFor !== isMeasureMode) {
+      setMeasureFor(isMeasureMode);
+      setMeasureStep(1);
+      setLastResult(null);
+    }
 
     useEffect(() => {
       placeCamera(viewMode);
     }, [viewMode]);
 
+    const retry = () => {
+      setLoad({ phase: "loading" });
+      setProgress(null);
+      setEpoch((n) => n + 1);
+    };
+    const pct = progress && progress.total > 0 ? Math.min(100, Math.round((100 * progress.loaded) / progress.total)) : null;
+    const loadingText =
+      meshLoading
+        ? "Loading surface mesh…"
+        : load.message ??
+          (progress && progress.loaded > 0
+            ? pct !== null && pct < 100
+              ? `Downloading scan… ${(progress.loaded / MB).toFixed(1)} of ${(progress.total / MB).toFixed(1)} MB`
+              : "Preparing the splats…"
+            : "Loading the scan…");
+
     return (
       <div className="relative w-full h-full select-none overflow-hidden bg-[#eef3f9]">
-        <div ref={mountRef} className={`w-full h-full ${isMeasureMode ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`} />
-        {(load.phase !== "ready" || meshLoading) && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-            <div className="px-4 py-2 rounded-full bg-white border border-[#e2e8f0] shadow text-[12px] font-semibold text-[#0f172a]">
-              {load.phase === "error"
-                ? `Could not load the scan: ${load.message}`
-                : meshLoading
-                  ? "Loading surface mesh…"
-                  : "Loading Gaussian splat scan…"}
+        <div
+          ref={mountRef}
+          role="application"
+          aria-label="3D scan view. Drag to look around, scroll or W A S D keys to move, E and Q to go up and down."
+          className={`w-full h-full ${isMeasureMode ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
+        />
+        {load.phase === "error" ? (
+          <div className="absolute inset-0 z-30 flex items-center justify-center p-4">
+            <div role="alert" className="max-w-sm w-full p-5 rounded-2xl bg-white border border-[#e2e8f0] shadow-xl text-center">
+              <h2 className="text-sm font-bold text-[#0f172a]">Could not open this scan</h2>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#475569]">{load.message}</p>
+              <div className="mt-4 flex items-center justify-center gap-2">
+                <button
+                  onClick={retry}
+                  className="px-4 h-10 rounded-xl bg-[#2563eb] text-white text-[13px] font-bold hover:bg-[#1d4ed8] cursor-pointer"
+                >
+                  Try again
+                </button>
+                <Link
+                  href="/projects"
+                  className="px-4 h-10 inline-flex items-center rounded-xl border border-[#e2e8f0] text-[13px] font-bold text-[#0f172a] hover:bg-slate-50"
+                >
+                  All projects
+                </Link>
+              </div>
+              {load.detail && (
+                <details className="mt-3 text-left">
+                  <summary className="text-[11px] font-semibold text-[#64748b] cursor-pointer">Technical details</summary>
+                  <p className="mt-1 text-[11px] font-mono text-[#64748b] break-all">{load.detail}</p>
+                </details>
+              )}
             </div>
           </div>
+        ) : (
+          (load.phase !== "ready" || meshLoading) && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+              <div
+                role="status"
+                aria-live="polite"
+                className="w-[min(320px,calc(100vw-2rem))] px-4 py-2.5 rounded-2xl bg-white border border-[#e2e8f0] shadow text-[12px] font-semibold text-[#0f172a]"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-3.5 h-3.5 shrink-0 rounded-full border-2 border-[#bfdbfe] border-t-[#2563eb] animate-spin motion-reduce:animate-none" />
+                  <span className="truncate">{loadingText}</span>
+                </div>
+                {pct !== null && !meshLoading && !load.message && (
+                  <div className="mt-2 h-1.5 rounded-full bg-[#e2e8f0] overflow-hidden" aria-hidden="true">
+                    <div className="h-full bg-[#2563eb] transition-[width] duration-200" style={{ width: `${pct}%` }} />
+                  </div>
+                )}
+              </div>
+            </div>
+          )
         )}
         {isMeasureMode && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-[#2563eb] text-white shadow-lg text-[11px] font-bold pointer-events-none">
-            Click two points on the scan to measure · Esc cancels the first point
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute bottom-20 sm:bottom-auto sm:top-4 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100vw-2rem)] px-4 py-2 rounded-full bg-[#2563eb] text-white shadow-lg text-[12px] font-bold pointer-events-none text-center"
+          >
+            {measureStep === 2
+              ? "Now click the second point"
+              : lastResult
+                ? `${lastResult} · click a new first point`
+                : "Measuring: click the first point on the scan"}
+            <span className="hidden sm:inline font-medium opacity-80"> · {measureStep === 2 ? "Esc drops the first point" : "Esc to stop"}</span>
           </div>
         )}
-        <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-white/80 border border-[#e2e8f0] text-[10px] text-[#64748b] pointer-events-none">
-          Drag to look · Scroll or W/A/S/D to move · E/Q up/down
-        </div>
+        {hintVisible && load.phase === "ready" && (
+          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 max-w-[calc(100vw-2rem)] px-3 py-1 rounded-full bg-white/90 border border-[#e2e8f0] text-[11px] text-[#475569] pointer-events-none text-center">
+            {coarsePointer
+              ? "Drag to look · Pinch or two fingers to move"
+              : "Drag to look · Scroll or W/A/S/D to move · E/Q up/down · ? for all keys"}
+          </div>
+        )}
       </div>
     );
   }

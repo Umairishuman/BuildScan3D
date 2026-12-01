@@ -29,7 +29,10 @@ export const FloatingSidePanel: React.FC<FloatingSidePanelProps> = ({
   header,
   footer,
 }) => (
-  <div className="w-[320px] max-h-[calc(100vh-9rem)] rounded-2xl bg-white/95 backdrop-blur-md border border-[#e2e8f0] shadow-2xl flex flex-col overflow-hidden">
+  <div
+    role="dialog"
+    aria-label={title}
+    className="w-[min(320px,calc(100vw-1.5rem))] max-h-[calc(100dvh-12rem)] sm:max-h-[calc(100vh-9rem)] rounded-2xl bg-white/95 backdrop-blur-md border border-[#e2e8f0] shadow-2xl flex flex-col overflow-hidden">
     <div className="px-4 py-3 border-b border-[#f1f5f9] flex items-center justify-between shrink-0">
       <div className="flex items-center gap-2 min-w-0">
         <Icon className="w-4 h-4 text-[#2563eb]" />
@@ -39,7 +42,8 @@ export const FloatingSidePanel: React.FC<FloatingSidePanelProps> = ({
       <button
         onClick={onClose}
         aria-label={`Close ${title}`}
-        className="p-1.5 rounded-lg text-[#94a3b8] hover:text-[#0f172a] hover:bg-slate-100 transition-colors cursor-pointer"
+        title="Close (Esc)"
+        className="p-1.5 pointer-coarse:p-2.5 rounded-lg text-[#94a3b8] hover:text-[#0f172a] hover:bg-slate-100 transition-colors cursor-pointer"
       >
         <X className="w-4 h-4" />
       </button>

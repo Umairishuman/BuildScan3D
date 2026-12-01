@@ -316,6 +316,7 @@ from the logo with bottom navigation Capture / Scans / Server (D-064). Code in
 | `res/layout/activity_processing.xml` | Upload & processing status (`ProcessingActivity`) |
 | `res/menu/settings_menu.xml` | ⋮ menu on the Capture tab: camera, depth, Server (opens the Server tab), Check for updates |
 | `res/xml/update_paths.xml` | Folder shared with the installer for in-app updates |
+| `res/xml/network_security_config.xml` | Network rules: plain HTTP only for the PC server, GitHub (updates) HTTPS-only, system CAs only (docs/SECURITY.md A2, 2026-11-28) |
 | `assets/models/`, `assets/shaders/` | Google's sample 3D models and shaders for the AR rendering |
 | `AndroidManifest.xml` | Screens, permissions, update file provider |
 
@@ -342,6 +343,8 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `src/components/Viewer3D/SplatCanvas.tsx` | **Real scan viewer** (Spark, `.spz`, label groups, mesh mode, measuring) |
 | `src/components/Viewer3D/Canvas3D.tsx`, `SceneBuilder.ts`, `MeasurementTool.ts` | Mock 3D scene (procedural room) and measuring for mock projects |
 | `src/components/ProjectDetail/ScanLayersPanel.tsx` | Scan Layers panel for real scans |
+| `src/components/ProjectDetail/ViewerChrome.tsx` | Floating controls of the full-window viewer (D10): title chip, icon buttons, toolbar, details card, Controls (keys and gestures) panel |
+| `next.config.ts` | Security headers for every page: Content-Security-Policy, no framing, nosniff, referrer and permissions policy (docs/SECURITY.md W1 – W3) |
 | `src/components/...` | Dashboard, projects, floor plan, notifications, modals (mostly mock data) |
 | `src/lib/mockData.ts` | Mock projects and the hand-written real ones (`newroom-scan`, `scan-008`); other processed scans are listed automatically (`scanBundles.ts`) |
 | `public/scans/newroom/` | The real labelled scan bundle (from `export_web.py`) |
@@ -371,6 +374,8 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `RUN_PIPELINE.md` | **How to run the full pipeline on Linux** (`scripts/run_full.sh`): setup, upload, check, run, watch, restart, results, known problems |
 | `PROCESSING_GUIDE.md` | Using the phone-upload server and job manager |
 | `CI_CD.md` | What CI/CD checks and how to run it locally |
+| `SECURITY.md` | **current** · Information security framework (2026-11-28, D-100): assets, principles, data flow and trust boundaries, STRIDE threats, every control with its status (web W, app A, server S findings for Umair, pipeline P, privacy PR, CI C), PR checklist, findings log |
+| `HCI.md` | **current** · Usability principles (Nielsen heuristics, WCAG 2.2 AA, Material) and the 2026-11-28 review of the web viewer and the app: what was found, what changed, what is open |
 | `proposal/` | Proposal v1–v4 (+ unversioned copy), defence slides, guidelines, POC plans, workflow docs |
 | `Research Papers/` | 3DGS, PGSR, PocketGS, VIGS-SLAM papers and notes |
 

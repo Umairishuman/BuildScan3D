@@ -21,7 +21,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_nav_capture"
-            android:contentDescription="Capture" />
+            android:importantForAccessibility="no" />
         <TextView
             android:id="@+id/nav_capture_label"
             android:layout_width="wrap_content"
@@ -44,7 +44,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_nav_scans"
-            android:contentDescription="Scans" />
+            android:importantForAccessibility="no" />
         <TextView
             android:id="@+id/nav_scans_label"
             android:layout_width="wrap_content"
@@ -67,7 +67,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_nav_server"
-            android:contentDescription="Server" />
+            android:importantForAccessibility="no" />
         <TextView
             android:id="@+id/nav_server_label"
             android:layout_width="wrap_content"

@@ -81,7 +81,8 @@ if args.stage in ("all", "vggt"):
     from vggt.utils.pose_enc import pose_encoding_to_extri_intri
     dev = "cuda"
     model = VGGT()
-    model.load_state_dict(torch.load(os.path.join(VDIR, "vggt_weights", "model.pt"), map_location="cpu"))
+    # weights_only: a state dict loads without running any code from the file (docs/SECURITY.md P3)
+    model.load_state_dict(torch.load(os.path.join(VDIR, "vggt_weights", "model.pt"), map_location="cpu", weights_only=True))
     model = model.to(torch.bfloat16).to(dev).eval()
     for ci, (a, b) in enumerate(chunks):
         out_c = os.path.join(OUT, "vggt_chunks", f"{ci:03d}.npz")
