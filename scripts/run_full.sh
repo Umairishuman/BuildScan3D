@@ -173,4 +173,4 @@ if [[ $(idx webc) -ge $FROM_I ]]; then
 fi
 
 echo; echo "=== all done $(date '+%F %T'): model $M, web bundle $WEB_OUT"
-cat "$M/stages.tsv"
+cat "$M/stages.tsv" 2>/dev/null || true   # absent when only a skipped / failed webc ran (--from webc)
