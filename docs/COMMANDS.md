@@ -53,7 +53,8 @@ Pick a **new** tag for every new run (the old run stays untouched). Reuse a tag 
 scripts/buildscan run latest mytag --from sem2d
 ```
 
-Stages, in order: `select sfm export prior init train ply layout sem2d sem3d verify sem3d2 mesh meshlabels web`.
+Stages, in order: `select sfm export prior init train ply layout sem2d sem3d verify sem3d2 mesh meshlabels web plan webc`
+(`webc` = web bundle as `.sog`, D-115; `WEBC=0` in the environment of `scripts/run_full.sh` skips it; not tested through `scripts/buildscan run`).
 
 **A different recipe** (anything after `--` replaces the default recipe and goes to `run_v8.py`):
 
