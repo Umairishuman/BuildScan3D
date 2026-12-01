@@ -65,7 +65,9 @@ export function parseLodConfig(search: string): LodConfig {
 /** Options for `new SparkRenderer(...)` (besides `renderer`). */
 export function rendererLodOptions(c: LodConfig): Record<string, unknown> {
   if (c.mode === "off") return {};
-  const o: Record<string, unknown> = {};
+  // Spark picks (raycasts) from a separate subset of at most 25,000 LoD splats (`lodRaycast`): measuring clicks then land on a
+  // different surface than in the full model (R-166, up to 50 cm) or miss. 0 = pick from the splats that are drawn.
+  const o: Record<string, unknown> = { lodRaycast: 0 };
   if (c.count !== undefined) o.lodSplatCount = c.count;
   if (c.scale !== undefined) o.lodSplatScale = c.scale;
   if (c.render !== undefined) o.lodRenderScale = c.render;

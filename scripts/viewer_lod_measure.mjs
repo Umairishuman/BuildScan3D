@@ -50,13 +50,14 @@ async function one(label, query) {
     await settle();
     const pose = JSON.parse(await evalJs(`JSON.stringify(window.__bsPose())`));
     const [px, py, pz] = pose.pos; const [dx, dy, dz] = pose.dir;
-    const key = async (k) => { await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, text: k }); await send("Input.dispatchKeyEvent", { type: "keyUp", key: k }); };
+    const key = async (k) => { await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, ...(k.length === 1 ? { text: k } : {}) }); await send("Input.dispatchKeyEvent", { type: "keyUp", key: k }); };
     const click = async ([x, y]) => {
       await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
       await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
       await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
     };
     const out = [];
+    let lastN = 0;
     for (const yaw of [0, 180]) {
       const a = (yaw * Math.PI) / 180;
       const d = [dx * Math.cos(a) + dz * Math.sin(a), dy, -dx * Math.sin(a) + dz * Math.cos(a)];
@@ -67,10 +68,12 @@ async function one(label, query) {
       for (const [p1, p2] of PAIRS) {
         await click(p1); await sleep(900);
         await click(p2); await sleep(900);
-        const txt = await evalJs(`document.body.innerText`);
-        const m = /: (\d+\.\d\d) m · click a new first point/.exec(txt || "");
-        out.push(m ? Number(m[1]) : null);
-        await evalJs(`(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return 1; })()`);
+        const txt = (await evalJs(`document.body.innerText`)) || "";
+        const m = /Dimension #(\d+): (\d+\.\d\d) m · click a new first point/.exec(txt);
+        const n = m ? Number(m[1]) : 0;
+        out.push(m && n > lastN ? Number(m[2]) : null);      // a pair that hit nothing leaves the previous result on screen
+        if (m && n > lastN) lastN = n;
+        if (/Now click the second point/.test(txt)) { await key("Escape"); await sleep(300); }   // drop a stray first point
       }
       await key("m");                       // measuring off before the next pose
       await sleep(400);
