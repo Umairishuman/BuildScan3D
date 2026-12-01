@@ -31,7 +31,7 @@ configurable run that ends in a size / quality / depth table.
 | `stages.py` | `prune` (opacity x volume), `sh_reduce`, `vq_sh` (k-means codebook, experimental) | measured R-149 |
 | `significance.py` | render-based pruning: gradient of the rendered image w.r.t. each splat's opacity, summed over the views; `exclude_eval_views`; `choose_drop_fraction` (budget search) | measured R-150, R-153 |
 | `writers.py` | PLY, `.spz` (Spark `to_spz.mjs`), `.sog` (PlayCanvas splat-transform), `.ksplat` (wrapper, converter missing), `decode_to_ply` | `.sog` / `.spz` measured R-152 – R-156 |
-| `evaluate.py` | original vs compressed rendered at held-out views: PSNR, SSIM, depth difference in mm; `Reference` caches the original's renders | measured |
+| `evaluate.py` | original vs compressed rendered at held-out views: PSNR, SSIM, depth difference in mm; `Reference` caches the original's renders; `depth_max_m` (off by default) leaves far pixels out of the depth difference (R-162) | measured |
 | `sweep.py` | one scan: pruning fraction x encoder, each decoded back and scored | R-153, R-154, R-156 |
 | `bundle.py` | the web bundle per label group (like `export_web.py`), `scan.json` / `mesh.glb` from a template, merged-bundle quality, optional budget | R-154, R-155 |
 | `config.web.json` | the web preset of D-115 (SOG v2, error 3, 0 % pruning, all non-held-out views for the scoring); `write.sog.bin` points to `tools/splat-transform` | used by `run_full.sh` stage `webc`, R-161 |
@@ -52,5 +52,6 @@ configurable run that ends in a size / quality / depth table.
   full pipeline run, not tested on the Windows RTX 3070 PC or through `scripts/buildscan run` / the server. The edited shared
   files belong to Umair / Tayyab.
 - `.ksplat`: converter still not in the repo, not measured.
-- Phone, off-path viewpoints and photos as ground truth are not measured; the worst-view depth p95 of scan_006 / 007 is
-  large for every encoder (cause not investigated); LoD (`SplatMesh({lod: true})`) not measured.
+- Phone, off-path viewpoints and photos as ground truth are not measured; the worst-view depth p95 of scan_006 / 007 comes
+  from far surfaces seen through openings (R-162: 6 m and farther; why the encoders move them is not separated); LoD
+  (`SplatMesh({lod: true})`) not measured.
