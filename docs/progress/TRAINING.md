@@ -235,9 +235,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-186 | 2026-12-01 | scan_009 SfM only: SIFT on contrast-enhanced copies (CLAHE) and / or a lower peak threshold (low texture, dim light) | 3070 | 20:27:49 → 21:26:15 (58.4 min; SfM 8.1 / 8.5 / 21.2 / 18.1 min) | `level_clahe` + peak 0.002: 89.6 % placed, **72.7 % gyro-confirmed** (SIFT 37.7, ALIKED 52.8); CLAHE alone 24.4; **but the model is globally wrong, parts upside down (R-191)** | Inconclusive (verdict "kept" withdrawn; `--weak_sift` stays off) |
 | R-187 | 2026-12-01 | newRoomAttemptSadness under simulated light (dim, exposure jumps, colour cast, overexposed), SfM only | 3070 | (running) | | |
 | R-188 | 2026-12-01 | newRoomAttemptSadness: first full run of the merged code from the raw video, with `--weak_sift --recorded_exposure` and the fault-tolerant stages (`auto7`) | 3070 | (queued after R-187) | | |
-| R-189 | 2026-12-01 | scan_009: `--auto --weak_sift` from the raw video (`auto8`) | 3070 | (queued) | | |
+| R-189 | 2026-12-01 | scan_009: `--auto --weak_sift` from the raw video (`auto8`) | 3070 | not run | cancelled 2026-12-01 23:45: it picks its solution with the 1 s gyro check (R-191) | Cancelled |
 | R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | (queued) | | |
 | R-191 | 2026-12-01 | scan_009: gravity in the rotation averaging and gyro-gated pairs on the matches of R-186 (CPU, SfM only) | 3070 | about 21:47 → 21:55:27 and about 21:58 → 22:05:24 | matches agree with the gyro (96 - 99 %), COLMAP's rotations do not; with gravity 1.2 - 1.5 deg tilt but three pieces (414 / 236 / 99); known rotations: 367 / 217 / 79, not checked | Inconclusive, stopped by Tayyab |
+| R-192 | 2026-12-01 | scan_009 cameras: rotations corrected at revisited places (loops + gyro + gravity), then positions (CPU) | 3070 | (running) | | |
 
 ## Runs
 
@@ -5447,6 +5448,8 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   lamp glare; it does not replace a dim recording.
 - **Start → end:** (running)
 - **Errors during the run:**
+  0. 23:45 the suspended control was ended and the queue restarted (`dataset/night_r188c.sh`: R-188, R-190, then R-187 with the five
+     base cases, without the peak-threshold cases); checked with `camdiag_r191.py` (gravity, gyro to 15 s, loops), not the 1 s check
   1. 21:40 paused, resume time still open on 2026-12-01 22:05 (Tayyab: "pause current runs"): control, mapping; `colmap.exe` and its Python process suspended, not killed
      (`dataset/pause_runs.py`); times of this run include the pause
 - **Result:**
@@ -5462,7 +5465,8 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Goal:** nothing got worse on a good room: R-136 25.33 dB on the same held-out frames, tape -1.86 %. Also the first run of the
   merged code from a raw video (STATUS: not done since the merge of 2026-12-01). The room has no `camera.csv`, so the recorded
   exposure cannot change it; `--weak_sift` only acts when normal SfM does not place the recording.
-- **Start → end:** (queued)
+- **Start → end:** 23:45:07 → (running); command without `--weak_sift` (its selection test is unreliable, R-191); R-192 runs on 3 CPU threads
+  at the same time, so stage times are not comparable
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
@@ -5475,10 +5479,11 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Command(s):** `dataset/night_r188.sh`: `scripts/run_full.sh dataset/scan_009_057ed3beb4fc auto8 -- --auto --weak_sift --split
   s10_test.txt`, `eval_align.py`
 - **Goal:** the low-texture recording without ALIKED, end to end: R-135 (SIFT) 23.07, R-145 (ALIKED) 25.68 on the 61 common frames
-- **Start → end:** (queued)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** not run
+- **Errors during the run:** none (not run)
+- **Result:** none
+- **Verdict:** cancelled 2026-12-01 23:45 before it started: its choice between two SfM solutions uses the 1 s gyro check that R-191 showed to
+  be unreliable (the agent's recommendation; Tayyab: "ok resume")
 
 ### R-190 · 2026-12-01 · scan_009: training with the recorded exposure times on R-145's cameras (`auto9`)
 
@@ -5526,3 +5531,17 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   hides misplaced cameras; the raw score should be reported next to it.
 - **Verdict:** inconclusive. R-145's rotations are right and its positions wrong (the same place at different times is off by 6.6 - 14.9 px):
   the cause of the duplicated walls and doors. Not tried: positions solved with R-145's rotations held and R-186's pairs as loops.
+
+### R-192 · 2026-12-01 · scan_009 cameras: rotations corrected at revisited places, then positions (CPU)
+
+- **Who / machine:** Tayyab (agent; "ok resume") · RTX 3070 PC, CPU with 3 threads (R-188 on the GPU)
+- **Branch / commit:** `feature/robust-capture`, `dataset/r192_loops.py`
+- **Dataset:** scan_009_057ed3beb4fc, R-191's gated pairs of R-186's level_clahe + peak matches; start rotations: R-145
+- **Command(s):** `python dataset/r192_loops.py`, then `camdiag_r191.py` with ALIKED's matches (R-145's database, not used here)
+- **Goal:** `rot_sfm.py` integrates the gyro once over 188 s and never corrects it at revisited places (its direction residual p90 is 47 deg in
+  R-145). Rotation averaging over gyro steps + loop pairs + gravity, then positions. Better than R-145 (pairs over 15 s apart on ALIKED's
+  matches: median 6.6 px, 36 % under 4 px) before anything is trained. Also fixes part 2 of R-191, whose robust loss also acted on the prior.
+- **Start → end:** (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
