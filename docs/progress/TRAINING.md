@@ -232,7 +232,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-183 | 2026-12-01 | Layout: our rule (R-180) + Umair's phantom-wall fix (R-159) together, nine models | 3070 | 17:59 → 18:35 (35.6 min) | Umair's fix as pushed opens R-146's closed room; 5 of 9 identical | Rejected as it is |
 | R-184 | 2026-12-01 | Layout: the phantom-wall test applied later, nine models | 3070 | 18:35 → 19:07 (32.0 min) | 8 of 9 identical, scan_009 loses a false piece; scan #6 not tested | Kept (D-126) |
 | R-185 | 2026-12-01 | Zaid's `webc` stage on Windows (R-136's model, sandbox copy) | 3070 | 19:07 → 19:09 (stage 37 s) | two Windows bugs fixed; 9.92 MB, 43.71 dB | Kept |
-| R-186 | 2026-12-01 | scan_009 SfM only: SIFT on contrast-enhanced copies (CLAHE) and / or a lower peak threshold (low texture, dim light) | 3070 | (running) | | |
+| R-186 | 2026-12-01 | scan_009 SfM only: SIFT on contrast-enhanced copies (CLAHE) and / or a lower peak threshold (low texture, dim light) | 3070 | 20:27:49 → 21:26:15 (58.4 min; SfM 8.1 / 8.5 / 21.2 / 18.1 min) | `level_clahe` + peak 0.002: 89.6 % placed, **72.7 % gyro-confirmed** (SIFT 37.7, ALIKED 52.8); CLAHE alone 24.4 | Kept (`--weak_sift`, off by default) |
 | R-187 | 2026-12-01 | newRoomAttemptSadness under simulated light (dim, exposure jumps, colour cast, overexposed), SfM only | 3070 | (running) | | |
 | R-188 | 2026-12-01 | newRoomAttemptSadness: first full run of the merged code from the raw video, with `--weak_sift --recorded_exposure` and the fault-tolerant stages (`auto7`) | 3070 | (queued after R-187) | | |
 | R-189 | 2026-12-01 | scan_009: `--auto --weak_sift` from the raw video (`auto8`) | 3070 | (queued) | | |
@@ -5406,10 +5406,27 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   rotation the gyroscope confirms (frame score <= 2 deg, `gyro_check.py`), not by placed frames: measured before this run on
   the same keyframes, R-135's SIFT model places 409 (45.7 %), 337 of them gyro-confirmed (37.7 %); R-145's ALIKED model places
   761 (85.1 %), 472 confirmed (52.8 %). The gyro checks rotation within 1 s only, not position or scale.
-- **Start → end:** (running)
+- **Start → end:** 2026-12-01 20:27:49 → 21:26:15 (58.4 min); per variant extract + match + map: control stopped after 33 s,
+  clahe 483 s, peak 512 s, clahe + peak 1274 s, level_clahe + peak 1084 s (unit tests and a browser ran at the same time)
 - **Errors during the run:**
-- **Result:**
-- **Verdict:**
+  1. 20:28:21 control, matching: COLMAP aborts, `essential_matrix.cc:252] Check failed: cam_rays1_with_jac.size() >= kMinNumSamples
+     (4 vs. 5)` (11564 of 11864 pairs done) → cause: a pair with almost no matches in the essential-matrix refinement → fix:
+     `colmap_match` in `sfm_colmap.py` starts the matcher again, finished pairs are kept (102f858; resolved, tested with a fake COLMAP).
+     The control was not repeated: the same keyframes and settings gave 409 placed twice before (R-135, R-142).
+- **Result:** (gyro-confirmed = frame score <= 2 deg; 894 keyframes)
+
+  | Variant | Placed | Gyro-confirmed | Pair error median / p90 | 3D obs per camera |
+  |---|---|---|---|---|
+  | SIFT, R-135's model | 409 (45.7 %) | 337 (37.7 %) | 0.43 / 6.4 deg | 74 |
+  | ALIKED, R-145's model | 761 (85.1 %) | 472 (52.8 %) | 1.04 / 14.7 deg | 61 |
+  | `--enhance clahe` | 235 (26.3 %) | 218 (24.4 %) | 0.45 / 2.4 deg | 93 |
+  | peak 0.002 | 536 (60.0 %) | 413 (46.2 %) | 0.63 / 6.3 deg | 57 |
+  | clahe + peak 0.002 | 779 (87.1 %) | 616 (68.9 %) | 0.79 / 6.7 deg | 46 |
+  | **level_clahe + peak 0.002** | **801 (89.6 %)** | **650 (72.7 %)** | 0.72 / 6.3 deg | 55 |
+
+  CLAHE alone is worse (ten components, the largest 235 frames); with the lower threshold the model is nearly one piece (801 / 8 / 4).
+  Only rotations within 1 s are checked: position and scale are not, 151 placed frames are not confirmed, and it is one recording.
+- **Verdict:** kept as the `--weak_sift` retry (level_clahe + peak 0.002), off by default; what it gives as a model is R-189.
 
 ### R-187 · 2026-12-01 · newRoomAttemptSadness under simulated light, SfM only (lighting test)
 

@@ -57,8 +57,8 @@ ap.add_argument("--weak_aliked", action="store_true",
                 help="--auto: when SfM with SIFT did not place the recording (sensor route), run SfM again with ALIKED "
                      "before the sensor path (D-121; off until the licence of the ALIKED weights is settled, OD-17)")
 ap.add_argument("--weak_sift", action="store_true",
-                help="--auto: when normal SfM does not place the recording, repeat it with a lower SIFT peak threshold "
-                     "(0.002, R-186) and keep the solution the gyroscope confirms more of")
+                help="--auto: when normal SfM does not place the recording, repeat it with SIFT on contrast-enhanced copies and "
+                     "a lower peak threshold (0.002, R-186) and keep the solution the gyroscope confirms more of")
 ap.add_argument("--sfm_args", default="", help='extra sfm_colmap.py args, e.g. "--retrieval 20" or "--feature aliked"')
 ap.add_argument("--init", default="fmvs", choices=["mono", "fmvs", "fmvs_mono"],
                 help="dense init: mono depth (12 s), fast PatchMatch on every 7th frame (fast_mvs.py), or both")
@@ -172,7 +172,7 @@ py, nspy = sys.executable, toolpaths.ns_cmd("python")   # nspy is a command list
 SIFT_FIRST = os.path.join(D, f"work_{args.tag}_sfm_sift")     # the first SfM solution, kept when a retry replaced it
 # a resumed run must go on with the solution of the retry (file name and text of --weak_aliked as before)
 RETRY = "aliked" if args.weak_aliked else "sift" if args.weak_sift else ""
-RETRY_ARGS = {"aliked": "--feature aliked", "sift": "--peak_threshold 0.002"}
+RETRY_ARGS = {"aliked": "--feature aliked", "sift": "--peak_threshold 0.002 --enhance level_clahe"}
 RETRY_MARK = {k: os.path.join(OUT, f"sfm_{'aliked' if k == 'aliked' else 'lowpeak'}_retry.txt") for k in RETRY_ARGS}
 for k_, mark_ in RETRY_MARK.items():
     if os.path.exists(mark_):
@@ -261,7 +261,7 @@ if args.auto:
         args.sfm_args = (args.sfm_args + " " + RETRY_ARGS[RETRY]).strip()
         args.from_stage = "sfm"                                     # a run resumed at analyze still needs this SfM
         t_sift, t_an = timing.get("sfm", 0), timing.get("analyze", 0)
-        what = "ALIKED" if RETRY == "aliked" else "a lower SIFT threshold"
+        what = "ALIKED" if RETRY == "aliked" else "SIFT on enhanced copies, lower threshold"
         open(RETRY_MARK[RETRY], "w").write(f"SfM repeated with {what}; first solution in {SIFT_FIRST}\n")
         ok_ = run("sfm", sfm_cmd(), soft=an is not None) and run("analyze", analyze_cmd, soft=an is not None)
         new = json.load(open(analysis)) if ok_ else None
