@@ -175,10 +175,10 @@ if name == "sfm_colmap" and "--stage" not in a:
     if ("low" if low else "first") in os.environ.get("NO_MODEL", "").split(","):
         sys.exit(1)
     put(os.path.join(val("--out"), "sparse", "0", "who.json"), "low" if low else "sfm")
-elif name == "gyro_check":
+elif name == "camera_check":
     g = json.loads(os.environ.get("GYRO", "{}")).get(json.load(open(os.path.join(a[2], "who.json"))))
     if g is not None:
-        put(val("--out"), dict(frames=1000, flagged=["x"] * (1000 - g)))
+        put(val("--out"), dict(frames=1000, confirmed=g))
 elif name == "analyze_recording":
     who = os.path.join(val("--model"), "sparse", "0", "who.json")
     if json.load(open(who)) == "low":
@@ -201,7 +201,7 @@ def v8(tmp_path):
     for f in ("run_v8.py", "common.py"):
         shutil.copy(os.path.join(SRC, f), src / f)
     for f in ("select_sharp", "sfm_colmap", "analyze_recording", "sensor_path", "densify_frames", "export_nerfstudio", "mono_prior",
-              "gyro_check", "sfm_scale_check", "plane_seg", "blur_motion", "fast_mvs", "mono_init", "geo_splatfacto", "ns_export"):
+              "camera_check", "sfm_scale_check", "plane_seg", "blur_motion", "fast_mvs", "mono_init", "geo_splatfacto", "ns_export"):
         (src / (f + ".py")).write_text(FAKE_V8)
     (src / "toolpaths.py").write_text("import os, sys\n\n\ndef ns_cmd(n):\n"
                                       "    h = os.path.dirname(os.path.abspath(__file__))\n"
@@ -352,6 +352,24 @@ def test_sfm_without_a_model_still_fails_without_the_retry(v8):
     assert p.returncode != 0 and "stage sfm failed" in p.stderr
 
 
+def test_a_fully_placed_but_wrong_sfm_goes_to_the_sensor_path(v8):
+    p, calls = v8(PLACED="1000", GYRO='{"sfm": 50, "sensor": 990}')      # every keyframe placed, parts upside down
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "sensor"
+    auto = json.loads((v8.model / "auto.json").read_text())
+    assert any("confirm only 50" in d for d in auto["decisions"]) and auto["cameras_confirmed"] == 990
+
+
+def test_a_right_sfm_stays_on_the_normal_route(v8):
+    p, calls = v8(PLACED="1000", GYRO='{"sfm": 985}')
+    assert p.returncode == 0 and who(v8) == "sfm" and not any(c[0] == "sensor_path" for c in calls)
+
+
+def test_without_an_imu_the_normal_route_is_kept(v8):
+    p, calls = v8(PLACED="1000")
+    assert p.returncode == 0 and who(v8) == "sfm"
+
+
 def write_exposure(ds, ms):
     (ds / "camera.csv").write_text("timestamp_ns,exposure_ns,x\n" + "".join(f"{k},{int(ms * 1e6)},0\n" for k in range(40)))
 
@@ -450,6 +468,11 @@ def test_a_good_model_is_ok():
 def test_warning_signs_make_the_scale_doubtful(report, check, layout, sensor, word):
     verdict, reasons = scan_quality.judge(report, check, layout, sensor)
     assert verdict == "doubtful" and len(reasons) == 1 and word in reasons[0]
+
+
+@pytest.mark.parametrize("confirmed, verdict", [(990, "ok"), (700, "doubtful")])
+def test_unconfirmed_cameras_make_the_scale_doubtful(confirmed, verdict):
+    assert scan_quality.judge(GOOD, None, None, False, dict(frames=1000, confirmed=confirmed))[0] == verdict
 
 
 def test_nothing_to_judge_from_is_unknown():

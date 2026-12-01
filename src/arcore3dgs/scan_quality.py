@@ -6,6 +6,8 @@
             (both known to be wrong), or fewer than 50 such cameras
   sensors   the camera path came from the motion sensors (run_v8.py --auto, route "sensor path")
   scale     sfm_scale_check.py found a shrunken part
+  rotations gravity and the gyroscope over 5 / 15 s confirm fewer than 90 % of the cameras (camera_check.py): newRoom, bedroom
+            and R-145 99 %; models with parts upside down 3 - 5 % (R-191)
   layout    the floor was not seen, or the room height is outside 2.0 - 5.0 m
 "ok" is no accuracy claim: it only means that none of these warning signs was found. "unknown": nothing to judge from.
 
@@ -19,6 +21,7 @@ import os
 
 MIN_INLIER_SHARE = 0.5
 MIN_TRUSTED = 50
+MIN_CONFIRMED = 0.9
 ROOM_H = (2.0, 5.0)
 
 
@@ -30,7 +33,7 @@ def _load(path):
         return None
 
 
-def judge(report, scale_check, layout, sensor_path):
+def judge(report, scale_check, layout, sensor_path, cameras=None):
     """(verdict, reasons) from the parsed files; any of them may be None."""
     reasons, known = [], False
     trusted, inl = (report or {}).get("align_trusted"), (report or {}).get("align_inliers")
@@ -46,6 +49,11 @@ def judge(report, scale_check, layout, sensor_path):
     if scale_check and scale_check.get("verdict") not in (None, "ok"):
         known = True
         reasons.append("a part of the model has a different scale")
+    if cameras and cameras.get("frames"):
+        known = True
+        share = cameras.get("confirmed", 0) / cameras["frames"]
+        if share < MIN_CONFIRMED:
+            reasons.append(f"gravity and the gyroscope confirm only {100 * share:.0f}% of the camera directions")
     if layout:
         h = layout.get("height")
         if str(layout.get("floor_source") or "").startswith("not seen"):
@@ -60,7 +68,7 @@ def quality(work, model, layout_failed=False):
         not os.path.exists(os.path.join(model, "sensor_path_failed.txt"))
     layout = None if layout_failed else _load(os.path.join(model, "layout", "layout.json"))
     verdict, reasons = judge(_load(os.path.join(work, "report.json")), _load(os.path.join(model, "sfm_scale_check.json")),
-                             layout, sensor)
+                             layout, sensor, _load(os.path.join(model, "camera_check.json")))
     warnings = list((_load(os.path.join(model, "capture_check.json")) or {}).get("warn", []))
     rw = os.path.join(model, "run_warnings.txt")
     if os.path.exists(rw):

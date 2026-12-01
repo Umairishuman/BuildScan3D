@@ -58,7 +58,7 @@ ap.add_argument("--weak_aliked", action="store_true",
                      "before the sensor path (D-121; off until the licence of the ALIKED weights is settled, OD-17)")
 ap.add_argument("--weak_sift", action="store_true",
                 help="--auto: when normal SfM does not place the recording, repeat it with SIFT on contrast-enhanced copies and "
-                     "a lower peak threshold (0.002, R-186) and keep the solution the gyroscope confirms more of")
+                     "a lower peak threshold (0.002, R-186) and keep the solution gravity and the gyroscope confirm more of")
 ap.add_argument("--sfm_args", default="", help='extra sfm_colmap.py args, e.g. "--retrieval 20" or "--feature aliked"')
 ap.add_argument("--init", default="fmvs", choices=["mono", "fmvs", "fmvs_mono"],
                 help="dense init: mono depth (12 s), fast PatchMatch on every 7th frame (fast_mvs.py), or both")
@@ -167,6 +167,7 @@ def run(stage, cmd, log=None, extra_env=None, soft=False):
 
 
 SENSOR_FAILED = os.path.join(OUT, "sensor_path_failed.txt")    # scan_quality.py reads it too; kept for a resumed run
+MIN_CONFIRMED = 0.8                                          # share of the placed cameras that gravity and the gyro confirm
 MIN_PLACED = 20                                              # cameras; below that there is nothing to train
 py, nspy = sys.executable, toolpaths.ns_cmd("python")   # nspy is a command list
 SIFT_FIRST = os.path.join(D, f"work_{args.tag}_sfm_sift")     # the first SfM solution, kept when a retry replaced it
@@ -228,16 +229,14 @@ if args.auto:
     analyze_cmd = [py, os.path.join(HERE, "analyze_recording.py"), "--selection", W, "--model", S, "--out", analysis]
 
     def confirmed(model_dir):
-        """cameras whose rotation the gyroscope confirms (gyro_check.py, 2 deg); None when that cannot be measured"""
-        out_ = os.path.join(OUT, "gyro_check.json")
+        """cameras whose rotation gravity and the gyroscope over 5 / 15 s confirm (camera_check.py; a 1 s check passes a
+        model with parts upside down, R-191); None when that cannot be measured"""
+        out_ = os.path.join(OUT, "camera_check.json")
         if os.path.exists(out_):
             os.remove(out_)
-        subprocess.run([py, os.path.join(HERE, "gyro_check.py"), D, W, os.path.join(model_dir, "sparse", "0"), "--out", out_],
+        subprocess.run([py, os.path.join(HERE, "camera_check.py"), D, W, os.path.join(model_dir, "sparse", "0"), "--out", out_],
                        cwd=ROOT, env=env)
-        if not os.path.exists(out_):
-            return None
-        g_ = json.load(open(out_))
-        return g_["frames"] - len(g_["flagged"])
+        return json.load(open(out_))["confirmed"] if os.path.exists(out_) else None
 
     def swap(src, dst):
         """everything SfM wrote moves from src to dst (the undistorted images belong to its calibration); gs_<tag> stays"""
@@ -250,6 +249,14 @@ if args.auto:
     if SFM_OK:
         run("analyze", analyze_cmd)
         an = json.load(open(analysis))
+        # SfM can place every frame and still be wrong: then the sensors must build the path, whatever was placed
+        if an["route"] == "normal SfM" and STAGES.index(args.from_stage) <= STAGES.index("analyze"):
+            n_ok = confirmed(S)
+            AUTO["sfm_confirmed"] = n_ok
+            if n_ok is not None and n_ok < MIN_CONFIRMED * an["placed"]:
+                AUTO["decisions"].append(f"SfM placed {an['placed']} keyframes but gravity and the gyroscope confirm only {n_ok}")
+                an["route"] = "sensor path"
+                json.dump(an, open(analysis, "w"), indent=1)
     if (RETRY and (an is None or an["route"] != "normal SfM") and RETRY_ARGS[RETRY].split()[0] not in args.sfm_args
             and "--feature" not in args.sfm_args and STAGES.index(args.from_stage) <= STAGES.index("analyze")):
         if an is not None:
@@ -362,6 +369,8 @@ if args.auto:
                 shutil.copy(frames_before, os.path.join(W, "frames.json"))      # densify adds its frames there
                 warn("no extra frames could be added in the weak parts of the recording")
                 AUTO["decisions"].append("densify failed: continuing without the extra frames")
+    if STAGES.index(args.from_stage) <= STAGES.index("densify"):
+        AUTO["cameras_confirmed"] = confirmed(S)                     # the cameras that are trained; scan_quality.py reads the file
     AUTO["decisions"].append(prior_note)
     save_auto()
 if STAGES.index(args.from_stage) <= STAGES.index("export"):
