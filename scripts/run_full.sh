@@ -156,6 +156,8 @@ webc_run() {   # 0 = bundle rewritten, 1 = skipped or failed (.spz bundle untouc
   if ! PYTHONPATH="$ROOT/src" ns -m splat_compress.v3_gpu.bundle "$M/splat.ply" "$M/semantic_v10" "$WEB_OUT"          --frames-json "$S/frames.json" --config "$ROOT/src/splat_compress/v3_gpu/config.web.json" --device cuda          --set bundle.template="$WEB_OUT"; then
     echo "WARNING webc failed (see above): the web bundle keeps its .spz files"; return 1
   fi
+  # the bundle folder is published as it is (publish_scan.py): the report holds local paths, keep it with the model
+  mv -f "$WEB_OUT/report.json" "$M/webc_report.json"
   mkdir -p "$M/web_spz"      # archived, not deleted (D-049), and outside the folder the viewer and publish_scan.py use
   local f; for f in "$WEB_OUT"/*.spz; do [[ -e "$f" ]] && mv -f "$f" "$M/web_spz/"; done
   return 0
