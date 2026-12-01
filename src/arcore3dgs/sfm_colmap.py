@@ -51,6 +51,10 @@ ap.add_argument("--stage", default="all", choices=["all", "extract", "match", "m
 ap.add_argument("--feature", default="sift", choices=["sift", "aliked"],
                 help="aliked = learned ALIKED-N16rot keypoints + LightGlue matching (COLMAP 4.2 ONNX models)")
 ap.add_argument("--max_features", type=int, default=0, help="0 = 8192 SIFT / 4096 ALIKED")
+ap.add_argument("--enhance", default="none", choices=["none", "clahe", "level_clahe"],
+                help="find the features in contrast-enhanced copies of the keyframes (enhance.py; everything after the "
+                     "extraction uses the originals)")
+ap.add_argument("--extract_args", default="", help='extra feature_extractor options, e.g. "--SiftExtraction.peak_threshold 0.002"')
 ap.add_argument("--retrieval", type=int, default=0,
                 help="> 0: also match each frame with its N most similar frames by vocabulary-tree "
                      "retrieval -- loop closures that ARCore-pose neighbours miss after ARCore drift")
@@ -110,13 +114,23 @@ if run("extract"):
         os.remove(db)
     with open(os.path.join(OUT, "image_list.txt"), "w") as f:
         f.write("\n".join(x["name"] + ".jpg" for x in fr))
-    colmap("feature_extractor", "--database_path", db, "--image_path", os.path.join(WK, "images"),
+    feat_dir = os.path.join(WK, "images")
+    if args.enhance != "none":
+        from enhance import enhance_folder
+        feat_dir = os.path.join(OUT, "images_feat")
+        t0_ = time.time()
+        n_ = enhance_folder(os.path.join(WK, "images"), feat_dir, [x["name"] + ".jpg" for x in fr], args.enhance)
+        print(f"features from {n_} {args.enhance} copies ({time.time() - t0_:.0f} s)", flush=True)
+    colmap("feature_extractor", "--database_path", db, "--image_path", feat_dir,
            "--image_list_path", os.path.join(OUT, "image_list.txt"),
            "--ImageReader.single_camera", 1, "--ImageReader.camera_model", "OPENCV",
            "--ImageReader.camera_params", f"{meta['fx']},{meta['fy']},{meta['cx']},{meta['cy']},0,0,0,0",
            "--FeatureExtraction.use_gpu", args.extract_gpu,
            *(["--FeatureExtraction.type", "ALIKED_N16ROT", "--AlikedExtraction.max_num_features", args.max_features or 4096]
-             if args.feature == "aliked" else ["--SiftExtraction.max_num_features", args.max_features or 8192]))
+             if args.feature == "aliked" else ["--SiftExtraction.max_num_features", args.max_features or 8192]),
+           *shlex.split(args.extract_args))
+    if args.enhance != "none":
+        shutil.rmtree(os.path.join(OUT, "images_feat"))      # made here, only needed for the extraction
 
 if run("match"):
     if args.pairs == "exhaustive":
