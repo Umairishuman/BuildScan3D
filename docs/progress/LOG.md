@@ -1571,5 +1571,10 @@ plan updated (detect path holes; hole-aware loop checks).
   labels), `--weak_sift`, `--recorded_exposure`, `relight.py`; new tests (24 of the first 56 in `test_robust_run.py` fail on the old
   code). Runs R-186 (running), R-187 - R-190 (queued). Five damaged copies of scan_009 refused in 1 - 6 s.
 - Problem: COLMAP's matcher aborts on a pair with almost no matches ("Check failed ... 4 vs. 5", R-186): retried, finished pairs kept.
+- **R-186 corrected, R-191:** the agent first told Tayyab that level_clahe + a low SIFT threshold beats ALIKED (72.7 % "gyro-confirmed"). Wrong:
+  the check looks 1 s ahead, the model has parts upside down. Tayyab on R-145 in the viewer: duplicated / detached splats, walls,
+  floors and doors not flat, bathroom clearest. Cause measured (R-191): rotations right, positions wrong. Runs paused 21:40, stopped
+  22:05 at Tayyab's word; R-187's first SfM is suspended, R-188 - R-190 not started.
+- Next: resume or cancel the queue (R-189 as queued would repeat the 1 s mistake); positions with R-145's rotations held and R-186's pairs.
 - `report/` moved to `docs/report/` (D-127, Tayyab: "move redundant report stuff into docs"); paths updated, report PDF rebuilt.
 - Next: the team's review (STATUS), then the final PDF.

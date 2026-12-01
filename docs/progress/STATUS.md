@@ -970,7 +970,11 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       - [ ] **[new 2026-12-01] A full run of the merged code from the raw video** has not been done (R-188, queued).
       - [x] 2026-12-01 Recording checked before the run, failed stages no longer throw the model away, sizes marked unverified when
         the scale is doubtful (D-128; unit tests, damaged copies of scan_009, browser; not yet in a full run, not on a phone).
-      - [ ] **[new 2026-12-01] Lighting and low texture** (D-128): R-186, R-187, R-189, R-190 running / queued; a dim, a bright-window and a
+      - [ ] **[new 2026-12-01] scan_009's cameras:** R-145's positions are wrong (duplicated walls / doors, R-191). Next: solve the positions with
+        its rotations held and R-186's matches as loops; `--weak_sift` must be judged over long spans (gravity, 15 s), not 1 s.
+      - [ ] **[new 2026-12-01] Held-out scores:** report the raw PSNR next to the aligned one (scan_009 21.07 vs 25.10, newRoom 24.61 vs
+        25.34): the alignment hides misplaced cameras. The report quotes aligned values.
+      - [ ] **[new 2026-12-01] Lighting and low texture** (D-128): R-187 suspended, R-188 - R-190 not started, stopped by Tayyab at 22:05; a dim, a bright-window and a
         plain-walled recording with one taped wall each are needed, no recording we have is dark or overexposed.
       - [ ] **[new 2026-12-01] Umair: show `capture_gate.py`'s reason in the app** (exit code 3 of `run_full.sh`; the lines start with
         "capture check STOP:"): the server only reports the failed stage.

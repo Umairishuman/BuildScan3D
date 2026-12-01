@@ -1277,7 +1277,8 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Why:** Tayyab: "we need to work on functional requirements so they are all met, lighting variation, low texture surfaces, and
   edge cases must be dealt with immediately".
 - **Evidence:** TRAINING R-186 - R-190 (running on 2026-12-01). Item 5 is judged by the frames the gyroscope confirms, not by placed
-  frames as first proposed: ALIKED on scan_009 places 85.1 % and 52.8 % are confirmed.
+  frames as first proposed: ALIKED on scan_009 places 85.1 % and 52.8 % are confirmed. (2026-12-01 22:05: this 1 s test is not
+  enough either, R-191: a model can pass it with parts upside down.)
 - **Not decided here:** ALIKED's licence (OD-17), the server's recipe (OD-16), whether the new options become defaults.
 - **By:** Muhammad Tayyab ("start 1-8", 2026-12-01, on the agent's list). **Status:** Active.
 

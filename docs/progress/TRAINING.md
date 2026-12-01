@@ -232,11 +232,12 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-183 | 2026-12-01 | Layout: our rule (R-180) + Umair's phantom-wall fix (R-159) together, nine models | 3070 | 17:59 → 18:35 (35.6 min) | Umair's fix as pushed opens R-146's closed room; 5 of 9 identical | Rejected as it is |
 | R-184 | 2026-12-01 | Layout: the phantom-wall test applied later, nine models | 3070 | 18:35 → 19:07 (32.0 min) | 8 of 9 identical, scan_009 loses a false piece; scan #6 not tested | Kept (D-126) |
 | R-185 | 2026-12-01 | Zaid's `webc` stage on Windows (R-136's model, sandbox copy) | 3070 | 19:07 → 19:09 (stage 37 s) | two Windows bugs fixed; 9.92 MB, 43.71 dB | Kept |
-| R-186 | 2026-12-01 | scan_009 SfM only: SIFT on contrast-enhanced copies (CLAHE) and / or a lower peak threshold (low texture, dim light) | 3070 | 20:27:49 → 21:26:15 (58.4 min; SfM 8.1 / 8.5 / 21.2 / 18.1 min) | `level_clahe` + peak 0.002: 89.6 % placed, **72.7 % gyro-confirmed** (SIFT 37.7, ALIKED 52.8); CLAHE alone 24.4 | Kept (`--weak_sift`, off by default) |
+| R-186 | 2026-12-01 | scan_009 SfM only: SIFT on contrast-enhanced copies (CLAHE) and / or a lower peak threshold (low texture, dim light) | 3070 | 20:27:49 → 21:26:15 (58.4 min; SfM 8.1 / 8.5 / 21.2 / 18.1 min) | `level_clahe` + peak 0.002: 89.6 % placed, **72.7 % gyro-confirmed** (SIFT 37.7, ALIKED 52.8); CLAHE alone 24.4; **but the model is globally wrong, parts upside down (R-191)** | Inconclusive (verdict "kept" withdrawn; `--weak_sift` stays off) |
 | R-187 | 2026-12-01 | newRoomAttemptSadness under simulated light (dim, exposure jumps, colour cast, overexposed), SfM only | 3070 | (running) | | |
 | R-188 | 2026-12-01 | newRoomAttemptSadness: first full run of the merged code from the raw video, with `--weak_sift --recorded_exposure` and the fault-tolerant stages (`auto7`) | 3070 | (queued after R-187) | | |
 | R-189 | 2026-12-01 | scan_009: `--auto --weak_sift` from the raw video (`auto8`) | 3070 | (queued) | | |
 | R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | (queued) | | |
+| R-191 | 2026-12-01 | scan_009: gravity in the rotation averaging and gyro-gated pairs on the matches of R-186 (CPU, SfM only) | 3070 | about 21:47 → 21:55:27 and about 21:58 → 22:05:24 | matches agree with the gyro (96 - 99 %), COLMAP's rotations do not; with gravity 1.2 - 1.5 deg tilt but three pieces (414 / 236 / 99); known rotations: 367 / 217 / 79, not checked | Inconclusive, stopped by Tayyab |
 
 ## Runs
 
@@ -5426,7 +5427,10 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 
   CLAHE alone is worse (ten components, the largest 235 frames); with the lower threshold the model is nearly one piece (801 / 8 / 4).
   Only rotations within 1 s are checked: position and scale are not, 151 placed frames are not confirmed, and it is one recording.
-- **Verdict:** kept as the `--weak_sift` retry (level_clahe + peak 0.002), off by default; what it gives as a model is R-189.
+- **Verdict:** inconclusive. First written (2026-12-01 21:27) as "kept, better than ALIKED"; **withdrawn at 22:05**: the gyro check only
+  looks 1 s ahead. The level_clahe + peak model is globally wrong (gravity tilt median 39 deg, p90 164 deg, i.e. parts upside
+  down; gyro over 15 s 136 deg off). Its image matches are good (R-191), its camera model is not. `--weak_sift` stays off; its choice by the
+  1 s check is not reliable.
 
 ### R-187 · 2026-12-01 · newRoomAttemptSadness under simulated light, SfM only (lighting test)
 
@@ -5443,7 +5447,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   lamp glare; it does not replace a dim recording.
 - **Start → end:** (running)
 - **Errors during the run:**
-  1. 21:40 paused, resume time still open (Tayyab: "pause current runs"): control, mapping; `colmap.exe` and its Python process suspended, not killed
+  1. 21:40 paused, resume time still open on 2026-12-01 22:05 (Tayyab: "pause current runs"): control, mapping; `colmap.exe` and its Python process suspended, not killed
      (`dataset/pause_runs.py`); times of this run include the pause
 - **Result:**
 - **Verdict:**
@@ -5488,3 +5492,37 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
+
+### R-191 · 2026-12-01 · scan_009: gravity and gyro-gated pairs in the global mapper, on R-186's level_clahe + peak matches (CPU)
+
+- **Who / machine:** Tayyab (agent; after Tayyab's look at R-145: duplicated walls / doors) · RTX 3070 PC, CPU (the GPU runs are paused)
+- **Branch / commit:** `feature/robust-capture`, `dataset/r191_gravity.py`
+- **Dataset:** scan_009_057ed3beb4fc, database of `work_lt_levelpeak`
+- **Command(s):** `python dataset/r191_gravity.py`; checked with a camera diagnosis (loops, gravity, gyro over 1 / 5 / 15 s)
+- **Goal:** measured before this run: R-186's level_clahe + peak model is locally good but globally wrong (gravity tilt median 39 deg, p90
+  164 deg; gyro over 15 s 136 deg off): parts of it are upside down, which R-186's 1 s check cannot see. R-145's final cameras have the right
+  rotations (gravity 1.7 deg, gyro over 15 s 1.7 deg) but wrong positions (pairs over 15 s apart: 14.9 px median, 22 % under 4 px). Do
+  gravity (COLMAP `ra_use_gravity`) and rejecting pairs the gyro contradicts give both?
+- **Start → end:** 2026-12-01 about 21:47 → 21:55:27 (part 1), about 21:58 → 22:05:24 (part 2, `dataset/r191b_known_rot.py`); start
+  times from the files' times. Then stopped (Tayyab: "ok stop at next pause point").
+- **Errors during the run:** none; `known.db` lost 890 of 7439 pairs to the 12-inlier limit (rotation moved by the fit: p90 7.4 deg).
+- **Result:** 894 keyframes. Pairs = verified matches of R-186's database, checked against R-145's rotations (gyro in between):
+  inside the limit 99.5 % (under 2 s), 98.5 % (2 - 15 s), 97.9 % (15 - 60 s), 96.4 % (over 60 s); with a random rotation 27 - 53 %, so the test
+  separates but is not sharp for long pairs. COLMAP's own rotation averaging marks 1356 of 7374 pairs as wrong (gated + gravity).
+
+  | Model | Frames | Gravity tilt median / p90 | Gyro over 15 s median / p90 | Pairs over 15 s (ALIKED's, independent) under 4 px |
+  |---|---|---|---|---|
+  | R-145 final (shown in the viewer) | 673 | 1.7 / 3.0 deg | 1.7 / 3.0 deg | 36 % of the placed (median 6.6 px); R-186's pairs 22 % (14.9 px) |
+  | R-186 level_clahe + peak | 801 | 39 / 164 | 136 / 180 | 79 % |
+  | + gravity | 414 + 236 + 99 + ... | 1.4 / 3.7 (largest) | 3.7 / 29 | 73 % |
+  | gated pairs, no gravity | 801 | 40 / 122 | 117 / 155 | 77 % |
+  | gated + gravity, piece 1 | 414 | 1.2 / 3.5 | 6.1 / 30 | 78 % |
+  | gated + gravity, piece 2 | 236 | 1.5 / 4.4 | 2.4 / 8.1 | 95 % |
+  | gated + gravity, piece 3 | 99 | 1.8 / 4.4 | 9.7 / 12 | none |
+  | known rotations written into the pairs + gravity | 367 + 217 + 79 + 17 + ... | not measured | not measured | not measured |
+
+  Also measured on the held-out scores (`eval_r145.csv`, `eval_r136.csv`): the alignment of the test camera moves it 1.21 deg
+  (p90 9.8 deg) on scan_009 and adds 4.0 dB (21.07 → 25.10 on 69 frames); on newRoom 0.15 deg and 0.7 dB. The 25.68 of R-145 therefore
+  hides misplaced cameras; the raw score should be reported next to it.
+- **Verdict:** inconclusive. R-145's rotations are right and its positions wrong (the same place at different times is off by 6.6 - 14.9 px):
+  the cause of the duplicated walls and doors. Not tried: positions solved with R-145's rotations held and R-186's pairs as loops.
