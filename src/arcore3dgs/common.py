@@ -14,6 +14,27 @@ from scipy.spatial.transform import Rotation as R, Slerp
 GL_TO_CV = np.diag([1.0, -1.0, -1.0])
 
 
+def read_csv_rows(path, ncol, usecols=None):
+    """(rows [N, ncol] as float64, number of lines left out). Lines that are cut off (the app was killed while writing),
+    not numeric or not finite are left out instead of failing the whole file."""
+    rows, bad = [], 0
+    with open(path, errors="replace") as f:
+        for ln in f:
+            if not ln.strip():
+                continue
+            p = ln.strip().split(",")
+            try:
+                v = [float(x) for x in (p if usecols is None else [p[i] for i in usecols])]
+            except (ValueError, IndexError):
+                bad += 1
+                continue
+            if len(v) < ncol or not np.isfinite(v[:ncol]).all():
+                bad += 1
+                continue
+            rows.append(v[:ncol])
+    return np.array(rows, dtype=np.float64).reshape(-1, ncol), bad
+
+
 class Capture:
     def __init__(self, root, pose_offset=0.0, max_pose_gap=0.12, fallback=True):
         """fallback=True: if fallback.py produced poses_fused.csv (IMU-bridged tracking gaps + ARCore
@@ -25,7 +46,9 @@ class Capture:
 
         fused = os.path.join(root, "poses_fused.csv")
         self.using_fallback = fallback and os.path.exists(fused)
-        P = np.loadtxt(fused if self.using_fallback else os.path.join(root, "poses.csv"), delimiter=",", dtype=np.float64)
+        P, self.bad_pose_rows = read_csv_rows(fused if self.using_fallback else os.path.join(root, "poses.csv"), 12)
+        if len(P) < 2:
+            raise ValueError(f"{root}: {len(P)} usable camera pose(s), ARCore never tracked")
         P = P[np.argsort(P[:, 0], kind="stable")]
         P = P[np.unique(P[:, 0], return_index=True)[1]]
         self.t0_ns = P[0, 0]
@@ -41,8 +64,7 @@ class Capture:
 
         pts_path = os.path.join(root, "points.csv")
         if os.path.exists(pts_path):
-            Q = np.loadtxt(pts_path, delimiter=",", dtype=np.float64, usecols=(0, 1, 2, 3))
-            Q = Q[np.isfinite(Q).all(1)]                  # older app builds logged NaN points
+            Q, _ = read_csv_rows(pts_path, 4, usecols=(0, 1, 2, 3))   # older app builds logged NaN points: left out
             self.sp_t = (Q[:, 0] - self.t0_ns) / 1e9
             self.sp_xyz = Q[:, 1:4]
             self.sp_times = np.unique(self.sp_t)
