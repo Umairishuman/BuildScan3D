@@ -7,9 +7,11 @@
  *
  * Rule (pure, no browser needed, tested in tests/adaptiveBudget.test.mjs):
  *   - collect the frame intervals of moving frames; every `window` of them look at the median;
- *   - median above `slowMs`: cut the budget by `cut` (never below `min`) and remember that level as too high;
+ *   - median above `slowMs`: scale the budget by targetMs / median (between `minCut` and `maxCut`, so a very slow frame cuts
+ *     hard and a slightly slow one softly; never below `min`) and remember that level as too high;
  *   - median at or below `fastMs` for `streak` windows in a row: raise it by `grow` (never above `max`, and never back
  *     above `ceilingFraction` of a level that was too slow, so it does not swing up and down).
+ * First version (cut by a fixed 0.7 every 30 frames) reacted too slowly: R-166.
  */
 export interface BudgetOptions {
   min: number;
@@ -18,11 +20,15 @@ export interface BudgetOptions {
   slowMs: number;
   /** Median at or below which the budget may grow. */
   fastMs: number;
+  /** The frame interval a cut aims at. */
+  targetMs: number;
   /** Moving frames per decision. */
   window: number;
   /** Windows in a row at or below `fastMs` before growing. */
   streak: number;
-  cut: number;
+  /** Smallest and largest factor of one cut (0.5 = halve). */
+  minCut: number;
+  maxCut: number;
   grow: number;
   ceilingFraction: number;
 }
@@ -32,9 +38,11 @@ export const DEFAULT_BUDGET: BudgetOptions = {
   max: 5_000_000,
   slowMs: 26,
   fastMs: 18.5,
-  window: 30,
+  targetMs: 20,
+  window: 12,
   streak: 3,
-  cut: 0.7,
+  minCut: 0.5,
+  maxCut: 0.9,
   grow: 1.2,
   ceilingFraction: 0.85,
 };
@@ -63,14 +71,14 @@ export class BudgetController {
     const before = this.count;
     if (median > this.o.slowMs) {
       this.tooSlowAt = Math.min(this.tooSlowAt, this.count);
-      this.count = Math.max(this.o.min, Math.round(this.count * this.o.cut));
+      const factor = Math.min(this.o.maxCut, Math.max(this.o.minCut, this.o.targetMs / median));
+      this.count = Math.max(this.o.min, Math.round(this.count * factor));
       this.good = 0;
     } else if (median <= this.o.fastMs) {
       if (++this.good >= this.o.streak) {
         this.good = 0;
         const cap = Math.min(this.o.max, this.tooSlowAt * this.o.ceilingFraction);
-        this.count = Math.max(this.count, Math.min(cap, Math.round(this.count * this.o.grow)));
-        this.count = Math.round(this.count);
+        this.count = Math.round(Math.max(this.count, Math.min(cap, this.count * this.o.grow)));
       }
     } else {
       this.good = 0;

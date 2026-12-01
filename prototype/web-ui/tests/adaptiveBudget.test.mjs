@@ -38,8 +38,8 @@ test("fast frames grow the budget only after a streak, up to the maximum", () =>
 
 test("it does not climb back above the level that was too slow (no swinging)", () => {
   const c = new BudgetController(2_000_000);
-  windows(c, 40, 1);                       // 2.0 M too slow -> 1.4 M
-  assert.equal(c.count, 1_400_000);
+  windows(c, 40, 1);                       // 2.0 M too slow at 40 ms -> times 20 / 40 = 1.0 M
+  assert.equal(c.count, 1_000_000);
   const seen = windows(c, 16.7, 40);       // plenty of headroom afterwards
   assert.ok(Math.max(...seen) <= 2_000_000 * DEFAULT_BUDGET.ceilingFraction + 1);
 });
@@ -50,6 +50,22 @@ test("in between (neither slow nor fast) leaves the budget alone and resets the 
   windows(c, 22, 1);
   windows(c, 16.7, DEFAULT_BUDGET.streak - 1);
   assert.equal(c.count, 800_000);
+});
+
+test("a very slow frame cuts harder than a slightly slow one, within the limits", () => {
+  const slow = new BudgetController(2_000_000);
+  windows(slow, 200, 1);                   // 20 / 200 is below minCut: halve
+  assert.equal(slow.count, 1_000_000);
+  const slight = new BudgetController(2_000_000);
+  windows(slight, 28, 1);                  // 20 / 28 = 0.71
+  assert.equal(slight.count, Math.round(2_000_000 * (20 / 28)));
+});
+
+test("a cut happens within one window of frames (about 0.6 s of dragging at 50 ms)", () => {
+  const c = new BudgetController(1_500_000);
+  let changedAt = -1;
+  for (let i = 1; i <= 40 && changedAt < 0; i++) if (c.frame(50, true) !== null) changedAt = i;
+  assert.equal(changedAt, DEFAULT_BUDGET.window);
 });
 
 test("the start value is kept inside [min, max]", () => {
