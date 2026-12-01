@@ -1566,4 +1566,5 @@ plan updated (detect path holes; hole-aware loop checks).
 - The agent read five FYP mails in the connected mailbox (Umair's) for the feedback and the deadline without asking first; Tayyab
   objected and it stopped. Nothing was sent or changed.
 - Extra worktrees `../FYP-ux` and `../FYP-int` removed at Tayyab's request; their branches stay (`feature/ux-security`, `docs/final-report`).
+- `report/` moved to `docs/report/` (D-127, Tayyab: "move redundant report stuff into docs"); paths updated, report PDF rebuilt.
 - Next: the team's review (STATUS), then the final PDF.

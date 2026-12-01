@@ -33,8 +33,8 @@ code on `master`, the evaluation numbers, the report, the demo.
 |---|---|---|---|
 | N1 | **R-136**: `--auto` on newRoomAttemptSadness with the v9_e2e split (mapped to its frames), eval vs v9_e2e, tape check | E2, E4, report "automatic vs hand-set" | Entry closed with PSNR, tape error, fixtures, stage times |
 | N2 | Layout: floor / ceiling that cannot be right (camera path far above the floor, height > 4.5 m) fall back to a camera-height check; tested on R-135 (fails today) and R-134 / R-136 (must not change) | 4.1, product robustness | Change on `feature/auto-pipeline`, numbers before / after in TRAINING |
-| N3 | Evaluation tables from what exists: E4 stage times per room (R-134 / R-135 / R-136), E5 viewer load time + frame times on this PC (desktop, not a phone), E6 `.spz` vs `.ply` render quality | E4, E5 (part), E6 | Numbers with their source in `report/final-eval/` |
-| N4 | Final report: outline + method + results chapters drafted from the records (every number with its run / decision) | R3 | Draft in `report/final-eval/` for the team to edit |
+| N3 | Evaluation tables from what exists: E4 stage times per room (R-134 / R-135 / R-136), E5 viewer load time + frame times on this PC (desktop, not a phone), E6 `.spz` vs `.ply` render quality | E4, E5 (part), E6 | Numbers with their source in `docs/report/final-eval/` |
+| N4 | Final report: outline + method + results chapters drafted from the records (every number with its run / decision) | R3 | Draft in `docs/report/final-eval/` for the team to edit |
 | N5 | Records: STATUS, LOG, MAP for everything above | I4 | Committed |
 
 ### Saturday / Sunday (Tayyab)
@@ -73,4 +73,4 @@ code on `master`, the evaluation numbers, the report, the demo.
 | scan_009 in the final demo | R-133 (hand chain, best) as the featureless showcase; or R-135 (automatic) | R-133 for the demo, R-135 reported honestly as the automatic result |
 | OD-10 photometric init (19 → 7.5 min, R-063) | Adopt in `--auto`; or not | Adopt: same quality measured, saves ~12 min per room |
 | Time on featureless vs finishing | Keep improving `sensor_path.py`; or freeze featureless and finish product + report | Freeze after one diagnosis pass (why R-135 < hand chain), then report |
-| Report format | LaTeX like the mid report (`report/mid-eval/F26_FYP1_Mid_Report_LaTeX_Complete`); or Word | LaTeX, same template |
+| Report format | LaTeX like the mid report (`docs/report/mid-eval/F26_FYP1_Mid_Report_LaTeX_Complete`); or Word | LaTeX, same template |

@@ -232,8 +232,8 @@ except the poster guide (Tayyab, 2026-11-11).
 | # | Task | Done when | Needs | Priority | Week | Owner | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Book the UAT with the construction stakeholder (proposal v4 §10) | Date agreed | — | Must | W1 |  |  |
-| R2 | Run the UAT: supervised walkthrough, capture → model → measurement, feedback form | Notes and feedback recorded in `report/final-eval/` | 2.5, 5.3 | Must | W3 |  |  |
-| R3 | Final report in `report/final-eval/`: changes of plan (D-014, D-033), method, every evaluation table, limits | Draft by W2 end, final by 2026-12-04 | E1–E9 | Must | W2–W3 |  |  |
+| R2 | Run the UAT: supervised walkthrough, capture → model → measurement, feedback form | Notes and feedback recorded in `docs/report/final-eval/` | 2.5, 5.3 | Must | W3 |  |  |
+| R3 | Final report in `docs/report/final-eval/`: changes of plan (D-014, D-033), method, every evaluation table, limits | Draft by W2 end, final by 2026-12-04 | E1–E9 | Must | W2–W3 |  |  |
 | R4 | Poster from `docs/poster/Poster_Content_Guide.md` | Poster printed / submitted | E2, E3 | Must | W3 |  |  |
 | R5 | Demo video (capture on the phone → processed model → web viewer with labels and measurement) | Video recorded and saved | 2.5 | Must | W3 |  |  |
 | R6 | Final slides and a live-demo script with a fallback (pre-processed scan) | Rehearsed once by all three | R5 | Must | W3 |  |  |

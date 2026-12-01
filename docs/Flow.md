@@ -129,7 +129,7 @@ D:\FYP\
 │   ├── proposal/          — FYP proposal documents & slides
 │   └── Research Papers/   — Reference papers
 │
-├── report/mid-eval/       — FYP-1 mid report (LaTeX + PDF), rubric, summary, report-fix notes
+├── docs/report/mid-eval/       — FYP-1 mid report (LaTeX + PDF), rubric, summary, report-fix notes
 │
 └── dataset/               — Captured scan datasets
 ```

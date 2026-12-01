@@ -279,7 +279,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   the structural layer**; **X-ray dropped**; 3D mesh creation in scope; Iteration 1 = "core pipeline complete, refinement
   ongoing"; exactly two supervisor meetings, no claimed approvals; tests reported only as executed; commit counts reflect
   commit granularity, not effort; never invent a number.
-- **Source:** [report/mid-eval/report-fix-notes/REPORT_FIX_BRIEF.md](../../report/mid-eval/report-fix-notes/REPORT_FIX_BRIEF.md). **By:** team.
+- **Source:** [report/mid-eval/report-fix-notes/REPORT_FIX_BRIEF.md](../report/mid-eval/report-fix-notes/REPORT_FIX_BRIEF.md). **By:** team.
 
 ## D-034 · 2026-10-12 → 10-18 · Processing server design
 - **Decision:** FastAPI server (`server/main.py`) runs pipeline steps as subprocesses with per-step timeouts; modes
@@ -1256,6 +1256,16 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Muhammad Tayyab ("keep whats better, and merge that to origin master and leave a note in some document", 2026-12-01). Which
   layout is better was the agent's reading of R-183 / R-184; holding the app was the agent's, as a precaution, told to Tayyab
   before the merge. Umair and Zaid were not asked by the agent. **Status:** Active.
+
+## D-127 · 2026-12-01 · `report/` moved to `docs/report/`
+
+- **Decision:** the evaluation material (`mid-eval/`, `final-eval/`) is under `docs/report/`; no `report/` folder at the repository
+  root. The PDF and slides to hand in stay in `docs/final-submission/`. Changes the folder named in D-044 and CLAUDE.md section 3.
+- **Why:** report material was in two places (root and `docs/`).
+- **Evidence:** none needed; only moved with `git mv`, the contents of the frozen `mid-eval/` are unchanged. Older records and the mid
+  report's files still say `report/...` (and `docs/report/` for the fix notes before 2026-11-06).
+- **By:** Muhammad Tayyab ("move redundant report stuff into docs", 2026-12-01). The path in the shared part of CLAUDE.md was updated
+  with it; Umair and Zaid have not confirmed that line yet. **Status:** Active.
 
 ## Open decisions (need the team; agents must not decide these)
 

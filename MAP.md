@@ -28,7 +28,7 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | Tests | `tests/` | 11 |
 | CI/CD (GitHub Actions) and APK checks | `.github/` | 11 |
 | Project records (status, decisions, log, runs) | `docs/progress/` | 8 |
-| Reports for evaluations | `report/` | 1 |
+| Reports for evaluations | `docs/report/` | 1 |
 
 ## 1. Top level
 
@@ -53,8 +53,8 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `docker/Dockerfile.gpu` | GPU image for RunPod (`umairishuman/buildscan-gpu:latest`); **out of date** (STATUS §6) |
 | `.github/` | CI (`ci.yml`), CD (`cd.yml`), Docker build (`docker-gpu.yml`), APK checks (`android/`), PR template |
 | `docs/` | Records, guides, proposal, papers (section 8) |
-| `report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
-| `report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30) |
+| `docs/report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
+| `docs/report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30) |
 | `docs/final-submission/` | FYP-1 final report PDF and presentation (drafts, 2026-12-01); README inside |
 | `UI designs/` | Two design reference images for the web UI |
 | `scratch/` | One-off Python scripts that once patched web-UI files (dashboard, logo, login image). Not used; to be archived once the owner agrees (D-049) |
@@ -418,8 +418,8 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `.github/android/` | `check_apk.py` + `apk_expectations.json` (what a correct APK looks like), `debug.keystore` (CI builds only), `changelog.py` (CD: "Unreleased" in `android/CHANGELOG.md` → the new version's entry and the release notes) |
 | `envs/linux/` | Linux env files (section 1) |
 | `docker/` | `Dockerfile.gpu` (out of date, STATUS §6) |
-| `report/mid-eval/` | FYP-1 mid evaluation: LaTeX report, fix notes (frozen) |
-| `report/final-eval/` | FYP-1 final evaluation: LaTeX report draft (`BuildScan3D_Final_Report/`), not frozen until submitted |
+| `docs/report/mid-eval/` | FYP-1 mid evaluation: LaTeX report, fix notes (frozen) |
+| `docs/report/final-eval/` | FYP-1 final evaluation: LaTeX report draft (`BuildScan3D_Final_Report/`), not frozen until submitted |
 | `UI designs/`, `.vscode/`, `scratch/` | Design images, editor settings, old one-off scripts (section 1) |
 
 ## 10. Reorganisation plan (agreed 2026-11-06, DECISIONS D-049)

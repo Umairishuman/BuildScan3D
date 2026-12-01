@@ -76,7 +76,7 @@ not deleted. Update the "Last updated" line.
 ## 3. Files and folders
 
 - Records in `docs/progress/` (section 1). Proposals in `docs/proposal/`, papers in `docs/Research Papers/`.
-- Evaluation material per milestone in `report/<milestone>/` (e.g. `report/mid-eval/`, later `report/final-eval/`).
+- Evaluation material per milestone in `docs/report/<milestone>/` (e.g. `docs/report/mid-eval/`, later `docs/report/final-eval/`).
   Once a milestone is submitted its folder is not edited.
 - **Never delete a file: archive it** (D-049). Retiring a file means `git mv` into an archive folder
   (`docs/progress/archive/` for docs; a `legacy/` or `archive/` folder next to the code for code), a row in that
