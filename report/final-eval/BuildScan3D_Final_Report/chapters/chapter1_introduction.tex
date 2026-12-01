@@ -19,7 +19,7 @@ BuildScan~3D's mission is to make indoor 3D scanning accessible to everyone by s
 \section{Project Objectives}
 \begin{enumerate}
     \item Create a capture application for Android that captures videos, ARCore poses, depth maps, and IMU information while also providing live feedback about image quality.
-    \item Create an automated cloud-GPU processing system to turn recording from the phone into a 3D Gaussian Splatting model, aiming for a total time under 35 minutes on a cloud RTX 4090 (a projection; the current measured processing time is 75 minutes on the development RTX 3070).
+    \item Create an automated cloud-GPU processing system to turn recording from the phone into a 3D Gaussian Splatting model, aiming for a total time under 35 minutes on a cloud RTX 4090 (a projection; measured: 72 to 106 minutes on an RTX~3070 for videos of 188 to 240 seconds).
     \item Meet accuracy requirements of metric scale with less than 5\% difference from actual measurement against a tape measure for distance measurements done in the model.
     \item Be able to have held-out PSNR of over or equal 25\,dB for photometric quality of reconstruction.
     \item Develop structural layer that extracts wall planes, corners, wall dimensions and doors from the model for automatic creation of floor plan and metric measuring of the space.
@@ -59,7 +59,7 @@ Main users are construction site supervisors, facility maintenance teams, and ar
 \label{sec:success}
 \begin{enumerate}
     \item Metric precision: distances taken on the model are within 5\% of the tape-measure actual distance (v3: average 0.19\%, maximum 0.29\%; automatic pipeline: room length $-1.86$\%).
-    \item Reconstruction quality: held-out PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85.
+    \item Reconstruction quality: held-out PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85 (v6: 26.52\,dB and 0.889; automatic pipeline, on harder off-path frames: 25.33\,dB and 0.835, so SSIM is not met).
     \item Processing duration: the total time taken from submitting the data to the visible model is under 35 minutes on the NVIDIA RTX 4090 cloud (FYP-2 goal; projected and not yet measured; the automatic pipeline takes 72 to 106 minutes on the development RTX 3070).
     \item Capture guidance: the real-time IQA helps users decrease the errors by at least 50\% in the process compared to the case when no interactive process is suggested.
     \item Structural layer: walls, wall lengths, and doors are extracted automatically with the accuracy being within accepted 5\% (one room length checked against the tape, $-1.86$\%; other walls and openings not checked).

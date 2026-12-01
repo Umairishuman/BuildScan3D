@@ -15,24 +15,27 @@ The team held \textbf{two} meetings with the supervisor, Mr.~Furqan Nasir, in th
 \bottomrule
 \end{longtable}
 
+\paragraph{Since the mid evaluation.} The supervisor's written feedback of 4~November~2026 is answered in Table~\ref{tab:midregister}.
+\textbf{[Team: add the meetings held since 19~October~2026, with date, agenda and attendees; none is recorded in the project log.]}
+
 \section{Progress Log}
 \label{sec:progresslog}
 
-Detailed development progress is maintained in \texttt{docs/progress/LOG.md} and \texttt{STATUS.md}. Key milestones up to the mid-evaluation:
+Detailed development progress is maintained in \texttt{docs/\allowbreak{}progress/\allowbreak{}LOG.md} and \texttt{STATUS.md}. Key milestones up to the mid-evaluation:
 
 \begin{itemize}
     \item \textbf{ARCore capture app}: Basic recording $\rightarrow$ pose sync validation $\rightarrow$ IQA $\rightarrow$ coverage overlay $\rightarrow$ upload UI. Incremental feature additions documented with timestamps.
 
     \item \textbf{Reconstruction pipeline}: Best custom-trainer model on ARCore-derived poses (\texttt{gs\_colmap\_nc}, 22.67\,dB / 0.782 held-out) $\rightarrow$ image-based COLMAP poses (training-view fit 21.9 $\rightarrow$ $\sim$28\,dB; held-out SSIM 0.78 $\rightarrow$ 0.86) $\rightarrow$ v3 (26.04\,dB / 0.8756 on the 42-frame held-out set) $\rightarrow$ gyro-aware frame selection (+0.26\,dB / +0.009 SSIM) $\rightarrow$ dense MVS initialisation (+0.21\,dB / +0.003 SSIM) $\rightarrow$ v6 (26.52\,dB / 0.8886). Each improvement documented with before/after metrics.
 
-    \item \textbf{Quality debugging}: Two-week root-cause analysis documented in \texttt{Problems\_and\_Solutions.md} (first in the archived \texttt{Training\_Analysis.md}) covering 6 identified causes of degenerate splats, with per-cause experiments and metrics.
+    \item \textbf{Quality debugging}: Two-week root-cause analysis documented in \texttt{Problems\_\allowbreak{}and\_\allowbreak{}Solutions.md} (first in the archived \texttt{Training\_\allowbreak{}Analysis.md}) covering 6 identified causes of degenerate splats, with per-cause experiments and metrics.
 
-    \item \textbf{Server and cloud}: FastAPI server $\rightarrow$ local pipeline runner $\rightarrow$ RunPod integration $\rightarrow$ guaranteed pod lifecycle. Problem-solution pairs documented in \texttt{Problems\_and\_Solutions.md}.
+    \item \textbf{Server and cloud}: FastAPI server $\rightarrow$ local pipeline runner $\rightarrow$ RunPod integration $\rightarrow$ guaranteed pod lifecycle. Problem-solution pairs documented in \texttt{Problems\_\allowbreak{}and\_\allowbreak{}Solutions.md}.
 \end{itemize}
 
 \section{Problems and Solutions Summary}
 
-25 problems encountered during development are documented in \texttt{docs/progress/Problems\_and\_Solutions.md}. The most significant:
+25 problems encountered during development are documented in \texttt{docs/\allowbreak{}progress/\allowbreak{}Problems\_\allowbreak{}and\_\allowbreak{}Solutions.md}. The most significant:
 
 \begin{enumerate}
     \item ARCore silent re-anchoring causing pose discontinuities (solved: anchor logging + IMU fallback)

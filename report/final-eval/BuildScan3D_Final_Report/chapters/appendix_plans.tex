@@ -1,0 +1,90 @@
+\chapter{Test, Deployment, Rollback and Handover Plan}
+\label{app:tdh}
+\noindent\textit{Draft for FYP-1 Final, version 0.1, 1~December~2026. Proposed by the team; not approved yet.}
+
+\section{Defect Severity}
+\begin{table}[htbp]
+\centering\small
+\caption{Defect severity}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{1.8cm}p{6.2cm}p{4.6cm}}
+\toprule
+\textbf{Severity} & \textbf{Meaning} & \textbf{Example from this project} \\
+\midrule
+Critical & Data lost, secret exposed, or a wrong measurement shown as reliable & Key committed to the repository (18 Oct; rotated) \\
+High & A main function fails or gives a wrong result without a warning & Wrong room plan reported as closed (R-144, R-146, R-158) \\
+Medium & A function fails with a warning or a workaround exists & \texttt{webc} failed on Windows, kept the \texttt{.spz} bundle (R-185) \\
+Low & Cosmetic or rare & Missing thumbnails of demo cards \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Open Defects}
+{\small
+\begin{longtable}{p{0.05\textwidth}p{0.09\textwidth}p{0.45\textwidth}p{0.31\textwidth}}
+\caption{Open defects on 1~December~2026}\label{tab:opendefects}\\
+\toprule
+\textbf{ID} & \textbf{Severity} & \textbf{Defect} & \textbf{Disposition} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Severity} & \textbf{Defect} & \textbf{Disposition} \\
+\midrule
+\endhead
+O-1 & High & ``Closed room'' is reported on wrong plans & Rules R-180 and R-184 remove the known causes; a check of corner angles and coverage is planned \\
+O-2 & High & Corrected wall rule not yet run on the L-shaped room & Run before the demonstration \\
+O-3 & High & Metric scale varies between runs (12\,\% on scan~002) & Known limit; cause to be found in FYP-2 \\
+O-4 & High & Room height wrong when floor or ceiling is missing (scan\_009) & Height not shown for that model (D-122) \\
+O-5 & High & Upload server accepts everyone when no token is set & Set the token; make it required in FYP-2 \\
+O-6 & Medium & \texttt{depth.zip} is unpacked without a size limit & Server on a trusted network or USB only \\
+O-7 & Medium & Git Bash path in \texttt{pipeline.py} damaged on Windows & Server runs on Linux \\
+O-8 & Medium & Four unit tests fail on Windows (Unix script, symlink rights) & Pass on Linux in CI \\
+O-9 & Medium & RunPod and remote modes run the older recipe & Not used in the demonstration \\
+O-10 & Low & Slanted wall piece at one corner of the main room & Known limit \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Release Criteria}
+A version is released when (1) CI is green; (2) no Critical defect is open and every High defect has a disposition;
+(3) the pipeline has run from a raw recording to the viewer on one PC; (4) the app has recorded and uploaded one room on a phone;
+(5) the changelog and the records are up to date.
+
+\section{Test Plan}
+Unit, integration and packaging tests run in CI on every push (Chapter~\ref{ch:testing}). System tests: one textured room, the L-shaped
+room and the featureless walk, before every release. Device test: the checklist in section~G of
+\texttt{docs/\allowbreak{}progress/\allowbreak{}CHECKS\_\allowbreak{}FOR\_\allowbreak{}UMAIR.md}. User test: \texttt{report/\allowbreak{}final-eval/\allowbreak{}UAT\_\allowbreak{}SHEET.md}, five or more people, FYP-2.
+
+\section{Deployment Plan}
+\begin{table}[htbp]
+\centering\small
+\caption{Deployment}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{2.6cm}p{4.6cm}p{5.4cm}}
+\toprule
+\textbf{Part} & \textbf{Target} & \textbf{How, and state} \\
+\midrule
+Web site & Vercel & Every push to \texttt{master}; live, eight published scans \\
+Scan files & Cloudflare R2 & \texttt{publish\_\allowbreak{}scan.py}, cap 9.5\,GB; live \\
+App & GitHub release & CD builds and signs when \texttt{android/} changes; v0.3.10 released \\
+Server, pipeline & GPU PC (Ubuntu) & \texttt{setup\_linux.sh}, \texttt{start\_\allowbreak{}server.sh}; running on the team's PC \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Rollback Plan}
+\begin{itemize}
+    \item \textbf{Code}: \texttt{git revert -m 1 <merge>}; the site redeploys from \texttt{master}.
+    \item \textbf{App}: install the previous APK from the releases page; Android needs the newer one removed first, so recordings are copied off before.
+    \item \textbf{A run}: every run has its own tag and folder, so an earlier model is still there. A published scan is replaced by publishing the earlier run again.
+    \item \textbf{Web bundle}: \texttt{.spz} files are kept in \texttt{web\_spz/} and can be put back; \texttt{WEBC=0} skips the compression.
+\end{itemize}
+The plan was written down, not rehearsed.
+
+\section{Handover}
+Source and records: the GitHub repository (\texttt{MAP.md} says what every file does, \texttt{docs/progress/} holds status, decisions, log and runs).
+Build and run: Appendix~\ref{app:repro}. Dependencies and licences: Table~\ref{tab:dependencies}. Credentials: RunPod key, R2 token and
+app signing key are kept outside the repository (\texttt{.env}, GitHub secrets, the owner's PC). Known limits: Table~\ref{tab:opendefects} and
+Section~\ref{sec:limits}.

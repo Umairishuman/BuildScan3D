@@ -13,6 +13,7 @@
 % [H] pins a float exactly where it is written. The appendix diagrams are one
 % per section, so letting them float left the section headings stranded.
 \usepackage{float}
+\usepackage{adjustbox} % diagrams and tables never wider than the text
 
 % Information about the Thesis 
 % -----------------------------------------------------------------------------
@@ -60,6 +61,7 @@
 \input{chapters/04_abstract}
 \input{chapters/05_acknowledgments}
 \input{chapters/06_executive_summary}
+\input{chapters/08_document_control}
 % Template order: the Contents and the lists follow the Students' Submission,
 % Abstract and Executive Summary. The class no longer emits them after the
 % title page, so they appear once, here.
@@ -94,6 +96,10 @@
 \input{chapters/appendix_repository}
 \input{chapters/appendix_diagrams}
 \input{chapters/appendix_meetings}
+\input{chapters/appendix_traceability}
+\input{chapters/appendix_plans}
+\input{chapters/appendix_reproducibility}
+\input{chapters/appendix_forms}
 
 \bibliographystyle{IEEEtran}
 \bibliography{references/references}

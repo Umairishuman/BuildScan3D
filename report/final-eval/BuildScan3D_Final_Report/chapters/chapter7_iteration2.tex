@@ -63,11 +63,11 @@ Plain walls give SfM nothing to match. On \texttt{scan\_009} (a 188-second walk 
 placed 87 of 5{,}629 frames (R-045). ARCore's own poses were no help there: they correlate poorly with the gyroscope
 (0.34, R-050). The chain that recovered the walk uses the phone's sensors where the images fail:
 \begin{enumerate}
-    \item gyroscope bias from far-apart frame pairs and camera rotations from the gyroscope (\texttt{gyro\_loop\_bias.py},
+    \item gyroscope bias from far-apart frame pairs and camera rotations from the gyroscope (\texttt{gyro\_\allowbreak{}loop\_\allowbreak{}bias.py},
           \texttt{rot\_sfm.py}, R-051, R-071);
     \item bundle adjustment with gyroscope and accelerometer priors that are tight where images give few observations and
           loose where they give many (\texttt{prior\_ba.py}, R-052, R-078);
-    \item point tracks through the full video, not only the keyframes (\texttt{video\_tracks.py}, R-080);
+    \item point tracks through the full video, not only the keyframes (\texttt{video\_\allowbreak{}tracks.py}, R-080);
     \item scale drift corrected with the room height (R-094) and loops closed with long-range image pairs
           (\texttt{loop\_path.py}, R-096);
     \item camera refinement during training (R-120) and extra video frames in weak stretches (R-128).

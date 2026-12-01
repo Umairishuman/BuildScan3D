@@ -1,7 +1,7 @@
 \chapter{Research and Existing Solutions}
 
 \section{Research Method / Approach}
-The methodology involved conducting a systematic literature review together with empirical experimentation. Recent articles covering the years 2023--2025 regarding the themes of 3D Gaussian Splatting, on-device 3D reconstruction, and visual-inertial SLAM were reviewed, with the focus on papers that describe systems operating with monocular video or video data captured in smartphones. After that, the prime candidates were implemented and tested on the ARCore-based data. Significant publications are kept in the research papers repository (\texttt{docs/Research Papers/}).
+The methodology involved conducting a systematic literature review together with empirical experimentation. Recent articles covering the years 2023--2025 regarding the themes of 3D Gaussian Splatting, on-device 3D reconstruction, and visual-inertial SLAM were reviewed, with the focus on papers that describe systems operating with monocular video or video data captured in smartphones. After that, the prime candidates were implemented and tested on the ARCore-based data. Significant publications are kept in the research papers repository (\texttt{docs/\allowbreak{}Research Papers/\allowbreak{}}).
 
 \section{Existing Solutions / Products}
 
@@ -29,6 +29,7 @@ Table~\ref{tab:comparison} compares the systems reviewed above against the capab
 \centering
 \caption{Comparison of existing 3D scanning solutions}
 \label{tab:comparison}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{p{2.8cm}ccccc}
 \toprule
 \textbf{Criterion} & \textbf{Matterport} & \textbf{Polycam} & \textbf{Luma AI} & \textbf{PocketGS} & \textbf{Ours} \\
@@ -43,6 +44,7 @@ Capture guidance & No & No & No & No & Yes \\
 Floor plan from scan & Yes & LiDAR only & No & No & Prototype \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Limitations and Gaps}
@@ -59,11 +61,11 @@ Here are the main drawbacks of the solutions available, which play an important 
 \section{Proposed Solution}
 BuildScan~3D fulfills the following functions:
 \begin{itemize}
-    \item \textbf{ARCore for metric scale}: With help of visual-inertial odometry of the phone it is possible to obtain metric-scale poses. The results are later fine-tuned with the use of COLMAP and corrected with Sim3.
+    \item \textbf{ARCore for metric scale}: With help of visual-inertial odometry of the phone it is possible to obtain metric-scale poses. Since Iteration~1 the poses themselves come from COLMAP; ARCore supplies scale and gravity.
     \item \textbf{Live capture assistance}: Real-time assessment of the image, indicating its blurriness, exposure, and movement speed, along with the voxel-based assessment of coverage, facilitates the obtaining of images.
     \item \textbf{Cloud-based pipeline}: FastAPI allows uploading files while RunPod GPU pod is used for processing, as it controls the process from start to finish without intervention from the user.
     \item \textbf{State-of-the-art rendering}: Nerfstudio splatfacto 3DGS builds photorealistic models, which can be visualized in real-time.
-    \item \textbf{Structural layer}: the wall planes, corners, wall lengths and doors are taken from the splat model automatically through the use of \texttt{structure.py} (prototype); completion in FYP-2.
+    \item \textbf{Structural layer}: the wall planes, corners, wall lengths and doors are taken from the splat model automatically through the use of \texttt{layout.py} (Section~\ref{sec:eval-layout}).
 \end{itemize}
 
 \section{Complex Computing Problem}
@@ -83,7 +85,7 @@ This means accomplishing the following:
 
     \item \textbf{Lens Distortion}: The camera parameters provided by ARCore do not include the values accounting for lens distortions. Using COLMAP self-calibration, we computed radial distortions ($k_1$ $\approx$ 0.09, $k_2$ $\approx$ -0.22) critical for achieving sub-pixel accuracy.
 
-    \item \textbf{Degenerative Gaussian splats}: Our initial training recipe produced zero-thickness, semi-transparent splats (``cotton-like essence'') as a result of a flattening regularizer with adverse effects on Adam's gradient normalization. A detailed root-cause analysis (described in \texttt{Training\_Analysis.md}) allowed us to use Nerfstudio's splatfacto, along with measured-point initialization.
+    \item \textbf{Degenerative Gaussian splats}: Our initial training recipe produced zero-thickness, semi-transparent splats (``cotton-like essence'') as a result of a flattening regularizer with adverse effects on Adam's gradient normalization. A detailed root-cause analysis (described in \texttt{Training\_\allowbreak{}Analysis.md}) allowed us to use Nerfstudio's splatfacto, along with measured-point initialization.
 
     \item \textbf{Plain or untextured surfaces}: The presence of white walls and ceilings leads to losses in tracking and unreliable depth estimations. The solution is represented by the introduction of IQA warnings with texture awareness and capturing suggestions for the ceilings and the floors.
 
@@ -98,9 +100,9 @@ The main research conclusions that guided our development:
 
     \item An important point about dense initialization is made by PocketGS~\cite{pocketgs}, which shows that dense multi-view stereo points bring better reconstruction quality (SSIM 0.834 versus 0.791) in comparison to those obtained through sparse SfM points. The decision made is to begin the process from MVS-measured points that have gone through voxel downsampling to 1\,cm.
 
-    \item Regularization may introduce adverse effects. Our various loss metrics namely the flattening loss, the depth loss, or the pose refinement, performed worse when used together. In terms of performance, the splatfacto baseline recipe produced best results. The splatfacto baseline achieved 27.81\,dB held-out in a different scene (\texttt{roomAttemptSadness2}), compared to 24.70\,dB achieved by our own trainer with the corrected recipe. Conclusion: The best results can be obtained with standard splatfacto. The custom preprocessing needs to be kept.
+    \item Regularization may introduce adverse effects. Our various loss metrics namely the flattening loss, the depth loss, or the pose refinement, performed worse when used together. In terms of performance, the splatfacto baseline recipe produced best results. The splatfacto baseline achieved 27.81\,dB held-out in a different scene (\texttt{room\allowbreak{}Attempt\allowbreak{}Sadness2}), compared to 24.70\,dB achieved by our own trainer with the corrected recipe. Conclusion: The best results can be obtained with standard splatfacto. The custom preprocessing needs to be kept.
 
-    \item Gyro-based frame selection leads to improved image sharpness. The motion blur in the frame is determined based on IMU angular velocity data. It has been determined that the PSNR increased by 0.26\,dB. \emph{Decision}: Implemented \texttt{select\_sharp.py} using the recorded per-frame exposure metadata.
+    \item Gyro-based frame selection leads to improved image sharpness. The motion blur in the frame is determined based on IMU angular velocity data. It has been determined that the PSNR increased by 0.26\,dB. \emph{Decision}: Implemented \texttt{select\_\allowbreak{}sharp.py} using the recorded per-frame exposure metadata.
 \end{enumerate}
 
 \section{Techniques Explored and Parked}
@@ -126,7 +128,7 @@ Own stereo matcher (\texttt{mvs.py}) & GPU plane-sweep MVS: 5 source views, 64 d
 \midrule
 Depth supervision & Depth loss towards a fused surface that included single-image fill. Where stereo measured the true depth, the target was off by $>$5\% on $\sim$30\% of pixels and often lay behind the real surface. & Rejected. It fought the photometric loss and was one of the six causes of degenerate splats. \\
 \midrule
-Floater pruning (\texttt{clean\_splats.py}) & Delete splats contradicted by measured depth. Removed 1.4\% of splats for $-0.3$\,dB and no visible change; with filled depth as evidence it removed 9.8\% but deleted real surfaces. & Rejected. \\
+Floater pruning (\texttt{clean\_\allowbreak{}splats.py}) & Delete splats contradicted by measured depth. Removed 1.4\% of splats for $-0.3$\,dB and no visible change; with filled depth as evidence it removed 9.8\% but deleted real surfaces. & Rejected. \\
 \midrule
 Median filtering & Hole-aware 5--9\,px median on stereo depth: outliers ($>$25\% error) 3.3\% $\rightarrow$ 2.4--2.7\%, but coverage was lost, and it does nothing for the Metric3D fill or for COLMAP depth. & Parked; kept only as an optional step in \texttt{colmap\_mvs.py}. \\
 \midrule

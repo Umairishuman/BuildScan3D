@@ -2,10 +2,13 @@
 \label{ch:evidence}
 
 \section{Work Completed}
-The Android capturing application has been developed (including ARCore pose, depth and quality logging features, live IQA, coverage overlay and upload interface), the reconstruction mechanism has been implemented (including IMU fallback, key frame extraction, COLMAP SfM with Sim3 metric alignment and Nerfstudio splatfacto training mechanism, model export, with gyro-aware frame selection validated but not yet in the one-command pipeline), the processing server (introducing FastAPI with local and RunPod cloud GPU options and with pod termination function), the CI/CD system (including lint, unit testing, apk and web build and hygiene testing functions), the server launcher (\texttt{start\_server.bat}, which supports \texttt{.env} files), and root-cause investigation of degenerate splat geometry (six causes, documented in \texttt{Training\_Analysis.md}).
+The capture app (v0.3.10, released), the upload server, the automatic pipeline from raw video to web bundle, room layout, labels, mesh, floor
+plan, compression, the web viewer with measurement, the online site, CI and CD, and the records. Iteration~1 is described in Chapter~6, Iteration~2
+in Chapter~\ref{ch:iteration2}; the state of every requirement is in Appendix~\ref{app:rtm}.
 
 \section{Work Remaining}
-Scheduled in Chapter~\ref{ch:plan}: the Three.js/WebGPU Splat viewer with orbit controllers, point-to-point measurement, completion of the structural layer (wall-to-wall dimensions of the walls, doors and openings, ceiling height identification and floor plan export), wall snapping and floor-plan display, improvement of 3DGS (one-click pipeline of v6 version, verification of the second room, motion blur modeling based on IMU); validation in the field is to be done in 3 or more rooms, usability check will involve outside users; 3D mesh creation is in scope as planned work but not yet scheduled.
+Chapter~\ref{ch:plan}: the recorded phone-to-viewer run, processing time, scale stability, new rooms with tape and fixture sheets, phone measurements,
+replacement of CLIP, server hardening and the user test.
 
 \section{Individual Responsibilities}
 
@@ -16,17 +19,19 @@ The primary evidence of each member's contribution is the set of modules they ow
 \small
 \caption{Owned modules per team member (from the commit history of each file)}
 \label{tab:responsibilities}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{p{3.2cm}p{9.3cm}}
 \toprule
 \textbf{Team Member} & \textbf{Owned modules} \\
 \midrule
-Muhammad Umair (23I-0662) & Processing server: \texttt{server/main.py}, \texttt{pipeline.py}, \texttt{runpod\_client.py}, \texttt{remote\_gpu.py}. Android upload and app screens: \texttt{ProcessingActivity}, \texttt{ScanDetailActivity}, \texttt{UpdateChecker}; co-author of \texttt{HelloArActivity}, \texttt{CoverageMap}, \texttt{CoverageOverlayView}, \texttt{QualityMonitor}. Web UI prototype (\texttt{prototype/}). GPU Docker workflow; co-author of the CD workflow. Server and job scripts (\texttt{scripts/}). Proposal, report and project documentation. \\
+Muhammad Umair (23I-0662) & Processing server: \texttt{server/main.py}, \texttt{pipeline.py}, \texttt{runpod\_\allowbreak{}client.py}, \texttt{remote\_gpu.py}. Android upload and app screens: \texttt{Processing\allowbreak{}Activity}, \texttt{Scan\allowbreak{}Detail\allowbreak{}Activity}, \texttt{UpdateChecker}; co-author of \texttt{CaptureActivity}, \texttt{CoverageMap}, \texttt{Coverage\allowbreak{}Overlay\allowbreak{}View}, \texttt{QualityMonitor}. Web UI and site (\texttt{prototype/\allowbreak{}web-ui/\allowbreak{}}), publishing, upload security. GPU Docker workflow, GPU COLMAP and run records (\texttt{run\_times.py}); layout corrections (R-159); co-author of the CD workflow. Server and job scripts (\texttt{scripts/}). Proposal, report and project documentation. \\
 \midrule
-Zaid Fareed (23I-0829) & CI/CD: \texttt{ci.yml}, \texttt{cd.yml}, APK/manifest checker (\texttt{.github/android/}), \texttt{ruff.toml}, \texttt{pytest.ini}, pull request template. The whole pytest suite (\texttt{tests/}, all 12 files and \texttt{conftest.py}). Trainer experiments and fixes (\texttt{train.py} checkpoints and depth loss, \texttt{mvs.py}), ARKitScenes trainer experiments (\texttt{docs/Experiments\_ARKitScenes.md}). CI/CD documentation. \\
+Zaid Fareed (23I-0829) & CI/CD: \texttt{ci.yml}, \texttt{cd.yml}, APK/manifest checker (\texttt{.github/\allowbreak{}android/\allowbreak{}}), \texttt{ruff.toml}, \texttt{pytest.ini}, pull request template. The pytest suite of Iteration~1 (\texttt{tests/}, 12 files and \texttt{conftest.py}). Compression engine (\texttt{src/\allowbreak{}splat\_\allowbreak{}compress/\allowbreak{}}), the \texttt{webc} stage, measurement markers, load-time tools, the poster files. Trainer experiments and fixes (\texttt{train.py} checkpoints and depth loss, \texttt{mvs.py}), ARKitScenes trainer experiments (\texttt{docs/\allowbreak{}Experiments\_\allowbreak{}ARKit\allowbreak{}Scenes.md}). CI/CD documentation. \\
 \midrule
-Muhammad Tayyab (23I-0636) & Reconstruction pipeline (\texttt{src/arcore3dgs/}): \texttt{fallback.py}, \texttt{imu.py}, \texttt{relocalize\_pnp.py}, \texttt{prepare.py}, \texttt{select\_sharp.py}, \texttt{ba.py}, \texttt{sfm\_colmap.py}, \texttt{export\_nerfstudio.py}, \texttt{mvs\_init.py}, \texttt{structure.py}, evaluation tools (\texttt{fair\_compare.py}, \texttt{fit\_diag.py}, \texttt{diagnose.py}). Capture logging and live IQA in the app: \texttt{CaptureLogger}, \texttt{QualityMonitor}; co-author of \texttt{HelloArActivity} and the coverage overlay. Training analysis (\texttt{Training\_Analysis.md}), tape-measure validation and second-room evaluation. \\
+Muhammad Tayyab (23I-0636) & Reconstruction pipeline (\texttt{src/arcore3dgs/}): \texttt{fallback.py}, \texttt{imu.py}, \texttt{relocalize\_\allowbreak{}pnp.py}, \texttt{prepare.py}, \texttt{select\_\allowbreak{}sharp.py}, \texttt{ba.py}, \texttt{sfm\_colmap.py}, \texttt{export\_\allowbreak{}nerfstudio.py}, \texttt{mvs\_init.py}, \texttt{run\_v8.py}, \texttt{geo\_\allowbreak{}splatfacto.py}, \texttt{layout.py}, semantics, mesh, \texttt{sensor\_path.py}, \texttt{analyze\_\allowbreak{}recording.py}, evaluation tools (\texttt{fair\_\allowbreak{}compare.py}, \texttt{fit\_diag.py}, \texttt{diagnose.py}). Capture logging and live IQA in the app: \texttt{CaptureLogger}, \texttt{QualityMonitor}; co-author of \texttt{CaptureActivity} and the coverage overlay. Training analysis (\texttt{Training\_\allowbreak{}Analysis.md}), tape-measure validation and second-room evaluation. \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Contribution of Each Team Member}
@@ -40,16 +45,15 @@ Developed the CI/CD infrastructure (lint, test and build workflows on three vers
 \paragraph{Muhammad Tayyab (23I-0636):}
 Constructed the reconstruction pipeline: IMU fallback and re-alignment, keyframe and gyro-aware frame selection, bundle adjustment, the COLMAP SfM stages with Sim3 metric alignment, dense MVS initialisation, the structural layer, and the evaluation tools. Wrote the app's capture logging and live IQA, performed training analysis, and produced the v6 model, the tape-measure validation, and the result of the second room.
 
-\paragraph{Commit counts.}
-In total, there are \textbf{133} commits divided among four contributors: 85 by Muhammad Umair, 26 by Zaid Fareed, 20 by Muhammad Tayyab (under the alias of ``BlazingBeam'') and two automated commits from the GitHub Actions bot. These numbers are not an indicator of effort levels by the contributors; rather, they reflect the way each of them commits their changes. For example, Umair commits every little change separately, Tayyab aggregates many changes together, and thus a single commit of his typically represents a significant stage of development. Therefore, the owned modules listed above are more reliable evidence of participation in the project than the number of commits.
+\paragraph{Commit counts.} On 1~December~2026 \texttt{master} had 821 commits (merges included): 464 under Umair's names, 245 under Tayyab's (\texttt{BlazingBeam}), 102 under Zaid's and 10 by the release bot. They are no measure of effort: Umair commits every small change, Tayyab in larger steps, and since the mid evaluation most commits were made by coding agents working for the member under whose name they appear (Table~\ref{tab:aitools}). The owned modules above and the decision records are the better evidence.
 
 \section{Repository and Version Control Evidence}
 The GitHub is used to host a project repository that has the following statistics --
 \begin{itemize}
-    \item \textbf{Repository} -- \texttt{github.com/Umairishuman/BuildScan3D} (public on 1~December~2026)
-    \item \textbf{Branches} -- \texttt{master} branch (stable) including work branches such as \texttt{ci/github-actions}, \texttt{ci/pipeline-updates} and \texttt{exp/trainer-arkitscenes}
-    \item \textbf{Commits history} -- 133 commits (85/26/20, including 2 other bot commits)
-    \item \textbf{CI} -- GitHub Actions runs on work branches, pull requests and (through the CD process) on the \texttt{master} branch: ruff lint and pytest in Python versions 3.10, 3.11, and 3.12; Node.js build of the web UI (this is just a placeholder of FYP-2); Gradle APK build checking signing and the manifest; repository hygiene including limitation of files' sizes, secrets checking, and workflow's linting
+    \item \textbf{Repository} -- \texttt{github.com/\allowbreak{}Umairishuman/\allowbreak{}Build\allowbreak{}Scan3D} (public on 1~December~2026)
+    \item \textbf{Branches} -- \texttt{master} branch (stable) including work branches such as \texttt{ci/\allowbreak{}github-actions}, \texttt{ci/\allowbreak{}pipeline-updates} and \texttt{exp/\allowbreak{}trainer-arkitscenes}
+    \item \textbf{Commits history} -- 821 commits on \texttt{master} on 1~December~2026 (133 at the mid evaluation)
+    \item \textbf{CI} -- GitHub Actions runs on work branches, pull requests and (through the CD process) on the \texttt{master} branch: ruff lint and pytest in Python versions 3.10, 3.11, and 3.12; lint, type check and build of the web UI; Gradle APK build checking signing and the manifest; repository hygiene including limitation of files' sizes, secrets checking, and workflow's linting
     \item \textbf{CD} -- on a push to \texttt{master}, build artifacts; on a version tag, a GitHub release with the APK and web app bundle
     \item \textbf{Code review} -- there is a pull request template with area checkboxes as well as testing checklist
     \item \textbf{Task monitoring} -- \texttt{docs/progress/}: \texttt{STATUS.md} (done and open work), \texttt{LOG.md} (dated log), \texttt{DECISIONS.md} and \texttt{TRAINING.md} (every run with its errors)
@@ -69,25 +73,25 @@ Table~\ref{tab:repo} matches repository layout with the modules mentioned in thi
 \midrule
 \endhead
 \texttt{android/} & Android capture app (package \texttt{com.buildscan3d.app}, D-063) \\
-\quad\texttt{CaptureActivity.java} & main AR activity, recording, settings \\
-\quad\texttt{CaptureLogger.java} & sensor data recording \\
-\quad\texttt{QualityMonitor.java} & live IQA analysis \\
-\quad\texttt{CoverageMap.java, CoverageOverlayView.java} & voxel coverage tracker and dot overlay \\
-\quad\texttt{ProcessingActivity.java} & upload and progress UI \\
-\quad\texttt{GalleryActivity.java, ScanDetailActivity.java} & saved scans \\
+\quad\texttt{Capture\allowbreak{}Activity.java} & main AR activity, recording, settings \\
+\quad\texttt{Capture\allowbreak{}Logger.java} & sensor data recording \\
+\quad\texttt{Quality\allowbreak{}Monitor.java} & live IQA analysis \\
+\quad\texttt{Coverage\allowbreak{}Map.java, Coverage\allowbreak{}Overlay\allowbreak{}View.java} & voxel coverage tracker and dot overlay \\
+\quad\texttt{Processing\allowbreak{}Activity.java} & upload and progress UI \\
+\quad\texttt{Gallery\allowbreak{}Activity.java, Scan\allowbreak{}Detail\allowbreak{}Activity.java} & saved scans \\
 \texttt{src/arcore3dgs/} & reconstruction pipeline \\
-\quad\texttt{fallback.py, imu.py, relocalize\_pnp.py} & IMU tracking-gap bridging and post-gap re-alignment \\
-\quad\texttt{prepare.py, select\_sharp.py} & keyframe extraction; gyro-aware frame selection \\
-\quad\texttt{sfm\_colmap.py, export\_nerfstudio.py} & COLMAP SfM + Sim3 alignment; Nerfstudio export \\
-\quad\texttt{run\_v8.py, sensor\_path.py} & the pipeline driver with \texttt{-{}-auto}; sensor-assisted cameras \\
+\quad\texttt{fallback.py, imu.py, relocalize\_\allowbreak{}pnp.py} & IMU tracking-gap bridging and post-gap re-alignment \\
+\quad\texttt{prepare.py, select\_\allowbreak{}sharp.py} & keyframe extraction; gyro-aware frame selection \\
+\quad\texttt{sfm\_\allowbreak{}colmap.py, export\_\allowbreak{}nerfstudio.py} & COLMAP SfM + Sim3 alignment; Nerfstudio export \\
+\quad\texttt{run\_\allowbreak{}v8.py, sensor\_\allowbreak{}path.py} & the pipeline driver with \texttt{-{}-auto}; sensor-assisted cameras \\
 \quad\texttt{layout.py, semantic3d.py, mesh.py} & room layout; labels; mesh \\
-\quad\texttt{fair\_compare.py, fit\_diag.py} & evaluation tools \\
-\texttt{server/} & processing server: \texttt{main.py}, \texttt{pipeline.py}, \texttt{runpod\_client.py}, \texttt{remote\_gpu.py} \\
-\texttt{.github/workflows/} & CI/CD: \texttt{ci.yml}, \texttt{cd.yml}, \texttt{docker-gpu.yml} \\
-\texttt{scripts/} & launchers: \texttt{start\_server.bat}, \texttt{view\_splat.bat}, job tools \\
+\quad\texttt{fair\_\allowbreak{}compare.py, fit\_\allowbreak{}diag.py} & evaluation tools \\
+\texttt{server/} & processing server: \texttt{main.py}, \texttt{pipeline.py}, \texttt{runpod\_\allowbreak{}client.py}, \texttt{remote\_gpu.py} \\
+\texttt{.github/\allowbreak{}workflows/\allowbreak{}} & CI/CD: \texttt{ci.yml}, \texttt{cd.yml}, \texttt{docker-gpu.yml} \\
+\texttt{scripts/} & launchers: \texttt{start\_\allowbreak{}server.bat}, \texttt{view\_splat.bat}, job tools \\
 \texttt{tests/} & pytest suite (12 files + \texttt{conftest.py}) \\
-\texttt{prototype/web-ui/} & web UI prototype \\
-\texttt{docs/progress/} & \texttt{STATUS.md}, \texttt{LOG.md}, \texttt{DECISIONS.md}, \texttt{TRAINING.md}, \texttt{Problems\_and\_Solutions.md}, \texttt{runs.tsv} \\
+\texttt{prototype/\allowbreak{}web-ui/\allowbreak{}} & web UI prototype \\
+\texttt{docs/progress/} & \texttt{STATUS.md}, \texttt{LOG.md}, \texttt{DECISIONS.md}, \texttt{TRAINING.md}, \texttt{Problems\_\allowbreak{}and\_\allowbreak{}Solutions.md}, \texttt{runs.tsv} \\
 \texttt{.env} & RunPod API key and processing mode; ignored and untracked since 22~October~2026 (\texttt{.env.example} documents the variables) \\
 \bottomrule
 \end{longtable}
@@ -102,6 +106,7 @@ Table~\ref{tab:milestones} ties each milestone to the commits that delivered it.
 \small
 \caption{Key milestones with commit evidence}
 \label{tab:milestones}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{p{2.5cm}p{5cm}p{4cm}}
 \toprule
 \textbf{Milestone} & \textbf{Description} & \textbf{Evidence} \\
@@ -114,6 +119,7 @@ M5: CI/CD & GitHub Actions workflows, test suite & Commits by Zaid; workflow mer
 M6: Validation & v3--v6 results, tape measure, second room & Commits by Tayyab; numbers in \texttt{docs/progress/} \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Tools and Tool-Assisted Development}
@@ -127,19 +133,21 @@ In compliance with university policy, we disclose the use of the following AI-as
 \small
 \caption{AI and automated tools used during development}
 \label{tab:aitools}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{p{3cm}p{4cm}p{5cm}}
 \toprule
 \textbf{Tool} & \textbf{Usage} & \textbf{Scope / Boundaries} \\
 \midrule
-Claude Code (Anthropic) & Agentic coding assistant, used in local and cloud sessions & Code generation and refactoring, debugging and error diagnosis, CI/CD workflow changes (some commits carry a \texttt{Co-Authored-By: Claude} trailer), project documentation, drafting of this report, and the correction pass on this report after supervisor review (checking every figure against \texttt{docs/progress/} and the team's decisions, rewriting the test and meeting sections, and drawing the TikZ diagrams). All output was reviewed, tested and edited by team members, who remain responsible for it. \\
+Claude Code (Anthropic) & Coding agents, used by all three members in local and cloud sessions & Code for most parts of the system, debugging, running and evaluating experiments, reviewing and merging branches, CI/CD, project records, diagrams, and drafting of this report and the slides. The members set goals, chose between options (\texttt{DECISIONS.md}, field ``By''), recorded the rooms and the tape measurements, and answer for the result. Some early commits carry a \texttt{Co-Authored-By: Claude} trailer; later ones do not by team rule, so the trailer does not show the extent of use. \\
 GitHub Copilot & Inline code completion & Used for auto-completion in Android Studio and VS Code. All suggestions were reviewed before acceptance. \\
 ChatGPT (OpenAI) & Research queries, algorithm explanations & Used to understand COLMAP parameters, quaternion math, and coordinate system conventions. No code directly copied. \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
-\paragraph{Statement of originality:}
-The team developed all the algorithms involved in the project, which includes Sim3 alignment, application of the gyro-aware frame selection method, building coverage maps, IQA methods, and managing the entire RunPod lifecycle. The AI applications were utilized for creating the initial program code, debugging, giving explanations, and making reports, as disclosed in Table~\ref{tab:aitools}. The rest of material including architecture development, experimental design and data interpretation, and the reasons behind making particular design decisions were produced by the team. The output of AI software was well-studied by the members of the team before being integrated into the main system code.
+\paragraph{Statement of originality:} The problem, the scope, the architecture, the experiments that were run and the decisions taken on their results are the team's. A large part of the code, including implementations of the algorithms named in this report, was written by AI agents under the members' direction, as disclosed in Table~\ref{tab:aitools}. Published methods are cited; external components are listed in Table~\ref{tab:dependencies} and classified in Section~\ref{sec:disclosure}.
+% TODO(team): every member reads and agrees with this statement and Table tab:aitools before submission.
 
 \paragraph{Other development tools:} The software tools that were used by the team included Android Studio (Ladybug) with Android Gradle plug-in, Visual Studio Code with Python and Java plug-ins, Git and GitHub, Postman for testing API, ADB for debugging, and NVIDIA Nsight for profiling GPU during training experiments.
 
@@ -152,6 +160,7 @@ Table~\ref{tab:dependencies} lists the third-party components the project depend
 \small
 \caption{External components and their licenses}
 \label{tab:dependencies}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{p{3.5cm}p{2cm}p{2.5cm}p{3cm}}
 \toprule
 \textbf{Component} & \textbf{Version} & \textbf{License} & \textbf{Usage} \\
@@ -163,11 +172,22 @@ FastAPI & 0.110+ & MIT & REST API server \\
 OkHttp & 4.12.0 & Apache 2.0 & HTTP client \\
 PyTorch & 2.1+ & BSD-3 & GPU computation \\
 OpenCV & 4.9+ & Apache 2.0 & Image processing \\
+gsplat & 1.4.0 & Apache 2.0 & Splat rasteriser \\
+Depth Anything 3 BASE & -- & Apache 2.0 & Depth priors \\
+Grounding DINO tiny & -- & Apache 2.0 & Fixture proposals \\
+SAM ViT-B & -- & Apache 2.0 & Fixture masks \\
+CLIP ViT-B/16 & -- & deployed use out of scope & Fixture check (demo only) \\
+ALIKED, LightGlue & -- & BSD-3 code, weights not stated; Apache 2.0 & Optional matching \\
+Metric3D v2 & -- & non-commercial weights & Fallback depth \\
+Next.js, React, Three.js & 16.3, 19.2, 0.185 & MIT & Web site \\
+Spark & 2.3.1 & MIT & Splat rendering \\
+splat-transform & 3.12.0 & MIT & \texttt{.sog} encoder \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
-All external components are used under permissive open-source licenses compatible with academic use. No proprietary or restrictively-licensed code is included.
+Most components are under permissive licences. Exceptions, all recorded (D-098, D-121, D-124): Metric3D's weights are non-commercial and are only a fallback; CLIP's model card puts any deployed use out of scope, so it is used for the demonstration only; no licence is stated for the ALIKED weights, whose use is off by default. They must be replaced or settled before deployment.
 
 \section{Risks and Mitigation}
 
@@ -184,12 +204,12 @@ Table~\ref{tab:risks} is the project's risk register. Likelihood and impact are 
 \textbf{ID} & \textbf{Risk} & \textbf{Likel.} & \textbf{Impact} & \textbf{Mitigation} \\
 \midrule
 \endhead
-R1 & Cloud GPU cost exceeds budget & Medium & High & Per-step timeouts, pod watchdog, \texttt{terminate\_pod()} in \texttt{finally}; cost per scan not yet measured (measure in Iteration~2a). \\
+R1 & Cloud GPU cost exceeds budget & Medium & High & Per-step timeouts, pod watchdog, \texttt{terminate\_\allowbreak{}pod()} in \texttt{finally}; cost per scan not yet measured (measure in Iteration~3a). \\
 R2 & RTX 4090 unavailable on RunPod & Medium & Medium & GPU type selectable at runtime; existing-pod mode; local RTX 3070 fallback (72--106\,min). \\
 R3 & Tracking loss on featureless surfaces & High & Medium & Live IQA and coverage overlay; IMU fallback (3.8 vs 30.6\,cm over 9\,s; 49.7 $\rightarrow$ 8.2\,px); unverified segments kept out of training. \\
-R4 & Mirrors and glass cause SfM outliers & Medium & Medium & Documented limitation; reflective-region masking in Iteration~2b. \\
+R4 & Mirrors and glass cause SfM outliers & Medium & Medium & Documented limitation; reflective-region masking in Iteration~3b. \\
 R5 & Large rooms exceed GPU memory & Medium & Medium & 24\,GB RTX 4090 (not yet measured); default densification thresholds; fewer keyframes. \\
-R6 & RTX 4090 time unmeasured; $<$35\,min target may be missed & High & Medium & Benchmark first in Iteration~2a; speed up matching (23 of 75\,min) first; pod watchdog default raised to 2\,h. \\
+R6 & RTX 4090 time unmeasured; $<$35\,min target may be missed & High & Medium & Benchmark first in Iteration~3a; speed up matching (23 of 75\,min) first; pod watchdog default raised to 2\,h. \\
 R7 & FYP-2 scope not delivered in time & Medium & High & Viewer, layout and mesh were built in FYP-1; the remaining order is in Chapter~\ref{ch:plan}. \\
 R8 & Measurement evidence too thin (four measurements, one room) & Medium & Medium & Tape-measure comparisons on $\geq$5 rooms in FYP-2, including structural-layer wall lengths. \\
 R9 & Only one phone model tested (realme) & Medium & Medium & Record on a second ARCore phone; exposure and lens metadata logged for comparison. \\
@@ -201,6 +221,7 @@ R12 & Team member unavailability & Low & Medium & One shared repository; owned m
 }
 
 \section{Security and Privacy Considerations}
+\label{sec:security}
 \begin{itemize}
     \item \textbf{API credential management}: The RunPod API credential is loaded at runtime from environment variables or a \texttt{.env} file and is never mentioned in the source code directly. Nonetheless, the \texttt{.env} file was not in \texttt{.gitignore} and was uploaded to the repository on the 18th of October, 2026, contrary to NFR-S2. It was untracked and added to \texttt{.gitignore} on the 22nd of October, 2026; the key committed earlier is still in the repository history and has since been rotated.
     \item \textbf{CI secret scanning}: The CI hygiene job cannot pass if it keeps a \texttt{.env} file or key or certificate documents; also, it scans tracked files for private keys, AWS keys and GitHub tokens (it has no pattern for RunPod keys). The last time CI ran (run \#6) was before \texttt{.env} was committed; the file has since been untracked, so this rule no longer blocks the next CI run on \texttt{master}.
@@ -208,7 +229,7 @@ R12 & Team member unavailability & Low & Medium & One shared repository; owned m
     \item \textbf{Cloud GPU security}: the RunPod pods are formed when they are needed and can only be used in a single operation; no data can be kept on the cloud GPU after.
 \end{itemize}
 
-\paragraph{Framework and review (28~November~2026, D-100).} A written framework (\texttt{docs/SECURITY.md}) lists
+\paragraph{Framework and review (28~November~2026, D-100).} A written framework (\texttt{docs/\allowbreak{}SECURITY.md}) lists
 the assets, nine principles, the data flow with its trust boundaries, the threats per component (STRIDE) and the state
 of every control. Added by the first pass: a content security policy and the usual security headers in the web viewer,
 an HTTPS-only update path in the app, and model weights loaded without executing code in the VGGT script; false
@@ -221,6 +242,7 @@ without a limit on its unpacked size.
 % feature/ux-security and feature/server-token, merged on feature/integration only.
 
 \section{Current Limitations}
+\label{sec:limits}
 \begin{enumerate}
     \item \textbf{Mirrors and Glass}: The presence of highly reflective surfaces results in SfM outliers with an inaccurate depth model found in those areas. The planned FYP-2 experiment will attempt to detect and mask reflective surfaces.
     \item \textbf{Large Rooms}: Rooms that exceed roughly 8$\times$8 meters may exceed the GPU capacity limit when training takes place on an RTX 3070 (8\,GB). It is expected that a cloud GPU with 24\,GB of memory can handle larger scenes. However, this fact has yet to be confirmed.

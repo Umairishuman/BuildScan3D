@@ -48,7 +48,7 @@ The table below gives each reconstruction pipeline requirement with its priority
 \toprule
 \textbf{ID} & \textbf{Description} & \textbf{Priority} & \textbf{Dependency} & \textbf{Status} \\
 \midrule
-FR-P1 & Extract keyframes using gyro-aware sharpness prediction & Must & Exposure metadata & Partial: \texttt{select\_sharp.py} validated (v4--v6), not yet in the one-command pipeline \\
+FR-P1 & Extract keyframes using gyro-aware sharpness prediction & Must & Exposure metadata & Partial: \texttt{select\_\allowbreak{}sharp.py} validated (v4--v6), not yet in the one-command pipeline \\
 FR-P2 & Run COLMAP SfM with SIFT, self-calibration, global mapper & Must & COLMAP 4.2 & Done \\
 FR-P3 & Compute Sim3 alignment to ARCore metric frame & Must & FR-P2, FR-M1 & Done \\
 FR-P4 & Train splatfacto and export splat.ply & Must & Nerfstudio 1.1.5 & Done \\

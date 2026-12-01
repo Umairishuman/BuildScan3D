@@ -9,7 +9,7 @@ The system operates with three main types of interaction of the user:
 \end{enumerate}
 
 \section{Use Case Diagram}
-The implementation of the system consists of three actors (See Figure~\ref{fig:usecase}): \emph{End User} (perform captures and views), \emph{Processing Server} (executes jobs), and the \emph{Cloud GPU} (carries-out reconstruction). The use cases are Record Scan, Upload Dataset, Monitor Progress, View Model, Take Measurements and Configure Server. Each of them has the relevant code: Record Scan corresponds to \texttt{HelloArActivity} and \texttt{CaptureLogger}; Upload Dataset and Monitor Progress refer to \texttt{ProcessingActivity} and the \texttt{/upload} and \texttt{/status} endpoints of \texttt{server/main.py}; Configure Server links to the settings menu of the app (server URL) and \texttt{/config}; View Model and Take Measurements correspond to the web viewer.
+The implementation of the system consists of three actors (See Figure~\ref{fig:usecase}): \emph{End User} (perform captures and views), \emph{Processing Server} (executes jobs), and the \emph{Cloud GPU} (carries-out reconstruction). The use cases are Record Scan, Upload Dataset, Monitor Progress, View Model, Take Measurements and Configure Server. Each of them has the relevant code: Record Scan corresponds to \texttt{CaptureActivity} and \texttt{CaptureLogger}; Upload Dataset and Monitor Progress refer to \texttt{Processing\allowbreak{}Activity} and the \texttt{/upload} and \texttt{/status} endpoints of \texttt{server/main.py}; Configure Server links to the settings menu of the app (server URL) and \texttt{/config}; View Model and Take Measurements correspond to the web viewer.
 
 % Stick-figure actor for the use case diagram: \bsactor{x}{y}{label}
 \newcommand{\bsactor}[3]{%
@@ -22,10 +22,11 @@ The implementation of the system consists of three actors (See Figure~\ref{fig:u
     \node[align=center] at (0,-0.85) {#3};
   \end{scope}}
 
-The End User is the primary actor; the Processing Server (\texttt{server/main.py}) and the Cloud GPU (a RunPod pod, or the local GPU) are secondary actors. Take Measurement currently runs in the desktop viewer; the web version is FYP-2 work.
+The End User is the primary actor; the Processing Server (\texttt{server/main.py}) and the Cloud GPU (a RunPod pod, or the local GPU) are secondary actors. View Model and Take Measurement run in the web viewer.
 
 \begin{figure}[htbp]
 \centering
+\begin{adjustbox}{max width=\textwidth}
 \begin{tikzpicture}[font=\footnotesize,
   uc/.style={draw, ellipse, minimum width=3.6cm, minimum height=0.85cm, align=center}]
   \draw[rounded corners=4pt] (-2.6,-3.6) rectangle (2.6,4.0);
@@ -46,6 +47,7 @@ The End User is the primary actor; the Processing Server (\texttt{server/main.py
   \foreach \n in {upl,mon,conf} {\draw (srv) -- (\n.east);}
   \draw (gpu) -- (upl.east);
 \end{tikzpicture}
+\end{adjustbox}
 \caption{Use case diagram.}
 \label{fig:usecase}
 \end{figure}
@@ -84,29 +86,43 @@ Table~\ref{tab:fr} lists the functional requirements by module. Each has a prior
 \midrule
 \endhead
 \multicolumn{6}{l}{\textit{Mobile capture module}} \\
-FR-M1 & Record video at 30\,FPS with per-frame camera poses (position, quaternion, intrinsics) in \texttt{poses.csv} (ARCore SDK) & Must & Done & One pose row per tracked video frame & \texttt{CaptureLogger.java}; TC-1 \\
-FR-M2 & Log ARCore tracking state and failure reasons in \texttt{tracking.csv} (FR-M1) & Must & Done & One row per frame with state and reason & \texttt{CaptureLogger.java}; TC-1 \\
-FR-M3 & Save ARCore feature points with confidence in \texttt{points.csv} (ARCore SDK) & Should & Done & Points written with timestamps & \texttt{CaptureLogger.java}; TC-1 \\
-FR-M4 & Save raw depth maps with confidence at 5\,Hz in \texttt{depth/} (ARCore Depth API) & Should & Done & Depth written at most every 0.2\,s, only when ARCore produced a new map & \texttt{CaptureLogger.java}; TC-1 \\
-FR-M5 & Compute and display live IQA: blur, brightness, motion speed, texture (FR-M1) & Must & Done & Warning shown on blurred, dark, fast or textureless frames & \texttt{QualityMonitor.java}; TC-2 \\
-FR-M6 & Show a coverage overlay: red, yellow, green by observed directions (FR-M4) & Must & Done & Dot colour follows the 1 / 2--3 / $\geq$4 direction rule & \texttt{CoverageMap.java}; TC-3 \\
-FR-M7 & Upload the complete dataset by multipart HTTP POST (server available) & Must & Done & Server returns a job ID; files saved & \texttt{ProcessingActivity.java}; TC-8 \\
-FR-M8 & Configure the server URL from the settings menu & Must & Done & URL persists across app restarts & \texttt{HelloArActivity.java}; -- \\
-FR-M9 & Show progress: step, percentage, elapsed time, recent log lines (FR-S5) & Must & Done & Fields update from \texttt{/status} every 3\,s & \texttt{ProcessingActivity.java}; TC-9 \\
+FR-M1 & Record video at 30\,FPS with per-frame camera poses (position, quaternion, intrinsics) in \texttt{poses.csv} (ARCore SDK) & Must & Done & One pose row per tracked video frame & \texttt{Capture\allowbreak{}Logger.java}; TC-1 \\
+FR-M2 & Log ARCore tracking state and failure reasons in \texttt{tracking.csv} (FR-M1) & Must & Done & One row per frame with state and reason & \texttt{Capture\allowbreak{}Logger.java}; TC-1 \\
+FR-M3 & Save ARCore feature points with confidence in \texttt{points.csv} (ARCore SDK) & Should & Done & Points written with timestamps & \texttt{Capture\allowbreak{}Logger.java}; TC-1 \\
+FR-M4 & Save raw depth maps with confidence at 5\,Hz in \texttt{depth/} (ARCore Depth API) & Should & Done & Depth written at most every 0.2\,s, only when ARCore produced a new map & \texttt{Capture\allowbreak{}Logger.java}; TC-1 \\
+FR-M5 & Compute and display live IQA: blur, brightness, motion speed, texture (FR-M1) & Must & Done & Warning shown on blurred, dark, fast or textureless frames & \texttt{Quality\allowbreak{}Monitor.java}; TC-2 \\
+FR-M6 & Show a coverage overlay: red, yellow, green by observed directions (FR-M4) & Must & Done & Dot colour follows the 1 / 2--3 / $\geq$4 direction rule & \texttt{Coverage\allowbreak{}Map.java}; TC-3 \\
+FR-M7 & Upload the complete dataset by multipart HTTP POST (server available) & Must & Done & Server returns a job ID; files saved & \texttt{Processing\allowbreak{}Activity.java}; TC-8 \\
+FR-M8 & Configure the server URL from the settings menu & Must & Done & URL persists across app restarts & \texttt{Server\allowbreak{}Activity.java}; -- \\
+FR-M9 & Show progress: step, percentage, elapsed time, recent log lines (FR-S5) & Must & Done & Fields update from \texttt{/status} every 3\,s & \texttt{Processing\allowbreak{}Activity.java}; TC-9 \\
 \multicolumn{6}{l}{\textit{Processing server module}} \\
 FR-S1 & Accept multipart uploads (video, poses, tracking, points, quality, meta, \texttt{depth.zip}) & Must & Done & Missing file rejected; corrupt zip fails cleanly & \texttt{main.py}; TC-8 \\
 FR-S2 & Create a unique job ID per upload and track its status & Must & Done & Status has the fields the app reads & \texttt{pipeline.py} (\texttt{Job}); TC-9 \\
 FR-S3 & Run the pipeline with per-step timeout watchdogs (pipeline scripts) & Must & Done & Step over its timeout is killed; job failed & \texttt{pipeline.py} (\texttt{StepConfig}); TC-15, TC-14 \\
-FR-S4 & Support local GPU and RunPod cloud GPU modes (RunPod API key) & Must & Done & Mode switch via \texttt{/config} reaches the right starter & \texttt{runpod\_client.py}; TC-7, TC-10 \\
-FR-S5 & Expose a progress-polling endpoint (FR-S2) & Must & Done & \texttt{GET /status/\{id\}}; unknown job 404 & \texttt{main.py}; TC-9 \\
+FR-S4 & Support local GPU and RunPod cloud GPU modes (RunPod API key) & Must & Done & Mode switch via \texttt{/config} reaches the right starter & \texttt{runpod\_\allowbreak{}client.py}; TC-7, TC-10 \\
+FR-S5 & Expose a progress-polling endpoint (FR-S2) & Must & Done & \texttt{GET /\allowbreak{}status/\allowbreak{}\{id\}}; unknown job 404 & \texttt{main.py}; TC-9 \\
 FR-S6 & Provide a download endpoint for \texttt{splat.ply} (FR-S3) & Must & Done & 404 unknown, 409 unfinished, file when done & \texttt{main.py}; TC-16 \\
-FR-S7 & In RunPod mode, always terminate the pod after processing, even on failure (FR-S4) & Must & Done & \texttt{terminate\_pod()} on every path where a pod exists & \texttt{runpod\_client.py}; TC-7 \\
+FR-S7 & In RunPod mode, always terminate the pod after processing, even on failure (FR-S4) & Must & Done & \texttt{terminate\_\allowbreak{}pod()} on every path where a pod exists & \texttt{runpod\_\allowbreak{}client.py}; TC-7 \\
+FR-S8 & Refuse uploads without the token, with bad names or above the size limit & Must & Done; token optional & 401, 400 and 413 answers & \texttt{main.py}; TC-22 \\
 \multicolumn{6}{l}{\textit{Reconstruction pipeline module}} \\
-FR-P1 & Extract keyframes by gyro-aware sharpness prediction (exposure metadata) & Must & Partial: validated in v4--v6, not yet in the one-command pipeline & Least predicted blur per 0.2\,s window & \texttt{prepare.py}, \texttt{select\_sharp.py}; TC-5 \\
+FR-P1 & Extract keyframes by gyro-aware sharpness prediction (exposure metadata) & Must & Done & Least predicted blur per 0.2\,s window & \texttt{prepare.py}, \texttt{select\_\allowbreak{}sharp.py}; TC-5 \\
 FR-P2 & Run COLMAP SfM with SIFT, lens self-calibration and global mapping (COLMAP 4.2) & Must & Done & Frames register; reprojection error $<$1\,px & \texttt{sfm\_colmap.py}; TC-5, TC-18 \\
 FR-P3 & Compute a Sim3 alignment from COLMAP to ARCore's metric frame (FR-P2, FR-M1) & Must & Done & Model distances within 5\% of tape measure; measured mean 0.19\%, worst 0.29\% (Table~\ref{tab:tape}) & \texttt{sfm\_colmap.py}; TC-6 \\
-FR-P4 & Train splatfacto and export \texttt{splat.ply} (Nerfstudio 1.1.5) & Must & Done & Held-out PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85; v6: 26.52\,dB / 0.8886 & \texttt{pipeline.py}; TC-13 \\
+FR-P4 & Train splatfacto and export \texttt{splat.ply} (Nerfstudio 1.1.5) & Must & Done & Held-out PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85; v6: 26.52 / 0.8886; automatic (off-path frames): 25.33 / 0.835, SSIM not met & \texttt{pipeline.py}; TC-13 \\
 FR-P5 & Bridge ARCore tracking gaps with the IMU (FR-M2) & Should & Done & Bridged poses land on both gap anchors & \texttt{fallback.py}; TC-4 \\
+FR-P6 & Recover the camera path where images have no texture (FR-P2, IMU) & Should & Done (one recording) & More frames placed than by SfM; held-out PSNR reported & \texttt{sensor\_path.py}; R-145 \\
+FR-P7 & Choose the recipe and route per recording without hand-set options & Must & Done & \texttt{auto.json} with every choice and reason & \texttt{run\_v8.py}; TC-23 \\
+\multicolumn{6}{l}{\textit{Understanding module}} \\
+FR-U1 & Find walls, floor, ceiling, corners and openings & Must & Partial: fails without a floor or ceiling & Dimensions within 5\% of the tape & \texttt{layout.py}; TC-24 \\
+FR-U2 & Label walls, floor, ceiling, doors, windows and electrical fixtures & Must & Done; scored on one room & Precision and recall against a person's check & \texttt{semantic3d.py}; TC-25 \\
+FR-U3 & Compute gross, opening and net wall areas & Should & Done & Areas in \texttt{scan.json} & \texttt{semantic3d.py}; -- \\
+FR-U4 & Export a labelled surface mesh & Should & Done & \texttt{.glb} opens in the viewer & \texttt{mesh.py}; -- \\
+FR-U5 & Export a floor plan (\texttt{.svg}, \texttt{.dxf}) & Should & Done & File opens; wall lengths equal the layout & \texttt{plan\_export.py}; TC-26 \\
+\multicolumn{6}{l}{\textit{Web module}} \\
+FR-W1 & Show a scan in a browser with label layers and mesh & Must & Done & Bundle loads without errors & \texttt{SplatCanvas.tsx}; TC-27 \\
+FR-W2 & Measure the distance between two points & Must & Done & Distance shown and listed & \texttt{Measurement\allowbreak{}Tool.ts}; TC-27 \\
+FR-W3 & Deliver files at least 60\% smaller than the model & Must & Done & Size and render difference per bundle & \texttt{v3\_gpu}; TC-28 \\
+FR-W4 & List and publish scans within the storage cap & Should & Done & Refused above 9.5\,GB & \texttt{publish\_\allowbreak{}scan.py}; TC-29 \\
 \bottomrule
 \end{longtable}
 }
@@ -140,4 +156,4 @@ NFR-S2 & Security & The \texttt{.env} file shall be excluded from version contro
 
 \section{Acceptance Criteria}
 \label{sec:acceptance}
-All acceptance criteria are specified in Tables~\ref{tab:fr} and \ref{tab:nfr}. Project's acceptance limits are set as: held-out PSNR $\geq$ 25\,dB and SSIM $\geq$ 0.85 (FR-P4; achieved by version 6), difference no more than 5\% vs actual measure (FR-P3; achieved with the greatest difference of 0.29\%), and processing duration should not exceed 35\,min on RTX 4090 (NFR-P1; not measured yet).
+All acceptance criteria are specified in Tables~\ref{tab:fr} and \ref{tab:nfr}. Project's acceptance limits are set as: held-out PSNR $\geq$ 25\,dB and SSIM $\geq$ 0.85 (FR-P4; achieved by version 6; the automatic pipeline reaches 25.33\,dB but an SSIM of 0.835 on harder off-path frames), difference no more than 5\% vs actual measure (FR-P3; achieved with the greatest difference of 0.29\%), and processing duration should not exceed 35\,min on RTX 4090 (NFR-P1; not measured yet).
