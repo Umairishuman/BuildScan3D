@@ -22,7 +22,7 @@
 #   webc                                     the web bundle's splat groups as .sog v2 (D-115, bs-ns, GPU, ~1 min): replaces
 #                                            export_web.py's .spz in place; the .spz files move to gs_<tag>/web_spz/. Skipped
 #                                            with WEBC=0, or with a warning when tools/splat-transform is not installed
-#                                            (scripts/setup_linux.sh step 9); a failure keeps the .spz bundle and goes on.
+#                                            (scripts/setup_linux.sh step 9); a failure keeps the .spz bundle and goes on (no stages.tsv row then).
 # SEMANTICS=0 skips the fixture detection (sem2d / verify / sem3d2); walls / floor / ceiling are still labelled.
 # Every GPU_EVERY seconds (default 30) a status line shows GPU use, memory, temperature, power and, while training,
 # the step and time left (training itself writes only to train.log); also saved to gpu.csv. GPU_EVERY=0 turns it off.
@@ -145,21 +145,33 @@ stage plan       ns  "$HERE/plan_export.py" --layout "$M/layout/layout.json" --s
 
 # webc (Zaid, D-115): the bundle's groups as .sog v2 (src/splat_compress/v3_gpu/config.web.json: palette error 3, no pruning
 # beyond splats no training view sees), rewritten in place from the bundle `web` just made (scan.json urls, mesh.glb kept).
-# The viewer's bundle is valid before and after, so a missing tool or a failure only warns and keeps the .spz files.
-webc_run() {
+# The viewer's bundle is valid before and after, so a missing tool or a failure only warns and keeps the .spz files; then
+# the stage is not recorded as done (no stages.tsv row) and the run still ends with "all done".
+webc_run() {   # 0 = bundle rewritten, 1 = skipped or failed (.spz bundle untouched)
   local tool="$ROOT/tools/splat-transform/node_modules/.bin/splat-transform"
-  if [[ "${WEBC:-1}" == 0 ]]; then echo "webc skipped (WEBC=0): the web bundle keeps its .spz files"; return 0; fi
+  if [[ "${WEBC:-1}" == 0 ]]; then echo "webc skipped (WEBC=0): the web bundle keeps its .spz files"; return 1; fi
   if [[ ! -e "$tool" && ! -e "$tool.cmd" ]]; then
-    echo "WARNING webc skipped: $tool is not installed (scripts/setup_linux.sh, step 9); the web bundle keeps its .spz files"; return 0
+    echo "WARNING webc skipped: $tool is not installed (scripts/setup_linux.sh, step 9); the web bundle keeps its .spz files"; return 1
   fi
   if ! PYTHONPATH="$ROOT/src" ns -m splat_compress.v3_gpu.bundle "$M/splat.ply" "$M/semantic_v10" "$WEB_OUT"          --frames-json "$S/frames.json" --config "$ROOT/src/splat_compress/v3_gpu/config.web.json" --device cuda          --set bundle.template="$WEB_OUT"; then
-    echo "WARNING webc failed (see above): the web bundle keeps its .spz files"; return 0
+    echo "WARNING webc failed (see above): the web bundle keeps its .spz files"; return 1
   fi
   mkdir -p "$M/web_spz"      # archived, not deleted (D-049), and outside the folder the viewer and publish_scan.py use
   local f; for f in "$WEB_OUT"/*.spz; do [[ -e "$f" ]] && mv -f "$f" "$M/web_spz/"; done
   return 0
 }
-stage webc       webc_run
+if [[ $(idx webc) -ge $FROM_I ]]; then
+  echo; echo "=== [$(date '+%T')] webc"
+  t0=$SECONDS
+  if webc_run; then
+    dt=$((SECONDS - t0))
+    awk -v d="$(date '+%F %T')" -v n="webc" -v t="$dt" 'BEGIN{printf "%s	%s	%.1f min
+", d, n, t/60}' >> "$M/stages.tsv"
+    echo "=== [$(date '+%T')] webc done in $((dt / 60)) min $((dt % 60)) s"
+  else
+    echo "=== [$(date '+%T')] webc not done: the web bundle keeps its .spz files"
+  fi
+fi
 
 echo; echo "=== all done $(date '+%F %T'): model $M, web bundle $WEB_OUT"
 cat "$M/stages.tsv"
