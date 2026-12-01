@@ -346,6 +346,18 @@ def test_matrix_config_is_valid_over_the_defaults():
         assert e["format"] in ("ply", "spz", "sog") and isinstance(w, dict)
 
 
+def test_web_config_is_the_preset_zaid_chose():
+    """D-115: per-group .sog written as SOG v2, palette error 3, no pruning beyond invisible splats, all non-held-out views."""
+    from splat_compress.v3_gpu import writers
+    path = os.path.join(ROOT, "src", "splat_compress", "v3_gpu", "config.web.json")
+    c = cfgmod.load_config(path, ["device=cpu"])
+    assert c["bundle"]["format"] == "sog" and c["bundle"]["drop_fraction"] == 0.0
+    assert all(v is None for k, v in c["bundle"]["budget"].items() if k != "candidates")   # no depth budget chosen
+    assert c["significance"]["stride"] == 1 and c["significance"]["max_views"] == 0 and c["significance"]["exclude_eval_views"]
+    cmd = writers.sog_command(c["write"], "in.ply", "out.sog")
+    assert cmd[cmd.index("--sog-version") + 1] == "2" and cmd[cmd.index("--sh-color-error") + 1] == "3"
+
+
 def test_bundle_scan_json_in_place_keeps_the_mesh(tmp_path):
     from splat_compress.v3_gpu import bundle
     (tmp_path / "mesh.glb").write_bytes(b"glb")
