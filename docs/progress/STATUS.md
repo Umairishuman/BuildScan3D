@@ -967,7 +967,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       - [ ] **[new 2026-12-01] Umair: run `master`'s `layout.py` on scan #6** (R-158's model): the L-shape is expected, not tested.
       - [ ] **[new 2026-12-01] App part of `feature/ux-security`:** held back (D-126); revert the "app held" commit together with
         #50 after a phone test (MERGE_NOTE, "The app").
-      - [ ] **[new 2026-12-01] A full run of the merged code from the raw video** has not been done (R-188, queued).
+      - [x] 2026-12-02 **A full run of the merged code from the raw video** (R-188, newRoom): as good as R-136. Stopped once and resumed at sfm.
       - [x] 2026-12-01 Recording checked before the run, failed stages no longer throw the model away, sizes marked unverified when
         the scale is doubtful (D-128; unit tests, damaged copies of scan_009, browser; not yet in a full run, not on a phone).
       - [ ] **[new 2026-12-01] scan_009's cameras:** R-145's positions are wrong (duplicated walls / doors, R-191). Next: solve the positions with

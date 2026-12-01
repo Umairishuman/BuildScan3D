@@ -234,7 +234,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-185 | 2026-12-01 | Zaid's `webc` stage on Windows (R-136's model, sandbox copy) | 3070 | 19:07 → 19:09 (stage 37 s) | two Windows bugs fixed; 9.92 MB, 43.71 dB | Kept |
 | R-186 | 2026-12-01 | scan_009 SfM only: SIFT on contrast-enhanced copies (CLAHE) and / or a lower peak threshold (low texture, dim light) | 3070 | 20:27:49 → 21:26:15 (58.4 min; SfM 8.1 / 8.5 / 21.2 / 18.1 min) | `level_clahe` + peak 0.002: 89.6 % placed, **72.7 % gyro-confirmed** (SIFT 37.7, ALIKED 52.8); CLAHE alone 24.4; **but the model is globally wrong, parts upside down (R-191)** | Inconclusive (verdict "kept" withdrawn; `--weak_sift` stays off) |
 | R-187 | 2026-12-01 | newRoomAttemptSadness under simulated light (dim, exposure jumps, colour cast, overexposed), SfM only | 3070 | 2026-12-01 21:26:24 → 21:40 (paused), ended 23:45 | nothing measured (control stopped in mapping) | Stopped |
-| R-188 | 2026-12-01 | newRoomAttemptSadness: first full run of the merged code from the raw video, with `--weak_sift --recorded_exposure` and the fault-tolerant stages (`auto7`) | 3070 | 2026-12-01 23:45:07 → 2026-12-02 00:10:11 | no model; capture check, selection and SfM mapping (1005 of 1005 frames) worked | Stopped by Tayyab |
+| R-188 | 2026-12-01 | newRoomAttemptSadness: first full run of the merged code from the raw video, with `--weak_sift --recorded_exposure` and the fault-tolerant stages (`auto7`) | 3070 | 23:45 → 00:10 (stopped), resumed 2026-12-02 00:50:40 → 02:43:12 (112.5 min) | raw 24.55 / aligned 25.44 dB (R-136 24.61 / 25.34, same 62 frames), SSIM 0.817 / 0.835, tape -1.85 % (-1.86); all stages ran, 0 warnings | Kept: the merged code and the fault-tolerant stages do not make the room worse |
 | R-189 | 2026-12-01 | scan_009: `--auto --weak_sift` from the raw video (`auto8`) | 3070 | not run | cancelled 2026-12-01 23:45: it picks its solution with the 1 s gyro check (R-191) | Cancelled |
 | R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | not run | none | Not started |
 | R-191 | 2026-12-01 | scan_009: gravity in the rotation averaging and gyro-gated pairs on the matches of R-186 (CPU, SfM only) | 3070 | about 21:47 → 21:55:27 and about 21:58 → 22:05:24 | matches agree with the gyro (96 - 99 %), COLMAP's rotations do not; with gravity 1.2 - 1.5 deg tilt but three pieces (414 / 236 / 99); known rotations: 367 / 217 / 79, not checked | Inconclusive, stopped by Tayyab |
@@ -5480,6 +5480,15 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Verdict:** stopped by Tayyab ("ok stop"); resume with `--from sfm`
 - **Resumed:** 2026-12-02 00:50:40 at `sfm` (`dataset/night_r188d.sh`, commit aaa4b70; Tayyab: "ok resume ... you have the entire night"); two CPU agents
   (R-193, R-194) run at the same time, so its stage times are not comparable. The verdict above is of the stopped part.
+- **Result of the resumed run:** exit 0, 2026-12-02 00:50:40 → 02:43:12 (112.5 min; evaluation and tape to 02:52:49). Stage minutes: select 2.45 (first part), sfm
+  21.93, densify 2.09, prior 2.16, init 19.38, train 39.86, ply 1.11; layout 6.1, sem2d 15.3, sem3d 0.4, verify 0.3, sem3d2 0.3, mesh 0.7, meshlabels 1.8,
+  web 0.1, webc 0.8. CPU agents ran at the same time. Held-out, same 62 frames as R-136: raw 24.55 (24.61), aligned 25.44 (25.34); SSIM 0.8165 / 0.8351; test
+  camera correction 0.14 deg median. Room 6.576 x 4.371 m (tape -1.85 %; R-136 -1.86 %), closed, height 2.771 m (2.811). `quality.json`: scale ok, no
+  warnings. Started at aaa4b70: the camera check of 31b67d9 was not part of it.
+- **Found:** the layout has a 4 cm "wall 4" at a corner (corner angles 57.5 and 31.7 deg): a remnant that a filter should drop.
+- **Clean test of R-195's `wall_refine.py` (a model its rules never saw):** room length 6.576 → 6.647 m (tape -1.85 → -0.79 %), width 4.371 → 4.411: only two of
+  five walls moved, because moving the other two would turn the 4 cm remnant inside out. Worse than R-195's -0.06 % on the layouts it was chosen on.
+- **Verdict of the resumed run:** kept.
 
 ### R-189 · 2026-12-01 · scan_009: `--auto --weak_sift` from the raw video (`auto8`)
 
