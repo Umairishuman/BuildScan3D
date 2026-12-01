@@ -220,6 +220,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-157 | 2026-11-30 | SOG v2 for Spark 2.3.1: bundles, matrix (4 scans) and browser re-run (003 / 007 / 008, 3 link speeds, pictures) | lab PC + Zaid's PC | bundles 20 - 25 s, matrix 9 min, browser about 35 min | `.sog` v2 per group 34 - 39 % smaller than the viewer's `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 vs 10.7 / 38.7 / 36.7 / 47.4 MB), 0.5 - 2.2 dB sharper, picture-equal in the viewer; load time equal on a fast link, 4 - 14 % shorter at 50 and 20 - 31 % at 10 Mbit/s; v2 +3 % bytes over v3 | Kept |
 | R-161 | 2026-12-01 | The `webc` stage of `run_full.sh` end to end (`.spz` bundle -> `.sog` v2 in place), guard paths, scan_003 and scan_008, viewer check of scan_003 | lab PC (Ubuntu, RTX 4000 Ada) + Zaid's PC (viewer) | 16 s (003), 24 s (008) | bundle 17 % (003) / 27 % (008) smaller than `.spz` (8.74 vs 10.59, 34.40 vs 46.88 MB), 44.06 / 41.06 dB against the original splat, picture-equal in the viewer (42.2 / 40.0 dB vs 38.4 / 36.5 dB for `.spz` against the PLY screenshot); skipped / failed stage keeps the `.spz` bundle | Kept |
 | R-162 | 2026-12-01 | Where the worst-view depth difference of 35 - 70 mm on scans 006 / 007 comes from (`.spz` and `.sog` v2 vs the original; by depth, worst views, pictures; `evaluate.depth_max_m` cap) | lab PC (Ubuntu, RTX 4000 Ada) | about 4 min | error grows with the original depth (p95 0.4 - 5.1 mm under 4 m, 9 - 28 mm at 4 - 6 m, 59 - 165 mm beyond 6 m); the worst views look out through the open roof / a window; with a 4 m cap the worst view is 4.7 - 11 mm for both encoders | Kept |
+| R-163 | 2026-12-01 | Compression matrix (PLY / `.spz` / `.sog` v2 dials, 0 / 10 / 20 % pruning) on scans 001, 002 and newRoomAttemptSadness, and the preset-A bundles of 001 / 002 | lab PC (Ubuntu, RTX 4000 Ada) | 3 min | preset A (`.sog` v2, error 3) 29.8 / 31.0 / 22.8 % smaller than `.spz`, +7.0 / +6.2 / +8.3 dB, 94 % smaller than the PLY; per-group bundles 33.6 % (001) / 29.6 % (002) smaller than Umair's `.spz` bundles | Kept |
 
 ## Runs
 
@@ -5002,3 +5003,33 @@ igs.txt`):
 
   **Reading:** the 35 - 70 mm worst-view figure of R-154 / R-157 is the depth of far surfaces seen through openings or the sky (open-top and window views of the two unfinished brick rooms), for `.spz` as much as for `.sog`; inside the room (original depth under 4 m) the p95 is 0.4 - 5.1 mm for both encoders, and the worst view falls to 4.7 - 11 mm. `.sog` is a little worse than `.spz` at depth (e.g. 4 - 6 m on 007: 28 against 16 mm; 8 m and more on 006: 165 against 120 mm), better in picture quality (R-157). Why far splats move (position, scale or rotation precision of the encoders) was **not separated**: only where it happens was measured. Not measured: scans 003 / 008 (their worst-view p95 is 15.2 / 4.3 mm in R-161; their views were not looked at), a second camera path, other depths than 4 / 6 m.
 - **Verdict:** kept (diagnostic). Not a defect of the compression that touches measuring inside the room; the metric `depth_mm_worst_p95` (and so `bundle.budget` if a value N mm is ever set) is dominated by look-out views unless `evaluate.depth_max_m` is set (a proposal for Zaid, nothing decided; default stays off).
+
+### R-163 · 2026-12-01 · The compression matrix and the preset bundle on the three smaller scans (001, 002, newRoomAttemptSadness)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (RTX 4000 Ada), own folder `~/zaid_compress/`
+- **Branch / commit:** `feature/webc-stage` @ 08a51ff (uncommitted changes: no)
+- **Dataset:** scan_001 `gs_umair` (116 MB PLY), scan_002 `gs_r1106lev` (155 MB), newRoomAttemptSadness `gs_r1112nr` (144 MB); Umair's files, read only. Bundles of 001 / 002 take Umair's existing bundle of the scan as template (`scan_001_..._umair`, `scan_002_..._r1106lev`); none for `gs_r1112nr` (the existing `newRoomAttemptSadness_r1119c` bundle belongs to a different model).
+- **Command(s):** `sweep.sh r163_s001|r163_s002|r163_nr <scan> <work> <gs> --config src/splat_compress/v3_gpu/config.v2.json` (0 / 10 / 20 % x PLY, `.spz`, `.sog` v2 error 5 / 3 / 2, `.sog` v3), then `bundle.sh b001_web|b002_web <scan> <work> <gs> <template> --set write.sog.sh_color_error=3` (preset A of D-115: the `webc` stage's settings), `batch_r163.sh`
+- **Goal:** the missing rows of the size / quality table for the report (COMPLETION_PLAN 5.4 / E6) with the same method as R-154 / R-157, and whether the preset's saving over the `.spz` bundle (R-161: 17 % / 27 %) holds on three more rooms.
+- **Start → end:** 2026-12-01 17:15:53 → 17:18:47 (lab clock, 3 min for the whole batch)
+- **Errors during the run:** none
+- **Result:** (compression loss against the original `splat.ply`, 20 held-out views per scan, one camera path per scan; not accuracy against photos; lab GPU)
+
+  **(a) Matrix at 0 % pruning** (whole file, MB / PSNR mean dB; depth change median mm is the same for every `.sog` setting of a scan; `sog_e3` = palette error 3 = preset A of D-115):
+
+  | Scan | PLY MB | `.spz` | `.sog` v2 error 5 | `.sog` v2 error 3 | `.sog` v2 error 2 | `.sog` v3 error 5 | depth median mm `.spz` / `.sog` | worst-view p95 mm `.spz` / `.sog` |
+  |---|---|---|---|---|---|---|---|---|
+  | 001 (`gs_umair`) | 111.1 | 8.85 / 37.12 | 5.72 / 39.32 | **6.21 / 44.07** | 8.27 / 47.78 | 5.53 / 39.54 | 0.59 / 0.58 | 18.3 / 27.4 |
+  | 002 (`gs_r1106lev`) | 160.3 | 12.10 / 36.58 | 7.96 / 37.23 | **8.36 / 42.77** | 9.85 / 46.40 | 7.70 / 37.46 | 0.20 / 0.19 | 8.3 / 6.6 |
+  | newRoom (`gs_r1112nr`) | 149.7 | 11.60 / 35.63 | 7.90 / 37.85 | **8.96 / 43.94** | 10.88 / 46.40 | 7.66 / 37.75 | 0.37 / 0.29 | 8.0 / 6.9 |
+
+  Preset A (error 3) is 29.8 / 31.0 / 22.8 % smaller than `.spz` and 7.0 / 6.2 / 8.3 dB higher; error 5 is 35.3 / 34.2 / 31.9 % smaller and 2.2 / 0.65 / 2.2 dB higher; against the PLY the preset is 94.4 / 94.8 / 94.0 % smaller. With the four scans of R-157 the saving of preset A over `.spz` is **22.4 - 31.0 %** on seven scans (whole file). Pruning rows (10 / 20 %) are in `results.tsv` of the three runs on the lab PC. For `.sog` error 3: 10 % pruning saves 1.9 / 8.6 / 7.4 % of the bytes (001 is low because the 8.1 % of splats no view sees are already dropped at 0 %) for 0.0 / 0.3 / 1.0 dB, 20 % saves 11.8 / 18.2 / 16.7 % for 0.2 / 1.9 / 4.6 dB (001 / 002 / newRoom).
+
+  **(b) The preset as a per-group bundle** (`bundle.sh`, `config.web.json` settings; splat files against the `.spz` files of Umair's existing bundle of that scan; mesh unchanged):
+
+  | Scan | splats in -> kept | `.spz` bundle | `.sog` bundle | smaller | PSNR mean (min) dB | SSIM | depth median / worst-view p95 mm | peak resident memory |
+  |---|---|---|---|---|---|---|---|---|
+  | 001 | 487,188 -> 447,922 | 9.53 MB | 6.33 MB | 33.6 % | 44.07 (42.43) | 0.9964 | 0.57 / 27.9 | 1.25 GB |
+  | 002 | 652,392 -> 646,417 | 12.15 MB | 8.56 MB | 29.6 % | 42.94 (39.30) | 0.9956 | 0.18 / 7.5 | 1.33 GB |
+
+  On scan_001 the preset removes 8.1 % of the splats (no training view sees them; the `.spz` bundle keeps them), on 002 0.9 %, which is part of 001's larger saving. The worst-view p95 of 27.9 mm on scan_001 was not looked into (the look-out cause of R-162 would fit; its views were not examined). newRoom has no bundle row (no template of the same model). Not run: viewer pictures and load times for these three scans.
+- **Verdict:** kept. The table of the report (COMPLETION_PLAN 5.4 / E6) has seven scans now; nothing decided.
