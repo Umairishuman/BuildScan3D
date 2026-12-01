@@ -17,6 +17,7 @@
 #   semantic-env/  venv on bs-system: transformers 4.46.3 (requirements-semantic.txt)
 #   tools/colmap_dl/vocab/vocab_tree_faiss_flickr100K_words32K.bin   (COLMAP 3.11.1 release)
 #   prototype/web-ui/node_modules (npm ci from package-lock.json, for the .spz export)
+#   tools/splat-transform (PlayCanvas splat-transform 3.12.0 from npm, for the `webc` stage of run_full.sh, D-115)
 # GPU architecture for gsplat's CUDA build: BUILDSCAN_CUDA_ARCH (default 8.9 = RTX 4000 Ada / 4090; 8.6 = RTX 30xx).
 set -euo pipefail
 
@@ -81,6 +82,9 @@ setup() {
 
   say "8. web viewer packages (Node, for to_spz.mjs)"
   run_in bs-ns bash -c "cd '$ROOT/prototype/web-ui' && npm ci --no-audit --no-fund"
+
+  say "9. splat-transform (Node, .sog writer for the webc stage of run_full.sh, D-115)"
+  run_in bs-ns bash -c "mkdir -p '$ROOT/tools/splat-transform' && cd '$ROOT/tools/splat-transform' && npm install --no-audit --no-fund --ignore-scripts @playcanvas/splat-transform@3.12.0"
 }
 
 check() {
