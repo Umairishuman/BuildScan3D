@@ -165,8 +165,7 @@ if [[ $(idx webc) -ge $FROM_I ]]; then
   t0=$SECONDS
   if webc_run; then
     dt=$((SECONDS - t0))
-    awk -v d="$(date '+%F %T')" -v n="webc" -v t="$dt" 'BEGIN{printf "%s	%s	%.1f min
-", d, n, t/60}' >> "$M/stages.tsv"
+    awk -v d="$(date '+%F %T')" -v n="webc" -v t="$dt" 'BEGIN{printf "%s\t%s\t%.1f min\n", d, n, t/60}' >> "$M/stages.tsv"
     echo "=== [$(date '+%T')] webc done in $((dt / 60)) min $((dt % 60)) s"
   else
     echo "=== [$(date '+%T')] webc not done: the web bundle keeps its .spz files"
