@@ -968,7 +968,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       - [ ] **[new 2026-12-01] App part of `feature/ux-security`:** held back (D-126); revert the "app held" commit together with
         #50 after a phone test (MERGE_NOTE, "The app").
       - [ ] **[new 2026-12-01] A full run of the merged code from the raw video** has not been done.
-      - [ ] **[new 2026-12-01] Final report and presentation drafts** (branch `docs/final-report`): the team reads them, inserts
+      - [ ] **[new 2026-12-01] Final report and presentation drafts** (`docs/final-submission/`): the team reads them, inserts
         Form 10 (signed) and Form 13, the supervisor meetings since 2026-10-19, and confirms the mid feedback wording, the
         AI disclosure and the change record. Report due 2026-12-06 23:59 as `FYP1-FinalReport-F26-115-BuildScan3D.pdf`.
       - [ ] **[new 2026-12-01] Handbook forms 4, 5, 10, 13 were not available** when the drafts were made: check both against them.
