@@ -1356,3 +1356,15 @@ plan updated (detect path holes; hole-aware loop checks).
   and the appendices, long lines. Drafts: `DEMO_SCRIPT.md`, `UAT_SHEET.md`, slides. None reviewed by a person.
 - Next: Tayyab: licence question (OD-17), push and PRs, review the drafts. Umair / Zaid: report TODOs, FINAL_PLAN M1 - M4.
 
+## 2026-12-01 · Tayyab (agent, `feature/auto-pipeline`)
+
+- Tayyab: "i believe zaid pushed compression part, can you pull it merge with our pipeline". `origin/feat/splat-compress`
+  @ 481088c merged (6437e30; only record files conflicted, both sides kept). It brings compression v3, the measurement
+  markers and `origin/master` v0.3.10. New: `scripts/compress_bundle.sh`, `COMPRESS=sog` in `run_full.sh` (opt-in, writes a
+  second bundle). Zaid's proposed command would have used 60 scoring views (config default), which R-153 found harmful; the
+  script uses every non-held-out view.
+- **R-163** (three models, `.sog` against `.spz`); **R-162 closed** (stopped, no model); the end of a killed run no longer
+  reports status 0. Our R-148 / R-149 and D-101 - D-106 clashed with Umair's and Zaid's: now R-161 / R-162, D-120 - D-125.
+- pytest on the merged code: all pass except three of Umair's GPU-fallback tests (Windows only, same without our commits);
+  Zaid's tests pass here with plyfile. tsc and `next build` ok.
+- Next: OD-1 (Zaid, Tayyab); merge `feature/ux-security` by hand (two viewer files conflict); Umair's layout fix and ours together.

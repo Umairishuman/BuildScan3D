@@ -215,7 +215,30 @@ Main room, automatic (R-136) & 637{,}000 & 158.0 & 12.1 & 92.3\,\% & 36.49 / 34.
 \bottomrule
 \end{tabular}
 \end{table}
-% TODO(Zaid): .ksplat numbers on the same models (OD-1).
+
+\paragraph{A second compression engine.} Zaid's engine (\texttt{src/splat\_compress/v3\_gpu}) scores every Gaussian by how
+much it changes the rendered views, can drop the least important ones, and writes \texttt{.sog} files (palette and WebP
+images). On four large scans (136 to 621\,MB) \texttt{.sog} was 34 to 39\,\% smaller than the \texttt{.spz} bundles in use and 0.5
+to 2.2\,dB closer to the trained model; a finer palette adds 2.9 to 6.0\,dB for 7 to 17\,\% more bytes. Cutting spherical
+harmonics or pruning more than about 10\,\% cost more than they saved. The viewer's library draws version~3 of the format
+wrongly, so version~2 is written. On a 10\,Mbit/s link loading was 20 to 31\,\% shorter; on a fast link there was no difference
+(R-149 to R-157). Merged into the pipeline as an optional last step, it gave the results in Table~\ref{tab:eval-sog} on the
+RTX~3070. Which format is delivered is not decided (OD-1); \texttt{.ksplat} was not measured, nor was a phone.
+\begin{table}[!htb]
+\centering\small
+\caption{\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-163)}
+\label{tab:eval-sog}
+\begin{tabular}{p{4.4cm}p{1.3cm}p{1.3cm}p{1.2cm}p{1.6cm}p{1.6cm}}
+\toprule
+\textbf{Model} & \textbf{.spz MB} & \textbf{.sog MB} & \textbf{smaller} & \textbf{.spz dB} & \textbf{.sog dB} \\
+\midrule
+Main room, automatic (R-136) & 12.1 & 9.9 & 18\,\% & 35.45 & 43.72 \\
+Featureless walk (R-145) & 7.5 & 5.4 & 28\,\% & 34.71 & 43.05 \\
+Bedroom, automatic (R-134) & 25.6 & 18.3 & 28\,\% & 36.33 & 42.88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% TODO(Zaid): check this paragraph; .ksplat numbers if OD-1 needs them.
 
 \section{Capture}
 NFR1 (30\,FPS) is not met: 28.9\,FPS on average with 3.3\,\% dropped-frame gaps on a 185-second recording (R-031).

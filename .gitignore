@@ -66,3 +66,6 @@ saved_models/
 .env
 .env.*
 !.env.example
+
+# encoder of scripts/compress_bundle.sh (npm, ~260 MB)
+/tools/splat_transform/

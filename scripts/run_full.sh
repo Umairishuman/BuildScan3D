@@ -147,5 +147,9 @@ stage meshlabels ns  "$HERE/mesh_labels.py" --mesh "$M/mesh/mesh.ply" --ply "$M/
 stage web        ns  "$HERE/export_web.py" --ply "$M/splat.ply" --semantic "$M/semantic_v10" --glb "$M/mesh/mesh_web.glb" --out "$WEB_OUT"
 stage plan       ns  "$HERE/plan_export.py" --layout "$M/layout/layout.json" --semantic "$M/semantic_v10/semantic.json" --out "$M/layout" --title "$(basename "$D") $TAG" --square
 
+if [[ "${COMPRESS:-}" == sog ]]; then   # opt-in (OD-1): a second bundle <name>_sog; a failure here does not spoil the finished run
+  bash scripts/compress_bundle.sh "$D" "$TAG" || echo "WARNING: compress_bundle.sh failed; the .spz bundle is complete"
+fi
+
 echo; echo "=== all done $(date '+%F %T'): model $M, web bundle $WEB_OUT"
 cat "$M/stages.tsv"

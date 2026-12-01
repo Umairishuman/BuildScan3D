@@ -220,6 +220,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-157 | 2026-11-30 | SOG v2 for Spark 2.3.1: bundles, matrix (4 scans) and browser re-run (003 / 007 / 008, 3 link speeds, pictures) | lab PC + Zaid's PC | bundles 20 - 25 s, matrix 9 min, browser about 35 min | `.sog` v2 per group 34 - 39 % smaller than the viewer's `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 vs 10.7 / 38.7 / 36.7 / 47.4 MB), 0.5 - 2.2 dB sharper, picture-equal in the viewer; load time equal on a fast link, 4 - 14 % shorter at 50 and 20 - 31 % at 10 Mbit/s; v2 +3 % bytes over v3 | Kept |
 | R-161 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
 | R-162 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-121 | 3070 | 11:27 → 12:38 (71.0 min), died in the sensor path | no model; the retry up to the sensor path works | Stopped, inconclusive |
+| R-163 | 2026-12-01 | Zaid's compression v3 on the RTX 3070: `.sog` bundles of R-136, R-145, R-134 | 3070 | 17:43 → 17:45 (2.0 min; `.spz` reference to 17:46) | 9.9 / 5.4 / 18.3 MB vs `.spz` 12.1 / 7.5 / 25.6; 43.7 / 43.1 / 42.9 dB vs 35.5 / 34.7 / 36.3 | Kept (opt-in; OD-1 open) |
 
 ## Runs
 
@@ -5002,3 +5003,33 @@ file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: R-
   `work_auto6_sfm_sift`, ALIKED SfM, analyzer again, sensor path started). Quality against R-145: not measured.
 - **Verdict:** stopped, inconclusive. `--weak_aliked` stays off (D-121). Can be resumed with `--from sensor`.
 
+### R-163 · 2026-12-01 · Zaid's compression v3 on the RTX 3070: `.sog` bundles of three automatic models
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC (Windows; Tayyab's other software running too)
+- **Branch / commit:** `feature/auto-pipeline` after the merge of `origin/feat/splat-compress`; `scripts/compress_bundle.sh` uncommitted
+- **Dataset:** newRoomAttemptSadness `auto1` (R-136), scan_009 `auto4` (R-145), roomAttemptSadness2 `auto1` (R-134)
+- **Command(s):** `dataset/r163.sh` = `bash scripts/compress_bundle.sh <dataset> <tag>` for each (SOG v2, `--sh-color-error` 3,
+  0 % pruning, all non-held-out views; `@playcanvas/splat-transform` 3.12.0)
+- **Goal:** does the merged engine run on this PC (8 GB, Windows) and give on our models what R-154 - R-157 gave on Umair's
+  scans; `.sog` against the `.spz` bundles in use
+- **Start → end:** 2026-12-01 17:43:20 → 17:45:17 (43 / 30 / 44 s per scan); `.spz` reference through the same engine
+  17:45:28 → 17:46:38 (`dataset/r163_spz/`)
+- **Errors during the run:** none (exit 0 three times)
+- **Result:** compression loss against the original `splat.ply`, 20 held-out views, half resolution; not accuracy against
+  photos. "`.spz` in use" = size of the viewer's bundle today; its quality is measured on the engine's `.spz` (12.1 / 7.3 /
+  25.4 MB, the same content without the splats no view sees).
+
+  | Model | Splats dropped (seen by no scoring view) | `.spz` in use MB | `.spz` PSNR (min) / SSIM / depth median / worst p95 mm | `.sog` MB | `.sog` PSNR (min) / SSIM / depth median / worst p95 mm |
+  |---|---|---|---|---|---|
+  | newRoomAttemptSadness `auto1` | 2,561 of 637,000 | 12.12 | 35.45 (32.88) / 0.9798 / 0.34 / 6.1 | **9.93** (-18 %) | **43.72** (41.26) / 0.9954 / 0.25 / 6.7 |
+  | scan_009 `auto4` | 14,962 of 387,444 | 7.53 | 34.71 (31.72) / 0.9892 / 2.29 / 60.9 | **5.44** (-28 %) | **43.05** (39.18) / 0.9969 / 3.06 / 78.3 |
+  | roomAttemptSadness2 `auto1` | 8,426 of 1,425,538 | 25.56 | 36.33 (32.52) / 0.9905 / 0.45 / 8.8 | **18.29** (-28 %) | **42.88** (39.89) / 0.9975 / 0.35 / 4.2 |
+
+  Merged viewer (`next build` ok), headless Chrome: all four bundles of newRoom and scan_009 load; `.sog` next to `.spz`,
+  looked at: same picture on newRoom; on scan_009 small colour differences at the default and top cameras. Screenshot
+  difference `.sog` to `.spz` (not a quality score, UI included): 33.2 / 34.4 dB (newRoom, 3D / top), 32.2 / 30.5 dB
+  (scan_009). Load time from localhost, bedroom, 3 repetitions: `.spz` 2.42 s, `.sog` 2.08 s median; after the last byte
+  0.55 vs 0.80 s. The default camera of scan_009 stands against a wall and the top views look through floaters in **both** formats.
+  **Not covered:** a phone, a slow link on this PC, off-path viewpoints (the dropped splats were unseen by the scoring
+  views, not necessarily by a user walking elsewhere), measuring in a `.sog` bundle.
+- **Verdict:** kept as an opt-in step (`COMPRESS=sog`, `scripts/compress_bundle.sh`). It reproduces Zaid's finding on this PC
+  and on our models. The format stays open (OD-1). On scan_009 the `.sog` changes depth a little more than `.spz`.
