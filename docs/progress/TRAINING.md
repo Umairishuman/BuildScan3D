@@ -5443,7 +5443,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   lamp glare; it does not replace a dim recording.
 - **Start → end:** (running)
 - **Errors during the run:**
-  1. 21:40 - 21:44 paused (Tayyab: "pause current runs"): control, mapping; `colmap.exe` and its Python process suspended, not killed
+  1. 21:40 paused, resume time still open (Tayyab: "pause current runs"): control, mapping; `colmap.exe` and its Python process suspended, not killed
      (`dataset/pause_runs.py`); times of this run include the pause
 - **Result:**
 - **Verdict:**
