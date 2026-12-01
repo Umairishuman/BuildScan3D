@@ -36,7 +36,7 @@ async function shots(bundle) {
     const t0 = Date.now(); let saw = false, ok = false;
     while ((Date.now() - t0) / 1000 < 300) {
       await sleep(200);
-      const st = await evalJs(`(() => { const b = document.body?.innerText || ""; return { l: /Loading Gaussian splat scan|Loading scan…/.test(b), c: !!document.querySelector("canvas") }; })()`);
+      const st = await evalJs(`(() => { const b = document.body?.innerText || ""; return { l: /Loading Gaussian splat scan|Loading scan…|Loading the scan…|Downloading scan…|Preparing the splats…/.test(b), c: !!document.querySelector("canvas") }; })()`);
       if (st?.l) saw = true;
       if (st?.c && !st.l && (saw || Date.now() - t0 > 20000)) { ok = true; break; }
     }

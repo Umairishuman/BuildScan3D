@@ -41,7 +41,7 @@ try {
   let loaded = false;
   while ((Date.now() - t0) / 1000 < +loadTimeout) {
     await sleep(500);
-    const st = await evalJs(`(() => { const b = document.body?.innerText || ""; return { loading: /Loading Gaussian splat scan|Loading scan…/.test(b), err: /Could not load/.test(b), canvas: !!document.querySelector("canvas") }; })()`);
+    const st = await evalJs(`(() => { const b = document.body?.innerText || ""; return { loading: /Loading Gaussian splat scan|Loading scan…|Loading the scan…|Downloading scan…|Preparing the splats…/.test(b), err: /Could not load/.test(b), canvas: !!document.querySelector("canvas") }; })()`);
     if (st?.err) { console.log(label, "load error"); break; }
     if (st && st.canvas && !st.loading) { loaded = true; break; }
   }

@@ -68,7 +68,7 @@ async function once(rep) {
     let loaded = false, err = false, sawLoading = false;
     while ((Date.now() - t0) / 1000 < timeout) {
       await sleep(100);
-      const st = await evalJs(`(() => { const b = document.body?.innerText || ""; return { loading: /Loading Gaussian splat scan|Loading scan…/.test(b), err: /Could not load/.test(b), canvas: !!document.querySelector("canvas") }; })()`);
+      const st = await evalJs(`(() => { const b = document.body?.innerText || ""; return { loading: /Loading Gaussian splat scan|Loading scan…|Loading the scan…|Downloading scan…|Preparing the splats…/.test(b), err: /Could not load/.test(b), canvas: !!document.querySelector("canvas") }; })()`);
       if (st?.err) { err = true; break; }
       if (st?.loading) sawLoading = true;
       if (st && st.canvas && !st.loading && (sawLoading || (Date.now() - t0) / 1000 > 20) && files.length) { loaded = true; break; }
