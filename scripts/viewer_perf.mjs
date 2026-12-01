@@ -54,7 +54,10 @@ try {
     const r = await evalJs(`(() => { const f = window.__perf.frames; const d = []; for (let i = 1; i < f.length; i++) d.push(f[i] - f[i-1]); d.sort((a,b)=>a-b);
       const q = (p) => d.length ? d[Math.min(d.length-1, Math.floor(p*d.length))] : 0;
       return { n: d.length, med: q(0.5), p95: q(0.95), max: d[d.length-1] || 0, over50: d.filter(x=>x>50).length, longN: window.__perf.long.length, longMs: Math.round(window.__perf.long.reduce((s,e)=>s+e[1],0)), lost: window.__perf.lost }; })()`);
-    console.log(`${label.padEnd(18)} ${name.padEnd(6)} frames ${String(r.n).padStart(4)}  median ${r.med.toFixed(1)} ms  p95 ${r.p95.toFixed(1)}  max ${r.max.toFixed(0)}  >50ms ${r.over50}  long tasks ${r.longN} (${r.longMs} ms)  ctx lost ${r.lost}`);
+    // with ?stats=1 the viewer reports the splats it draws (level of detail, lodConfig.ts)
+    const sn = JSON.parse((await evalJs(`window.__bsStats ? JSON.stringify(window.__bsStats()) : "null"`)) || "null");
+    r.drawn = sn ? sn.drawn : null; r.total = sn ? sn.total : null;
+    console.log(`${label.padEnd(18)} ${name.padEnd(6)} frames ${String(r.n).padStart(4)}  median ${r.med.toFixed(1)} ms  p95 ${r.p95.toFixed(1)}  max ${r.max.toFixed(0)}  >50ms ${r.over50}  long tasks ${r.longN} (${r.longMs} ms)  ctx lost ${r.lost}${sn ? `  drawn ${r.drawn} of ${r.total}` : ""}`);
     return r;
   };
   console.log(`${label}: loaded=${loaded} in ${loadS.toFixed(1)} s, GPU: ${gl}`);

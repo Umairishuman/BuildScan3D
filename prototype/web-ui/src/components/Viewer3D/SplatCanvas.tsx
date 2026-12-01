@@ -309,12 +309,14 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           scene.add(sparkRenderer);
           const pickTargets: THREE.Object3D[] = [];
           const ready: Promise<unknown>[] = [];
+          let totalSplats = 0;   // splats in the files (scan.json), for the ?stats=1 readout: with LoD a mesh reports only what it draws
           if (scanUrl) {
             const res = await fetch(`${scanUrl}scan.json`);
             if (!res.ok) throw new Error(`scan.json: HTTP ${res.status}`);
             const scan: ScanInfo = await res.json();
             if (disposed) return;
             for (const g of scan.groups) {
+              totalSplats += g.splats;
               const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key), ...lodMesh });
               scene.add(mesh);
               groups.set(g.key, { mesh, color: g.color });
@@ -470,7 +472,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             const total = () => {
               let n = 0;
               groups.forEach(({ mesh }) => (n += mesh.numSplats ?? 0));
-              return n;
+              return totalSplats || n;
             };
             frameStats = { frames, total, last: 0 };
             const box = document.createElement("div");
