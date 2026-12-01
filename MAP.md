@@ -238,7 +238,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 |---|---|
 | `main.py` | FastAPI app: `/upload`, `/status`, `/jobs`, `/logs`, `/retry`, `/datasets`, `/reprocess`, `/download`, `/config`, `/health`; modes local / runpod / remote / dry_run. Logs devices that connect, uploads while they arrive and every failed request; answers the app's server search on UDP 8001 (D-057). Saves uploads as `dataset/scan_<NNN>_<id>` and answers with the scan number (D-065) |
 | `scan_numbers.py` | Scan numbers: every recording in `dataset/` numbered 1, 2, 3 in arrival order, register `dataset/.scan_numbers.tsv`; folders without capture files (e.g. `dataset/r061/` test logs) get no number; used by `main.py` and `scripts/buildscan` (D-065) |
-| `pipeline.py` | Local runner: fallback → prepare → sfm_colmap → export_nerfstudio → ns-train splatfacto → ns-export (the **v3** recipe). Windows paths (`nerfstudio-env\Scripts\*.exe`) |
+| `pipeline.py` | Local runner: `scripts/run_full.sh` (v9 pipeline, default since D-105; recipe `BUILDSCAN_RECIPE` v9 / auto), own tag per job, one GPU run at a time, done only on `=== all done`, optional auto-publish to R2 (`BUILDSCAN_AUTOPUBLISH`, #32). `BUILDSCAN_PIPELINE=v3` keeps the old fallback → prepare → COLMAP → splatfacto steps |
 | `runpod_client.py` | RunPod API: create pod from `umairishuman/buildscan-gpu:latest`, setup script (skipped if nerfstudio exists), SCP up, run, SCP down, always terminate, watchdog |
 | `remote_gpu.py` | Same flow over SSH to an always-on machine (a friend's GPU) |
 | `test_upload.py` | Manual test: upload a dataset to a running server and poll |
@@ -335,7 +335,9 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `src/app/` | Routes: `/` login, `/dashboard`, `/projects`, `/projects/new`, `/viewer/[id]`, `/floorplan/[id]`, `/workspace/boiler-room` |
 | `src/app/api/scans/route.ts`, `src/app/api/scans/[folder]/plan/route.ts` | Lists every bundle in `public/scans/` as a project (JSON) and serves each run's `layout/plan.png` as its thumbnail (D-074) |
 | `src/lib/scanBundles.ts` | Server side: reads the bundles' `scan.json`, `dataset/.scan_numbers.tsv` and the TRAINING.md headings (run ID, date) into project cards |
-| `src/lib/useAllProjects.ts`, `src/lib/mergeProjects.ts` | Client hook: `mockData.ts` projects + the listed bundles (no duplicates; a hand-written card opens the published copy when its folder is not on the server); used by `/projects` and `/viewer/run-<folder>` |
+| `src/lib/useAllProjects.ts`, `src/lib/mergeProjects.ts` | Client hook: `mockData.ts` projects + the listed bundles (no duplicates; a hand-written card opens the published copy when its folder is not on the server, and that copy's id stays an alias of the card); on the deployed site only openable scans, no demo cards (D-103); used by `/projects`, `/dashboard` and `/viewer/run-<folder>` |
+| `src/app/api/local/route.ts`, `src/lib/siteMode.ts` | `/api/local`: the local splat files (`public/splats/`) and whether demo cards show; `listLocal()` decides local PC vs deployed site (`VERCEL`, `SCANS_LOCAL`) for this route and `/api/scans` (2026-11-30) |
+| `src/components/ScanThumbnail.tsx` | Card picture with a plain placeholder when the image is missing (Projects and Dashboard cards, 2026-11-30) |
 | `src/lib/remoteBundles.ts` | Server side: scans published to the R2 bucket (`SCANS_BASE_URL`: `owners.json`, `scans/<owner>/index.json`) as project cards, id `run-<owner>-<folder>` (D-076) |
 | `src/components/Viewer3D/SplatCanvas.tsx` | **Real scan viewer** (Spark, `.spz`, label groups, mesh mode, measuring) |
 | `src/components/Viewer3D/Canvas3D.tsx`, `SceneBuilder.ts`, `MeasurementTool.ts` | Mock 3D scene (procedural room) and measuring for mock projects |
@@ -358,8 +360,9 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `progress/FINAL_PLAN.md` | **current** · Plan to the final submission (2026-12-06), 2026-11-28: state of each part, work by person and day, branches to merge, choices for Tayyab (follows COMPLETION_PLAN) |
 | `progress/archive/NOTICE_TAYYAB_2026-11-23.md` | **archived** 2026-11-23 · Umair's notice for Tayyab's agent (D-091 renumbering, D-090 runs.tsv, merge advice); acted on in the merge of 2026-11-23 (D-096) |
 | `progress/runs.tsv` | **current** · One row per run and room with start / end, wall, model and after-model minutes, every stage's minutes and COLMAP map phase seconds; filled from the run's files by `scripts/run_times.py update`, older / other-PC runs by hand from TRAINING.md (`source` column); empty = not measured (D-090) |
-| `progress/CHECKS_FOR_UMAIR.md` | **current** · Step 4 checks only Umair can do, on one page (room names #23, fixture sheets #21, newRoom detections #22, tape #20, browser #24, scan #3 platform #17), with the pipeline values to compare; written 2026-11-23 |
+| `progress/CHECKS_FOR_UMAIR.md` | **current** · Step 4 checks only Umair can do, on one page (and, from PR #49, section G: the 2026-12-02 end-to-end phone test, exit gate a) (room names #23, fixture sheets #21, newRoom detections #22, tape #20, browser #24, scan #3 platform #17), with the pipeline values to compare; written 2026-11-23 |
 | `progress/WEEK_PLAN_2026-11-30.md` | Umair's plan for 2026-11-30 → 2026-12-06 (proposal) |
+| `progress/NEXT_SESSION_PROMPT.md` | Prompt for the 2026-12-01 orchestrator session: agents per track, models per task, rules and the work queue (D-107 – D-111) |
 | `progress/Problems_and_Solutions.md` | Technical evidence for every problem and fix (P&S §x) |
 | `progress/Research_Notes_2026-10-24.md` | Literature behind v8/v9 |
 | `progress/archive/` | Retired files (old TODO, Training_Analysis, early notes) |

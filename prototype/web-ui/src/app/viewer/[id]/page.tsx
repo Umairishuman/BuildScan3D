@@ -64,7 +64,9 @@ export default function ViewerPage({ params }: ViewerPageProps) {
 
 function BundleViewer({ projectId }: { projectId: string }) {
   const { projects, loading, error } = useAllProjects();
-  const project = projects.find((p) => p.id === projectId);
+  // a listed bundle shown under a hand-written card (scan-008 → run-umair-scan_008_…) opens through that card
+  const project =
+    projects.find((p) => p.id === projectId) ?? projects.find((p) => p.aliases?.includes(projectId));
   // wait for the list even for a hand-written project: its scanUrl may still change to the published copy
   if (project && !loading) return <ViewerWorkspace project={project} />;
   if (loading) {

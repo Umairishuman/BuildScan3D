@@ -24,7 +24,7 @@ from fastapi import FastAPI, File, UploadFile, Form, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from .pipeline import Job, JobStatus, start_pipeline_thread
+from .pipeline import Job, JobStatus, pipeline_recipe, start_pipeline_thread, v9_recipe
 from . import scan_numbers
 from .runpod_client import start_runpod_pipeline_thread, start_existing_pod_pipeline_thread
 from .remote_gpu import start_remote_pipeline_thread
@@ -202,10 +202,21 @@ class ConfigUpdate(BaseModel):
     remote_skip_setup: bool = None
 
 
+def _recipe_or_error() -> str:
+    try:
+        return v9_recipe() if pipeline_recipe() == "v9" else "v3"
+    except ValueError as e:
+        return f"invalid: {e}"
+
+
 @app.get("/config")
 async def get_config():
     return {
         "mode": processing_config["mode"],
+        # read-only here (set in .env): what a local job runs (D-105) and whether it is published (#32)
+        "pipeline": pipeline_recipe(),
+        "recipe": _recipe_or_error(),
+        "autopublish": os.environ.get("BUILDSCAN_AUTOPUBLISH") == "1",
         "runpod_gpu_type": processing_config["runpod_gpu_type"],
         "runpod_api_key_set": bool(processing_config["runpod_api_key"]),
         "remote_host": processing_config["remote_host"],
@@ -361,6 +372,10 @@ async def list_jobs():
             "status": j.status.value,
             "current_step_label": j.current_step_label,
             "progress_pct": j.progress_pct,
+            "recipe": j.recipe,
+            "tag": j.tag,
+            "web_bundle": j.web_bundle,
+            "publish": j.publish,
         }
         for j in jobs.values()
     ]

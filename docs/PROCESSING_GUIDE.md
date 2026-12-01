@@ -136,7 +136,16 @@ curl -X POST http://localhost:8000/reprocess -d "dataset_name=scan_1750266764fa&
 
 ## Processing Pipeline
 
-The pipeline runs these steps in order:
+**Local mode runs the v9 pipeline** (`scripts/run_full.sh`, D-105): keyframes → COLMAP → (with `--auto`: analyze,
+sensor path, densify) → priors → 3DGS training → layout → semantics → mesh → web bundle → floor plan. The app shows
+each stage's name as it starts. Each job gets its own tag (`srv` + `v`/`a` + `MMDDHHMM`, e.g. `srva11301422`), so a
+reprocess never overwrites an earlier result: model in `dataset/<scan>/work_<tag>_sfm/gs_<tag>/`, web bundle in
+`prototype/web-ui/public/scans/<scan>_<tag>/` (`/status/<id>` → `web_bundle`). A job counts as done only when
+`run_full.log` ends with `=== all done`. One run uses the GPU at a time: a second job waits (also for a run started
+with `scripts/buildscan run`). No end-to-end time is given here: it depends on the recording (R-101: 148.2 min for
+scan #6 with the GPU COLMAP).
+
+RunPod and remote modes still run the old **v3** steps below (not ported yet); so does `BUILDSCAN_PIPELINE=v3`:
 
 | Step | What it does | Typical time |
 |------|-------------|-------------|
@@ -198,6 +207,14 @@ REMOTE_GPU_PORT=22               # SSH port
 REMOTE_GPU_USER=root             # SSH user
 REMOTE_SKIP_SETUP=false          # Skip installing deps on remote (if already done)
 MAX_POD_LIFETIME=7200            # Safety: kill RunPod pod after this many seconds (default 2 h)
+
+# local mode (server/pipeline.py); shown read-only by GET /config, not changeable over the network (OD-20)
+BUILDSCAN_PIPELINE=v9            # v9 (default, run_full.sh) or v3 (old recipe)
+BUILDSCAN_RECIPE=v9              # v9 (default: hand-set R-023 recipe) or auto (run_v8.py --auto, D-099 / D-105)
+# BUILDSCAN_V9_ARGS="..."        # full run_v8.py arguments instead of a named recipe
+# BUILDSCAN_COLMAP=/path/colmap  # default: bs-colmap2 (GPU) if installed, else bs-colmap (D-082)
+BUILDSCAN_AUTOPUBLISH=0          # 1 = publish each finished job to the online site (R2) with publish_scan.py;
+                                 # refused, not retried, above the 9.5 GB cap (D-077); needs the R2_* / PUBLISH_OWNER keys
 ```
 
 **Web bundle compression (`run_full.sh`, stage `webc`, D-115):** after `web`, the bundle's splat groups are rewritten as
