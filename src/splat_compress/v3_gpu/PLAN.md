@@ -18,7 +18,7 @@ configurable run that ends in a size / quality / depth table.
    (`config.default.json`; `config.matrix.json` / `config.dials.json` are the sweeps of R-154 / R-156) and can be overridden
    with `--set stages.prune.min_opacity=0.02`. A typo in a key is an error, not a silent no-op.
 2. **Device is a parameter**; the GPU stages (`significance`, `evaluate`, `sweep`, `bundle`) need CUDA and gsplat and say so.
-   The unit tests (`tests/test_splat_compress_v3.py`, 33 tests) run on CPU and on the lab PC.
+   The unit tests (`tests/test_splat_compress_v3.py`, 37 tests) run on CPU and on the lab PC.
 3. **Stages are small functions** `stage(splats, cfg, ctx) -> (splats, stats)` listed in the config in order.
 4. **Every run writes numbers to a file** (`report.json`, `rows.jsonl`); records quote those, never typed values.
 5. **Nothing decided for the team.** Format, palette error and pruning fraction are Zaid's / the team's.
