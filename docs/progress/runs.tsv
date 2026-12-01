@@ -170,3 +170,5 @@ R-180	newRoomAttemptSadness		2026-11-30	Tayyab (agent)	RTX 3070 PC	done		2026-11
 R-181	scan_009_057ed3beb4fc	auto6	2026-11-30	Tayyab (agent)	RTX 3070 PC	stopped	dataset/scan_009_057ed3beb4fc/work_auto6_sfm/gs_auto6	2026-11-30 11:27	2026-11-30 12:38	71.0			1.75	29.51																			TRAINING	--auto --weak_aliked (D-121): retry works, run died in the sensor path (session ended); no model
 R-182	newRoomAttemptSadness		2026-12-01	Tayyab (agent)	RTX 3070 PC	done		2026-12-01 17:43	2026-12-01 17:45	2.0																							TRAINING	compression v3 (.sog) on three automatic models
 R-183	newRoomAttemptSadness		2026-12-01	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	layout: our rule + Umair's phantom-wall fix, nine models
+R-184	newRoomAttemptSadness		2026-12-01	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	layout: phantom-wall test applied later, nine models
+R-185	newRoomAttemptSadness		2026-12-01	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	Zaid's webc stage on Windows, sandbox copy of R-136

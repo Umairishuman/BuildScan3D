@@ -222,6 +222,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-181 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-121 | 3070 | 11:27 → 12:38 (71.0 min), died in the sensor path | no model; the retry up to the sensor path works | Stopped, inconclusive |
 | R-182 | 2026-12-01 | Zaid's compression v3 on the RTX 3070: `.sog` bundles of R-136, R-145, R-134 | 3070 | 17:43 → 17:45 (2.0 min; `.spz` reference to 17:46) | 9.9 / 5.4 / 18.3 MB vs `.spz` 12.1 / 7.5 / 25.6; 43.7 / 43.1 / 42.9 dB vs 35.5 / 34.7 / 36.3 | Kept (opt-in; OD-1 open) |
 | R-183 | 2026-12-01 | Layout: our rule (R-180) + Umair's phantom-wall fix (R-159) together, nine models | 3070 | (running) | | running |
+| R-184 | 2026-12-01 | Layout: the phantom-wall test applied later, nine models | 3070 | (running) | | running |
+| R-185 | 2026-12-01 | Zaid's `webc` stage on Windows (R-136's model, sandbox copy) | 3070 | (running) | | running |
 
 ## Runs
 
@@ -5048,6 +5050,31 @@ line above already shows the final numbers). Tayyab's side continues at R-184, D
   without Umair's fix)
 - **Goal:** R-159 asks for Umair's fix on R-146 / R-144 (and R-136, v9_e2e, scan_009) before a merge; feeds D-105 (deadline
   2026-12-02 12:00). Does it drop any real wall on these models, and do the two rules disturb each other?
+- **Start → end:** (running)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-184 · 2026-12-01 · layout: Umair's phantom-wall test (R-159) applied later, nine models (layout only)
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC (in use for other things)
+- **Branch / commit:** `exp/layout-combined` + a change written for this run (`dataset/layout_test_r184/code/layout.py`)
+- **Command(s):** `dataset/r184.sh` (waits for R-183), the nine models and options of R-183; outputs `dataset/layout_test_r184/`
+- **Goal:** R-183 shows that dropping phantom lines before the merge opens R-146's closed room (a 0.79 m furniture piece that the
+  phantom line used to absorb becomes a wall). Same test (gap > 1.5 m and area < 5 %), but a phantom only loses the right to
+  hide other surfaces and to become a wall. Does that leave all nine models as in R-180? (Scan #6, the case Umair's fix is
+  for, is not on this PC: Umair has to run it there.)
+- **Start → end:** (running)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)
+
+### R-185 · 2026-12-01 · Zaid's `webc` stage of `run_full.sh` on the RTX 3070 PC (Windows)
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/integration` (worktree `../FYP-int`)
+- **Dataset:** a copy of R-136's `splat.ply`, `semantic_v10/`, `frames.json` (`dataset/webc_test/newRoomAttemptSadness`), and a
+  copy of its web bundle in the worktree; R-136's own files are not touched
+- **Command(s):** `dataset/r184.sh`: `GPU_EVERY=0 bash scripts/run_full.sh <copy> auto1 --from webc`
+- **Goal:** does the stage run on Windows (Git Bash, `.cmd` launcher), and give R-182's numbers (9.93 MB, 43.72 dB)?
 - **Start → end:** (running)
 - **Errors during the run:** none so far
 - **Result:** (pending)
