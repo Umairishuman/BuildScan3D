@@ -27,7 +27,7 @@ Table~\ref{tab:actionregister} records each point the committee raised and what 
 \midrule
 5 & Low-texture surfaces & Live IQA warns on low texture, and the IMU fallback bridges the tracking loss that plain walls cause. Reconstruction on large untextured surfaces remains weaker than on textured ones. & Partial & Table~\ref{tab:imufallback}, Chapter~\ref{ch:testing} \\
 \midrule
-6 & Reconstruction quality & Acceptance thresholds fixed at PSNR $\geq$ 25\,dB and SSIM $\geq$ 0.85 on held-out views. The current best model (v6) reaches 26.52\,dB and 0.8886 on 42 held-out frames. & Done & Table~\ref{tab:quality} \\
+6 & Reconstruction quality & Acceptance thresholds fixed at PSNR $\geq$ 25\,dB and SSIM $\geq$ 0.85 on held-out views. The v6 model reaches 26.52\,dB and 0.8886 on 42 held-out frames (test cameras aligned). & Done & Table~\ref{tab:quality} \\
 \midrule
 7 & Define the practical capture scope and operating conditions, including site size and the limits of commodity Android & Scope now states single rooms or a connected set of rooms, captured on a commodity Android phone (realme, no LiDAR), with the lighting and tracking conditions ARCore needs listed as explicit constraints. & Done & Sections~1.6 and~1.10 \\
 \midrule
@@ -76,7 +76,7 @@ M7 & Implementation to be reproducible & One set-up script with pinned versions 
 \midrule
 P4 & Lighting variation (proposal) & Exposure is logged per frame and used by the blur model. Capture under clearly different lighting is still untested. & Partial & Section~\ref{sec:process} \\
 \midrule
-P5 & Low-texture surfaces (proposal) & Sensor chain for walls without texture; SfM alone placed 87 of 5{,}629 frames, the chain with learned features gives 25.68\,dB on held-out frames. One recording; the room height of that model is not trustworthy. & Partial & Section~\ref{sec:featureless} \\
+P5 & Low-texture surfaces (proposal) & Sensor chain for walls without texture; SfM alone placed 87 of 5{,}629 frames, the chain gives a model, with duplicated walls (21.3\,dB, 25.5 with aligned test cameras). One recording; the room height of that model is not trustworthy. & Partial & Section~\ref{sec:featureless} \\
 \midrule
 P10 & Edge cases (proposal) & GPU memory fallback, low storage, interrupted upload, refused publication, missing encoder and failed stages are handled. Mirrors, glass and large rooms remain open. & Partial & Chapter~\ref{ch:testing} \\
 \bottomrule

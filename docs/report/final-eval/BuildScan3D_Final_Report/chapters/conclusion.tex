@@ -10,8 +10,8 @@ ARCore's path lies 0.14 to 0.25\,m from the SfM cameras on textured rooms and tr
 (R-141). (2) Priors anchored to the SfM points, planar regions, a blur model and flat Gaussians give sharper, flatter
 models (v9, PGSR-lite). (3) On featureless walls the phone's sensors carry the camera path where the images cannot:
 the gyroscope for rotation, the accelerometer and the room height for scale, point tracks through the video and
-long-range image pairs for the loops (24.25\,dB on held-out frames by hand, R-128 / R-133; 25.68\,dB automatically
-with learned ALIKED features, R-145). (4) Every pretrained network must
+long-range image pairs for the loops (R-128, R-133, R-145). This gives a model where SfM alone gives none, but not yet a consistent one: 21.3\,dB on held-out
+frames without moving their cameras, whether built by hand or automatically. (4) Every pretrained network must
 allow commercial use: Depth Anything~3 BASE (Apache~2.0) replaced Metric3D at the same quality (D-098, R-133).
 
 \paragraph{What we built and measured.} The capture app, the upload server, the reconstruction pipeline and its

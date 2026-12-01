@@ -22,7 +22,7 @@ FR4 & FR-S2--S6 jobs & Fig.~\ref{fig:jobstate} & \texttt{pipeline.py} & TC-15, T
 -- & FR-S8 token and limits & Sec.~\ref{sec:security} & \texttt{main.py} & TC-22 & Done; token optional \\
 FR5 & FR-P1--P3 cameras and scale & Fig.~\ref{fig:sim3} & \texttt{select\_\allowbreak{}sharp.py}, \texttt{sfm\_colmap.py} & TC-5, TC-6, R-136 & Done; scale varies \\
 -- & FR-P5, FR-P6 tracking without texture & Fig.~\ref{fig:autoflow} & \texttt{fallback.py}, \texttt{sensor\_path.py} & TC-4, R-145 & Done; one recording \\
-FR6 & FR-P4 3DGS & Fig.~\ref{fig:dataflow} & \texttt{geo\_\allowbreak{}splatfacto.py} & TC-13, R-136 & PSNR met, SSIM not (0.835) \\
+FR6 & FR-P4 3DGS & Fig.~\ref{fig:dataflow} & \texttt{geo\_\allowbreak{}splatfacto.py} & TC-13, R-136 & PSNR met only aligned (24.61 / 25.33), SSIM not (0.822 / 0.835) \\
 -- & FR-P7 automatic choices & Fig.~\ref{fig:autoflow} & \texttt{run\_v8.py}, \texttt{analyze\_\allowbreak{}recording.py} & TC-23 & Done \\
 FR7 & FR-U2 labels & Fig.~\ref{fig:dataflow} & \texttt{semantic2d/\allowbreak{}3d.py}, \texttt{verify\_\allowbreak{}fixtures.py} & TC-25, P\&S 4.18 & Changed (C3); one room \\
 FR10 & FR-U1 layout, FR-U3 areas, FR-W2 measure & Fig.~\ref{fig:domainmodel} & \texttt{layout.py}, \texttt{MeasurementTool} & TC-24, TC-27 & Done; limits in Sec.~\ref{sec:eval-layout} \\

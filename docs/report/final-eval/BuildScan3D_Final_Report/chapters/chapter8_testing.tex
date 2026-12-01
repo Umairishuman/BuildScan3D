@@ -110,7 +110,7 @@ TC-9 & Status polling. Expected: status has the fields the app reads; unknown jo
 TC-10 & Config switching. Expected: mode and GPU switch; unknown mode ignored; API key never returned & \texttt{test\_\allowbreak{}server\_\allowbreak{}api}: POST then GET \texttt{/config} & Integ. & Pass (CI) \\
 TC-11 & End-to-end, first room. Expected: \texttt{splat.ply} produced; distances within 5\% of tape & Capture \texttt{new\allowbreak{}Room\allowbreak{}Attempt\allowbreak{}Sadness} $\rightarrow$ local pipeline $\rightarrow$ model; distances vs tape. App upload $\rightarrow$ server $\rightarrow$ RunPod path not yet executed as a recorded test & System & Partial: local pipeline Pass (manual) \\
 TC-12 & End-to-end, second room. Expected: model produced; held-out SSIM $\geq$ 0.85 & Capture \texttt{room\allowbreak{}Attempt\allowbreak{}Sadness2} $\rightarrow$ local pipeline $\rightarrow$ model: SSIM 0.91, 1\% badly placed surfaces. Tape measurement not yet done & System & Partial: reconstruction Pass (manual) \\
-TC-13 & Reconstruction quality. Expected: PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85 & v6 on the 42 held-out frames of the first room (\texttt{fair\_\allowbreak{}compare.py}): 26.52\,dB / 0.8886 & Accept. & Pass (manual) \\
+TC-13 & Reconstruction quality. Expected: PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85 & v6 on the 42 held-out frames of the first room (\texttt{fair\_\allowbreak{}compare.py}, which first aligns each test camera to its photo): 26.52\,dB / 0.8886 & Accept. & Pass (manual) \\
 TC-14 & Processing timeout. Expected: step killed; job status ``failed''; error mentions timeout & Set a step timeout below its run time and run the pipeline. The kill path has never been exercised & Integ. & Not yet executed \\
 TC-15 & Pipeline consistency. Expected: six steps in order with positive timeouts; RunPod and local pipelines match; called scripts exist & \texttt{test\_\allowbreak{}server\_\allowbreak{}pipeline} & Unit & Pass (CI) \\
 TC-16 & Download endpoint. Expected: 404 unknown job; 409 unfinished or failed job; file returned when finished & \texttt{test\_\allowbreak{}server\_\allowbreak{}api} & Integ. & Pass (CI) \\
@@ -193,7 +193,7 @@ Acceptance tests compare the system with success criteria as described above:
 
 \begin{enumerate}
     \item \textbf{Metric accuracy}: Four rigid-object distances measured in the model correspond to the tape measure, yielding a mean error of 4.8\,mm (0.19\%) and a worst case of 0.29\% (Table~\ref{tab:tape}), against a 5\% target.
-    \item \textbf{Reconstruction quality}: V6 produces 26.52\,dB of PSNR / 0.8886 of SSIM on the 42 held-out frames from the first room, surpassing the required thresholds of 25\,dB / 0.85. The second room reaches a held-out SSIM of 0.91; its PSNR is not yet measured. Additionally, views rendered from the centre of the room, where no camera stood, are coherent, with the earlier ghosts and floating splats removed.
+    \item \textbf{Reconstruction quality}: V6 produces 26.52\,dB of PSNR / 0.8886 of SSIM on the 42 held-out frames from the first room, surpassing the required thresholds of 25\,dB / 0.85. This score is measured after a small alignment of each test camera to its photo, and frames on which every compared model is below 17\,dB are left out; the score without alignment was not recorded. The second room reaches a held-out SSIM of 0.91; its PSNR is not yet measured. Additionally, views rendered from the centre of the room, where no camera stood, are coherent, with the earlier ghosts and floating splats removed.
     \item \textbf{Processing time}: 72 to 106~minutes with the automatic pipeline on an RTX~3070, 99~minutes on an RTX~4000~Ada (R-158). The targets on an RTX~4090 are not verified.
     \item \textbf{Capture usability}: Not yet formally evaluated. The app and the viewer were reviewed against usability principles; testing with external users is planned for FYP-2.
 \end{enumerate}
@@ -261,7 +261,7 @@ D-11 & Key of the cloud provider in the repository & \texttt{.env} committed on 
 
 \section{Current Validation Status}
 \begin{itemize}
-    \item \textbf{Reconstruction}: PSNR target met (25.33\,dB on the main room, automatic); SSIM target not met (0.835 against 0.85), on
+    \item \textbf{Reconstruction}: on the main room (automatic) 24.61\,dB and SSIM 0.822, aligned 25.33\,dB and 0.835: the PSNR target is met only with aligned test cameras, the SSIM target is not met, on
           harder held-out frames than at the mid evaluation.
     \item \textbf{Accuracy}: NFR6 met on one room (0.19\,\% v3, 1.86\,\% automatic); other rooms have no tape sheet yet.
     \item \textbf{Layout}: right on the main room; wrong on the L-shaped room before the last correction, which still has to be run there.

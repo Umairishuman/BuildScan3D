@@ -59,7 +59,7 @@ Main users are construction site supervisors, facility maintenance teams, and ar
 \label{sec:success}
 \begin{enumerate}
     \item Metric precision: distances taken on the model are within 5\% of the tape-measure actual distance (v3: average 0.19\%, maximum 0.29\%; automatic pipeline: room length $-1.86$\%).
-    \item Reconstruction quality: held-out PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85 (v6: 26.52\,dB and 0.889; automatic pipeline, on harder off-path frames: 25.33\,dB and 0.835, so SSIM is not met).
+    \item Reconstruction quality: held-out PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85 (v6: 26.52\,dB and 0.889; both with the held-out cameras aligned to the photos; automatic pipeline, on harder off-path frames: 24.61\,dB and 0.822, aligned 25.33\,dB and 0.835, so SSIM is not met and PSNR only when aligned).
     \item Processing duration: the total time taken from submitting the data to the visible model is under 35 minutes on the NVIDIA RTX 4090 cloud (FYP-2 goal; projected and not yet measured; the automatic pipeline takes 72 to 106 minutes on the development RTX 3070).
     \item Capture guidance: the real-time IQA helps users decrease the errors by at least 50\% in the process compared to the case when no interactive process is suggested.
     \item Structural layer: walls, wall lengths, and doors are extracted automatically with the accuracy being within accepted 5\% (one room length checked against the tape, $-1.86$\%; other walls and openings not checked).

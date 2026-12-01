@@ -972,7 +972,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
         the scale is doubtful (D-128; unit tests, damaged copies of scan_009, browser; not yet in a full run, not on a phone).
       - [ ] **[new 2026-12-01] scan_009's cameras:** R-145's positions are wrong (duplicated walls / doors, R-191). Next: solve the positions with
         its rotations held and R-186's matches as loops; `--weak_sift` must be judged over long spans (gravity, 15 s), not 1 s.
-      - [ ] **[new 2026-12-01] Held-out scores:** report the raw PSNR next to the aligned one (scan_009 21.07 vs 25.10, newRoom 24.61 vs
+      - [x] 2026-12-02 (report and slide 7 corrected) **[new 2026-12-01] Held-out scores:** report the raw PSNR next to the aligned one (scan_009 21.07 vs 25.10, newRoom 24.61 vs
         25.34): the alignment hides misplaced cameras. The report quotes aligned values.
       - [ ] **[new 2026-12-01] Lighting and low texture** (D-128): R-187 suspended, R-188 - R-190 not started, stopped by Tayyab at 22:05; a dim, a bright-window and a
         plain-walled recording with one taped wall each are needed, no recording we have is dark or overexposed.

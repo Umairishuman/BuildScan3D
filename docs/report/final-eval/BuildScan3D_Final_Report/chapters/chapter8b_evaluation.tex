@@ -56,7 +56,7 @@ tracked.
 \toprule
 \textbf{Model} & \textbf{Held-out frames} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Source} \\
 \midrule
-v6 (mid report) & 42 & 26.52 & 0.8886 & mid report \\
+v6 (mid report) & 42 & 26.52 (aligned) & 0.8886 & mid report \\
 v9 end to end & 79 & 25.16$^a$ & 0.8247 & P\&S 4.16 \\
 v9, faster training & 79 & 25.14$^a$ & 0.8251 & R-062 \\
 v9, faster training + photometric init & 79 & 25.16$^a$ & 0.8240 & R-063 \\
@@ -76,6 +76,12 @@ views, which are harder. On this textured room learned ALIKED features gave no g
 25.33\,dB aligned on the same 62 frames) and a slower SfM (52.6 against 28.4~minutes): feature extraction took 25.2
 instead of 0.6 and matching 18.4 instead of 1.0~minutes, while the mapper was faster (5.8 instead of 21.4; R-146).
 Other software was running on the PC during R-146, so its times are indicative.
+
+\paragraph{What ``aligned'' means.} Before an aligned score is taken, each held-out camera is moved (six degrees of freedom) until the render
+fits the photo best. That is common practice for models whose training refines the cameras, because training can shift all cameras
+together. It also hides cameras that are really misplaced. On the main room the shift is small (median 0.15 degrees, $+0.7$\,dB); on
+scan\_009 it is large (median 1.2 degrees, 9.8 degrees for the worst tenth, $+4.0$\,dB in R-145). Both scores are therefore given. For v6 the
+score without alignment was not recorded, and frames on which every compared model was below 17\,dB were left out.
 
 \section{Featureless Walls}
 \begin{table}[htbp]
@@ -109,9 +115,13 @@ The first automatic run reached the sensor-assisted chain without a hand choice 
 after the chain 81\,\%), but its cameras were worse than the hand-built chain's, by 1.4\,dB overall and 3\,dB on the
 blank wall (R-135). Its camera positions drifted apart from the hand-built ones from 45\,s on, and its loop closure had
 half the image-pair directions: the hand-built chain had been matched with learned ALIKED features, the automatic one
-with SIFT. With ALIKED matching the automatic pipeline placed 78\,\% of the keyframes in SfM alone and became the best
-scan\_009 model of the project: 25.68\,dB against 24.46\,dB for the best hand-built model on the same 61 frames,
-28.66\,dB on the blank wall and 22.05\,dB on the 134--140\,s stretch that every earlier run failed (R-145). SfM with
+with SIFT. With ALIKED matching the automatic pipeline placed 78\,\% of the keyframes in SfM alone and scored the most on aligned frames:
+25.68\,dB against 24.46\,dB for the best hand-built model on the same 61 frames (R-145). Without the alignment the gain disappears: on the
+63 frames R-145 shares with R-128, 21.27 against 21.33\,dB (aligned 25.46 against 24.25), and R-135 has 21.25\,dB on its 67. Seen in the
+viewer, the model has duplicated walls and doors. Its camera rotations are right (1.7 degrees against gravity) but its positions are not:
+where the walk sees the same place again after more than 15 seconds, the matches miss each other by 7.1 pixels (median of 553 pairs, clean
+places only), against about 1 pixel inside the parts of the recording that SfM solves consistently (R-192). One cause is matches between
+places that look alike. Scan\_009 is therefore a limitation, not a solved case. SfM with
 ALIKED is slower (20.5 against 3.9 minutes). The room layout of this recording is still not trustworthy
 (Section~\ref{sec:eval-layout}).
 
@@ -126,7 +136,7 @@ ALIKED is slower (20.5 against 3.9 minutes). The room layout of this recording i
 \textbf{Recording} & \textbf{Analyzer choice} & \textbf{Time (min)} & \textbf{Result} \\
 \midrule
 Bedroom (textured), R-134 & normal SfM (97\,\% placed); 2 of 59 windows densified & model 83.5, layout 5.0, 2D labels 12.7, rest 2.8; 104.0 in all & 1.43\,M Gaussians, 5 walls, 19 fixtures, mesh 0.89\,M triangles, 33\,MB bundle; outline not closed \\
-scan\_009 (featureless), R-135 & sensor path (41\,\% placed); 27 of 38 windows densified & model 56.4 (sensor chain 17.6), after 15.4; 71.9 in all & 23.07\,dB vs 24.46 (hand chain); layout failed (room height 7.28\,m) \\
+scan\_009 (featureless), R-135 & sensor path (41\,\% placed); 27 of 38 windows densified & model 56.4 (sensor chain 17.6), after 15.4; 71.9 in all & 23.07\,dB vs 24.46 (hand chain), aligned; layout failed (room height 7.28\,m) \\
 Main test room, R-136 & normal SfM (100\,\% placed); 5 of 48 windows densified & model 86.0, after 20.1; 106.1 in all & 25.33\,dB aligned; closed room 6.575 $\times$ 4.380\,m, tape $-1.86$\,\%; 17 fixtures (unchecked) \\
 \bottomrule
 \end{tabular}
