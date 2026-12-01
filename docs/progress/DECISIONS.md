@@ -1028,7 +1028,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 
 | # | Question | Context |
 |---|---|---|
-| ~~OD-1~~ | ~~`.spz` (in the viewer now) or `.ksplat` (proposal, Zaid's `feat/splat-compress`)?~~ Settled for the web bundles by D-115 (Zaid, 2026-12-01: `.sog` v2); `.ksplat` never measured | `.spz` 148 → 12.5 MB; `.ksplat` v2-A 40 MB visually lossless, v1 18 MB with a small loss |
+| ~~OD-1~~ | ~~`.spz` (in the viewer now) or `.ksplat` (proposal, Zaid's `feat/splat-compress`)?~~ Settled for the web bundles by D-115 (Zaid, 2026-12-01: `.sog` v2); `.ksplat` first measured later the same day (R-164: larger than `.spz` and `.sog`) | `.spz` 148 → 12.5 MB; `.ksplat` v2-A 40 MB visually lossless, v1 18 MB with a small loss |
 | OD-2 | Keep the FastAPI + thread server, or build the proposal's Redis / Node queue (FR4)? | Proposal CCP claim 5 ("beyond standard practice") cites the queue |
 | ~~OD-3~~ | ~~When to merge `feature/semantics-mesh` into `master`?~~ | Settled by D-051 (2026-11-06) |
 | OD-4 | Merge, keep or close `origin/feat/splat-compress` and `origin/exp/trainer-arkitscenes`? | Both by Zaid, unmerged |
