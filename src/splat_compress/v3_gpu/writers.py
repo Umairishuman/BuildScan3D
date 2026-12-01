@@ -35,7 +35,10 @@ def _tool(path, root):
     """A config path to a tool: `~` expanded, relative paths taken from the repo root, a bare name looked up on PATH."""
     path = os.path.expanduser(path)
     if os.path.isabs(path) or os.sep in path or "/" in path:
-        return _abs(path, root)
+        full = _abs(path, root)
+        if os.name == "nt" and not os.path.exists(full) and os.path.exists(full + ".cmd"):   # npm's Windows shim
+            return full + ".cmd"
+        return full
     return shutil.which(path) or path
 
 

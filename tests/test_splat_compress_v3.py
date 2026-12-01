@@ -367,6 +367,24 @@ def test_bundle_scan_json_in_place_keeps_the_mesh(tmp_path):
     assert scan["groups"][0]["url"] == "floor.sog" and (tmp_path / "mesh.glb").read_bytes() == b"glb"
 
 
+def test_bundle_scan_json_refuses_a_group_the_template_does_not_know(tmp_path):
+    from splat_compress.v3_gpu import bundle
+    (tmp_path / "scan.json").write_text(json.dumps(dict(mesh=None, groups=[dict(key="floor", url="floor.spz", splats=10)])))
+    rep = dict(groups=dict(floor=dict(file="floor.sog", splats=9), walls=dict(file="walls.sog", splats=5)))
+    with pytest.raises(ValueError, match="walls"):
+        bundle.write_scan_json(str(tmp_path), str(tmp_path), rep)
+
+
+def test_tool_finds_the_npm_cmd_shim_on_windows(tmp_path, monkeypatch):
+    from splat_compress.v3_gpu import writers
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "splat-transform.cmd").write_text("@echo off")
+    monkeypatch.setattr(writers.os, "name", "nt")
+    assert writers._tool("bin/splat-transform", str(tmp_path)).endswith("splat-transform.cmd")
+    monkeypatch.setattr(writers.os, "name", "posix")
+    assert not writers._tool("bin/splat-transform", str(tmp_path)).endswith(".cmd")
+
+
 def test_choose_drop_fraction_stops_at_the_first_failure():
     from splat_compress.v3_gpu.significance import choose_drop_fraction
     table = {0.0: (0.0, 120.0, 120.0), 0.1: (5.0, 42.0, 31.0), 0.2: (14.0, 35.0, 26.0), 0.3: (25.0, 31.0, 23.0)}
