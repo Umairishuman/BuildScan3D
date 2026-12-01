@@ -1543,3 +1543,14 @@ plan updated (detect path holes; hole-aware loop checks).
   Zaid's tests pass here with plyfile. tsc and `next build` ok.
 - Next: OD-1 (Zaid, Tayyab); merge `feature/ux-security` by hand (two viewer files conflict); Umair's layout fix and ours together.
 
+## 2026-12-01 (evening) · Tayyab (agent, `feature/integration`)
+
+- Tayyab: "check what umair worked on", "ok do all whats best", "keep whats better, and merge that to origin master and leave a note".
+  All branches merged on `feature/integration` (Umair #45 - #49, Zaid's latest push with `webc`, ours with `fix/viewer-perf` and
+  `feature/ux-security`); hand-merged: `MeasurementTool.ts` / `SplatCanvas.tsx`, `run_full.sh`, the OD table, `android/CHANGELOG.md`
+  (git had put four unreleased lines under v0.3.10).
+- **R-183** (Umair's layout fix + ours: breaks R-146), **R-184** (same test, later: 8 of 9 identical, kept), **R-185** (`webc` on
+  Windows: two bugs fixed). Decision **D-126**. Our runs renumbered R-180 - R-185 (Zaid used R-161 - R-164).
+- Report: server, token, capture guidance, `.ksplat`, scan #6, key rotated; PDF rebuilt. Note for the team:
+  [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md).
+- Next: Umair: scan #6 layout, server recipe, 2 December end-to-end test; Zaid: phone, report paragraphs; all: freeze.

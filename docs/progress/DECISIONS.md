@@ -1244,6 +1244,19 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   OD-18, OD-19 and OD-21).
 - **Status:** Active ("for now").
 
+## D-126 · 2026-12-01 · Everything merged into `master`; the better layout rule kept; the app held back
+
+- **Decision:** `feature/integration` (Umair's #45 - #49, Zaid's `feat/splat-compress`, Tayyab's branches) goes into `master`. Of
+  the layout versions, the one that does best on the nine models is kept: R-180's rule plus Umair's phantom-wall test applied
+  after the merge step (R-184), instead of Umair's version as pushed (R-183) or none. `android/` stays at v0.3.10.
+- **Why:** one tested code base before the freeze; R-183 / R-184. Any change under `android/` on `master` publishes an app release
+  and those changes never ran on a phone.
+- **Evidence:** TRAINING R-183 - R-185, [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md).
+- **Not decided here:** the server's recipe (D-105, OD-16: its default stays v9), ALIKED (OD-17), PR #50.
+- **By:** Muhammad Tayyab ("keep whats better, and merge that to origin master and leave a note in some document", 2026-12-01). Which
+  layout is better was the agent's reading of R-183 / R-184; holding the app was the agent's, as a precaution, told to Tayyab
+  before the merge. Umair and Zaid were not asked by the agent. **Status:** Active.
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |

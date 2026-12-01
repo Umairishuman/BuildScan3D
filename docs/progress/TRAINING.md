@@ -229,9 +229,9 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-180 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
 | R-181 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-121 | 3070 | 11:27 → 12:38 (71.0 min), died in the sensor path | no model; the retry up to the sensor path works | Stopped, inconclusive |
 | R-182 | 2026-12-01 | Zaid's compression v3 on the RTX 3070: `.sog` bundles of R-136, R-145, R-134 | 3070 | 17:43 → 17:45 (2.0 min; `.spz` reference to 17:46) | 9.9 / 5.4 / 18.3 MB vs `.spz` 12.1 / 7.5 / 25.6; 43.7 / 43.1 / 42.9 dB vs 35.5 / 34.7 / 36.3 | Kept (opt-in; OD-1 open) |
-| R-183 | 2026-12-01 | Layout: our rule (R-180) + Umair's phantom-wall fix (R-159) together, nine models | 3070 | (running) | | running |
-| R-184 | 2026-12-01 | Layout: the phantom-wall test applied later, nine models | 3070 | (running) | | running |
-| R-185 | 2026-12-01 | Zaid's `webc` stage on Windows (R-136's model, sandbox copy) | 3070 | (running) | | running |
+| R-183 | 2026-12-01 | Layout: our rule (R-180) + Umair's phantom-wall fix (R-159) together, nine models | 3070 | 17:59 → 18:35 (35.6 min) | Umair's fix as pushed opens R-146's closed room; 5 of 9 identical | Rejected as it is |
+| R-184 | 2026-12-01 | Layout: the phantom-wall test applied later, nine models | 3070 | 18:35 → 19:07 (32.0 min) | 8 of 9 identical, scan_009 loses a false piece; scan #6 not tested | Kept (D-126) |
+| R-185 | 2026-12-01 | Zaid's `webc` stage on Windows (R-136's model, sandbox copy) | 3070 | 19:07 → 19:09 (stage 37 s) | two Windows bugs fixed; 9.92 MB, 43.71 dB | Kept |
 
 ## Runs
 
@@ -5237,7 +5237,7 @@ file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: se
 
 **Renumbered again (2026-12-01, evening).** Zaid's push of 17:54 uses R-161 - R-164. Our three were first moved to
 R-161 / R-162 / R-163 the same afternoon (commits 03c23b8, 6437e30, e16192e); they are now **R-180 / R-181 / R-182** (the
-line above already shows the final numbers). Tayyab's side continues at R-184, D-126; R-161 - R-179 are left to Zaid and Umair.
+line above already shows the final numbers). Tayyab's side continues at R-186, D-127; R-166 - R-179 are left to Zaid and Umair.
 
 ### R-180 · 2026-11-30 · layout: R-147's free-standing rule made two-sided, real before / after on nine models (layout only)
 
@@ -5334,10 +5334,24 @@ line above already shows the final numbers). Tayyab's side continues at R-184, D
   without Umair's fix)
 - **Goal:** R-159 asks for Umair's fix on R-146 / R-144 (and R-136, v9_e2e, scan_009) before a merge; feeds D-105 (deadline
   2026-12-02 12:00). Does it drop any real wall on these models, and do the two rules disturb each other?
-- **Start → end:** (running)
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-12-01 17:59:57 → 18:35:33 (35.6 min; memory nearly full, a Gradle build ran at the same time, so the
+  times are not comparable with R-180's)
+- **Errors during the run:** scan_3028, v9_e2e and R-069 exit 1 after `layout.json` (the `corners.jpg` crash on deleted
+  keyframes, as in R-137 / R-180).
+- **Result:** every key of `layout.json` against R-180:
+
+  | Model | Dropped lines | Change |
+  |---|---|---|
+  | R-146 | 5.84 m (gap 3.38, area 25,496), 4.68 m (gap 3.62, area 15,118) | **worse:** closed → open, 6 → 7 walls (a false 1.90 m piece), end wall 4.40 → 3.79 m, a third "dimension" 3.978 m |
+  | R-144 | 6.09 m, 4.68 m, 5.04 m | one wall 6.40 → 6.38 m, 4.367 → 4.369 m; same shape |
+  | R-145 | 2.65 m (gap 1.62) | 9 → 8 walls, still open |
+  | R-069 | 2.91 m (gap 2.58) | a wall 0.97 → 0.96 m, 2.685 → 2.684 m |
+  | R-136 | 4.12 m, 4.68 m | identical |
+  | v9_e2e, R-134, R-135, scan_3028 | none that matters | identical |
+
+  Cause on R-146 (`--debug` candidates): the 4.68 m line used to merge with a 0.79 m furniture piece and was dropped with it as
+  "front"; without it the 0.79 m piece becomes a wall. The plans of R-146 and R-144 were looked at.
+- **Verdict:** rejected as it is (before and inside the merge): it breaks a closed room. Led to R-184.
 
 ### R-184 · 2026-12-01 · layout: Umair's phantom-wall test (R-159) applied later, nine models (layout only)
 - **Who / machine:** Tayyab (agent) · RTX 3070 PC (in use for other things)
@@ -5347,10 +5361,13 @@ line above already shows the final numbers). Tayyab's side continues at R-184, D
   phantom line used to absorb becomes a wall). Same test (gap > 1.5 m and area < 5 %), but a phantom only loses the right to
   hide other surfaces and to become a wall. Does that leave all nine models as in R-180? (Scan #6, the case Umair's fix is
   for, is not on this PC: Umair has to run it there.)
-- **Start → end:** (running)
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-12-01 18:35:37 → 19:07:37 (32.0 min)
+- **Errors during the run:** the same three exit 1 after `layout.json` as in R-183.
+- **Result:** against R-180: **R-146, R-144, R-136, v9_e2e, R-134, R-069, R-135 and scan_3028 identical in every key; R-145 loses the
+  2.65 m piece** (gap 1.62 m, area 6,095; 9 → 8 walls, still open, height unchanged). Not tested: scan #6 (not on this PC), where
+  Umair's version gave the L-shape (R-159); by construction a phantom line can no longer hide the walls behind it, but that is
+  reasoning, not a measurement. Also not tested: a long real wall that is both weakly seen and broken.
+- **Verdict:** kept, D-126 (`src/arcore3dgs/layout.py`, Umair's commit 4ff52d4 plus this change). Umair to run it on scan #6.
 
 ### R-185 · 2026-12-01 · Zaid's `webc` stage of `run_full.sh` on the RTX 3070 PC (Windows)
 - **Who / machine:** Tayyab (agent) · RTX 3070 PC
@@ -5359,8 +5376,16 @@ line above already shows the final numbers). Tayyab's side continues at R-184, D
   copy of its web bundle in the worktree; R-136's own files are not touched
 - **Command(s):** `dataset/r184.sh`: `GPU_EVERY=0 bash scripts/run_full.sh <copy> auto1 --from webc`
 - **Goal:** does the stage run on Windows (Git Bash, `.cmd` launcher), and give R-182's numbers (9.93 MB, 43.72 dB)?
-- **Start → end:** (running)
-- **Errors during the run:** none so far
-- **Result:** (pending)
-- **Verdict:** (pending)
+- **Start → end:** 2026-12-01 19:07:37 → 19:07:52 (failed), 19:08:12 → 19:08:27 (forced failure, as a test of the clean-up), 19:08:28 →
+  19:09:06 (37 s, ok)
+- **Errors during the run:**
+  1. 19:07:52 webc — `OSError: [WinError 193] %1 is not a valid Win32 application` → cause: npm installs a Unix script
+     `splat-transform` next to `splat-transform.cmd`; `writers._tool` took the `.cmd` only when the other did not exist → fix: on
+     Windows the `.cmd` is preferred (resolved: yes)
+  2. 19:07:52 webc — the failed stage left `_floor.ply` (25 MB) in the bundle folder, which the viewer serves and
+     `publish_scan.py` publishes → fix: `run_full.sh` removes `_*.ply` there when the stage fails (resolved: yes, checked by
+     taking the encoder away: warning, `.spz` kept, no `_*.ply`, "all done")
+- **Result:** after the fixes: `.sog` 9.92 MB (`.spz` 12.12), 43.71 dB (min 41.06), SSIM 0.9955, depth median 0.25 mm, worst-view
+  p95 6.7 mm (R-182: 9.93 MB, 43.72 dB); `scan.json` points to the `.sog` files, the `.spz` are in `web_spz/`, exit 0.
+- **Verdict:** kept.
 

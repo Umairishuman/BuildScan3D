@@ -183,8 +183,10 @@ RTX~4000~Ada in 99.4 minutes (hand-set recipe: 148.2) with the same height (3.04
 closed 4-wall rectangle of 10.7\,m$^2$ instead of the L of 19.78\,m$^2$, 8 instead of 11 fixtures were found, and the
 render score was 0.72\,dB lower (each model on its own cameras, the same 64 frames; R-158, R-160). The cause was a line
 of small patches metres apart taken for one 8.16\,m wall, which hid the real walls behind it (R-159). Again the
-closed-room check passed on a wrong plan.
-% R183
+closed-room check passed on a wrong plan. Dropping such broken, weak lines before walls are merged restored the L
+(R-159) but opened the closed main room of one model (R-183). Applied after the merge, where such a line can no longer
+hide other walls, the rule leaves eight of nine models identical and removes one false piece on scan\_009 (R-184);
+this final version has not yet been run on scan~\#6.
 
 \section{Semantic Labels}
 On the main test room, 15 of 15 detected fixtures were correct and 15 of 17 visible fixtures were found (v10, P\&S
