@@ -94,7 +94,7 @@ if [[ "${GPU_EVERY:-30}" != 0 ]]; then
   # the trap's status is the script's exit status at a normal end: a monitor that had already stopped made a
   # finished run exit 1 (R-136, R-140); keep the real status
   trap 'rc=$?; kill $MON 2>/dev/null; exit $rc' EXIT
-  trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP   # without these a killed run could end with status 0 (R-162)
+  trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP   # without these a killed run could end with status 0 (R-181)
 fi
 
 stage() {   # stage <name> <command...>: skipped before --from, timed, recorded in stages.tsv

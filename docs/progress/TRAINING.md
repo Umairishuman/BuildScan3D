@@ -218,9 +218,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-155 | 2026-11-30 | Browser load time of the web viewer: original PLY vs `.spz` vs `.sog` bundles, cold cache, unthrottled / 50 / 10 Mbit/s, headless Chrome on Zaid's PC (Intel iGPU); found that SOG v3 renders wrongly in Spark 2.3.1 | Zaid's PC (Windows, no NVIDIA GPU) | 3 repetitions per cell | all formats 1.7 - 3.1 s on a fast link; scan_003 original PLY 25 s at 50 / 112 s at 10 Mbit/s vs `.spz` 3.8 / 11.0 s vs `.sog` 3.6 / 8.4 s; scan_008 `.spz` 9.5 / 40.2 s vs `.sog` 7.8 / 28.0 s; `.sog` v3 displays wrongly (23.9 dB vs the PLY picture) | Kept (`.sog` rows replaced by R-157) |
 | R-156 | 2026-11-30 | `.sog` dials after the `-H` fix: palette error 3 / 4, SH bands 2 / 1 / 0, four scans | lab PC (Ubuntu, RTX 4000 Ada) | 1 - 2 min per scan | cutting SH bands costs 2.4 - 6.9 dB for 1 - 7 % size; `--sh-color-error 3` gives +2.9 to +6.0 dB for +8 - 17 % size | Kept |
 | R-157 | 2026-11-30 | SOG v2 for Spark 2.3.1: bundles, matrix (4 scans) and browser re-run (003 / 007 / 008, 3 link speeds, pictures) | lab PC + Zaid's PC | bundles 20 - 25 s, matrix 9 min, browser about 35 min | `.sog` v2 per group 34 - 39 % smaller than the viewer's `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 vs 10.7 / 38.7 / 36.7 / 47.4 MB), 0.5 - 2.2 dB sharper, picture-equal in the viewer; load time equal on a fast link, 4 - 14 % shorter at 50 and 20 - 31 % at 10 Mbit/s; v2 +3 % bytes over v3 | Kept |
-| R-161 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
-| R-162 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-121 | 3070 | 11:27 → 12:38 (71.0 min), died in the sensor path | no model; the retry up to the sensor path works | Stopped, inconclusive |
-| R-163 | 2026-12-01 | Zaid's compression v3 on the RTX 3070: `.sog` bundles of R-136, R-145, R-134 | 3070 | 17:43 → 17:45 (2.0 min; `.spz` reference to 17:46) | 9.9 / 5.4 / 18.3 MB vs `.spz` 12.1 / 7.5 / 25.6; 43.7 / 43.1 / 42.9 dB vs 35.5 / 34.7 / 36.3 | Kept (opt-in; OD-1 open) |
+| R-180 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
+| R-181 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-121 | 3070 | 11:27 → 12:38 (71.0 min), died in the sensor path | no model; the retry up to the sensor path works | Stopped, inconclusive |
+| R-182 | 2026-12-01 | Zaid's compression v3 on the RTX 3070: `.sog` bundles of R-136, R-145, R-134 | 3070 | 17:43 → 17:45 (2.0 min; `.spz` reference to 17:46) | 9.9 / 5.4 / 18.3 MB vs `.spz` 12.1 / 7.5 / 25.6; 43.7 / 43.1 / 42.9 dB vs 35.5 / 34.7 / 36.3 | Kept (opt-in; OD-1 open) |
+| R-183 | 2026-12-01 | Layout: our rule (R-180) + Umair's phantom-wall fix (R-159) together, nine models | 3070 | (running) | | running |
 
 ## Runs
 
@@ -4005,7 +4006,7 @@ igs.txt`):
 - **Corrections (2026-11-30):** "identical" was inferred, not measured; the rule also dropped one-sided surfaces
   (R-145's 13 % one); R-145's plan was judged by eye and R-135's not viewed; the thresholds were chosen on R-146.
   Two further layout runs (a copy of `layout.py` printing `cam_side`, on R-146 and R-136, after 17:00 on
-  2026-11-28, scratchpad `probe_auto5` / `probe_auto1`) had no entry. Superseded by R-161.
+  2026-11-28, scratchpad `probe_auto5` / `probe_auto1`) had no entry. Superseded by R-180.
 - **Verdict:** kept (committed on `feature/auto-pipeline`): the free-standing rule fixes the tape room's layout in two of
   its four models (R-146, R-144; with today's code both were wrong before) and changes nothing where nothing stands in
   the room. On the tape room it now gives 6.553 - 6.617 m (-1.2 to -2.2 %) in all four models. The stored R-146 /
@@ -4944,11 +4945,15 @@ igs.txt`):
 - **Verdict:** kept. SOG v2 per label group is the smallest bundle the viewer displays correctly: 34 - 39 % smaller than the current `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 MB against 10.7 / 38.7 / 36.7 / 47.4), 0.5 - 2.2 dB sharper than `.spz` in the evaluation and picture-equal in the viewer, load time equal on a fast link and 4 - 14 % (50 Mbit/s) to 20 - 31 % (10 Mbit/s) shorter. Nothing decided; options in STATUS §7.10.
 
 **Renumbered (2026-12-01).** Tayyab's session of 2026-11-30 took R-148, R-149 and D-101 – D-106 while Umair (R-148, D-101 –
-D-114; R-148 and D-101 already on `master`) and Zaid (R-149 – R-157) used them too. Ours move, as in D-091: **R-148 → R-161,
-R-149 → R-162, D-101 – D-106 → D-120 – D-125** (same order). Commits e2198b7, c071bcc, 9649875, 8f346ac and 9c057b1 and the
-file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: R-164, D-126.
+D-114; R-148 and D-101 already on `master`) and Zaid (R-149 – R-157) used them too. Ours move, as in D-091: **R-148 → R-180,
+R-149 → R-181, D-101 – D-106 → D-120 – D-125** (same order). Commits e2198b7, c071bcc, 9649875, 8f346ac and 9c057b1 and the
+file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: see below.
 
-### R-161 · 2026-11-30 · layout: R-147's free-standing rule made two-sided, real before / after on nine models (layout only)
+**Renumbered again (2026-12-01, evening).** Zaid's push of 17:54 uses R-161 - R-164. Our three were first moved to
+R-161 / R-162 / R-163 the same afternoon (commits 03c23b8, 6437e30, e16192e); they are now **R-180 / R-181 / R-182** (the
+line above already shows the final numbers). Tayyab's side continues at R-184, D-126; R-161 - R-179 are left to Zaid and Umair.
+
+### R-180 · 2026-11-30 · layout: R-147's free-standing rule made two-sided, real before / after on nine models (layout only)
 
 - **Who / machine:** Tayyab (agent; Tayyab: "ok immediately start") · RTX 3070 PC
 - **Branch / commit:** `feature/auto-pipeline`; before = `layout.py` of 5e1b146, after = e554fd8 + this change
@@ -4978,7 +4983,7 @@ file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: R-
   Evidence is one room: both repairs are on newRoomAttemptSadness, the thresholds (20 / 80 %, 75 %) were chosen on R-146,
   and no L-shaped room was tested.
 
-### R-162 · 2026-11-30 · scan_009: `--auto --weak_aliked` (`auto6`)
+### R-181 · 2026-11-30 · scan_009: `--auto --weak_aliked` (`auto6`)
 
 - **Who / machine:** Tayyab (agent) · RTX 3070 PC (the PC is in use for other things)
 - **Branch / commit:** `feature/auto-pipeline` @ the commit that adds this entry
@@ -5003,7 +5008,7 @@ file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: R-
   `work_auto6_sfm_sift`, ALIKED SfM, analyzer again, sensor path started). Quality against R-145: not measured.
 - **Verdict:** stopped, inconclusive. `--weak_aliked` stays off (D-121). Can be resumed with `--from sensor`.
 
-### R-163 · 2026-12-01 · Zaid's compression v3 on the RTX 3070: `.sog` bundles of three automatic models
+### R-182 · 2026-12-01 · Zaid's compression v3 on the RTX 3070: `.sog` bundles of three automatic models
 - **Who / machine:** Tayyab (agent) · RTX 3070 PC (Windows; Tayyab's other software running too)
 - **Branch / commit:** `feature/auto-pipeline` after the merge of `origin/feat/splat-compress`; `scripts/compress_bundle.sh` uncommitted
 - **Dataset:** newRoomAttemptSadness `auto1` (R-136), scan_009 `auto4` (R-145), roomAttemptSadness2 `auto1` (R-134)
@@ -5033,3 +5038,17 @@ file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: R-
   views, not necessarily by a user walking elsewhere), measuring in a `.sog` bundle.
 - **Verdict:** kept as an opt-in step (`COMPRESS=sog`, `scripts/compress_bundle.sh`). It reproduces Zaid's finding on this PC
   and on our models. The format stays open (OD-1). On scan_009 the `.sog` changes depth a little more than `.spz`.
+
+### R-183 · 2026-12-01 · layout: our rule (R-180) and Umair's phantom-wall fix (R-159) together, nine models (layout only)
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC (in use for other things)
+- **Branch / commit:** `exp/layout-combined` (worktree `../FYP-int`): `feature/auto-pipeline` + Umair's 4ff52d4 (cherry-picked)
+- **Dataset:** the nine models of R-180, outputs in `dataset/layout_test_r165/` (gitignored; the file names keep the number
+  planned first)
+- **Command(s):** `dataset/r165_layout.sh`; baseline = R-180's own outputs (`layout_test_r148/after_*`: the same `layout.py`
+  without Umair's fix)
+- **Goal:** R-159 asks for Umair's fix on R-146 / R-144 (and R-136, v9_e2e, scan_009) before a merge; feeds D-105 (deadline
+  2026-12-02 12:00). Does it drop any real wall on these models, and do the two rules disturb each other?
+- **Start → end:** (running)
+- **Errors during the run:** none so far
+- **Result:** (pending)
+- **Verdict:** (pending)

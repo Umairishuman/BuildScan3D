@@ -1341,7 +1341,7 @@ plan updated (detect path holes; hole-aware loop checks).
 
 ## 2026-11-30 · Tayyab (agent, `feature/auto-pipeline`)
 
-- Tayyab: "ok immediately start ... finish it all". **R-161**: R-147's layout rule dropped one-sided surfaces (R-145, 13 %);
+- Tayyab: "ok immediately start ... finish it all". **R-180**: R-147's layout rule dropped one-sided surfaces (R-145, 13 %);
   made two-sided and measured before / after on nine models. Corrections to R-146 / R-147 in TRAINING: the "+1.22 dB"
   comparison, "identical" (was inferred), the scan_009 claim, the SfM time split, two unrecorded probe runs.
 - Licences read: OD-17 updated, **OD-21** new (CLIP's model card puts deployed use out of scope).
@@ -1351,7 +1351,7 @@ plan updated (detect path holes; hole-aware loop checks).
   `scripts/buildscan` left to Umair), **D-121** (ALIKED weak-texture only, built as `--weak_aliked`, off until Tayyab settles
   the licence), **D-122** (R-145 in the demo without its height; local bundle patched in both trees, original kept as
   `gs_auto4/scan_with_height.json`, `plan.png` renamed because the height is printed on it; viewer change on
-  `feature/ux-security` 9c057b1), **D-123**, **D-124**, **D-125**. **R-162** started (tests `--weak_aliked` on scan_009).
+  `feature/ux-security` 9c057b1), **D-123**, **D-124**, **D-125**. **R-181** started (tests `--weak_aliked` on scan_009).
 - Report: app / server / usability section drafted for Umair, security review, stale paths and times in chapters 1, 4, 9, 10
   and the appendices, long lines. Drafts: `DEMO_SCRIPT.md`, `UAT_SHEET.md`, slides. None reviewed by a person.
 - Next: Tayyab: licence question (OD-17), push and PRs, review the drafts. Umair / Zaid: report TODOs, FINAL_PLAN M1 - M4.
@@ -1363,8 +1363,8 @@ plan updated (detect path holes; hole-aware loop checks).
   markers and `origin/master` v0.3.10. New: `scripts/compress_bundle.sh`, `COMPRESS=sog` in `run_full.sh` (opt-in, writes a
   second bundle). Zaid's proposed command would have used 60 scoring views (config default), which R-153 found harmful; the
   script uses every non-held-out view.
-- **R-163** (three models, `.sog` against `.spz`); **R-162 closed** (stopped, no model); the end of a killed run no longer
-  reports status 0. Our R-148 / R-149 and D-101 - D-106 clashed with Umair's and Zaid's: now R-161 / R-162, D-120 - D-125.
+- **R-182** (three models, `.sog` against `.spz`); **R-181 closed** (stopped, no model); the end of a killed run no longer
+  reports status 0. Our R-148 / R-149 and D-101 - D-106 clashed with Umair's and Zaid's: now R-180 / R-181, D-120 - D-125.
 - pytest on the merged code: all pass except three of Umair's GPU-fallback tests (Windows only, same without our commits);
   Zaid's tests pass here with plyfile. tsc and `next build` ok.
 - Next: OD-1 (Zaid, Tayyab); merge `feature/ux-security` by hand (two viewer files conflict); Umair's layout fix and ours together.
