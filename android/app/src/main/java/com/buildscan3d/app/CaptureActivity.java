@@ -131,7 +131,6 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
       {0xFD / 255f, 0xD8 / 255f, 0x35 / 255f, 0.8f},
       {0x43 / 255f, 0xA0 / 255f, 0x47 / 255f, 0.8f}};
   private View recordToggleButton;
-  private long lastRecordToggleMs;
   private android.widget.TextView recordTimerText;
   private android.widget.TextView cameraInfoText;
   private com.google.ar.core.CameraConfig selectedCameraConfig = null;
@@ -232,11 +231,6 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
 
     recordToggleButton.setOnClickListener(
         v -> {
-          // Error prevention (HCI): a double tap used to start and at once stop a recording, leaving a useless
-          // half-second scan. Taps within 1 s of the last start / stop are ignored.
-          long now = android.os.SystemClock.elapsedRealtime();
-          if (now - lastRecordToggleMs < 1000) return;
-          lastRecordToggleMs = now;
           if (isRecording) {
             stopRecording();
           } else {
@@ -586,8 +580,6 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
         captureLogger.writeCameraCharacteristics(this, session);
       } catch (java.io.IOException e) {
         Log.e(TAG, "Failed to open capture logs", e);
-        Toast.makeText(this, "Could not create the recording files. Free some storage and try again.",
-            Toast.LENGTH_LONG).show();
         return;
       }
 
@@ -614,16 +606,11 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
       if (recordToggleButton != null) {
         recordToggleButton.animate().scaleX(0.7f).scaleY(0.7f).setDuration(200).start();
         recordToggleButton.setBackgroundResource(R.drawable.bg_record_active);
-        // the state in words for screen readers, not only the red square
-        recordToggleButton.setContentDescription("Stop recording");
-        recordToggleButton.announceForAccessibility("Recording started");
       }
-      Toast.makeText(this, "Recording started: move slowly, keep walls and corners in view", Toast.LENGTH_SHORT).show();
+      Toast.makeText(this, "Recording Started", Toast.LENGTH_SHORT).show();
     } catch (com.google.ar.core.exceptions.RecordingFailedException e) {
       Log.e(TAG, "Failed to start recording", e);
-      // say what to do, not only that it failed
-      Toast.makeText(this, "Could not start recording. Close other camera apps, free some storage, then try again.",
-          Toast.LENGTH_LONG).show();
+      Toast.makeText(this, "Failed to start recording", Toast.LENGTH_SHORT).show();
     }
   }
 
@@ -677,9 +664,8 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
       if (recordToggleButton != null) {
         recordToggleButton.animate().scaleX(1.0f).scaleY(1.0f).setDuration(200).start();
         recordToggleButton.setBackgroundResource(R.drawable.bg_record_ready);
-        recordToggleButton.setContentDescription("Start recording");
       }
-      Toast.makeText(this, "Recording saved on this phone (Scans tab)", Toast.LENGTH_LONG).show();
+      Toast.makeText(this, "Recording Saved to Storage", Toast.LENGTH_LONG).show();
     } catch (Exception e) {
       Log.e(TAG, "Failed to stop recording", e);
     }
