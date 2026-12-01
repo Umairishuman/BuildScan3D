@@ -113,6 +113,11 @@ S = spoofing, T = tampering, R = repudiation, I = information disclosure, D = de
 | S7 | RunPod key masked in `GET /config` (`runpod_api_key_set` only) | none: good practice | keep |
 | S8 | Job ids derived from dataset names (`scan_numbers.job_id_of`) | Guessable ids for `/status`, `/logs`, `/download` (matters only once S1 exists) | Covered by S1 |
 
+**Update 2026-12-01:** S1 - S4 are implemented by Umair (D-111, `feature/server-token`, merged on `feature/integration`),
+18 unit tests. Seen while reading the code, not changed (Umair's area): (a) with no `BUILDSCAN_UPLOAD_TOKEN` the server still
+accepts everyone and only warns at start-up; (b) `depth.zip` is unpacked by `shutil.unpack_archive` without a limit on the
+unpacked size or file count (the zip-bomb part of S4). The app side (A8) is on `feature/app-pathfinding`, not tested on a phone.
+
 ### Pipeline (`src/arcore3dgs`, `scripts/`)
 
 | ID | Control | Status |

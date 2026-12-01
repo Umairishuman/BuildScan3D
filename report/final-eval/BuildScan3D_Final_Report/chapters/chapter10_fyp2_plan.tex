@@ -20,7 +20,7 @@ targets that are not met, processing time first.
     \item \textbf{Metric scale}: the main room is 1.2 to 2.2\,\% short since the v9 recipe; find the cause.
     \item \textbf{Capture}: 30\,FPS (NFR1; 28.9 measured), quality-check time on a phone (NFR2), a first-run walkthrough.
     \item \textbf{Viewer}: frame rate on a mid-range phone (NFR5), measurement undo and labels.
-    \item \textbf{Security}: upload authentication, upload limits and a protected configuration on the server.
+    \item \textbf{Security}: the upload token required instead of optional, limits on unpacked archives, encrypted transport.
 \end{enumerate}
 
 \section{Remaining Iterations}
@@ -49,7 +49,7 @@ targets that are not met, processing time first.
 \toprule
 \textbf{Week} & \textbf{Task} & \textbf{Deliverable} \\
 \midrule
-1--2 & Server runs the automatic pipeline; upload authentication & Phone-to-viewer run \\
+1--2 & Server runs the automatic pipeline; token required & Phone-to-viewer run \\
 3--4 & NFR1, NFR2, NFR5 on phones; NFR3 on an RTX~4090 & Complete requirement table \\
 5--6 & New rooms with tape and fixture sheets; scale and layout & Accuracy report \\
 7--8 & Processing time; CLIP replacement & Faster, deployable pipeline \\

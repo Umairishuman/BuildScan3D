@@ -212,11 +212,13 @@ R12 & Team member unavailability & Low & Medium & One shared repository; owned m
 the assets, nine principles, the data flow with its trust boundaries, the threats per component (STRIDE) and the state
 of every control. Added by the first pass: a content security policy and the usual security headers in the web viewer,
 an HTTPS-only update path in the app, and model weights loaded without executing code in the VGGT script; false
-``256-bit encrypted'' and ``SOC~2 compliant'' badges were removed from the sign-in page. \textbf{Not fixed:} the upload
-server has no authentication, its \texttt{/config} endpoint can change the processing target and the RunPod key,
-\texttt{/reprocess} does not check the dataset name and uploads have no size limit (findings S1--S4, open decision
-OD-20). Until they are fixed the server must only run on a trusted network or over USB.
-% On branch feature/ux-security; TODO(Umair): update when OD-20 is decided. TODO(team): has the committed RunPod key been rotated?
+``256-bit encrypted'' and ``SOC~2 compliant'' badges were removed from the sign-in page. The server findings S1--S4 were then
+answered by the app and server owner (D-111): a shared upload token, checked on every request that changes something;
+\texttt{/config} writes only from the PC itself; a check of the dataset name; and an upload size limit (4096\,MB by
+default). Eighteen unit tests cover them. Limits: the token is optional, so without it the server accepts everyone as
+before; the app's token field is part of an app version not yet tested on a phone; and the depth archive is unpacked
+without a limit on its unpacked size.
+% feature/ux-security and feature/server-token, merged on feature/integration only. TODO(team): has the committed RunPod key been rotated?
 
 \section{Current Limitations}
 \begin{enumerate}

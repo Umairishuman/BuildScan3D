@@ -176,8 +176,15 @@ the main room had a wrong plan for this reason (R-144, R-146), although the clos
 20 to 80\,\% of the cameras alongside it on either side, and whose top is below 75\,\% of the room height, is no
 longer a wall. Both plans then give the room (6.582 $\times$ 4.367 and 6.553 $\times$ 4.374\,m; tape length
 6.700\,m), five other models are unchanged, and on scan\_009, whose outline stays open, some wall pieces disappear
-(R-180). The thresholds were chosen on this room and no L-shaped room was tested. A short slanted wall piece at one
-corner of the main room remains.
+(R-180). The thresholds were chosen on this room. A short slanted wall piece at one corner of the main room remains.
+
+An L-shaped room (scan~\#6) showed a second way to a wrong plan. The automatic pipeline ran on it end to end on the
+RTX~4000~Ada in 99.4 minutes (hand-set recipe: 148.2) with the same height (3.042 against 3.047\,m), but the plan was a
+closed 4-wall rectangle of 10.7\,m$^2$ instead of the L of 19.78\,m$^2$, 8 instead of 11 fixtures were found, and the
+render score was 0.72\,dB lower (each model on its own cameras, the same 64 frames; R-158, R-160). The cause was a line
+of small patches metres apart taken for one 8.16\,m wall, which hid the real walls behind it (R-159). Again the
+closed-room check passed on a wrong plan.
+% R183
 
 \section{Semantic Labels}
 On the main test room, 15 of 15 detected fixtures were correct and 15 of 17 visible fixtures were found (v10, P\&S
@@ -222,8 +229,12 @@ images). On four large scans (136 to 621\,MB) \texttt{.sog} was 34 to 39\,\% sma
 to 2.2\,dB closer to the trained model; a finer palette adds 2.9 to 6.0\,dB for 7 to 17\,\% more bytes. Cutting spherical
 harmonics or pruning more than about 10\,\% cost more than they saved. The viewer's library draws version~3 of the format
 wrongly, so version~2 is written. On a 10\,Mbit/s link loading was 20 to 31\,\% shorter; on a fast link there was no difference
-(R-149 to R-157). Merged into the pipeline as an optional last step, it gave the results in Table~\ref{tab:eval-sog} on the
-RTX~3070. Which format is delivered is not decided (OD-1); \texttt{.ksplat} was not measured, nor was a phone.
+(R-149 to R-157). On three of our models it gave the results in Table~\ref{tab:eval-sog} on the RTX~3070. The proposal's
+\texttt{.ksplat}, measured the same way on the four large scans, is 2.2 to 2.4 times the size of \texttt{.spz} at the
+smallest setting that keeps the third-degree harmonics (R-164). The web bundles are therefore delivered as \texttt{.sog}
+version~2 with the finer palette, written by a stage of the pipeline (D-115). Not measured: a phone. The 35 to 70\,mm
+depth changes in the worst views of two scans come from far surfaces seen through openings; closer than 4\,m the 95th
+percentile is 0.4 to 5.1\,mm (R-162).
 \begin{table}[!htb]
 \centering\small
 \caption{\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182)}
@@ -238,7 +249,7 @@ Bedroom, automatic (R-134) & 25.6 & 18.3 & 28\,\% & 36.33 & 42.88 \\
 \bottomrule
 \end{tabular}
 \end{table}
-% TODO(Zaid): check this paragraph; .ksplat numbers if OD-1 needs them.
+% TODO(Zaid): check this paragraph.
 
 \section{Capture}
 NFR1 (30\,FPS) is not met: 28.9\,FPS on average with 3.3\,\% dropped-frame gaps on a 185-second recording (R-031).

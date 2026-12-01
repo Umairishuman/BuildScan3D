@@ -120,8 +120,14 @@ update prompts with the release notes (D-068), numbered recordings (D-065) and a
 (NFR2); it was not tested on a device before release. The first recording with v0.3.6, a classroom, was uploaded over
 USB and processed on the Ubuntu PC in 81~minutes (R-031).
 \paragraph{Upload server.} The FastAPI server runs on Linux, reports devices, upload progress and failures, and answers
-the app's network search (D-057). It can run the v9 pipeline instead of the v3 recipe by a setting; running the
-automatic pipeline for phone uploads is the next step.
+the app's network search (D-057). Since 30~November it runs the v9 pipeline by default, with the hand-set or the
+automatic recipe by a setting, one GPU run at a time, and can publish a finished scan to the online site; a run counts
+as done only when every stage ended (D-105, issues \#31 and \#32). Tested without a GPU only; RunPod and remote modes
+still run the v3 recipe.
+\paragraph{Capture guidance (not released).} A further app version guides the person while recording: a small map of
+the room, an arrow to the next wall, tilt hints, a warning when turning on the spot, a coverage figure and a summary
+after the recording (D-107, D-113, D-114). It has 75 unit tests and builds together with the other branches; it has
+not been used on a phone, and its thresholds are initial values.
 \paragraph{Online site.} The web interface is deployed on Vercel and reads scan bundles from a Cloudflare~R2 bucket
 (D-076); publishing refuses any upload that would pass 9.5\,GB, inside the 10\,GB free tier (D-077).
 \paragraph{Usability review.} The viewer and the app were reviewed against Nielsen's ten heuristics, WCAG~2.2~AA and the
