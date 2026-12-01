@@ -239,12 +239,13 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | not run | none | Not started |
 | R-191 | 2026-12-01 | scan_009: gravity in the rotation averaging and gyro-gated pairs on the matches of R-186 (CPU, SfM only) | 3070 | about 21:47 → 21:55:27 and about 21:58 → 22:05:24 | matches agree with the gyro (96 - 99 %), COLMAP's rotations do not; with gravity 1.2 - 1.5 deg tilt but three pieces (414 / 236 / 99); known rotations: 367 / 217 / 79, not checked | Inconclusive, stopped by Tayyab |
 | R-192 | 2026-12-01 | scan_009 cameras: rotations corrected at revisited places (loops + gyro + gravity), then positions (CPU) | 3070 | about 23:47 → 2026-12-02 00:08 | look-alike places at 110 / 150 s found; clean SfM pieces at 1.0 px (ALIKED pairs), but many pieces | Inconclusive, stopped by Tayyab |
-| R-193 | 2026-12-02 | scan_009: join the clean camera pieces of R-192 (CPU, agent) | 3070 | (running) | | |
+| R-193 | 2026-12-02 | scan_009: one camera model by visual-inertial BA (CPU, agent) | 3070 | 00:51 → about 02:28 (97 min) | 705 well-seen frames; ALIKED pairs over 15 s (all 1034): 1.56 px, 91 % under 4 px (R-145 6.57 px, 36.5 %); gyro 15 s 0.82 deg; R-145 is about 2x too large | Kept (trained as R-199) |
 | R-194 | 2026-12-02 | Metric scale: sources, repeatability over existing SfM models (CPU, agent) | 3070 | about 00:51 → 01:23 (32 min) | scale repeats to 0.09 % (std, 8 sound runs) and is right; the -1.9 % is the layout (walls 1 - 10 cm inside); R-142's 0.23 m is 0.6 cm | Kept (no scale correction) |
 | R-195 | 2026-12-02 | Wall positions from SfM points (`wall_refine.py`, CPU, agent) | 3070 | about 01:25 → 01:58 (33 min) | newRoom, 8 layouts: length spread 0.56 → 0.20 %, width 0.57 → 0.16 %; against the tape -1.49 → -0.06 % on average (-0.40 ... +0.25); nothing moved on scan_3028 / scan_009 | Kept (off by default, one taped room) |
 | R-196 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras trained without camera refinement | 3070 | (queued after R-188) | | |
 | R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | (queued) | | |
 | R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | (running) | | |
+| R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | (queued after R-188) | | |
 
 ## Runs
 
@@ -5568,6 +5569,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 
   The clean SfM is eight pieces of 29 - 191 frames (757 of 894); they are not joined. R-191's figures for pairs over 15 s include the look-alike
   places, so its "22 % / 36 %" for R-145 is too pessimistic; the clean value is 42 %. A pair error cannot see scale.
+- **Correction 2026-12-02 (R-193):** the pairs at 110 / 150 s are real revisits, not look-alike places; the "clean" figures below / above are a selection.
 - **Verdict:** inconclusive, stopped by Tayyab. Next: join the pieces with the gyro, gravity and accelerometer between them; nothing trained.
 
 ### R-193 · 2026-12-02 · scan_009: one metric camera model from the clean pieces of R-192 (CPU)
@@ -5575,10 +5577,28 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Who / machine:** Tayyab (subagent; "create other agents if needed") · RTX 3070 PC, CPU, 3 threads
 - **Branch / commit:** `feature/robust-capture`, `dataset/r193_*.py`
 - **Goal:** pieces, gyro, accelerometer, ARCore segments and clean loops in one model; judged by gravity, gyro to 15 s, held-out loops, scale
-- **Start → end:** 2026-12-02 00:5x → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 00:51 → about 02:28 (97 min; 3 threads, briefly more)
+- **Errors during the run:** (subagent's list) KLT array layout, GP stopping at once, MemoryError in s3, s7 rescaling the model to 0.58 (killed, scale held):
+  all worked around in its own scripts. An intermediate model had every loop at 1 px and metre-sized jumps: loop error cannot see them.
+- **Result:** `dataset/scan_009_057ed3beb4fc/work_r193/sfm_well` (A: SIFT + KLT + IMU, 705 frames), `sfm_all` (894, 189 weak), `sfm_b_well` (with ALIKED).
+  Visual-inertial BA in `dataset/r193_lib.py`: rolling shutter, pre-integrated gyro + accelerometer between all keyframes, bias knots, IMU-camera
+  rotation, lever arm, time offset, intrinsics. Checked by the coordinating agent: `camera_check.py` confirms 705 of 705 (893 of 894); the top view
+  shows one room instead of R-145's overlapping parts. The rest is the subagent's measurement.
+
+  | Check (true frame times) | R-145 (673) | A (705) |
+  |---|---|---|
+  | ALIKED pairs >= 15 s, all 1034 (independent of A): median, < 4 px of placed / of all | 6.57 px, 36.5 / 28.2 % | 1.56 px, 91.0 / 87.5 % |
+  | own held-out pairs >= 15 s, the 204 R-192 removed as look-alike | 25.9 px, 11.4 % | 1.20 px, 96.0 % |
+  | gravity tilt median / p90 | 1.72 / 3.22 deg | 0.95 / 2.28 deg |
+  | gyro 15 s / 60 s median | 1.86 / 2.56 deg | 0.82 / 1.04 deg |
+  | accelerometer, 3 s windows: correlation, m per unit | 0.78, 0.49 | 0.98, 1.04 (part of the BA, not independent) |
+
+  - **R-192 was wrong:** the pairs at 110 / 150 s are real revisits (same AC, curtain, socket in the images); R-145's 42 % "clean" value used that filter.
+  - **True frame times are in the mp4** (stream 1, field 2.5): frames.json `pts` differs by -89 ms on scan_009, -62 ms on newRoom. Rolling shutter runs along
+    the rows, 19 ms (R-087's probe said columns).
+  - Scale trusted to about 20 % only (accelerometer 1.02, ARCore where it fits 1.19; local minima; partly by construction). 36 - 52 s (77 frames) rests on
+    the IMU. Hand-driven on this one recording: no pipeline stage yet. `meta.npy` came from a throwaway script.
+- **Verdict:** kept; training: R-199.
 
 ### R-194 · 2026-12-02 · Metric scale: where its error comes from, repeatability over existing models (CPU)
 
@@ -5642,6 +5662,18 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/plane_consistency.py` (new), `dataset/r198_*.py`
 - **Goal:** verify the cause of R-195's bulge; correct the priors only where SfM supports a plane; judged on held-out SfM points and by eye
 - **Start → end:** 2026-12-02 about 02:00 → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-199 · 2026-12-02 · scan_009: training on R-193's cameras (`auto10`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture`; `dataset/night_r199.sh`
+- **Dataset:** scan_009_057ed3beb4fc; cameras A (SIFT + KLT + IMU, no ALIKED), 701 frames after the export, 57 of R-128's 69 held-out frames present
+- **Command(s):** `sfm_colmap.py --stage undistort / export --sim3 none`, `run_full.sh ... auto10 --from export -- --auto --split s10_test.txt`, `eval_align.py`
+- **Goal:** raw and aligned held-out PSNR on the frames shared with R-145 / R-128 (raw 21.3), and the look: duplicated walls gone?
+- **Start → end:** (queued)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
