@@ -18,8 +18,10 @@ are listed in \texttt{docs/\allowbreak{}progress/\allowbreak{}runs.tsv} (D-090).
 \section{Phone Tracking against the Pipeline's Cameras}
 \label{sec:eval-arcore}
 The project's first change of plan (D-014) was to take the camera poses from SfM instead of ARCore. Table~\ref{tab:eval-arcore}
-shows why, on the keyframes of the automatic runs: ARCore's own camera path lies 0.14 to 0.25\,m (median) from the
-SfM cameras on textured rooms and tracks only a quarter of the featureless walk (R-141). The reference is the
+shows why, on the keyframes of the automatic runs. Fitted to the cameras that agree, ARCore's path lies within 4\,cm (median) of the SfM
+cameras on textured rooms, but it jumps: in the main room by 1.17\,m at 54\,s, so that a tenth of the cameras is more than
+1.03\,m off. It tracks only a quarter of the featureless walk (R-141, recomputed in R-194). One fit over all cameras, as first
+reported, spreads those jumps over the whole walk (0.245 and 0.138\,m median) and bends the scale. The reference is the
 pipeline's own cameras, not ground truth.
 \begin{table}[htbp]
 \centering\small
@@ -30,9 +32,9 @@ pipeline's own cameras, not ground truth.
 \toprule
 \textbf{Room} & \textbf{Keyframes} & \textbf{ARCore tracked} & \textbf{Placed} & \textbf{Error median / p90 (m)} \\
 \midrule
-Main test room & 1005 & 100\,\% & 1001 & 0.245 / 0.690 \\
-Bedroom & 1060 & 88\,\% & 1025 & 0.138 / 0.337 \\
-scan\_009 (featureless) & 894 & 26\,\% & 727$^g$ & 1.33 / 3.68 \\
+Main test room & 1005 & 100\,\% & 1001 & 0.038 / 1.033 (588 agree) \\
+Bedroom & 1060 & 88\,\% & 1025 & 0.038 / 0.189 (137 agree) \\
+scan\_009 (featureless) & 894 & 26\,\% & 727$^g$ & 1.33 / 3.68 (one fit; 24 of 192 agree) \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -42,7 +44,7 @@ scan\_009 (featureless) & 894 & 26\,\% & 727$^g$ & 1.33 / 3.68 \\
 \end{table}
 The second half of the exit-gate comparison is SfM with and without the ARCore-guided image pairs, on the same
 keyframes (R-142). Both versions placed the same frames: all 1005 on the main room, 409 of 894 on scan\_009, in every
-15-second stretch of the walk. On the main room the two solutions differ by 0.23\,m (median) along the walk. With image
+15-second stretch of the walk. On the main room the two solutions agree within 0.6\,cm (median, 982 of 1005 cameras; the rest are single misplaced cameras). The 0.23\,m reported earlier came from one fit over all cameras, which the misplaced ones bend (R-194). With image
 retrieval in place, ARCore's contribution is therefore the metric scale and gravity of the model, not more frames
 tracked.
 

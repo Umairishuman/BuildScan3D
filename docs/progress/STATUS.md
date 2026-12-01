@@ -1276,7 +1276,8 @@ Dated milestones; details in [LOG.md](LOG.md), reasons in [DECISIONS.md](DECISIO
 
 - **One room.** Every v9/v10 result is on newRoomAttemptSadness; the semantics rules were tuned on it.
 - **Speed.** 96 min plus ~40 min for semantics; the v10 tile pass made the 2D stage 5× slower.
-- **Metric scale** is 1.5–2% off on the fast SfM and not stable between SfM runs (v3 with exhaustive matching: 0.1%).
+- **Metric scale** repeats to about 0.1 % between sound SfM runs of newRoom and is right within its uncertainty of 0.6 % (R-194);
+  the room lengths of `layout.json` are 1.2 - 2.2 % short because the walls are placed 1 - 10 cm too far inside. Unknown on scan_009 / scan_3028.
 - **Semantics margins are thin** (CLIP 0.45–0.47 vs 0.5 threshold).
 - **Open doorways without a door leaf** are found only when their frame strips merge; plain wall gaps aren't used yet.
 - **Ceiling** is the weakest surface (seen at grazing angles from chest height).

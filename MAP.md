@@ -213,6 +213,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `sfm_scale_check.py` | Finds parts of an SfM model rebuilt at the wrong scale ("mini room"): per-frame SfM depth / Metric3D depth from `mono_prior` (TRAINING R-066, R-067) | [eval] diagnostic |
 | `enhance.py` | Contrast-enhanced copies of the keyframes for feature extraction (`sfm_colmap.py --enhance`, R-186) | [experiment] |
 | `relight.py` | Copies of a keyframe folder under simulated light (dim, exposure jumps, colour cast, overexposed) for the lighting test (R-187) | [eval] |
+| `scale_check_metric.py` | Metric scale of a finished SfM model from six sources (Sim3, windows, ARCore stretches, points, depth, accelerometer) with an uncertainty; changes nothing (R-194) | [eval] |
 | `texture_probe.py` | Per keyframe: SIFT keypoints, LSD long lines, faint / strong gradient share; grouped by ARCore pose state and by whether a model kept the frame (FEATURELESS_TRACKING_PLAN §1.1) | [eval] diagnostic |
 | `gyro_check.py` | Gyro rotation check of an SfM model: IMU→camera rotation + time offset from the model, per-frame rotation disagreement with the gyroscope; `fill_rotations` gives rotations for frames SfM could not place. Used by `sfm_colmap.py --gyro_thr` (FEATURELESS_TRACKING_PLAN step 1, R-047) | **[v9]** option, default off |
 | `known_rot_pnp.py` | Places a camera from >= 2 matched 3D points with its rotation fixed (gyro); cut-gap test vs PnP. Used by `sfm_colmap.py --place_unplaced` (R-049) | [experiment] option, default off |

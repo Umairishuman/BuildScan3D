@@ -522,6 +522,11 @@ Saved: `saved_models/2026-10-26_v9_e2e/` (held-out frames NOT used for training)
 **Open issue -- metric scale:** this SfM is 1.9% smaller than v6's after both are aligned to ARCore; the
 layout gives 6.617 m for the room length (tape 6.70 m, v6-based models 6.675 m). The Sim3-to-ARCore step
 needs a more robust scale (e.g. several ARCore segments, anchors.csv corrections) before relying on it.
+**Resolved 2026-12-02 (R-194): the scale is fine, the layout is not.** The 1.9 % (and 4.15's 0.981 / 0.973 / 0.953) come from one untrimmed
+Sim3 fit over frames that include misplaced ones: robust fits give 0.999 / 0.998 / 1.006. Over eight sound SfM runs of the room the
+implied scale repeats to 0.09 % (std). SfM points near the walls give a room length of 6.686 m on average (-0.21 %, std 0.34 %) against
+the tape's 6.700 m; the layout's walls sit 1 - 10 cm too far inside (6.553 - 6.617 m), from expected depth and from surfaces
+in front of the walls.
 
 ### 4.17 Semantic labelling, PGSR-style training and meshing (overnight, 2026-10-27, branch `feature/semantics-mesh`)
 Scope (user): label built rooms -- walls, floor, ceiling, doors / windows, switches, sockets, lights -- and turn

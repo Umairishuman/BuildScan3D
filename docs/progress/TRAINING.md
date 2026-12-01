@@ -240,7 +240,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-191 | 2026-12-01 | scan_009: gravity in the rotation averaging and gyro-gated pairs on the matches of R-186 (CPU, SfM only) | 3070 | about 21:47 → 21:55:27 and about 21:58 → 22:05:24 | matches agree with the gyro (96 - 99 %), COLMAP's rotations do not; with gravity 1.2 - 1.5 deg tilt but three pieces (414 / 236 / 99); known rotations: 367 / 217 / 79, not checked | Inconclusive, stopped by Tayyab |
 | R-192 | 2026-12-01 | scan_009 cameras: rotations corrected at revisited places (loops + gyro + gravity), then positions (CPU) | 3070 | about 23:47 → 2026-12-02 00:08 | look-alike places at 110 / 150 s found; clean SfM pieces at 1.0 px (ALIKED pairs), but many pieces | Inconclusive, stopped by Tayyab |
 | R-193 | 2026-12-02 | scan_009: join the clean camera pieces of R-192 (CPU, agent) | 3070 | (running) | | |
-| R-194 | 2026-12-02 | Metric scale: sources, repeatability over existing SfM models (CPU, agent) | 3070 | (running) | | |
+| R-194 | 2026-12-02 | Metric scale: sources, repeatability over existing SfM models (CPU, agent) | 3070 | about 00:51 → 01:23 (32 min) | scale repeats to 0.09 % (std, 8 sound runs) and is right; the -1.9 % is the layout (walls 1 - 10 cm inside); R-142's 0.23 m is 0.6 cm | Kept (no scale correction) |
+| R-195 | 2026-12-02 | Wall positions from SfM points and Gaussian centres (`wall_refine.py`, CPU, agent) | 3070 | (running) | | |
 
 ## Runs
 
@@ -5581,7 +5582,31 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
 - **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/scale_check_metric.py` (new)
 - **Goal:** a repeatable scale from the recording alone; the tape is looked at once, at the end
-- **Start → end:** 2026-12-02 00:5x → (running)
+- **Start → end:** 2026-12-02 about 00:51 → 01:23 (32 min, 2 threads, next to R-188)
+- **Errors during the run:** none reported
+- **Result:** checked by the coordinating agent: the 20 tests pass; R-142's artefact reproduced with other code (one fit 0.228 m median, trimmed
+  0.5 cm; `sfm_compare.py`'s new robust fit 0.64 cm, 982 of 1005 cameras). The rest is the agent's measurement (`dataset/scale_r194/`).
+  - **Scale:** six sources (Sim3, 10 s windows, ARCore stretches, ARCore points, ARCore depth, accelerometer) on 12 newRoom and 3 bedroom
+    models: combined factor 0.994 - 1.005, sigma about 0.6 %, verdict "ok, no correction is justified" on all. Implied size over the 8 sound
+    newRoom runs: current method 0.09 % std / 0.30 % range (camera Sim3) or 0.26 / 0.82 (local), combined 0.18 / 0.54 or 0.17 / 0.46: no clear
+    gain. scan_009 and scan_3028: scale unknown to worse than 5 %. About 25 variants looked at, chosen on repeatability.
+  - **Tape (6.700 m, at the end):** layout 6.553 - 6.617 (-2.2 to -1.2 %); SfM-point walls on 7 sound runs 6.686 m on average (-0.21 %, std
+    0.34 %); with the combined factor -0.19 %, std 0.52 %.
+  - **Layout:** same cameras, different layouts differ by 0.9 %. Of 24 long walls 23 have their SfM points 1 - 10 cm behind the layout plane
+    (bedroom too). Expected minus median depth 1 - 9 cm towards the camera on auto1 / auto5, none on v9e2e.
+  - **Artefacts in the records:** P&S 4.15 / 4.16 (0.981 / 0.973 / 0.953 → 0.999 / 0.998 / 1.006 with a robust fit), R-142's 0.23 m, R-141's medians
+    (0.245 / 0.690 → 0.038 / 1.033; bedroom 0.138 / 0.337 → 0.038 / 0.189 m: ARCore is close most of the time and jumps 1.17 m at 53.9 s).
+  - **Clock:** ARCore's pose belongs to PTS + 62 ms on newRoom (ARCore and gyro agree), 42 - 48 ms on the bedroom; effect on the scale <= 0.1 %, on
+    keyframe choice and blur terms not measured.
+  - Not verified: absolute scale beyond one taped room; what a median depth in `layout.py` does.
+- **Verdict:** kept: no scale correction; `scale_check_metric.py` as a check. Next: wall positions (R-195).
+
+### R-195 · 2026-12-02 · Wall positions from SfM points and Gaussian centres (`wall_refine.py`)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
+- **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/wall_refine.py` (new), `dataset/r195_*.py`
+- **Goal:** the walls of a finished layout moved to the true surface; judged by repeatability over runs and layouts, tape once at the end
+- **Start → end:** 2026-12-02 about 01:25 → (running)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
