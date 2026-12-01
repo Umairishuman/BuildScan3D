@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { MeasurementManager, MeasurementRecord } from "./MeasurementTool";
 import type { Canvas3DHandle, InteractionMode, ViewMode } from "./Canvas3D";
 import { FIXTURE_COLORS, ScanInfo } from "./scanTypes";
+import { meshLod, parseLodConfig, rendererLodOptions } from "./lodConfig";
 
 /**
  * Real 3D Gaussian Splatting viewer for captured scans (Spark renderer, in-browser).
@@ -301,7 +302,11 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
         try {
           const spark = await import("@sparkjsdev/spark");
           if (disposed) return;
-          scene.add(new spark.SparkRenderer({ renderer }));
+          // Level of detail is opt-in (?lod=on, see lodConfig.ts) until its effect is measured; without it nothing changes.
+          const lodCfg = parseLodConfig(window.location.search);
+          const lodMesh = lodCfg.mode === "off" ? {} : { lod: meshLod(lodCfg) };
+          const sparkRenderer = new spark.SparkRenderer({ renderer, ...rendererLodOptions(lodCfg) });
+          scene.add(sparkRenderer);
           const pickTargets: THREE.Object3D[] = [];
           const ready: Promise<unknown>[] = [];
           if (scanUrl) {
@@ -310,7 +315,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             const scan: ScanInfo = await res.json();
             if (disposed) return;
             for (const g of scan.groups) {
-              const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key) });
+              const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key), ...lodMesh });
               scene.add(mesh);
               groups.set(g.key, { mesh, color: g.color });
               pickTargets.push(mesh);
@@ -330,7 +335,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             markersRef.current = markers;
             onScanLoadedRef.current?.(scan);
           } else if (splatUrl) {
-            const splat = new spark.SplatMesh({ url: splatUrl, raycastable: true, onProgress: onProgressOf("all") });
+            const splat = new spark.SplatMesh({ url: splatUrl, raycastable: true, onProgress: onProgressOf("all"), ...lodMesh });
             scene.add(splat);
             groups.set("all", { mesh: splat, color: "#ffffff" });
             pickTargets.push(splat);
@@ -457,6 +462,39 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           // otherwise every camera frame re-rendered the whole viewer page.
           const dir = new THREE.Vector3();
           let lastOrbit = 0, lastTheta = NaN, lastPhi = NaN;
+
+          // ?stats=1: frame time and splats drawn, as a small readout and as window.__bsStats() (for measuring, lodConfig.ts).
+          let frameStats: { frames: number[]; total: () => number; last: number } | null = null;
+          if (lodCfg.stats) {
+            const frames: number[] = [];
+            const total = () => {
+              let n = 0;
+              groups.forEach(({ mesh }) => (n += mesh.numSplats ?? 0));
+              return n;
+            };
+            frameStats = { frames, total, last: 0 };
+            const box = document.createElement("div");
+            box.setAttribute("aria-hidden", "true");
+            box.style.cssText = "position:absolute;left:8px;bottom:8px;z-index:40;padding:3px 8px;border-radius:8px;background:rgba(15,23,42,.8);color:#fff;font:11px/1.3 monospace;pointer-events:none;white-space:pre";
+            container.appendChild(box);
+            const snapshot = () => {
+              const recent = frames.slice(-120).sort((a, b) => a - b);
+              const med = recent.length ? recent[Math.floor(recent.length / 2)] : 0;
+              return { lod: lodCfg.mode, total: total(), drawn: sparkRenderer.activeSplats, medianMs: med, frames: frames.length };
+            };
+            (window as unknown as { __bsStats?: () => unknown; __bsFrames?: number[] }).__bsStats = snapshot;
+            (window as unknown as { __bsFrames?: number[] }).__bsFrames = frames;
+            const timer = window.setInterval(() => {
+              const s = snapshot();
+              box.textContent = `LoD ${s.lod}\ndrawn ${s.drawn.toLocaleString()} of ${s.total.toLocaleString()}\nframe ${s.medianMs.toFixed(1)} ms`;
+            }, 500);
+            cleanups.push(() => {
+              window.clearInterval(timer);
+              box.remove();
+              delete (window as unknown as { __bsStats?: unknown }).__bsStats;
+              delete (window as unknown as { __bsFrames?: unknown }).__bsFrames;
+            });
+          }
           const animate = () => {
             frameId = requestAnimationFrame(animate);
             controls.update(camera);
@@ -469,6 +507,11 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
                 lastTheta = theta; lastPhi = phi; lastOrbit = now;
                 onOrbitChangeRef.current?.(theta, phi);
               }
+            }
+            if (frameStats) {
+              if (frameStats.last) frameStats.frames.push(now - frameStats.last);
+              frameStats.last = now;
+              if (frameStats.frames.length > 4000) frameStats.frames.splice(0, 2000);
             }
             renderer.render(scene, camera);
           };

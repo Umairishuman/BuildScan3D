@@ -1,0 +1,61 @@
+/**
+ * Level-of-detail (LoD) settings of the splat viewer (FR9 / NFR5: adaptive splat budget).
+ *
+ * Spark 2.3.1 can draw a reduced set of splats: it builds a LoD tree when the scan loads (`SplatMesh({ lod })`) and every
+ * frame picks the splats that matter for the camera, up to a budget (`SparkRenderer({ lodSplatCount | lodSplatScale })`),
+ * no smaller than `lodRenderScale` pixels. This module only reads the settings from the page address so that the same
+ * build can be measured with LoD off and on, with different budgets, without a rebuild:
+ *
+ *   ?lod=off | on | quality     (default off until measured: D-116 pending)
+ *   &lodCount=1500000           target number of splats drawn (default: Spark's, 2.5 M desktop / 1 - 1.5 M mobile)
+ *   &lodScale=0.5               multiplier on that default budget
+ *   &lodRender=2                smallest splat drawn, in pixels (default 1)
+ *   &lodInflate=1               soften instead of fading out far splats
+ *   &stats=1                    small readout of frame time and splats drawn (also window.__bsStats())
+ */
+export type LodMode = "off" | "on" | "quality";
+
+export interface LodConfig {
+  mode: LodMode;
+  /** Target splat count (Spark `lodSplatCount`), undefined = Spark's platform default. */
+  count?: number;
+  scale?: number;
+  render?: number;
+  inflate?: boolean;
+  stats: boolean;
+}
+
+const num = (v: string | null, min: number, max: number): number | undefined => {
+  if (v === null || v.trim() === "") return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= min && n <= max ? n : undefined;
+};
+
+/** Reads the LoD settings from a query string; anything unknown or out of range is ignored (LoD stays off). */
+export function parseLodConfig(search: string): LodConfig {
+  const q = new URLSearchParams(search);
+  const m = q.get("lod");
+  const mode: LodMode = m === "on" || m === "quality" ? m : "off";
+  return {
+    mode,
+    count: num(q.get("lodCount"), 10_000, 20_000_000),
+    scale: num(q.get("lodScale"), 0.05, 8),
+    render: num(q.get("lodRender"), 0.5, 10),
+    inflate: q.get("lodInflate") === "1" ? true : undefined,
+    stats: q.get("stats") === "1",
+  };
+}
+
+/** Options for `new SparkRenderer(...)` (besides `renderer`). */
+export function rendererLodOptions(c: LodConfig): Record<string, unknown> {
+  if (c.mode === "off") return {};
+  const o: Record<string, unknown> = {};
+  if (c.count !== undefined) o.lodSplatCount = c.count;
+  if (c.scale !== undefined) o.lodSplatScale = c.scale;
+  if (c.render !== undefined) o.lodRenderScale = c.render;
+  if (c.inflate !== undefined) o.lodInflate = c.inflate;
+  return o;
+}
+
+/** Value of `SplatMesh({ lod })`. */
+export const meshLod = (c: LodConfig): boolean | "quality" => (c.mode === "quality" ? "quality" : c.mode === "on");
