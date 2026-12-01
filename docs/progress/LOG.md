@@ -1554,3 +1554,20 @@ plan updated (detect path holes; hole-aware loop checks).
 - Report: server, token, capture guidance, `.ksplat`, scan #6, key rotated; PDF rebuilt. Note for the team:
   [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md).
 - Next: Umair: scan #6 layout, server recipe, 2 December end-to-end test; Zaid: phone, report paragraphs; all: freeze.
+
+## 2026-12-01 (night) · Zaid (agent, `feature/viewer-lod` from `origin/master`)
+
+- Zaid: "find some work for us ... a proper feature ... test it, try different approaches, compare results, work on its optimization".
+  Feature chosen from the proposal list (FR9 / NFR5): **adaptive splat budget (level of detail) in the web viewer**. Branch
+  `feature/viewer-lod` from `origin/master` 9e2b674; small commits, nothing pushed.
+- Built: `lodConfig.ts` (query settings, LoD off by default), `adaptiveBudget.ts` (controller, 9 tests), wiring and a `?stats=1`
+  readout in `SplatCanvas.tsx`; scripts `viewer_lod_quality.mjs`, `viewer_lod_compare.py`, `viewer_lod_measure.mjs`; `viewer_perf.mjs`
+  prints the splats drawn and takes `PERF_SIZE` / `PERF_DPR`.
+- **R-166** (about 100 min, Zaid's PC Intel Iris Xe; two pruned bundles made on the lab GPU): LoD with Spark's standard tree walk is
+  slower than none unless the budget is below about 0.75 M splats; the **dynamic walk** halves frame time at the same picture;
+  `auto` (smallest splat size + resolution, only for scans of 1 M splats or more) takes the 2.5 M-splat scan from a 33 ms to a
+  16.7 ms drag median at the price of 7 s more load; offline pruning to the same splat count is far worse (22 against 37 dB);
+  measuring clicks under LoD came from a 25,000-splat subset (fixed with `lodRaycast: 0`), still up to 9 cm off and 2 of 12 pairs
+  missed. Not tested on a phone. No decision made: **OD-22** (default on / only for phones / off).
+- Found on the way: `tsc` and `next build` rewrite the tracked file `prototype/web-ui/tsconfig.tsbuildinfo` (not committed).
+- Next: a phone test of `?lod=auto&stats=1` (Zaid), OD-22 with Tayyab, a headed-browser look; then merge into `master` through a PR.
