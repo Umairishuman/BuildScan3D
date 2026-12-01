@@ -1,8 +1,9 @@
 # v3: GPU compression engine, plan
 
-Status (2026-11-30): **runs on the lab GPU and has been measured on four big scans** (R-149 – R-156). Owner: Zaid. The
-delivery format is a plug-in chosen in the config; nothing here decides OD-1 (`.spz` / `.sog` / `.ksplat`): the numbers
-for it are in STATUS §7.10 and TRAINING R-152 – R-156.
+Status (2026-12-01): **runs on the lab GPU and has been measured on four big scans** (R-149 – R-157), and since 2026-12-01 it
+is wired into the pipeline as the `webc` stage of `scripts/run_full.sh` (branch `feature/webc-stage`, not merged, R-161).
+Owner: Zaid. The delivery format is a plug-in chosen in the config; **Zaid chose `.sog` v2, palette error 3, no pruning
+beyond invisible splats (D-115, `config.web.json`)**; the numbers are in STATUS §7.10 and TRAINING R-152 – R-157, R-161.
 
 ## Why v3
 
@@ -33,6 +34,7 @@ configurable run that ends in a size / quality / depth table.
 | `evaluate.py` | original vs compressed rendered at held-out views: PSNR, SSIM, depth difference in mm; `Reference` caches the original's renders | measured |
 | `sweep.py` | one scan: pruning fraction x encoder, each decoded back and scored | R-153, R-154, R-156 |
 | `bundle.py` | the web bundle per label group (like `export_web.py`), `scan.json` / `mesh.glb` from a template, merged-bundle quality, optional budget | R-154, R-155 |
+| `config.web.json` | the web preset of D-115 (SOG v2, error 3, 0 % pruning, all non-held-out views for the scoring); `write.sog.bin` points to `tools/splat-transform` | used by `run_full.sh` stage `webc`, R-161 |
 | `pipeline.py`, `compress_gpu.py` | stage runner and CLI, `report.json` with time and peak GPU memory per stage | measured |
 
 ## Findings that shaped the code (all numbers in TRAINING.md)
@@ -46,7 +48,8 @@ configurable run that ends in a size / quality / depth table.
 ## Open
 
 - Browser load time of the bundles (R-155) and what it means for the format choice.
-- Pipeline integration (after training, in `scripts/run_full.sh`): proposal in STATUS §7.10; needs Zaid's go-ahead, the
+- Pipeline integration: written (stage `webc`), run with `--from webc` on two scans (R-161); not merged, not run as part of a
+  full pipeline run, not tested on the Windows RTX 3070 PC or through `scripts/buildscan run` / the server. The edited shared
   files belong to Umair / Tayyab.
 - `.ksplat`: converter still not in the repo, not measured.
 - Phone, off-path viewpoints and photos as ground truth are not measured; the worst-view depth p95 of scan_006 / 007 is
