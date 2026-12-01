@@ -46,7 +46,7 @@ In total, there are \textbf{133} commits divided among four contributors: 85 by 
 \section{Repository and Version Control Evidence}
 The GitHub is used to host a project repository that has the following statistics --
 \begin{itemize}
-    \item \textbf{Repository} -- \texttt{github.com/Umairishuman/FYP} (private)
+    \item \textbf{Repository} -- \texttt{github.com/Umairishuman/BuildScan3D} (public on 1~December~2026)
     \item \textbf{Branches} -- \texttt{master} branch (stable) including work branches such as \texttt{ci/github-actions}, \texttt{ci/pipeline-updates} and \texttt{exp/trainer-arkitscenes}
     \item \textbf{Commits history} -- 133 commits (85/26/20, including 2 other bot commits)
     \item \textbf{CI} -- GitHub Actions runs on work branches, pull requests and (through the CD process) on the \texttt{master} branch: ruff lint and pytest in Python versions 3.10, 3.11, and 3.12; Node.js build of the web UI (this is just a placeholder of FYP-2); Gradle APK build checking signing and the manifest; repository hygiene including limitation of files' sizes, secrets checking, and workflow's linting
@@ -202,7 +202,7 @@ R12 & Team member unavailability & Low & Medium & One shared repository; owned m
 
 \section{Security and Privacy Considerations}
 \begin{itemize}
-    \item \textbf{API credential management}: The RunPod API credential is loaded at runtime from environment variables or a \texttt{.env} file and is never mentioned in the source code directly. Nonetheless, the \texttt{.env} file was not in \texttt{.gitignore} and was uploaded to the repository on the 18th of October, 2026, contrary to NFR-S2. It was untracked and added to \texttt{.gitignore} on the 22nd of October, 2026; the key committed earlier is still in the repository history and must be rotated.
+    \item \textbf{API credential management}: The RunPod API credential is loaded at runtime from environment variables or a \texttt{.env} file and is never mentioned in the source code directly. Nonetheless, the \texttt{.env} file was not in \texttt{.gitignore} and was uploaded to the repository on the 18th of October, 2026, contrary to NFR-S2. It was untracked and added to \texttt{.gitignore} on the 22nd of October, 2026; the key committed earlier is still in the repository history and has since been rotated.
     \item \textbf{CI secret scanning}: The CI hygiene job cannot pass if it keeps a \texttt{.env} file or key or certificate documents; also, it scans tracked files for private keys, AWS keys and GitHub tokens (it has no pattern for RunPod keys). The last time CI ran (run \#6) was before \texttt{.env} was committed; the file has since been untracked, so this rule no longer blocks the next CI run on \texttt{master}.
     \item \textbf{Data privacy}: The gathered scanning data is sent to the processing server via a local network. When in production, an HTTPS mode will need to be applied. Collected data can be processed and deleted via the API.
     \item \textbf{Cloud GPU security}: the RunPod pods are formed when they are needed and can only be used in a single operation; no data can be kept on the cloud GPU after.
@@ -218,7 +218,7 @@ answered by the app and server owner (D-111): a shared upload token, checked on 
 default). Eighteen unit tests cover them. Limits: the token is optional, so without it the server accepts everyone as
 before; the app's token field is part of an app version not yet tested on a phone; and the depth archive is unpacked
 without a limit on its unpacked size.
-% feature/ux-security and feature/server-token, merged on feature/integration only. TODO(team): has the committed RunPod key been rotated?
+% feature/ux-security and feature/server-token, merged on feature/integration only.
 
 \section{Current Limitations}
 \begin{enumerate}

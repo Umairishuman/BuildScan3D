@@ -973,8 +973,8 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       - [ ] **[new 2026-11-30] `_bash()` in `server/pipeline.py`:** both Windows Git Bash paths (line 60) hold a
         backspace character (0x08) where `\b` of `\bin\bash.exe` should be (checked byte by byte), so Git Bash is never found
         there and the server falls back to the `bash` on PATH (Umair; found 2026-11-30, not changed).
-      - [ ] **[new 2026-11-30] RunPod key committed 2026-10-18 is still in the git history** (report chapter 10): has it
-        been rotated? Not recorded anywhere.
+      - [x] 2026-12-01 RunPod key committed 2026-10-18 (still readable in the history of the public repository): **rotated**, as
+        Umair told Tayyab on 2026-12-01 (not checked by the agent).
       - [ ] **[new 2026-11-30] Drafts to review:** `report/final-eval/DEMO_SCRIPT.md`, `UAT_SHEET.md`, slides
         (private claude.ai deck, Tayyab has the link). Poster: v8 was submitted 2026-11-15 (`origin/docs/poster`, Zaid);
         whether the final needs a new one is not decided.

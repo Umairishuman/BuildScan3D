@@ -86,7 +86,7 @@ The GitHub Actions CI pipeline runs on pushes to non-\texttt{master} branches an
 
 The CD pipeline triggers on push to master (build artifacts) and on version tags (GitHub Release with APK and web bundle).
 
-CI passes on the feature branches. The failing runs on \texttt{master} are the CD workflow's hygiene job, which rejects a tracked \texttt{.env}. That file has since been untracked and ignored, and the key it held must still be rotated (NFR-S2, recorded as not met).
+CI passes on the feature branches. The failing runs on \texttt{master} are the CD workflow's hygiene job, which rejects a tracked \texttt{.env}. That file has since been untracked and ignored, and the key it held has since been rotated (NFR-S2).
 
 \begin{figure}[htbp]
 \centering
