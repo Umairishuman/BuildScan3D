@@ -10,6 +10,34 @@ import urllib.error
 
 SERVER = os.environ.get("BUILDSCAN_SERVER", "http://localhost:8000")
 
+
+def _upload_token():
+    """The server's shared token (D-111): BUILDSCAN_UPLOAD_TOKEN from the environment, else from the repo's .env."""
+    tok = os.environ.get("BUILDSCAN_UPLOAD_TOKEN", "").strip()
+    if tok:
+        return tok
+    env = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    try:
+        with open(env, encoding="utf8") as f:
+            for line in f:
+                key, _, val = line.strip().partition("=")
+                if key.strip() == "BUILDSCAN_UPLOAD_TOKEN":
+                    return val.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return ""
+
+
+UPLOAD_TOKEN = _upload_token()
+
+
+def request(url, data=None, method="GET"):
+    """urllib Request with the upload token header (needed on every POST when the server has a token)."""
+    req = urllib.request.Request(url, data=data, method=method)
+    if UPLOAD_TOKEN:
+        req.add_header("X-BuildScan-Token", UPLOAD_TOKEN)
+    return req
+
 YELLOW = "\033[33m"
 GREEN = "\033[32m"
 RED = "\033[31m"
@@ -21,7 +49,7 @@ RESET = "\033[0m"
 
 def api(method, path, data=None):
     url = f"{SERVER}{path}"
-    req = urllib.request.Request(url, method=method)
+    req = request(url, method=method)
     req.add_header("Content-Type", "application/json")
     body = json.dumps(data).encode() if data else None
     try:
@@ -353,7 +381,7 @@ def menu():
                         import urllib.parse
                         form_data = urllib.parse.urlencode({"dataset_name": ds["name"], "iterations": int(iters)}).encode()
                         url = f"{SERVER}/reprocess"
-                        req = urllib.request.Request(url, data=form_data, method="POST")
+                        req = request(url, data=form_data, method="POST")
                         req.add_header("Content-Type", "application/x-www-form-urlencoded")
                         try:
                             with urllib.request.urlopen(req, timeout=10) as resp:
@@ -422,7 +450,7 @@ def menu():
                         "iterations": int(iters),
                     }).encode()
                     url = f"{SERVER}/run-on-pod"
-                    req = urllib.request.Request(url, data=form_data, method="POST")
+                    req = request(url, data=form_data, method="POST")
                     req.add_header("Content-Type", "application/x-www-form-urlencoded")
                     try:
                         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -457,7 +485,7 @@ def menu():
                     idx = int(pick) - 1
                     if 0 <= idx < len(stuck):
                         jid = stuck[idx]["job_id"]
-                        req = urllib.request.Request(f"{SERVER}/jobs/{jid}/cancel", method="POST")
+                        req = request(f"{SERVER}/jobs/{jid}/cancel", method="POST")
                         try:
                             with urllib.request.urlopen(req, timeout=10) as resp:
                                 json.loads(resp.read())

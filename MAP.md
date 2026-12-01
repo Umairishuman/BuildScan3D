@@ -61,7 +61,7 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `requirements-system.txt` | System Python 3.10: `run_v8.py`, COLMAP wrappers, Metric3D |
 | `requirements-semantic.txt` | `semantic-env`: Grounding DINO, SAM, CLIP |
 | `pytest.ini`, `.coveragerc`, `ruff.toml` | Test / lint config |
-| `.env.example` | Template for `.env` (RunPod key, processing mode); `.env` is never committed |
+| `.env.example` | Template for `.env` (RunPod key, processing mode, upload token and size limit); `.env` is never committed |
 
 **Not in git (gitignored), on the RTX 3070 PC only:** `dataset/`, `saved_models/`, `outputs/`, `tools/colmap_dl/`
 (COLMAP 4.2 CUDA + vocabulary trees), `tools/cudnn9/`, `tools/splat-transform/` (npm, setup step 9), `nerfstudio-env/`, `semantic-env/` (section 9).
@@ -236,7 +236,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 
 | File | Does |
 |---|---|
-| `main.py` | FastAPI app: `/upload`, `/status`, `/jobs`, `/logs`, `/retry`, `/datasets`, `/reprocess`, `/download`, `/config`, `/health`; modes local / runpod / remote / dry_run. Logs devices that connect, uploads while they arrive and every failed request; answers the app's server search on UDP 8001 (D-057). Saves uploads as `dataset/scan_<NNN>_<id>` and answers with the scan number (D-065) |
+| `main.py` | FastAPI app: `/upload`, `/status`, `/jobs`, `/logs`, `/retry`, `/datasets`, `/reprocess`, `/download`, `/config`, `/health`; modes local / runpod / remote / dry_run. Logs devices that connect, uploads while they arrive and every failed request; answers the app's server search on UDP 8001 (D-057). Saves uploads as `dataset/scan_<NNN>_<id>` and answers with the scan number (D-065). Security (D-111): shared token `BUILDSCAN_UPLOAD_TOKEN` in header `X-BuildScan-Token` on every POST that changes something (open with a start-up warning when unset), `POST /config` only from 127.0.0.1 / ::1, dataset-name check on `/reprocess` and `/run-on-pod`, upload size limit `BUILDSCAN_MAX_UPLOAD_MB` (default 4096) |
 | `scan_numbers.py` | Scan numbers: every recording in `dataset/` numbered 1, 2, 3 in arrival order, register `dataset/.scan_numbers.tsv`; folders without capture files (e.g. `dataset/r061/` test logs) get no number; used by `main.py` and `scripts/buildscan` (D-065) |
 | `pipeline.py` | Local runner: `scripts/run_full.sh` (v9 pipeline, default since D-105; recipe `BUILDSCAN_RECIPE` v9 / auto), own tag per job, one GPU run at a time, done only on `=== all done`, optional auto-publish to R2 (`BUILDSCAN_AUTOPUBLISH`, #32). `BUILDSCAN_PIPELINE=v3` keeps the old fallback → prepare → COLMAP → splatfacto steps |
 | `runpod_client.py` | RunPod API: create pod from `umairishuman/buildscan-gpu:latest`, setup script (skipped if nerfstudio exists), SCP up, run, SCP down, always terminate, watchdog |
@@ -273,7 +273,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `viewer_shots.mjs` | Same-camera PNG screenshots of viewer bundles (default camera and the "Top" view) to compare an original and its compressed versions by eye (R-155) |
 | `viewer_perf.mjs` | Web viewer load time and frame times through the Chrome DevTools protocol (headless Chrome on the GPU): load, idle, drag, hover; frame intervals, long tasks, context losses, a screenshot (viewer lag fix 2026-11-26, R-143) |
 | `publish_scan.py` | Puts a run's web bundle + plan.png on the online site: R2 bucket `scans/<owner>/<capture>_<tag>/` + that owner's `index.json`; `unpublish` archives in the bucket, `list`; Python + boto3 (Linux and Windows), keys from `.env`; `--target dir:` for tests (D-076). Linux: `scripts/buildscan publish / unpublish / published` |
-| `jobs.bat` / `jobs.py` | Job manager CLI (list, watch, logs, retry, reprocess, mode) |
+| `jobs.bat` / `jobs.py` | Job manager CLI (list, watch, logs, retry, reprocess, mode); sends the upload token from the env or `.env` (D-111) |
 | `release.bat` | Bumps the app version and tags a release |
 | `run_train.bat`, `run_train_fast.bat`, `run_post.bat`, `run_post_fast.bat`, `run_viewer.bat` | [dead] first splatfacto runs on roomAttemptSadness (Sept/Oct 2026): ns-train / ns-eval / ns-export / ns-viewer with MSVC set up |
 
@@ -396,7 +396,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `tests/test_common_*.py`, `test_imu.py`, `test_fallback.py`, `test_relocalize_and_sfm.py` | Pipeline maths: capture loading, poses, IMU, fallback, SfM helpers |
 | `tests/test_process_dataset.py` | First-prototype script |
 | `tests/test_run_times.py` | `scripts/run_times.py`: times from the files, map log only for its own tag, hand values kept, every check (D-090) |
-| `tests/test_server_api.py`, `test_server_pipeline.py`, `test_runpod_client.py`, `test_scan_numbers.py` | Upload server, local runner, RunPod client, scan numbers |
+| `tests/test_server_api.py`, `test_server_security.py`, `test_server_pipeline.py`, `test_runpod_client.py`, `test_scan_numbers.py` | Upload server, its security checks (token, `/config` from the PC only, dataset names, size limit; D-111), local runner, RunPod client, scan numbers |
 | `tests/test_apk_checks.py` | APK / manifest checker and signing keys |
 | `tests/test_openings.py`, `tests/test_plan_export.py` | Wall-gap openings and the floor-plan export on synthetic rooms (#9, #12) |
 | `tests/test_publish_scan.py` | `publish_scan.py` against a folder bucket: index, owners, republish, unpublish to archive, refusals (D-076) |

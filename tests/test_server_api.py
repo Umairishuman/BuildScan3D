@@ -36,7 +36,12 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "start_runpod_pipeline_thread",
                         lambda job, api_key, gpu_type, iterations: started.runpod.append(
                             (job.job_id, api_key, gpu_type, iterations)))
-    return types.SimpleNamespace(client=TestClient(m.app), started=started, root=tmp_path)
+    # no token and the default size limit unless a test sets them (D-111); requests come from the PC itself, as
+    # POST /config is only accepted from 127.0.0.1
+    monkeypatch.delenv(m.TOKEN_ENV, raising=False)
+    monkeypatch.delenv(m.MAX_UPLOAD_ENV, raising=False)
+    return types.SimpleNamespace(client=TestClient(m.app, client=("127.0.0.1", 50000)), started=started,
+                                 root=tmp_path)
 
 
 def upload(api, files=None, **data):
