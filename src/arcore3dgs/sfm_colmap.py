@@ -54,6 +54,8 @@ ap.add_argument("--max_features", type=int, default=0, help="0 = 8192 SIFT / 409
 ap.add_argument("--enhance", default="none", choices=["none", "clahe", "level_clahe"],
                 help="find the features in contrast-enhanced copies of the keyframes (enhance.py; everything after the "
                      "extraction uses the originals)")
+ap.add_argument("--peak_threshold", type=float, default=0.0,
+                help="SIFT peak threshold, 0 = COLMAP's 0.00667; lower finds keypoints on plain walls (0.002: R-186)")
 ap.add_argument("--extract_args", default="", help='extra feature_extractor options, e.g. "--SiftExtraction.peak_threshold 0.002"')
 ap.add_argument("--retrieval", type=int, default=0,
                 help="> 0: also match each frame with its N most similar frames by vocabulary-tree "
@@ -148,7 +150,8 @@ if run("extract"):
            "--ImageReader.camera_params", f"{meta['fx']},{meta['fy']},{meta['cx']},{meta['cy']},0,0,0,0",
            "--FeatureExtraction.use_gpu", args.extract_gpu,
            *(["--FeatureExtraction.type", "ALIKED_N16ROT", "--AlikedExtraction.max_num_features", args.max_features or 4096]
-             if args.feature == "aliked" else ["--SiftExtraction.max_num_features", args.max_features or 8192]),
+             if args.feature == "aliked" else ["--SiftExtraction.max_num_features", args.max_features or 8192,
+                   *(["--SiftExtraction.peak_threshold", args.peak_threshold] if args.peak_threshold > 0 else [])]),
            *shlex.split(args.extract_args))
     if args.enhance != "none":
         shutil.rmtree(os.path.join(OUT, "images_feat"))      # made here, only needed for the extraction

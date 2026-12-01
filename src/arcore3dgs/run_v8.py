@@ -56,6 +56,9 @@ ap.add_argument("--frame_budget", type=int, default=1100,
 ap.add_argument("--weak_aliked", action="store_true",
                 help="--auto: when SfM with SIFT did not place the recording (sensor route), run SfM again with ALIKED "
                      "before the sensor path (D-121; off until the licence of the ALIKED weights is settled, OD-17)")
+ap.add_argument("--weak_sift", action="store_true",
+                help="--auto: when normal SfM does not place the recording, repeat it with a lower SIFT peak threshold "
+                     "(0.002, R-186) and keep the solution the gyroscope confirms more of")
 ap.add_argument("--sfm_args", default="", help='extra sfm_colmap.py args, e.g. "--retrieval 20" or "--feature aliked"')
 ap.add_argument("--init", default="fmvs", choices=["mono", "fmvs", "fmvs_mono"],
                 help="dense init: mono depth (12 s), fast PatchMatch on every 7th frame (fast_mvs.py), or both")
@@ -166,15 +169,27 @@ def run(stage, cmd, log=None, extra_env=None, soft=False):
 SENSOR_FAILED = os.path.join(OUT, "sensor_path_failed.txt")    # scan_quality.py reads it too; kept for a resumed run
 MIN_PLACED = 20                                              # cameras; below that there is nothing to train
 py, nspy = sys.executable, toolpaths.ns_cmd("python")   # nspy is a command list
-SIFT_FIRST = os.path.join(D, f"work_{args.tag}_sfm_sift")     # the SIFT solution, kept when ALIKED replaced it
-ALIKED_MARK = os.path.join(OUT, "sfm_aliked_retry.txt")      # a resumed run must go on with the ALIKED solution
-if STAGES.index(args.from_stage) <= STAGES.index("sfm") and os.path.exists(ALIKED_MARK):
-    os.remove(ALIKED_MARK)
-if os.path.exists(ALIKED_MARK):
-    args.sfm_args = (args.sfm_args + " --feature aliked").strip()
+SIFT_FIRST = os.path.join(D, f"work_{args.tag}_sfm_sift")     # the first SfM solution, kept when a retry replaced it
+# a resumed run must go on with the solution of the retry (file name and text of --weak_aliked as before)
+RETRY = "aliked" if args.weak_aliked else "sift" if args.weak_sift else ""
+RETRY_ARGS = {"aliked": "--feature aliked", "sift": "--peak_threshold 0.002"}
+RETRY_MARK = {k: os.path.join(OUT, f"sfm_{'aliked' if k == 'aliked' else 'lowpeak'}_retry.txt") for k in RETRY_ARGS}
+for k_, mark_ in RETRY_MARK.items():
+    if os.path.exists(mark_):
+        if STAGES.index(args.from_stage) <= STAGES.index("sfm"):
+            os.remove(mark_)
+        else:
+            args.sfm_args = (args.sfm_args + " " + RETRY_ARGS[k_]).strip()
 run("select", [py, os.path.join(HERE, "select_sharp.py"), "--dataset", D, "--out", W, "--window", str(args.window)]
     + (["--pose_free"] if args.pose_free else []))
-run("sfm", [py, os.path.join(HERE, "sfm_colmap.py"), "--work", W, "--out", S, "--pairs", "arcore"] + args.sfm_args.split())
+
+
+def sfm_cmd():
+    return [py, os.path.join(HERE, "sfm_colmap.py"), "--work", W, "--out", S, "--pairs", "arcore"] + args.sfm_args.split()
+
+
+# with a retry at hand, an SfM that gave no model at all is not the end either
+SFM_OK = run("sfm", sfm_cmd(), soft=bool(args.auto and RETRY and "--feature" not in args.sfm_args))
 
 
 def save_auto():
@@ -210,29 +225,73 @@ if args.auto:
         json.dump(timing, open(timing_file, "w"), indent=1)
 
     analysis = os.path.join(S, "analysis.json")
-    run("analyze", [py, os.path.join(HERE, "analyze_recording.py"), "--selection", W, "--model", S, "--out", analysis])
-    an = json.load(open(analysis))
-    if (args.weak_aliked and an["route"] != "normal SfM" and "--feature" not in args.sfm_args
-            and STAGES.index(args.from_stage) <= STAGES.index("analyze")):
-        AUTO["analysis_sift"] = {k: an[k] for k in ("placed", "placed_share", "hole_time_s", "labels", "route")}
-        # everything SfM wrote moves away (the undistorted images belong to the old calibration); gs_<tag> stays
+    analyze_cmd = [py, os.path.join(HERE, "analyze_recording.py"), "--selection", W, "--model", S, "--out", analysis]
+
+    def confirmed(model_dir):
+        """cameras whose rotation the gyroscope confirms (gyro_check.py, 2 deg); None when that cannot be measured"""
+        out_ = os.path.join(OUT, "gyro_check.json")
+        if os.path.exists(out_):
+            os.remove(out_)
+        subprocess.run([py, os.path.join(HERE, "gyro_check.py"), D, W, os.path.join(model_dir, "sparse", "0"), "--out", out_],
+                       cwd=ROOT, env=env)
+        if not os.path.exists(out_):
+            return None
+        g_ = json.load(open(out_))
+        return g_["frames"] - len(g_["flagged"])
+
+    def swap(src, dst):
+        """everything SfM wrote moves from src to dst (the undistorted images belong to its calibration); gs_<tag> stays"""
+        os.makedirs(dst, exist_ok=True)
+        for f_ in os.listdir(src):
+            if os.path.join(src, f_) != OUT:
+                shutil.move(os.path.join(src, f_), os.path.join(dst, f_))
+
+    an = None
+    if SFM_OK:
+        run("analyze", analyze_cmd)
+        an = json.load(open(analysis))
+    if (RETRY and (an is None or an["route"] != "normal SfM") and RETRY_ARGS[RETRY].split()[0] not in args.sfm_args
+            and "--feature" not in args.sfm_args and STAGES.index(args.from_stage) <= STAGES.index("analyze")):
+        if an is not None:
+            AUTO["analysis_sift"] = {k: an[k] for k in ("placed", "placed_share", "hole_time_s", "labels", "route")}
+        first_ok = confirmed(S) if an is not None and RETRY == "sift" else None
         shutil.rmtree(SIFT_FIRST, ignore_errors=True)
-        os.makedirs(SIFT_FIRST)
-        for f_ in os.listdir(S):
-            if os.path.join(S, f_) != OUT:
-                shutil.move(os.path.join(S, f_), os.path.join(SIFT_FIRST, f_))
-        args.sfm_args = (args.sfm_args + " --feature aliked").strip()
+        swap(S, SIFT_FIRST)
+        first_args = args.sfm_args
+        args.sfm_args = (args.sfm_args + " " + RETRY_ARGS[RETRY]).strip()
         args.from_stage = "sfm"                                     # a run resumed at analyze still needs this SfM
         t_sift, t_an = timing.get("sfm", 0), timing.get("analyze", 0)
-        open(ALIKED_MARK, "w").write("SfM repeated with ALIKED; SIFT solution in " + SIFT_FIRST + "\n")
-        run("sfm", [py, os.path.join(HERE, "sfm_colmap.py"), "--work", W, "--out", S, "--pairs", "arcore"] + args.sfm_args.split())
-        run("analyze", [py, os.path.join(HERE, "analyze_recording.py"), "--selection", W, "--model", S, "--out", analysis])
-        timing["sfm"] = round(timing["sfm"] + t_sift, 2)
-        timing["analyze"] = round(timing["analyze"] + t_an, 2)
+        what = "ALIKED" if RETRY == "aliked" else "a lower SIFT threshold"
+        open(RETRY_MARK[RETRY], "w").write(f"SfM repeated with {what}; first solution in {SIFT_FIRST}\n")
+        ok_ = run("sfm", sfm_cmd(), soft=an is not None) and run("analyze", analyze_cmd, soft=an is not None)
+        new = json.load(open(analysis)) if ok_ else None
+        why = ""
+        if not ok_:
+            why = "the repeated SfM failed"
+        elif an is not None and RETRY == "sift":
+            second_ok = confirmed(S)
+            AUTO["gyro_confirmed"] = dict(first=first_ok, retry=second_ok)
+            if first_ok is not None and second_ok is not None and second_ok < first_ok:
+                why = f"the gyroscope confirms fewer of its cameras ({second_ok}, first solution {first_ok})"
+            elif (first_ok is None or second_ok is None) and new["placed"] < an["placed"]:
+                why = f"it placed fewer keyframes ({new['placed']}, first solution {an['placed']})"
+        timing["sfm"] = round(timing.get("sfm", 0) + t_sift, 2)
+        timing["analyze"] = round(timing.get("analyze", 0) + t_an, 2)
         AUTO["sfm_sift_min"] = t_sift
-        AUTO["decisions"].append(
-            f"SfM repeated with ALIKED: SIFT placed {100 * an['placed_share']:.0f} % of the keyframes (D-121)")
-        an = json.load(open(analysis))
+        if why:
+            rejected = SIFT_FIRST + "_rejected"
+            shutil.rmtree(rejected, ignore_errors=True)
+            swap(S, rejected); swap(SIFT_FIRST, S)
+            args.sfm_args = first_args
+            os.remove(RETRY_MARK[RETRY])
+            AUTO["decisions"].append(f"SfM repeated with {what}, first solution kept: {why}")
+        else:
+            AUTO["decisions"].append(f"SfM repeated with {what}: " + ("the first SfM gave no model" if an is None else
+                                     f"SIFT placed {100 * an['placed_share']:.0f} % of the keyframes (" + (
+                                         "D-121" if RETRY == "aliked" else "R-186") + ")"))
+            an = new
+    if an is None:
+        sys.exit("stage sfm failed: no model, and it was already tried with the retry's options")
     AUTO["analysis"] = {k: an[k] for k in ("duration_s", "selected", "placed", "placed_share", "obs_median",
                                            "arcore_tracked", "hole_time_s", "labels", "route")}
     AUTO["analysis"]["windows"] = label_string(an)

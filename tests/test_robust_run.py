@@ -170,9 +170,19 @@ def val(k): return a[a.index(k) + 1]
 def put(p, obj):
     os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(obj, open(p, "w"))
 N = int(os.environ.get("PLACED", "900"))
+low = "--peak_threshold" in a
 if name == "sfm_colmap" and "--stage" not in a:
-    put(os.path.join(val("--out"), "sparse", "0", "who.json"), "sfm")
+    if ("low" if low else "first") in os.environ.get("NO_MODEL", "").split(","):
+        sys.exit(1)
+    put(os.path.join(val("--out"), "sparse", "0", "who.json"), "low" if low else "sfm")
+elif name == "gyro_check":
+    g = json.loads(os.environ.get("GYRO", "{}")).get(json.load(open(os.path.join(a[2], "who.json"))))
+    if g is not None:
+        put(val("--out"), dict(frames=1000, flagged=["x"] * (1000 - g)))
 elif name == "analyze_recording":
+    who = os.path.join(val("--model"), "sparse", "0", "who.json")
+    if json.load(open(who)) == "low":
+        N = int(os.environ.get("PLACED_LOW", N))
     put(val("--out"), dict(route=os.environ.get("ROUTE", "normal SfM"), placed=N, selected=1000, placed_share=N / 1000,
         hole_time_s=0, duration_s=100, labels=dict(textured=10, weak=int(os.environ.get("WEAK", "0"))), obs_median=100,
         arcore_tracked=1.0, windows=[dict(label="textured")] * 10))
@@ -191,7 +201,7 @@ def v8(tmp_path):
     for f in ("run_v8.py", "common.py"):
         shutil.copy(os.path.join(SRC, f), src / f)
     for f in ("select_sharp", "sfm_colmap", "analyze_recording", "sensor_path", "densify_frames", "export_nerfstudio", "mono_prior",
-              "sfm_scale_check", "plane_seg", "blur_motion", "fast_mvs", "mono_init", "geo_splatfacto", "ns_export"):
+              "gyro_check", "sfm_scale_check", "plane_seg", "blur_motion", "fast_mvs", "mono_init", "geo_splatfacto", "ns_export"):
         (src / (f + ".py")).write_text(FAKE_V8)
     (src / "toolpaths.py").write_text("import os, sys\n\n\ndef ns_cmd(n):\n"
                                       "    h = os.path.dirname(os.path.abspath(__file__))\n"
@@ -281,6 +291,65 @@ def test_stages_without_a_fallback_fail(v8, stage):
 def test_a_stopped_stage_is_no_failure_to_work_around(v8):
     p, calls = v8(ROUTE="sensor path", FAIL="sensor_path", RC="143", PLACED="400")
     assert p.returncode != 0 and not any(c[0] == "geo_splatfacto" for c in calls)
+
+
+def who(v8):
+    return json.loads((v8.sfm / "sparse" / "0" / "who.json").read_text())
+
+
+WEAK = dict(ROUTE="sensor path", PLACED="400", FAIL="sensor_path")   # the sensor path fails, so SfM's own model stays visible
+
+
+def test_weak_sift_keeps_the_retry_the_gyro_confirms(v8):
+    p, _ = v8("--weak_sift", PLACED_LOW="600", GYRO='{"sfm": 300, "low": 420}', **WEAK)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "low" and (v8.model / "sfm_lowpeak_retry.txt").exists()
+    auto = json.loads((v8.model / "auto.json").read_text())
+    assert auto["gyro_confirmed"] == dict(first=300, retry=420) and auto["analysis"]["placed"] == 600
+    _, calls = v8("--weak_sift", "--from_stage", "export", **WEAK)        # resumed: goes on with the retry's options
+    assert who(v8) == "low" and not any(c[0] == "sfm_colmap" for c in calls)
+
+
+def test_weak_sift_puts_the_first_solution_back_when_the_gyro_disagrees(v8):
+    # more frames placed, but fewer of them right
+    p, _ = v8("--weak_sift", PLACED_LOW="900", GYRO='{"sfm": 300, "low": 250}', **WEAK)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "sfm" and not (v8.model / "sfm_lowpeak_retry.txt").exists()
+    auto = json.loads((v8.model / "auto.json").read_text())
+    assert any("first solution kept" in d for d in auto["decisions"]) and auto["analysis"]["placed"] == 400
+
+
+@pytest.mark.parametrize("placed_low, expected", [("600", "low"), ("200", "sfm")])
+def test_weak_sift_without_a_gyro_compares_the_placed_frames(v8, placed_low, expected):
+    p, _ = v8("--weak_sift", PLACED_LOW=placed_low, **WEAK)
+    assert p.returncode == 0 and who(v8) == expected
+
+
+def test_weak_sift_keeps_the_first_solution_when_the_retry_fails(v8):
+    p, _ = v8("--weak_sift", NO_MODEL="low", **WEAK)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "sfm"
+
+
+def test_weak_sift_is_tried_when_the_first_sfm_gives_no_model(v8):
+    p, _ = v8("--weak_sift", NO_MODEL="first", PLACED_LOW="600", **WEAK)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "low"
+
+
+def test_weak_sift_fails_when_both_give_no_model(v8):
+    p, calls = v8("--weak_sift", NO_MODEL="first,low", **WEAK)
+    assert p.returncode != 0 and not any(c[0] == "geo_splatfacto" for c in calls)
+
+
+def test_weak_sift_is_not_used_on_a_textured_room(v8):
+    p, calls = v8("--weak_sift")
+    assert p.returncode == 0 and sum(c[0] == "sfm_colmap" and "--stage" not in c for c in calls) == 1
+
+
+def test_sfm_without_a_model_still_fails_without_the_retry(v8):
+    p, _ = v8(NO_MODEL="first")
+    assert p.returncode != 0 and "stage sfm failed" in p.stderr
 
 
 def write_exposure(ds, ms):
