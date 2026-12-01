@@ -263,7 +263,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
       // Spark recommends antialias off (splats are already smooth) and handles sorting itself. Pixel ratio capped at
       // 1.5: splat cost grows with the pixel count (2x = 4x the pixels on high-DPI screens).
       const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.setPixelRatio(parseLodConfig(window.location.search).ratio ?? Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(container.clientWidth, container.clientHeight);
       container.innerHTML = "";
       container.appendChild(renderer.domElement);

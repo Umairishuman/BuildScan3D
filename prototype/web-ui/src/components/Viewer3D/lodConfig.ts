@@ -13,6 +13,7 @@
  *   &lodInflate=1               soften instead of fading out far splats
  *   &lodTraverse=standard       how Spark walks the LoD tree (default dynamic when LoD is on: it halved the frame time, R-166)
  *   &lodKnob=scale | count      what ?lod=auto changes: the smallest splat size (default) or the splat count
+ *   &pixelRatio=0.75            render resolution (default: the screen's, at most 1.5); lower = faster on a weak GPU
  *   &stats=1                    small readout of frame time and splats drawn (also window.__bsStats())
  */
 export type LodMode = "off" | "on" | "quality" | "auto";
@@ -26,6 +27,8 @@ export interface LodConfig {
   inflate?: boolean;
   traverse: "dynamic" | "standard";
   knob: "scale" | "count";
+  /** Render pixel ratio override (testing; default min(devicePixelRatio, 1.5)). */
+  ratio?: number;
   stats: boolean;
 }
 
@@ -48,6 +51,7 @@ export function parseLodConfig(search: string): LodConfig {
     inflate: q.get("lodInflate") === "1" ? true : undefined,
     traverse: q.get("lodTraverse") === "standard" ? "standard" : "dynamic",
     knob: q.get("lodKnob") === "count" ? "count" : "scale",
+    ratio: num(q.get("pixelRatio"), 0.25, 2),
     stats: q.get("stats") === "1",
   };
 }

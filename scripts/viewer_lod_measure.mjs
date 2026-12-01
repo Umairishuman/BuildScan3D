@@ -1,0 +1,93 @@
+// Does level of detail change what the measuring tool reports? (R-166; the project promises <= 5 % against tape, NFR6)
+//   node scripts/viewer_lod_measure.mjs "<label>=<query>" ["<label>=<query>" ...]   (bundle: BUNDLE env, default b008_v2_sog_f00)
+// For each setting: load the viewer (&stats=1), settle, put the camera at the viewer's default pose turned by 0 and 180
+// degrees, switch measuring on (key M), click six fixed pairs of screen points and read the distance the viewer reports
+// ("<name>: 1.23 m"). The same pairs under LoD off and under LoD settings are then compared in the printed table (cm).
+// A viewer server must run on 127.0.0.1:4173 (VIEWER=... to change). Window 1600 x 900.
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const settings = process.argv.slice(2);
+const bundle = process.env.BUNDLE || "b008_v2_sog_f00";
+const BASE = process.env.VIEWER || "http://127.0.0.1:4173";
+const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PAIRS = [[[500, 400], [900, 400]], [[600, 300], [1000, 500]], [[700, 350], [700, 550]], [[450, 450], [1100, 450]], [[800, 300], [800, 600]], [[550, 350], [950, 350]]];
+
+async function one(label, query) {
+  const port = 9300 + Math.floor(Math.random() * 500);
+  const prof = mkdtempSync(join(tmpdir(), "vlodm-"));
+  const chrome = spawn(CHROME, [`--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--headless=new", "--window-size=1600,900",
+    "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run", "about:blank"], { stdio: "ignore" });
+  let ws, id = 0; const pending = new Map();
+  try {
+    let wsUrl;
+    for (let i = 0; i < 60 && !wsUrl; i++) {
+      try { wsUrl = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page")?.webSocketDebuggerUrl; } catch {}
+      if (!wsUrl) await sleep(250);
+    }
+    ws = new WebSocket(wsUrl);
+    await new Promise((r) => (ws.onopen = r));
+    ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.rej(new Error(d.error.message)) : p.res(d.result); } };
+    const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
+    const evalJs = async (expr) => (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result?.value;
+    await send("Page.enable"); await send("Runtime.enable");
+    await send("Page.navigate", { url: `${BASE}/viewer/run-${bundle}?${query}&stats=1` });
+    const t0 = Date.now(); let ok = false;
+    while ((Date.now() - t0) / 1000 < 300) {
+      await sleep(300);
+      const st = await evalJs(`(() => { const b = document.body?.innerText || ""; return { l: /Loading Gaussian splat scan|Loading scan…|Loading the scan…|Downloading scan…|Preparing the splats…/.test(b), c: !!document.querySelector("canvas"), h: typeof window.__bsView === "function" }; })()`);
+      if (st?.c && st.h && !st.l) { ok = true; break; }
+    }
+    if (!ok) return { label, error: "did not load" };
+    const settle = async () => {
+      let last = -1, same = 0;
+      for (let i = 0; i < 60 && same < 3; i++) { await sleep(500); const d = await evalJs(`window.__bsStats().drawn`); same = d === last ? same + 1 : 0; last = d; }
+      await sleep(1000);
+    };
+    await settle();
+    const pose = JSON.parse(await evalJs(`JSON.stringify(window.__bsPose())`));
+    const [px, py, pz] = pose.pos; const [dx, dy, dz] = pose.dir;
+    const key = async (k) => { await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, text: k }); await send("Input.dispatchKeyEvent", { type: "keyUp", key: k }); };
+    const click = async ([x, y]) => {
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+      await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
+      await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
+    };
+    const out = [];
+    for (const yaw of [0, 180]) {
+      const a = (yaw * Math.PI) / 180;
+      const d = [dx * Math.cos(a) + dz * Math.sin(a), dy, -dx * Math.sin(a) + dz * Math.cos(a)];
+      await evalJs(`window.__bsView(${JSON.stringify([px, py, pz])}, ${JSON.stringify([px + d[0], py + d[1], pz + d[2]])})`);
+      await settle();
+      await key("m");
+      await sleep(400);
+      for (const [p1, p2] of PAIRS) {
+        await click(p1); await sleep(900);
+        await click(p2); await sleep(900);
+        const txt = await evalJs(`document.body.innerText`);
+        const m = /: (\d+\.\d\d) m · click a new first point/.exec(txt || "");
+        out.push(m ? Number(m[1]) : null);
+        await evalJs(`(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return 1; })()`);
+      }
+      await key("m");                       // measuring off before the next pose
+      await sleep(400);
+    }
+    return { label, distances: out };
+  } finally { try { ws?.close(); } catch {} chrome.kill(); await sleep(500); try { rmSync(prof, { recursive: true, force: true }); } catch {} }
+}
+
+const results = [];
+for (const s of settings) {
+  const i = s.indexOf("=");
+  try { results.push(await one(s.slice(0, i), s.slice(i + 1))); } catch (e) { results.push({ label: s, error: e.message }); }
+}
+const ref = results[0]?.distances;
+console.log("setting".padEnd(14), "distances in m (12 pairs: 6 at yaw 0, 6 at yaw 180)", ref ? "   max |diff| to the first setting, cm" : "");
+for (const r of results) {
+  if (r.error) { console.log(r.label.padEnd(14), r.error); continue; }
+  const diff = ref && r !== results[0] ? Math.max(...r.distances.map((d, i) => (d == null || ref[i] == null ? 0 : Math.abs(d - ref[i]) * 100))).toFixed(1) : "";
+  console.log(r.label.padEnd(14), r.distances.map((d) => (d == null ? "  -  " : d.toFixed(2))).join(" "), "  ", diff);
+}
