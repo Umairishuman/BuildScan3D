@@ -204,7 +204,9 @@ export function bundleToProject(ref: BundleRef, scan: ScanInfo, src: BundleSourc
     scansCount: 1,
     gaussianCount: splats.toLocaleString("en-US"),
     accuracy:
-      scan.ceiling_height != null
+      scan.scale_verified === false
+        ? "Sizes not verified: they may be wrong"
+        : scan.ceiling_height != null
         ? `Ceiling ${scan.ceiling_height.toFixed(2)} m auto-measured (no tape check)`
         : scan.open_top
           ? "No roof: wall height only (no tape check)"

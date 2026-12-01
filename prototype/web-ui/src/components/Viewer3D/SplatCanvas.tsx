@@ -120,6 +120,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
     const [measureStep, setMeasureStep] = useState<1 | 2>(1);
     // The last finished measurement, shown in the prompt (the list may be closed, e.g. on a phone).
     const [lastResult, setLastResult] = useState<string | null>(null);
+    const [sizesUnverified, setSizesUnverified] = useState(false);
     // The controls hint shows until the visitor first drags / scrolls / presses a key in the view, then hides.
     const [hintVisible, setHintVisible] = useState(true);
     const coarsePointer = useSyncExternalStore(subscribeCoarse, isCoarse, () => false);
@@ -309,6 +310,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             if (!res.ok) throw new Error(`scan.json: HTTP ${res.status}`);
             const scan: ScanInfo = await res.json();
             if (disposed) return;
+            setSizesUnverified(scan.scale_verified === false);
             for (const g of scan.groups) {
               const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key) });
               scene.add(mesh);
@@ -628,6 +630,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
               : lastResult
                 ? `${lastResult} · click a new first point`
                 : "Measuring: click the first point on the scan"}
+            {sizesUnverified && <span className="text-amber-200"> · sizes of this scan are not verified</span>}
             <span className="hidden sm:inline font-medium opacity-80"> · {measureStep === 2 ? "Esc drops the first point" : "Esc to stop"}</span>
           </div>
         )}
