@@ -182,3 +182,8 @@ R-184	newRoomAttemptSadness		2026-12-01	Tayyab (agent)	RTX 3070 PC	done		2026-12
 R-185	newRoomAttemptSadness		2026-12-01	Tayyab (agent)	RTX 3070 PC	done		2026-12-01 19:07	2026-12-01 19:09	1.5																							TRAINING	Zaid's webc stage on Windows, sandbox copy of R-136
 R-186	scan_009_057ed3beb4fc		2026-12-01	Tayyab (agent)	RTX 3070 PC	done		2026-12-01 20:27	2026-12-01 21:26	58.4																							TRAINING	SfM only, five SIFT variants; level_clahe + peak 0.002 matches well, but its model is globally wrong (R-191)
 R-191	scan_009_057ed3beb4fc		2026-12-01	Tayyab (agent)	RTX 3070 PC	done		2026-12-01 21:47	2026-12-01 22:05																								TRAINING	CPU SfM: gravity, gyro-gated pairs, known rotations; inconclusive, stopped by Tayyab; exact start not recorded (file times)
+R-187	newRoomAttemptSadness		2026-12-01	Tayyab (agent)	RTX 3070 PC	stopped		2026-12-01 21:26	2026-12-01 23:45																								TRAINING	control stopped in mapping; time not recorded (paused from 21:40)
+R-188	newRoomAttemptSadness		2026-12-01	Tayyab (agent)	RTX 3070 PC	stopped		2026-12-01 23:45	2026-12-02 00:10	25.1																							TRAINING	stopped by Tayyab in sfm
+R-189	scan_009_057ed3beb4fc		2026-12-01	Tayyab (agent)	RTX 3070 PC	stopped																											TRAINING	cancelled before the start, not run; time not recorded
+R-190	scan_009_057ed3beb4fc		2026-12-01	Tayyab (agent)	RTX 3070 PC	stopped																											TRAINING	not started; time not recorded
+R-192	scan_009_057ed3beb4fc		2026-12-01	Tayyab (agent)	RTX 3070 PC	done		2026-12-01 23:47	2026-12-02 00:08																								TRAINING	CPU cameras: look-alike places, clean pieces; exact start not recorded

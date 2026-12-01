@@ -1578,3 +1578,9 @@ plan updated (detect path holes; hole-aware loop checks).
 - Next: resume or cancel the queue (R-189 as queued would repeat the 1 s mistake); positions with R-145's rotations held and R-186's pairs.
 - `report/` moved to `docs/report/` (D-127, Tayyab: "move redundant report stuff into docs"); paths updated, report PDF rebuilt.
 - Next: the team's review (STATUS), then the final PDF.
+
+## 2026-12-02 (00:10) · Tayyab (agent, `feature/robust-capture`)
+
+- Queue resumed 23:45 ("ok resume": R-188 first, R-189 cancelled), stopped 00:10 ("ok stop"). R-188 stopped in SfM, R-187 and R-190 not run.
+- R-192: scan_009's matches tie look-alike places together (110 s, 150 s); without them SfM pieces agree to about 1 px, eight pieces, not joined.
+- Next: R-188 (`--from sfm`) before the freeze; join the pieces; report raw next to aligned PSNR.
