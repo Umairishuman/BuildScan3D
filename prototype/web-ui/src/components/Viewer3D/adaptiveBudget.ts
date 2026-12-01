@@ -62,6 +62,14 @@ export class BudgetController {
     this.count = Math.min(this.o.max, Math.max(this.o.min, start));
   }
 
+  get atMin(): boolean {
+    return this.count <= this.o.min * 1.0001;
+  }
+
+  get atMax(): boolean {
+    return this.count >= this.o.max * 0.9999;
+  }
+
   /** One frame. `dtMs` = time since the previous frame, `moving` = the camera moved. Returns the new budget if it changed, else null. */
   frame(dtMs: number, moving: boolean): number | null {
     if (!moving || !(dtMs > 0) || dtMs > 250) return null;   // rest, or a hidden tab / stall: not a measure of the load

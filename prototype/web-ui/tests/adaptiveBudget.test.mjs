@@ -68,6 +68,16 @@ test("a cut happens within one window of frames (about 0.6 s of dragging at 50 m
   assert.equal(changedAt, DEFAULT_BUDGET.window);
 });
 
+test("atMin / atMax tell when the level is at a limit", () => {
+  const c = new BudgetController(1_000_000, { min: 500_000, max: 2_000_000 });
+  assert.equal(c.atMin, false);
+  windows(c, 40, 3);
+  assert.equal(c.atMin, true);
+  const d = new BudgetController(1_000_000, { min: 500_000, max: 2_000_000 });
+  windows(d, 16.7, 40);
+  assert.equal(d.atMax, true);
+});
+
 test("the start value is kept inside [min, max]", () => {
   assert.equal(new BudgetController(1).count, DEFAULT_BUDGET.min);
   assert.equal(new BudgetController(1e9).count, DEFAULT_BUDGET.max);
