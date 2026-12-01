@@ -967,7 +967,13 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       - [ ] **[new 2026-12-01] Umair: run `master`'s `layout.py` on scan #6** (R-158's model): the L-shape is expected, not tested.
       - [ ] **[new 2026-12-01] App part of `feature/ux-security`:** held back (D-126); revert the "app held" commit together with
         #50 after a phone test (MERGE_NOTE, "The app").
-      - [ ] **[new 2026-12-01] A full run of the merged code from the raw video** has not been done.
+      - [ ] **[new 2026-12-01] A full run of the merged code from the raw video** has not been done (R-188, queued).
+      - [x] 2026-12-01 Recording checked before the run, failed stages no longer throw the model away, sizes marked unverified when
+        the scale is doubtful (D-128; unit tests, damaged copies of scan_009, browser; not yet in a full run, not on a phone).
+      - [ ] **[new 2026-12-01] Lighting and low texture** (D-128): R-186, R-187, R-189, R-190 running / queued; a dim, a bright-window and a
+        plain-walled recording with one taped wall each are needed, no recording we have is dark or overexposed.
+      - [ ] **[new 2026-12-01] Umair: show `capture_gate.py`'s reason in the app** (exit code 3 of `run_full.sh`; the lines start with
+        "capture check STOP:"): the server only reports the failed stage.
       - [ ] **[new 2026-12-01] Final report and presentation drafts** (`docs/final-submission/`): the team reads them, inserts
         Form 10 (signed) and Form 13, the supervisor meetings since 2026-10-19, and confirms the mid feedback wording, the
         AI disclosure and the change record. Report due 2026-12-06 23:59 as `FYP1-FinalReport-F26-115-BuildScan3D.pdf`.

@@ -1566,5 +1566,10 @@ plan updated (detect path holes; hole-aware loop checks).
 - The agent read five FYP mails in the connected mailbox (Umair's) for the feedback and the deadline without asking first; Tayyab
   objected and it stopped. Nothing was sent or changed.
 - Extra worktrees `../FYP-ux` and `../FYP-int` removed at Tayyab's request; their branches stay (`feature/ux-security`, `docs/final-report`).
+- `feature/robust-capture` (Tayyab: "start 1-8", D-128): `capture_gate.py`, fault-tolerant `run_full.sh` / `run_v8.py`, COLMAP matcher
+  retry, `scan_quality.py` and "sizes not verified" in the viewer (checked in the browser on scan_009, newRoom and a bundle without
+  labels), `--weak_sift`, `--recorded_exposure`, `relight.py`; new tests (24 of the first 56 in `test_robust_run.py` fail on the old
+  code). Runs R-186 (running), R-187 - R-190 (queued). Five damaged copies of scan_009 refused in 1 - 6 s.
+- Problem: COLMAP's matcher aborts on a pair with almost no matches ("Check failed ... 4 vs. 5", R-186): retried, finished pairs kept.
 - `report/` moved to `docs/report/` (D-127, Tayyab: "move redundant report stuff into docs"); paths updated, report PDF rebuilt.
 - Next: the team's review (STATUS), then the final PDF.

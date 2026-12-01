@@ -1267,6 +1267,20 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Muhammad Tayyab ("move redundant report stuff into docs", 2026-12-01). The path in the shared part of CLAUDE.md was updated
   with it; Umair and Zaid have not confirmed that line yet. **Status:** Active.
 
+## D-128 · 2026-12-01 · Robustness work before the freeze: edge cases, lighting, low texture (items 1 - 8)
+
+- **Decision:** on `feature/robust-capture`: (1) check the recording before the run and stop only unusable ones, (2) a failed
+  stage after the model no longer ends the run and the sensor path falls back to SfM, (3) tests with damaged recordings, (4) sizes
+  marked unverified when the scale is doubtful, (5) low texture without ALIKED, (6) lighting test under simulated light,
+  (7) recorded exposure in the blur model, (8) a full run of newRoomAttemptSadness. What has not passed by the freeze of
+  2026-12-03 stays off by default (`--weak_sift`, `--enhance`, `--recorded_exposure` are off).
+- **Why:** Tayyab: "we need to work on functional requirements so they are all met, lighting variation, low texture surfaces, and
+  edge cases must be dealt with immediately".
+- **Evidence:** TRAINING R-186 - R-190 (running on 2026-12-01). Item 5 is judged by the frames the gyroscope confirms, not by placed
+  frames as first proposed: ALIKED on scan_009 places 85.1 % and 52.8 % are confirmed.
+- **Not decided here:** ALIKED's licence (OD-17), the server's recipe (OD-16), whether the new options become defaults.
+- **By:** Muhammad Tayyab ("start 1-8", 2026-12-01, on the agent's list). **Status:** Active.
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |

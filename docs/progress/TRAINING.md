@@ -232,6 +232,11 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-183 | 2026-12-01 | Layout: our rule (R-180) + Umair's phantom-wall fix (R-159) together, nine models | 3070 | 17:59 → 18:35 (35.6 min) | Umair's fix as pushed opens R-146's closed room; 5 of 9 identical | Rejected as it is |
 | R-184 | 2026-12-01 | Layout: the phantom-wall test applied later, nine models | 3070 | 18:35 → 19:07 (32.0 min) | 8 of 9 identical, scan_009 loses a false piece; scan #6 not tested | Kept (D-126) |
 | R-185 | 2026-12-01 | Zaid's `webc` stage on Windows (R-136's model, sandbox copy) | 3070 | 19:07 → 19:09 (stage 37 s) | two Windows bugs fixed; 9.92 MB, 43.71 dB | Kept |
+| R-186 | 2026-12-01 | scan_009 SfM only: SIFT on contrast-enhanced copies (CLAHE) and / or a lower peak threshold (low texture, dim light) | 3070 | (running) | | |
+| R-187 | 2026-12-01 | newRoomAttemptSadness under simulated light (dim, exposure jumps, colour cast, overexposed), SfM only | 3070 | (running) | | |
+| R-188 | 2026-12-01 | newRoomAttemptSadness: first full run of the merged code from the raw video, with `--weak_sift --recorded_exposure` and the fault-tolerant stages (`auto7`) | 3070 | (queued after R-187) | | |
+| R-189 | 2026-12-01 | scan_009: `--auto --weak_sift` from the raw video (`auto8`) | 3070 | (queued) | | |
+| R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | (queued) | | |
 
 ## Runs
 
@@ -5389,3 +5394,78 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   p95 6.7 mm (R-182: 9.93 MB, 43.72 dB); `scan.json` points to the `.sog` files, the `.spz` are in `web_spz/`, exit 0.
 - **Verdict:** kept.
 
+### R-186 · 2026-12-01 · scan_009, SfM only: SIFT with contrast-enhanced feature images (CLAHE) and / or a lower peak threshold
+
+- **Who / machine:** Tayyab (agent; Tayyab: "start 1-8", item 5) · RTX 3070 PC (in use for other things)
+- **Branch / commit:** `feature/robust-capture` (`sfm_colmap.py --enhance / --extract_args`, `enhance.py`, new)
+- **Dataset:** scan_009_057ed3beb4fc, the 894 keyframes of R-142 (`work_e1vis`)
+- **Command(s):** `dataset/night_r186.sh`: `sfm_colmap.py --pairs arcore --retrieval 20 --stage {extract, match, map}` five times
+  (control; `--enhance clahe`; peak threshold 0.002 instead of 0.00667; both; `level_clahe` + peak), then
+  `dataset/sfm_probe_r186.py`
+- **Goal:** does SIFT place more of a low-texture recording without ALIKED's unclear licence (OD-17)? Judged by the frames whose
+  rotation the gyroscope confirms (frame score <= 2 deg, `gyro_check.py`), not by placed frames: measured before this run on
+  the same keyframes, R-135's SIFT model places 409 (45.7 %), 337 of them gyro-confirmed (37.7 %); R-145's ALIKED model places
+  761 (85.1 %), 472 confirmed (52.8 %). The gyro checks rotation within 1 s only, not position or scale.
+- **Start → end:** (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-187 · 2026-12-01 · newRoomAttemptSadness under simulated light, SfM only (lighting test)
+
+- **Who / machine:** Tayyab (agent; "start 1-8", item 6) · RTX 3070 PC (in use for other things)
+- **Branch / commit:** `feature/robust-capture` (`relight.py`, new)
+- **Dataset:** newRoomAttemptSadness, the 1005 keyframes of R-136 / R-142 (`work_e1vis`); copies and results on C: in
+  `dataset/relight_r187/` (the room itself is on G:, 10.9 GB free)
+- **Command(s):** `dataset/night_r187.sh` (after R-186): `relight.py --mode dim | jumps | cast | blown` (dim: -2.5 stops with noise;
+  jumps: +-1.25 stops every 8 s and -2 stops in the second half; cast: warm - cold every 20 s; blown: +1.75 stops every other
+  6 s), then `sfm_colmap.py --pairs arcore --retrieval 20 --stage {extract, match, map}` on a control (original images) and the
+  four copies, and on dim / jumps again with SIFT peak threshold 0.002; `sfm_probe_r186.py`, `sfm_compare.py` against R-136
+- **Goal:** what does changing light do to the cameras? No recording we have is dark or overexposed (quality.csv of four
+  recordings, 2026-12-01: no frame under the app's "too dark" limit of 35). A simulation: no longer exposure, no shadows, no
+  lamp glare; it does not replace a dim recording.
+- **Start → end:** (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-188 · 2026-12-01 · newRoomAttemptSadness: the merged code from the raw video, everything new switched on (`auto7`)
+
+- **Who / machine:** Tayyab (agent; "start 1-8", item 8) · RTX 3070 PC (in use for other things)
+- **Branch / commit:** `feature/robust-capture` @ eb9c73a or later
+- **Dataset:** newRoomAttemptSadness; the work folders are junctions to `dataset/r188/` on C:
+- **Command(s):** `dataset/night_r188.sh`: `scripts/run_full.sh dataset/newRoomAttemptSadness auto7 -- --auto --weak_sift
+  --recorded_exposure --split offpath_test_auto1.txt`, `eval_align.py`, `tape_check.py`
+- **Goal:** nothing got worse on a good room: R-136 25.33 dB on the same held-out frames, tape -1.86 %. Also the first run of the
+  merged code from a raw video (STATUS: not done since the merge of 2026-12-01). The room has no `camera.csv`, so the recorded
+  exposure cannot change it; `--weak_sift` only acts when normal SfM does not place the recording.
+- **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-189 · 2026-12-01 · scan_009: `--auto --weak_sift` from the raw video (`auto8`)
+
+- **Who / machine:** Tayyab (agent; item 5) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` @ eb9c73a or later
+- **Dataset:** scan_009_057ed3beb4fc, raw video, R-128's split
+- **Command(s):** `dataset/night_r188.sh`: `scripts/run_full.sh dataset/scan_009_057ed3beb4fc auto8 -- --auto --weak_sift --split
+  s10_test.txt`, `eval_align.py`
+- **Goal:** the low-texture recording without ALIKED, end to end: R-135 (SIFT) 23.07, R-145 (ALIKED) 25.68 on the 61 common frames
+- **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-190 · 2026-12-01 · scan_009: training with the recorded exposure times on R-145's cameras (`auto9`)
+
+- **Who / machine:** Tayyab (agent; item 7) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` @ eb9c73a or later
+- **Dataset:** scan_009_057ed3beb4fc; cameras, priors and start cloud copied from R-145 (`work_auto4_sfm`)
+- **Command(s):** `dataset/night_r188.sh`: `blur_motion.py --exposure 0.01999 --per_frame_exposure`, then `run_full.sh ... auto9 --from
+  train -- --auto --recorded_exposure` (`SEMANTICS=0`), `eval_align.py`
+- **Goal:** only the exposure differs from R-145 (25.68): the phone's recorded times (median 20.0 ms) instead of 1/45 s for every frame
+- **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**

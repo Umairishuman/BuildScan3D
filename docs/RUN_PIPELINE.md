@@ -64,6 +64,14 @@ screen -r bs-server                                # watch it; leave with Ctrl+A
 ~/.local/bin/micromamba run -n bs-system python src/arcore3dgs/check_capture.py dataset/scan_<id>
 ```
 
+`run_full.sh` runs the short check `capture_gate.py` by itself (6 - 11 s on our recordings): it stops with exit code 3 and the
+reason when no model can come out (no / cut-off / black / frozen video, under 5 s, no camera poses, disk full) and only warns
+about the rest (dark, overexposed, changing light, lost tracking). `CAPTURE_CHECK=0` skips it.
+
+After the model exists a failed stage no longer ends the run: the web bundle is always made, and what went wrong is in
+`gs_<tag>/run_warnings.txt`, at the end of the log and in the scan's warnings. `gs_<tag>/quality.json` says whether the sizes
+can be trusted (`ok` / `doubtful` / `unknown`; `ok` is not a tape check).
+
 It must end with `OVERALL: READY TO PROCESS`. Warnings (short video, bad IQA, missing `camera.csv`) do not stop a run
 but explain weak results. Always use `micromamba run` (it activates the env, which puts ffmpeg / ffprobe on the PATH).
 

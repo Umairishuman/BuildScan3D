@@ -114,6 +114,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `toolpaths.py` | Where COLMAP and the nerfstudio env live on Windows (old layout) or Linux (micromamba envs); `BUILDSCAN_COLMAP` / `BUILDSCAN_NS_ENV` / `BUILDSCAN_MAMBA` override; `ns_cmd()` runs nerfstudio programs inside the activated `bs-ns` env on Linux (needed for gsplat); directory link helpers. Used by `run_v8.py`, `sfm_colmap.py`, `fast_mvs.py`, `mvs_init.py`, `colmap_mvs.py` | **[v9]** shared |
 | `common.py` | Loads a capture (video + poses + points), pose interpolation at frame time, intrinsics, OpenGL→OpenCV, tracking gaps | **[v9]** shared |
 | `check_capture.py` | Validates a recording before processing (files, sync, tracking, dropped frames, blur, exposure, re-anchors) | **[v9]** |
+| `capture_gate.py` | Seconds-long check at the start of `run_full.sh`: stops unusable recordings (no / cut-off / black / frozen video, no poses, full disk) with the reason, warns about the rest (dark, overexposed, light changes, lost tracking) | **[v9]** |
 | `select_sharp.py` | Gyro-aware keyframes: least predicted blur per window, uses `camera.csv` exposure | **[v9]** |
 | `prepare.py` | Laplacian keyframes + Metric3D depth cache, tracking-loss settle | [v3] [legacy] |
 | `filter_frames.py` | Drops post-tracking-loss frames from an existing work dir | [legacy] |
@@ -195,6 +196,8 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `densify_frames.py` | Adds video frames between placed keyframes in weak / featureless windows (gyro rotation, interpolated position) (R-128: +0.29 dB, +3.6 min, kept); the `densify` stage of `run_v8.py --auto` (D-099) | **[v9]** |
 | `sensor_path.py` | The scan_009 camera chain as one stage (gyro bias, gyro rotations, prior BA, video tracks, mid export, scale drift, loop closure; R-071 → R-096) for recordings normal SfM cannot place; `--track_dirs` adds R-079's track-direction rot_sfm (R-140); the `sensor` stage of `run_v8.py --auto` (D-099, R-135) | **[v9]** |
 | `sem2d_empty.py` | Stand-in for `semantic2d.py` when fixture detection is skipped (`run_full.sh` with `SEMANTICS=0`): an empty detections file, so `semantic3d.py` labels the structure only | **[v9]** |
+| `semantic_fallback.py` | Stand-in for `semantic3d.py` when the layout or the labelling failed: everything "other", so the web bundle is still made | **[v9]** |
+| `scan_quality.py` | Can the sizes be trusted? ok / doubtful / unknown from the run's own files; collects the warnings of the capture check and the run; `export_web.py --quality` puts both into `scan.json` | **[v9]** |
 | `da3_loader.py` | Imports Depth Anything 3 from outside the repo with stand-ins for its unused export modules (D-097); numpy Umeyama in place of DA3's evo-based pose alignment | **[v9]** (`mono_prior.py --da3`) |
 | `prior_vs_model.py` | Depth-prior variants against a trained model's rendered depth, or (`--consistency`) neighbour agreement with our cameras (R-133) | [eval] |
 | `loop_match.py` | Second loop round: picks pairs that see the same surfaces at different times with the corrected cameras + depth priors, matches them (ALIKED + LightGlue, copy of the database), pair directions in the model's world (R-097) | [v9] experiment |
@@ -208,6 +211,8 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `fixture_checklist.py` | Fixture check sheet for one room from `semantic.json` (+ layout): every accepted fixture with height, size, wall, a real / wrong class / false column, a missed table and per-class summary; `--rejected` also lists the rule-rejected candidates (plan 4.2, E3) | [eval] current |
 | `make_split.py` | Writes the held-out list for `run_v8.py --split` / `eval_offpath.py`: 6 × 3 s stretches of the walk (D-070); `--add` merges another held-out list (still frames) | [eval] current |
 | `sfm_scale_check.py` | Finds parts of an SfM model rebuilt at the wrong scale ("mini room"): per-frame SfM depth / Metric3D depth from `mono_prior` (TRAINING R-066, R-067) | [eval] diagnostic |
+| `enhance.py` | Contrast-enhanced copies of the keyframes for feature extraction (`sfm_colmap.py --enhance`, R-186) | [experiment] |
+| `relight.py` | Copies of a keyframe folder under simulated light (dim, exposure jumps, colour cast, overexposed) for the lighting test (R-187) | [eval] |
 | `texture_probe.py` | Per keyframe: SIFT keypoints, LSD long lines, faint / strong gradient share; grouped by ARCore pose state and by whether a model kept the frame (FEATURELESS_TRACKING_PLAN §1.1) | [eval] diagnostic |
 | `gyro_check.py` | Gyro rotation check of an SfM model: IMU→camera rotation + time offset from the model, per-frame rotation disagreement with the gyroscope; `fill_rotations` gives rotations for frames SfM could not place. Used by `sfm_colmap.py --gyro_thr` (FEATURELESS_TRACKING_PLAN step 1, R-047) | **[v9]** option, default off |
 | `known_rot_pnp.py` | Places a camera from >= 2 matched 3D points with its rotation fixed (gyro); cut-gap test vs PnP. Used by `sfm_colmap.py --place_unplaced` (R-049) | [experiment] option, default off |
@@ -406,6 +411,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `tests/test_server_api.py`, `test_server_security.py`, `test_server_pipeline.py`, `test_runpod_client.py`, `test_scan_numbers.py` | Upload server, its security checks (token, `/config` from the PC only, dataset names, size limit; D-111), local runner, RunPod client, scan numbers |
 | `tests/test_apk_checks.py` | APK / manifest checker and signing keys |
 | `tests/test_openings.py`, `tests/test_plan_export.py` | Wall-gap openings and the floor-plan export on synthetic rooms (#9, #12) |
+| `tests/test_capture_gate.py`, `tests/test_robust_run.py`, `tests/test_relight.py` | Damaged recordings; stages that fail on purpose in `run_full.sh`, `run_v8.py --auto` and the COLMAP matcher (real scripts, fake stages); scale verdict; simulated light |
 | `tests/test_publish_scan.py` | `publish_scan.py` against a folder bucket: index, owners, republish, unpublish to archive, refusals (D-076) |
 | `tests/test_splat_compress_v3.py` | `src/splat_compress/v3_gpu` on CPU torch with synthetic splats (skipped where torch / plyfile are missing, so CI without torch skips it) |
 | `tests/test_changelog.py` | App changelog tool (`.github/android/changelog.py`) and that `android/CHANGELOG.md` has the current version |
