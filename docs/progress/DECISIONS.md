@@ -713,6 +713,25 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** a cap exactly at 10 GB (no headroom); counting only the live scans (archive is billed too).
 - **By:** Umair · **Source:** session 2026-11-19 · **Status:** Active
 
+## D-078 · 2026-11-19 · How to get a cuDSS (GPU) COLMAP: conda-forge deps + COLMAP 4.2.0 built from source, in `bs-colmap2`
+- **Decision:** build a new env `bs-colmap2` from the same conda-forge dependencies as `bs-colmap` (CUDA 12.9,
+  suitesparse 7.10.1, eigen 5.0.1, ...) plus `ceres-solver 2.3.0dev1` GPU build (`conda-forge/label/ceres_solver_dev`,
+  with `libcudss` 0.8), and compile only COLMAP **4.2.0** (the version in `bs-colmap`) against it, CUDA arch 89. The
+  build is scripted so Docker / RunPod can repeat it. This only chooses the build path: **switching the pipeline to the
+  new binary is a separate decision**, made only after the R-061 accuracy test (accuracy before speed, Umair 2026-11-19).
+  `bs-colmap`, `toolpaths.py` and `run_full.sh` stay unchanged. Env install waits until no run is in SfM; the compile
+  waits until no run is going.
+- **Why:** no conda package exists: every linux-64 `colmap` 4.2.0 / 4.2.1 build on conda-forge (49 builds checked)
+  depends on `ceres-solver <2.3`, and Ceres's cuDSS sparse path needs ≥ 2.3. Reusing conda-forge for everything except
+  COLMAP keeps one compile and the same library versions as the working env.
+- **Evidence:** STATUS §7.2 cuDSS item (anaconda.org API, `bs-colmap/conda-meta`, 2026-11-19); R-059 `global_mapper.log`
+  fallback warning.
+- **Limits / not verified:** Ceres 2.3.0dev1 is a master snapshot (upstream latest tag is 2.2.0); whether COLMAP 4.2.0
+  compiles against it unpatched, build time, disk use, speed-up and VRAM are not measured yet.
+- **Rejected:** (B) building Ceres from source too: second build, more detection problems (kept as fallback if A
+  fails); (C) waiting for conda-forge: no date, nothing before 2026-12-04.
+- **By:** Umair · **Source:** session 2026-11-19 (options by the agent, A recommended) · **Status:** Active
+
 ## D-079 · 2026-11-19 · Run IDs that clashed between the two PCs: Tayyab's R-032 – R-040 become R-062 – R-070
 - **Decision:** when `master` (Tayyab's PR #7, runs on the RTX 3070 PC) and `feature/vercel-deploy` / `feature/step4-layout`
   (Umair's runs on the Ubuntu PC) were merged, both had used R-032 – R-040 for different runs. Tayyab's nine got the next
@@ -928,6 +947,61 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   server controls are proposals for Umair (OD-20).
 - **Status:** Active.
 
+## D-092 · 2026-11-23 · Bundle adjustment on the CPU, global positioning on the GPU (Step 3.19 T1), after two checks
+- **Decision:** the option to make the default is T1: `--GlobalMapper.ba_ceres_use_gpu 0` with the GPU COLMAP
+  (`bs-colmap2`), i.e. global positioning on the GPU and bundle adjustment on the CPU. Before it is built in, two
+  checks run: R-114 (T1 repeated, timing noise and accuracy again) and R-115 (downstream on T1's map: train, layout,
+  fixtures, render score vs R-059 / R-101). The build itself (I2 in COMPLETION_PLAN 3.19) goes on a feature branch and
+  is tested by Umair before any merge. T2 (skip fixed-rotation pass), T3 (2 BA rounds) and T4 (cuDSS CPU threads) are
+  not adopted.
+- **Why:** R-105: BA 620.6 s on the CPU vs 1,073.2 s on the GPU (`r061g6`), reconstruction 25.1 vs 37.2 min (R-059
+  CPU 75.6 min); BA on the CPU is also the only way an 8 GB GPU runs it with GP on the GPU (BA needs < 0.65 GB VRAM).
+- **Evidence:** R-105 – R-108, `dataset/r105/compare_scan6_t1t4.json`: every maximum (0.066 cm, 0.017°), size ratio
+  and ARCore Sim3 inside the R-059-vs-`r061c6b` band; medians against c6b 2 µm and fx 0.003 px outside it (one-pair
+  band). T2 BA 854.9 s, T3 914.9 s, T4 1,115.1 s (all on the GPU).
+- **Rejected:** T2 / T3 / T4 (slower than T1 or no gain); keeping BA on the GPU (slower); adopting T1 from one run
+  without a downstream check (offered, not chosen).
+- **Limits:** one scan (#6); T1 + T2 together not tested; downstream not yet checked (R-115); RTX 3070 / RunPod not
+  tested.
+- **By:** Umair ("Okay than do that gpu + cpu", after the agent's three options with "T1 after a repeat and a
+  downstream check" recommended; the agent read it as that option) · **Source:** session 2026-11-23 · **Status:**
+  Active (default only once R-114 / R-115 pass and Umair has tested the build)
+- **Update 2026-11-23 18:47 (agent, new evidence; the decision is Umair's):** R-114 (T1 repeated) took BA 1,251.5 s
+  on the CPU, reconstruction 36.8 min, not R-105's 620.6 s / 25.1 min. R-105 had stopped BA after 2 of 3 rounds; per
+  round, CPU and GPU BA take about the same time (R-114 entry). The check D-092 required did not pass on speed.
+  **Status: under review**, waiting for Umair's answer.
+
+## D-093 · 2026-11-23 · When global positioning runs out of GPU memory, rerun the map step on the CPU
+- **Decision:** `sfm_colmap.py` (branch `feature/gpu-oom-fallback`, `b613bc6`): if `global_mapper` exits with a GPU
+  out-of-memory error (`ALLOC_FAILED`, `out of memory`, `cudaErrorMemoryAllocation` in its log), keep the log as
+  `global_mapper_gpu_failed.log`, write `gpu_fallback.json` (also into `report.json`) and rerun the map step with
+  `--GlobalMapper.gp_use_gpu 0 --GlobalMapper.ba_ceres_use_gpu 0` (replacing those two options if given). Any other
+  error fails as before; `--gpu_fallback 0` switches it off. With the CPU `bs-colmap` this never triggers.
+- **Why:** R-109: scan #6 with 8.2 GB VRAM free (an RTX 3070's size) stops with `CUDSS_STATUS_ALLOC_FAILED`, no
+  model and no CPU fallback; with the GPU COLMAP (D-082) every scan too large for the GPU would fail the pipeline.
+- **Evidence:** R-109 (fails after ~1.5 min of GP, 3.4 min in all); unit test `tests/test_sfm_gpu_fallback.py`
+  (fake COLMAP); real check R-116 (queued).
+- **Rejected (for now):** predicting the VRAM need before starting and choosing GPU / fewer tracks / CPU up front
+  (COMPLETION_PLAN I3): needs the T6 / T7 numbers and is Umair's choice; the fallback stays useful as the safety net
+  under it.
+- **Limits:** the failed GPU attempt costs ~2 min (rotation averaging, track establishment, first factorization) on
+  scan #6; not tested on a real 8 GB card; the error text is matched, so a COLMAP / Ceres update with other wording
+  would need the pattern updated.
+- **By:** Umair (asked for the fix: "Fix this, please"); the approach (fallback on the error) was the agent's, to be
+  confirmed by Umair when he tests the branch · **Source:** session 2026-11-23 · **Status:** Active on the branch, not
+  merged (Umair tests before any merge)
+
+
+## D-101 · 2026-11-30 · Scan #6 test copies deleted (exception to D-049)
+
+- **Decision:** the work folders of 12 scan #6 test runs (r061c6b, r061g6, r105t1 – t4, r109v8, r111k4, r112k2, r113c,
+  r114t1, r116fb) deleted; R-059 (`r1119b6`), R-101 (`r071g6`) and R-058 (`r1119`) kept.
+- **Why:** disk 92 % full (37 GB free); 149 GB free afterwards. Databases were copies of R-059's.
+- **Evidence kept:** logs, camera models and reports under 5 MB, and R-115's `splat.ply`, in
+  `saved_models/2026-11-30_scan006_test_records/`. Not recoverable: the larger files.
+- **Rejected:** archiving everything (no second disk offered).
+- **By:** Umair ("delete the test copies of scan 6", 2026-11-30) · **Status:** Active
+
 ## D-120 · 2026-11-30 · `--auto` is the default recipe for new rooms (OD-16)
 
 - **Decision:** a new recording is processed with `--auto` (D-099). `scripts/run_full.sh <dataset> <tag>` without
@@ -1005,6 +1079,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Muhammad Tayyab (2026-11-30: "all as recommended", answering the agent's table of OD-10, OD-16, OD-17,
   OD-18, OD-19 and OD-21).
 - **Status:** Active ("for now").
+
 
 ## Open decisions (need the team; agents must not decide these)
 

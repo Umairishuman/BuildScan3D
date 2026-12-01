@@ -1,0 +1,16 @@
+{
+  "significance": {"stride": 1, "max_views": 0, "exclude_eval_views": true},
+  "sweep": {
+    "drop_fractions": [0.0, 0.1],
+    "sh_degree": null,
+    "encoders": [
+      {"name": "sog", "format": "sog"},
+      {"name": "sog_e3", "format": "sog", "set": {"sog.sh_color_error": 3}},
+      {"name": "sog_e4", "format": "sog", "set": {"sog.sh_color_error": 4}},
+      {"name": "sog_H2", "format": "sog", "set": {"sog.filter_harmonics": 2}},
+      {"name": "sog_H1", "format": "sog", "set": {"sog.filter_harmonics": 1}},
+      {"name": "sog_H0", "format": "sog", "set": {"sog.filter_harmonics": 0}}
+    ],
+    "keep_files": false
+  }
+}

@@ -1171,6 +1171,174 @@ plan updated (detect path holes; hole-aware loop checks).
   `run_times.py check --training git:exp/colmap-cudss`; layout: the slanted wall at the tape room's near-end corner
   (STATUS §7).
 
+## 2026-11-19 (cuDSS, merge to master) · Umair · `exp/colmap-cudss`, `feature/vercel-deploy`, `docs/renumber-3070-runs`
+- Done (agent for Umair): cuDSS GPU COLMAP path searched (STATUS §7.2, step 1); Umair chose build path A (**D-078**).
+  `envs/linux/colmap2.yml` + `scripts/build_colmap_cudss.sh` (env `bs-colmap2`, Ceres 2.3.0dev1 GPU, cuDSS 0.8,
+  COLMAP 4.2.0 from source, 3.0 min compile); test scripts `scripts/sfm_map_test.sh`, `r061_series.sh`, `r061_extra.sh`,
+  `src/arcore3dgs/compare_sfm.py` (MAP rows). Umair: run the whole R-061 series automatically after R-059.
+- Merge: Umair asked to put everything except the cuDSS work on `master`: Tayyab's 9 runs on `master` renumbered
+  R-032..R-040 → R-062..R-070 (Umair's choice; branch `docs/renumber-3070-runs`, table in the TRAINING run index),
+  `feature/vercel-deploy` merged with `master` (conflicts resolved, both ceiling rules kept, **D-079**, OD-12 IDs
+  settled), CI fix (`server/pipeline.py` V9_STAGES lacked "plan"), **PR #39 merged** (`7e5ff85`). Scan #6 `r1119b6`
+  published to R2 (8 bundles, 0.28 GB of the 9.5 GB cap).
+- Runs: R-059 (scan #6) finished; R-061 started 20:49:01.
+- Problems: R-061 errors 1–10 (env downloads, missing build deps, a CMake flag that dropped the CUDA includes, a
+  waiter that matched a finished screen session and lost ~55 min, a non-robust Umeyama in compare_sfm). On the deployed
+  site Tayyab's hand-written scan cards point at local-only files (`/splats/hall_v10inc.spz` 404), from before the merge;
+  not fixed.
+- Next: tell Tayyab about the renumbering; re-run the R-057 rooms and R-030 layout for OD-12 (both ceiling rules now run
+  in sequence); R-060 scan #5. `exp/colmap-cudss` is not rebased on the new `master` (will conflict on merge).
+
+## 2026-11-20 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): R-061 finished (series end 02:29, extra runs 02:41, evals 02:41). `scripts/r061_evals.sh`
+  added for error 11. Results and verdict in TRAINING R-061: GPU reconstruction 1.2–1.4× faster (scan #3), 2.0× (scan
+  #6, 75.6 → 37.2 min); scan #6 within CPU noise on every value; scan #3 inside the CPU runs' two clusters, four values
+  marginally outside the three-run CPU range; GPU off-path PSNR 27.39 vs CPU 27.36 / 27.32; GPU copy's layout closed the
+  room (CPU copies did not). Verdict inconclusive under the strict rule, brought to Umair.
+- Runs: R-061 (done).
+- Decisions: D-082 pending (Umair: switch or not).
+- Problems: R-061 error 11, `run_full.sh` exits 1 after "all done" when its GPU monitor subshell died at the start of
+  training (`set -e` + `pipefail` on the train.log grep, then the EXIT trap's `kill` fails); the fix (two `|| true`)
+  waits for Umair.
+- Next: D-082; if switch: binary choice in its own commit with `bs-colmap` as fallback (VRAM check for the 8 GB 3070);
+  then R-060 scan #5; OD-12 layout re-runs.
+
+## 2026-11-23 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): explained R-061 to Umair (what was made faster: only the COLMAP map step inside SfM; R-061
+  on scan #6 was map-stage only). Umair asked for a full scan #6 run on the GPU COLMAP before switching: **R-101**
+  (`r071g6`) started 10:18:34 with `BUILDSCAN_COLMAP` → `bs-colmap2` (no code / default changed). Per-phase GPU memory
+  from R-061: global positioning 12.9 GB, BA / retriangulation < 0.65 GB; GPU BA gave no measured gain on scan #6
+  (TRAINING R-101). `scripts/buildscan view` menu fixed (`9e3897d`): only runs with their own 3D model, newest first,
+  with date, state, R-number, note from `dataset/run_notes.tsv` (gitignored; notes written for the R-061 / R-059 / R-101
+  runs); recordings show runs / models; an open viewer is replaced; re-run tags found in their parent's folder.
+  `server/scan_numbers.py`: folders without capture files get no number (the agent's `dataset/r061/` log folder had
+  become recording #9; register entry removed, backup `dataset/.scan_numbers.tsv.bak-2026-11-23`; next upload is #9).
+- Runs: R-101 (running).
+- Decisions: none (D-082 waits for R-101).
+- Problems: `dataset/r061/` registered as a recording (fixed above). Tests for `scan_numbers.py` not run yet (PC kept
+  quiet during SfM).
+- Next: R-101 results (time and quality vs R-059) → Umair decides D-082; then the next session's CPU / GPU split and
+  parallel-stages work (STATUS §7.2); `run_full.sh` exit-1 fix (R-061 error 11) waits for Umair; run the
+  `tests/test_scan_numbers.py` tests after SfM.
+- Later (agent for Umair, R-101 still in SfM at 10:45, so reading and docs only): Umair's OK for the `run_full.sh`
+  exit-1 fix ("fix this too"): committed `da145a1` on a new branch `fix/run-full-exit-code`, made in a separate worktree
+  (`../BuildScan3D-wt-exitfix`) so the script R-101 is executing was not changed under it; reproduced (old: exit 1, monitor
+  dies on the first tick, so `gpu.csv` stops) and verified (new: exit 0) with a minimal script; not yet in a real run, not
+  merged. Umair asked for live walk-through capture guidance (what was missed, what to record next, which way to move;
+  walk the room instead of standing and turning): COMPLETION_PLAN row 1.15 + STATUS §7.7 / §7.8; the code shows the app's
+  "Directions n/8" counts only facing direction, so turning on one spot scores 8/8. Plan rows 1.9, 3.3, 3.19 brought up
+  to date (not yet in the live doc). CPU / GPU split step 1 (read-only): STATUS §7.2 (no thread limit in the options;
+  the reduced system holds points + cameras, solved by serial CHOLMOD work, inferred; BA already uses 28 threads, measured
+  on R-101). `tests/test_scan_numbers.py` run (no pytest in the envs: a small runner in the scratch folder): 6 / 7 passed;
+  the failing new test assumed an empty register, which numbered-upload ordering does not give; test fixed, 7 / 7.
+- Decisions: none recorded (the exit fix is a plain bug fix with Umair's OK; priority of plan 1.15 is Umair's).
+- Later (Umair: faster BA too; GP on as much GPU + CPU as possible when VRAM is short; steps, then test): read the
+  COLMAP / Ceres / cuDSS options (STATUS §7.2 steps A–E: BA's Schur complement is formed on the CPU even with the GPU on;
+  Caspar GPU BA cannot take our OPENCV camera; cuDSS hybrid memory exists but Ceres never enables it). Added
+  `sfm_colmap.py --mapper_args` (`2c5907f`, empty by default) and `scripts/r072_series.sh`; **R-102** queued in screen
+  `r072` at 11:03:54, starts by itself when R-101 has ended (scores R-101 first, then six scan #3 map configurations).
+  Umair: merge nothing; he tests the exit fix himself first.
+- Later: Umair: do not use scan #3 (not a very good recording), use #5, #6 or #7; R-102 screen stopped at 11:07 before it ran anything; asked for a plain table of what he wants / what it is now / what can be done (given in chat).
+- Later (agent for Umair, Step 4 session): before merging, every branch's TRAINING.md was checked: Tayyab's pushed
+  `docs/featureless-tracking-plan` already uses R-047 – R-052, R-071 – R-100, D-080 / D-081. Umair chose "renumber ours"
+  (**D-091**): R-071 → R-101, R-072 → R-102, D-080 → D-082 here (docs, `dataset/run_notes.tsv`, `scripts/r072_series.sh`
+  comments); speed session told and acknowledged (takes R-105+, D-092+). R-101 (screen `run-r071g6`) not touched.
+- Later (agent for Umair, speed session, 12:47 – 21:41; Umair: "once this run finishes run the next stuff yourself"):
+  **R-101 closed** (148.2 min vs R-059 183.8; SfM 50.4 vs 86.1; same SfM, layout, 11 fixtures, render score). Test
+  series on scan #6 copies of R-059's database (`scripts/r105_series.sh`, `r109_series.sh`, `r114_series.sh`; T0 – T8 of
+  COMPLETION_PLAN 3.19): **R-105** T1 BA on the CPU (25.1 min reconstruction), **R-106** T2 no fixed-rotation pass,
+  **R-107** T3 2 BA rounds, **R-108** T4 cuDSS threads (no gain), **R-109** T5 8.2 GB VRAM free → `CUDSS_STATUS_ALLOC_FAILED`,
+  no model, no CPU fallback, **R-110** T6 scan #7 GPU (46.9 vs 85.0 min, 14.8 GB VRAM), **R-111** 400 k tracks (8.8 GB),
+  **R-112** 200 k tracks (5.7 GB, 19.2 min, slightly outside the CPU band: max 0.180 vs 0.143 cm), **R-113** all CPU new
+  binary (67.2 min, third CPU reference; `GLOG_v=2` ignored by absl logging, so no Ceres full report; thread times show
+  CPU GP on one thread), **R-114** T1 repeated: BA 1,251.5 s, not 620.6 s: R-105 had stopped BA after 2 of 3 rounds; per
+  round CPU and GPU BA take about the same time, **R-115** T1 downstream: render / layout equal, 12 fixtures (fan rejected
+  at 1.93 m width, +1 switch, +1 socket), **R-116** GPU out-of-memory fallback test: works (GPU failed after 191.7 s, CPU
+  rerun, model inside the CPU band). Umair: "do that gpu + cpu" → **D-092** (T1 after two checks; now under review after
+  R-114); "fix this" (R-109) → **D-093** fallback in `sfm_colmap.py` on `feature/gpu-oom-fallback` (`b613bc6`, worktree
+  `../BuildScan3D-wt-gpufallback`, unit test `tests/test_sfm_gpu_fallback.py` 3 / 3, not merged). `scripts/buildscan
+  watch`: recording menu shows each recording's latest run; a latest map-stage test is shown in the usual watch view
+  (`5d400ac`, `5ed63f3`; the separate view `96b8b15` was replaced at Umair's request).
+- Runs: R-101 closed; R-105 – R-116 (all closed).
+- Decisions: D-092 (under review after R-114), D-093 (on the branch, not merged); D-082 still open.
+- Problems: R-105's speed was a short-BA run (found by R-114); `GLOG_v` has no effect on COLMAP 4.2 (R-113 error 1);
+  `run_full.sh` exit 1 again in R-101 / R-115 (R-061 error 11, fix waits for Umair).
+- Next: Umair decides D-082 (switch to `bs-colmap2` + fallback), D-092 (BA on CPU: no speed reason left), how to handle
+  8 GB GPUs (200 k tracks slightly outside the band / CPU fallback / prediction), whether to merge
+  `feature/gpu-oom-fallback`; T9 (Ceres hybrid memory) and T10 (stage overlap) not started.
+
+## 2026-11-30 · Umair · `exp/colmap-cudss`
+- Done (agent for Umair): state of all branches read; [WEEK_PLAN_2026-11-30.md](WEEK_PLAN_2026-11-30.md) written. Agent's
+  2026-11-23 claim that BA uses every point when tracks are limited was wrong; corrected in STATUS / COMPLETION_PLAN.
+- Runs: none. No open run entries found by a text search of TRAINING.md here and on `origin/feature/auto-pipeline`.
+- Decisions: none (six brought to Umair). Problems: `master` CI red (`test_changelog` only); disk 92 % full.
+- Next: Umair's answers, then the Monday row of the plan.
+- Later (Umair: "delete the test copies of scan 6 and merge the optimized pipeline and test it"; he leaves report and
+  slides for later, product first): 12 test runs deleted (D-101); `feature/auto-pipeline` and our speed work merged on
+  the new local branch `feature/final-product` (not pushed, `master` untouched); DA3 installed here; R-105 – R-116
+  added to `runs.tsv` (the agent had left them out on 2026-11-23). Started: R-148.
+- Later: R-148 stopped at 12:21:52 at Umair's request, no model; nothing is started again until he asks.
+
+## 2026-11-23 (compression) · Zaid · `feat/splat-compress`
+- Did (agent for Zaid): found the compression work (`feat/splat-compress`, v1 / v2 notes) and the remaining tasks in
+  COMPLETION_PLAN Step 5 (5.1, 5.2, 5.4, E5, E6). Merged `origin/master` into `feat/splat-compress` (no conflicts). Wrote
+  the v3 GPU compression plan and first code in `src/splat_compress/v3_gpu/` (config-driven prune / SH reduce / VQ
+  stages, writers for PLY, `.spz`, `.ksplat`, `report.json`, `evaluate.py`) and `tests/test_splat_compress_v3.py`
+  (15 pass on CPU torch 2.15 in a scratch venv; with defaults v3 equals the v1 script's output). MAP.md and STATUS §7.10
+  updated.
+- Runs: none (no GPU run yet; nothing to put in TRAINING.md).
+- Decisions: none made. Open: which branch carries the work (agent recommended `feat/splat-compress`, Zaid has not
+  answered); OD-1 `.spz` vs `.ksplat` and OD-4 stay open.
+- Problems: lab GPU (`gpu-lab-precision-3680`) reachable over Tailscale (ping via relay, port 22 open) but SSH not set
+  up: Linux username unknown and the new public key is not installed there. The teammate's concern about the existing
+  compression code is not known yet.
+- Next: SSH to the lab GPU, then STATUS §7.10 "Compression v3" items (a) to (g).
+
+## 2026-11-30 (compression on the lab GPU) · Zaid · `feat/splat-compress`
+- Did (agent for Zaid): reached the lab PC (`gpu-lab-precision-3680`, Umair's, RTX 4000 Ada) over Tailscale + SSH after the
+  Tailscale SSH rule failed (`User in dst are only allowed from same user`); Tailscale SSH was switched off there and the
+  login is by password (no key installed, Umair did not want account changes; the password is stored encrypted for this
+  Windows user outside the repo). Code is developed on Zaid's PC, copied to `~/zaid_compress` on the lab PC and run there
+  with Umair's `bs-ns` env; Umair's repo is only read. First GPU run of `src/splat_compress/v3_gpu`: R-149 (v3 equals v1
+  byte for byte, GPU k-means 8x faster than CPU, `evaluate.py` works, quality / size table, `.spz` sizes).
+- Runs: R-149 (kept, one scan).
+- Decisions: none made (OD-1 `.spz` vs `.ksplat` and OD-4 still open; R-149 adds numbers for them).
+- Problems: Umair should change the account password (it was shared in a chat). `evaluate.py` needs the activated `bs-ns`
+  env (compiler for gsplat). `.spz` quality needs a decoder; no `.ksplat` converter on the lab PC.
+- Next: decode `.spz` for a quality number; get `create-ksplat.js` and measure `.ksplat` on the same scan; second scan;
+  render-based pruning stage (not written); then the table for COMPLETION_PLAN 5.4 / E6.
+- Later (same day): R-150: render-based significance pruning stage (`src/splat_compress/v3_gpu/significance.py`, 3 commits + tests)
+  against opacity x volume pruning on scan #3: 30% of splats dropped keeps 36.4 dB vs 31.4 dB (50%: 30.4 vs 24.4; 70%: 26.4
+  vs 13.8), scoring views disjoint from the evaluation views (a first run overlapped and was re-done). The agent also merged
+  `origin/master` again (172 commits; master had taken R-148, so this run's first number R-148 became R-149). No decision made.
+  Next: combine with SH reduction and `.spz` / `.sog`, decode with `spz_quality.py`, browser load time with `viewer_perf.mjs`.
+- Later: R-151: pruned splats -> `.spz` -> decoded with `spz_quality.py` against the original (87 held-out frames): keep SH 3
+  and prune (20 %: 8.5 MB, 35.89 dB) rather than cut SH (SH 1: 9.5 MB, 33.94 dB). Not measured: `.sog` (npm install on the lab
+  PC was blocked by the permission system and is waiting for Zaid's answer), browser load time of the bundles. No decision made.
+- Later: Zaid approved the `npm install` on the lab PC (own folder, `--ignore-scripts`). R-152: `.sog` vs `.spz` vs PLY with the
+  new depth-difference check (`evaluate.py`, commit e9c068f): `.sog` 35 % smaller than `.spz`, sub-millimetre median depth
+  change, pruning moves surfaces more than the encoders do. Not measured: browser load time of `.sog`. No decision made.
+
+## 2026-11-30 (compression, second session) · Zaid · `feat/splat-compress`
+- Did (agent for Zaid): worked from Zaid's instruction that all compression and evaluation run on the lab GPU and that the result must be judged in the real web viewer.
+  New code in `src/splat_compress/v3_gpu/`: `.sog` writer and decoder (splat-transform, config-driven), `sweep.py` (pruning fraction x encoder, each file decoded and scored against the
+  original), `bundle.py` (per-label-group web bundle like `export_web.py`, with `scan.json` / `mesh.glb` from a template, merged-bundle quality, optional depth / PSNR budget for the
+  pruning fraction), `evaluate.Reference` (renders of the original cached), significance scoring over all non-held-out views (`exclude_eval_views`), peak GPU memory in `report.json`,
+  config files for the sweeps; 33 unit tests (CPU and lab PC). New scripts: `viewer_loadtime.mjs`, `viewer_shots.mjs`, `throttle_proxy.mjs`. Built the real viewer in a temporary
+  git worktree outside the repo (`npm ci`, `next build`, `next start`) and measured bundles of scans 003 / 007 / 008 in headless Chrome. MAP.md, PLAN.md, STATUS §7.10 / §8 updated.
+- Runs: R-153 (stress test, scan_008 621 MB), R-154 (matrix on four big scans, 17 bundles), R-155 (browser load times, found SOG v3 renders wrongly), R-156 (`.sog` dials after the `-H`
+  fix), R-157 (SOG v2: bundles, matrix, pictures, load times). All closed; `scripts/run_times.py check`: 0 FAIL.
+- Decisions: none made (format, palette error and pruning fraction are Zaid's; options and a recommendation are in STATUS §7.10).
+- Problems found: (1) scoring significance over 60 of 112 views drops splats other views need (unpruned PLY 82 dB): fixed, all views are used; (2) splat-transform's `-H` is an action after
+  the input file, it was silently ignored (R-154 error 1); (3) **Spark 2.3.1 cannot display SOG v3** (the splat-transform default): needles in the viewer; `.sog` is now written as v2;
+  (4) my first browser harness missed the Spark worker's downloads and Chrome's network emulation hung it: replaced by a throttling proxy; (5) a broad `taskkill` of Chrome was refused by the
+  permission system (it would have closed Zaid's own browser) and a later clean-up matched only my own shells: test processes are now stopped by PID only.
+- Next: Zaid chooses the format / preset; integration as a `webc` step in `scripts/run_full.sh` (needs Zaid's go-ahead, files are Umair's / Tayyab's); phone test; LoD; why the worst-view
+  depth is 35 – 70 mm on scans 006 / 007 for every encoder; Umair to change the lab PC password. Nothing pushed.
+- Later (same day, `feature/measure-markers`, from `feat/splat-compress`): Zaid asked that measurements be visible on the scan. Cause: opaque markers / a 1-pixel line under transparent splats.
+  `MeasurementTool.ts` rewritten (constant-size markers, line, label, live preview, return to the viewpoint), `SplatCanvas.tsx`, `Canvas3D.tsx`, `MeasurementsPanel.tsx`, `viewer/[id]/page.tsx`;
+  tsc / eslint / build clean, one headless-Chrome run. Also measured the viewer lag on Zaid's PC: the CPU picking raycast (`raycastable: true`), not the compression (fix waits on Tayyab's `fix/viewer-perf`). No decision made.
+
 ## 2026-11-30 · Tayyab (agent, `feature/auto-pipeline`)
 
 - Tayyab: "ok immediately start ... finish it all". **R-161**: R-147's layout rule dropped one-sided surfaces (R-145, 13 %);
@@ -1187,3 +1355,4 @@ plan updated (detect path holes; hole-aware loop checks).
 - Report: app / server / usability section drafted for Umair, security review, stale paths and times in chapters 1, 4, 9, 10
   and the appendices, long lines. Drafts: `DEMO_SCRIPT.md`, `UAT_SHEET.md`, slides. None reviewed by a person.
 - Next: Tayyab: licence question (OD-17), push and PRs, review the drafts. Umair / Zaid: report TODOs, FINAL_PLAN M1 - M4.
+

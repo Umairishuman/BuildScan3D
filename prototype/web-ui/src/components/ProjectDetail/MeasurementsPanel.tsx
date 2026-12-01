@@ -27,6 +27,8 @@ interface MeasurementsPanelProps {
   isMeasureMode: boolean;
   onToggleMeasureMode: () => void;
   onDeleteMeasurement: (id: string) => void;
+  /** Real scans: look at the measurement in the 3D view (the points are drawn there with the same #n). */
+  onFocusMeasurement?: (id: string) => void;
   onClearAll: () => void;
 }
 
@@ -52,6 +54,7 @@ export const MeasurementsPanel: React.FC<MeasurementsPanelProps> = ({
   isMeasureMode,
   onToggleMeasureMode,
   onDeleteMeasurement,
+  onFocusMeasurement,
   onClearAll,
 }) => {
   return (
@@ -63,6 +66,7 @@ export const MeasurementsPanel: React.FC<MeasurementsPanelProps> = ({
             measurements={measurements}
             isMeasureMode={isMeasureMode}
             onDelete={onDeleteMeasurement}
+            onFocus={onFocusMeasurement}
             onClearAll={onClearAll}
           />
         )}
@@ -175,6 +179,7 @@ interface CurrentTabProps {
   measurements: MeasurementRecord[];
   isMeasureMode: boolean;
   onDelete: (id: string) => void;
+  onFocus?: (id: string) => void;
   onClearAll: () => void;
 }
 
@@ -182,6 +187,7 @@ const CurrentTab: React.FC<CurrentTabProps> = ({
   measurements,
   isMeasureMode,
   onDelete,
+  onFocus,
   onClearAll,
 }) => {
   if (measurements.length === 0) {
@@ -211,11 +217,25 @@ const CurrentTab: React.FC<CurrentTabProps> = ({
           Clear all
         </button>
       </div>
+      {onFocus && (
+        <p className="px-1 mb-2 text-[10px] text-[#94a3b8]">
+          Each measurement is drawn on the scan with the same #. Click a row to look at it.
+        </p>
+      )}
       <ul className="space-y-1.5">
         {measurements.map((m, idx) => (
           <li
             key={m.id}
-            className="group flex items-start gap-2.5 p-2.5 rounded-xl border border-transparent hover:border-[#e2e8f0] hover:bg-slate-50 transition-colors"
+            onClick={() => onFocus?.(m.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && onFocus) onFocus(m.id);
+            }}
+            role={onFocus ? "button" : undefined}
+            tabIndex={onFocus ? 0 : undefined}
+            title={onFocus ? "Look at this measurement in the 3D view" : undefined}
+            className={`group flex items-start gap-2.5 p-2.5 rounded-xl border border-transparent hover:border-[#e2e8f0] hover:bg-slate-50 transition-colors ${
+              onFocus ? "cursor-pointer" : ""
+            }`}
           >
             <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-sky-50 text-[#0369a1]">
               <Ruler className="w-3.5 h-3.5" />
@@ -233,7 +253,10 @@ const CurrentTab: React.FC<CurrentTabProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => onDelete(m.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(m.id);
+              }}
               className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-[#94a3b8] hover:text-[#dc2626] hover:bg-white transition-all cursor-pointer"
               aria-label={`Delete ${m.name}`}
             >

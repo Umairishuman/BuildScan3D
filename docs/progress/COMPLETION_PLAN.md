@@ -9,6 +9,7 @@ allows. Owners are left blank for the team to fill in.
 **Live copy:** the shared doc [BuildScan 3D Completion Plan](https://claude.ai/artifact/1V2YG8GSfBEpLXmnTJdctC) holds
 the Owner and Status dropdowns the team edits. This file is a snapshot of that doc taken on 2026-11-12 (written into the
 repo the same day, see LOG.md); when owners or statuses change there, update this file in the same session.
+Rows 1.9, 1.15, 3.3, 3.19 and the 3.19 test table were changed in this file on 2026-11-23 and are **not yet in the live doc**.
 
 ## Weeks and gates
 
@@ -36,12 +37,13 @@ evaluation needs new rooms recorded with tape measurements.
 | 1.6 | Re-measure dropped frames (NFR1, ≥ 30 FPS) and the quality-check time per frame (NFR2, < 16 ms) | Both numbers measured on the phone, in STATUS §4 | 1.2 | Should | W2 |  | In progress: NFR1 measured on scan #3 (classroom, 2026-11-12), not met (3.3% dropped, 28.9 fps, R-031); NFR2 timing added to the app (`iqa_ms`, `feature/iqa-timing`), needs a phone recording |
 | 1.7 | Find out why ARCore depth was stale in newRoomAttemptSadness (all maps identical, confidence ≈ 0) | Cause found and fixed, or depth turned off (1.12) | — | Should | W2 |  | Closed 2026-11-12: not reproduced on scan #3 (782 distinct maps, R-031), D-067 |
 | 1.8 | Tune the quality thresholds on the phone (predicted blur warn > 5 px, bad > 10 px) | Thresholds checked on a test walk, values recorded | 1.2 | Should | W2 |  |  |
-| 1.9 | Coverage overlay and tier-2 guidance: show what is left to scan (ceiling, floor, depth holes, blur, dark, tracking) | Overlay tested on the phone | — | Should | W2 |  |  |
+| 1.9 | Coverage overlay and tier-2 guidance: show what is left to scan (ceiling, floor, depth holes, blur, dark, tracking) | Overlay tested on the phone | — | Should | W2 |  | Overlay exists (`CoverageMap` / `CoverageOverlayView`), not tested on a device; extended by 1.15 (2026-11-23) |
 | 1.10 | Download and preview the finished model on the phone | A processed scan opens on the phone | 2.4 | Should | W2 |  |  |
 | 1.11 | Decide on and redo any of the features reverted on 2026-10-23: surface + edge map, live layout overlay, autofocus toggle, feature-starvation warning, vertical planes (OD-5) | Team decision recorded; chosen ones built | OD-5 | Could | W3 |  |  |
 | 1.12 | Turn ARCore depth off if dropped frames persist (160×90, ~25% valid, only feeds the coverage overlay) | Decision from the 1.6 numbers | 1.6 | Could | W3 |  |  |
 | 1.13 | Lock exposure and white balance (needs the Shared Camera API refactor) | Works on the phone, or recorded as not done | — | Could | W3 |  |  |
 | 1.14 | Move the app code out of `hello_ar_java` into its own folder and package; note the JDK 21 build requirement | App builds in CI from the new path, MAP updated | — | Could | W3 | Umair | Done 2026-11-12 (D-063) |
+| 1.15 | **Live walk-through guidance (added 2026-11-23, Umair):** the app tells the user which parts of the room are missed, what to record next and which way to move, and pushes them to *walk* the room instead of standing and turning. (a) Fix the coverage measure: today `QualityMonitor.directionsCovered()` counts only where the phone *faces* (8 yaw bins + ceiling / floor), so turning on one spot scores 8/8; count where the phone *is* too (walked path in floor cells, and per `CoverageMap` voxel the spread of camera positions, i.e. parallax, not only view directions). (b) "Walk, don't spin": if the camera moved < ~0.3 m while turning > ~90° in the last few seconds, show "Take a few steps along the wall" (thresholds to tune on the phone). (c) Top-down mini-map: walked path + walls / floor / ceiling seen, missed parts in red. (d) Next-step hint with an arrow: "Walk to the left wall", "Ceiling not covered: look up", "Pass this wall again at knee height", following the 7.8 protocol (two loops, every wall at two heights, close passes). (e) Before Stop: a checklist of what is still missing, with Continue / Stop anyway. Later: the server's SfM / layout result names the corner or wall to re-record. | A test walk on the phone: spinning on one spot shows the walk hint and no longer scores full coverage; the hints lead to a recording that `buildscan check` marks READY; one room recorded with and one without the guidance, compared on registered frames and the trained model | 1.2; builds on 1.9 | Must or Should: **Umair to set** | W2 |  | Not started. Code base: `CoverageMap.java`, `CoverageOverlayView.java`, `QualityMonitor.java`. App changes are compiled by CI only (no Android SDK on this PC) |
 
 ## Step 2 · Upload, server and cloud processing
 
@@ -72,7 +74,8 @@ The v9 recipe gives the best model (R-023) but has been tested on one room only 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 3.1 | Machine agreement: copy newRoomAttemptSadness here, run v9, compare with R-020 / R-023 | Logged run; PSNR / SSIM / scale within run-to-run noise of the 3070 | — | Must | W1 |  | Partly done: R-037 (R-023 recipe, all frames, 103.0 min, no errors, 2026-11-12): room 6.63 × 4.37 m vs R-023 6.60 × 4.36 m; height 2.81 vs 2.72 m (D-072 took a higher plane, open); 18 vs 15 fixtures (unchecked); PSNR / SSIM need the R-014 split from Tayyab; scale vs R-023 not measured |
 | 3.2 | Process roomAttemptSadness2 and every new room (1.4) with the full v9 pipeline | One logged run per room, models kept in `saved_models/` | 1.4 | Must | W1 |  | scan #3 done (R-031, 2026-11-12, `saved_models/2026-11-12_r1112_scan003/`); new rooms to be recorded 2026-11-13 · Tayyab: In progress 2026-11-14: roomAttemptSadness2 v9 + PGSR model and layout done (R-069), semantics → web resuming |
-| 3.3 | Optimise the processing time end to end; measure every change with the stage times | Before / after stage table for each change in TRAINING | 3.1 | Must | W2 |  | Baseline stage times from R-031; Tayyab is doing it on the 3070 PC (SfM, priors I/O, photometric PatchMatch, training; LOG 2026-11-12); check his recipe on scan #3 vs R-031; runs on scan #3 (D-069) Issue #36 (2026-11-19). · Tayyab: In progress (Tayyab): training 42.5 → 28.2 min, init 20.1 → 7.5 min at equal quality (R-062, R-063), with PGSR 46 → 33 min (R-041); adoption OD-10 |
+| 3.3 | Optimise the processing time end to end; measure every change with the stage times | Before / after stage table for each change in TRAINING | 3.1 | Must | W2 |  | Baseline stage times from R-031; Tayyab is doing it on the 3070 PC (SfM, priors I/O, photometric PatchMatch, training; LOG 2026-11-12); check his recipe on scan #3 vs R-031; runs on scan #3 (D-069) Issue #36 (2026-11-19). · Tayyab: In progress (Tayyab): training 42.5 → 28.2 min, init 20.1 → 7.5 min at equal quality (R-062, R-063), with PGSR 46 → 33 min (R-041); adoption OD-10 · Umair: 2026-11-20: GPU (cuDSS) COLMAP built and tested, R-061 (scan #6 map step 75.6 → 37.2 min, 12.9 GB VRAM); 2026-11-23: R-101 full scan #6 run on it (running), switch waits for D-082 |
+| 3.19 | Use the CPU and the GPU together: per COLMAP step GPU or CPU by free VRAM (8 GB 3070, 20 GB here, RunPod), why CPU global positioning uses 1 of 28 threads, and which stages can overlap (e.g. 2D semantics during training) without the R-058 out-of-memory | Each change measured as an R-NNN with before / after stage times; accuracy within CPU-vs-CPU noise (R-061 rule); chosen by Umair as a D-NNN | D-082 | Should | W2 | Umair | Started 2026-11-23 (STATUS §7.2) |
 | 3.4 | Speed ideas to test in 3.3: blur only in the last third, photometric-only PatchMatch, ViT-S depth prior, faster `fast_mvs` (photometric or every 10th frame), faster `plane_seg` (~11 min CPU) | Each tried and kept or rejected with numbers | 3.3 | Must | W2 |  | In progress: photometric PatchMatch kept (R-063); MCMC rejected (R-070); more in TRAINING R-042, R-043 |
 | 3.5 | Time the pipeline on a cloud RTX 4090 (NFR3 is stated for a 4090) | Measured total and stage times on a 4090 | 2.8 | Should | W2 |  |  |
 | 3.6 | Repeat runs of one setting to measure run-to-run noise | ≥ 3 runs, spread of PSNR / SSIM / scale reported | 3.1 | Should | W2 |  | Prepared: held-out split for scan #3 (D-070, `make_split.py`); the 3 repeats not started Issue #36 (2026-11-19). |
@@ -88,6 +91,43 @@ The v9 recipe gives the best model (R-023) but has been tested on one room only 
 | 3.16 | Faster 3DGS methods with their own CUDA rasterizer (FastGS, Taming-3DGS budget), cloud only | Tried on RunPod, or recorded as future work | 2.8 | Could | W3 |  |  |
 | 3.17 | Legacy own-trainer items (block-wise training, `diagnose.py`, Census + SGM, PocketGS, `--near_cam`, 7.4% floaters): confirm obsolete | Each marked obsolete in STATUS with the reason | — | Could | W3 |  |  |
 | 3.18 | Optional: SfM memory for long recordings. Add COLMAP `hierarchical_mapper` (images in overlapping groups, solved one group at a time, then merged) as a `sfm_colmap.py --mapper` choice; test it on newRoomAttemptSadness against R-037 (registered frames 1157 / 1166, Sim3 median 3.3 cm, room 6.63 × 4.37 m, PSNR / SSIM where a split exists) and on scan_008; also compare `--max_features 4096` | Peak RAM, time and quality measured for each option against R-037; kept or rejected in DECISIONS (follows D-073) | — | Could | W1 | Umair | Planned for Thursday 2026-11-19 (Umair). Why: R-038 killed by OOM in `global_mapper` (26.1 GB, 16.2 M observations); scan_008 gives ~4–6× more observations per frame than earlier rooms (R-038 9,877 per frame, R-039 9,638; R-037 1,523, scan #3 `r1112` 2,380); R-039 (window 9, 10.8 M) passed with ~2 GB RAM to spare, global positioning 28.3 min vs 1.7 min in R-037 Issue #35 (2026-11-19). |
+
+### Step 3.19 in detail: CPU / GPU speed tests (2026-11-23, Umair)
+
+**Aim.** Cut processing time by using the GPU wherever it fits and the CPU cores at the same time, **without losing
+accuracy**, on every machine (this PC 20 GB, RTX 3070 8 GB, a friend's PC, RunPod). **Order: test → Umair decides
+(D-NNN) → build** on a feature branch with the old COLMAP (`bs-colmap`) kept as fallback; nothing is merged before
+Umair has tested it himself.
+
+**Test rules.** Scan #6 (`dataset/scan_006_1e457a214ce1`, 1,159 frames), **not scan #3** (Umair: not a very good
+recording); scan #7 where a second scan is needed; scan #5 has no SfM yet. Map-stage tests run on copies of R-059's
+database (`work_r1119b6`) with `scripts/sfm_map_test.sh` and new tags, so the references are R-059 + `r061c6b` (CPU)
+and `r061g6` (GPU) on the same database. **Accuracy rule (R-061):** every `compare_sfm.py` value inside the CPU-vs-CPU
+spread (R-059 vs `r061c6b`); options that pass also get a downstream check (train + layout + fixtures) before adoption.
+One GPU job at a time; the PC stays quiet (a scan #6 map run peaks at 24–28 GB of the 30 GB RAM, R-058 OOM). Each test
+is an R-NNN in TRAINING.md before it starts. Extra COLMAP options go through `sfm_colmap.py --mapper_args` (`2c5907f`).
+
+| # | Test | Why (motive) | How | Time | Answers |
+|---|---|---|---|---|---|
+| T0 | R-101 result: whole scan #6 pipeline on the GPU COLMAP | Is the GPU COLMAP safe to switch to? SfM already 50.4 vs 86.1 min | Fill in R-101: stage times vs R-059, `compare_sfm.py`, layout / fixtures, `eval_offpath.py` on both splats (every 10th frame, training views) | running, ~12:45 | **D-082**: switch to `bs-colmap2` with `bs-colmap` fallback |
+| T1 | Global positioning (GP) on the GPU, bundle adjustment (BA) on the CPU (`--GlobalMapper.ba_ceres_use_gpu 0`) | BA on the GPU gave no clear gain (most BA work stays on the CPU); GP-GPU + BA-CPU is what an 8 GB GPU can run (BA needs < 0.65 GB) | `sfm_map_test.sh` on scan #6 | ~40 min | Is the GPU worth it for BA; the 3070 setting |
+| T2 | Skip BA's fixed-rotation pass (`--GlobalMapper.ba_skip_fixed_rotation_stage 1`) | BA takes 17–25 min; each of its 3 rounds starts with this pass (~3 min a round in R-059) | as T1 | ~40 min | Time saved, accuracy kept? |
+| T3 | 2 BA rounds instead of 3 (`--GlobalMapper.ba_num_iterations 2`) | Same motive as T2 | as T1 | ~40 min | Time saved, accuracy kept? |
+| T4 | cuDSS with CPU threads (`CUDSS_THREADING_LIB=…/libcudss_mtlayer_gomp.so.0`) | Costs nothing (an environment variable); cuDSS's CPU-side steps may use the idle cores | as T1 | ~40 min | Faster GP / BA on the GPU? |
+| T5 | What happens when VRAM is too small: fill the GPU so ~8 GB stays free (like the 3070), then GP on the GPU | Unknown today: crash, error, or silent CPU fallback. Must be known before any automatic GPU / CPU choice | Filler process holds ~12 GB VRAM; stop at the first error; on a copy | ≤ 40 min | Behaviour on small GPUs |
+| T6 | VRAM model: scan #7 GP on the GPU (peak VRAM vs observations), with scan #6 (12.9 GB) | Predict whether a scan fits a given GPU before starting | `sfm_map_test.sh` on scan #7 (`work_r1118`) | ~40 min | VRAM per million observations |
+| T7 | Fewer points for GP (`--GlobalMapper.keep_max_num_tracks N`, `track_required_tracks_per_view`) | Make GP fit an 8 GB GPU; ~~BA and retriangulation still use every point~~ (wrong, corrected 2026-11-30: BA also gets only the kept tracks, `global_mapper.cc:245-271`; retriangulation re-creates all points) | 2–3 values of N on scan #6 | ~40 min each | VRAM and accuracy per N |
+| T8 | Ceres full report for CPU GP (`GLOG_v=2`, GPU off) | Confirm why CPU GP uses 1 of 28 cores (inferred: serial sparse factorization) before any code patch | as T1, all CPU | ~75 min | Where the CPU time goes |
+| T9 | cuDSS hybrid memory (overflow in RAM, compute on the GPU) | "Use as much GPU as possible" when it does not fit; needs Ceres patched (`cudssConfigSet`) and built in a new env `bs-colmap3` | Only if T5 / T7 are not good enough | build ~hours | GP on small GPUs without CPU fallback |
+| T10 | Stage overlap: CPU-only stages while the GPU works (and during GPU GP, when 27 cores idle) | Whole run ~3 h; stages run one after another | Measure peak RAM / VRAM per stage (sampling during a full run), then one overlapped run vs the sequential one | 1 full run | Which stages can overlap safely, RAM guard |
+
+**Then build (after Umair's D-NNNs):** I1 switch to `bs-colmap2` with fallback (D-082); I2 the kept BA / GP options as
+defaults; I3 automatic choice in `sfm_colmap.py` (free VRAM vs predicted need → GPU / fewer tracks / CPU) for every
+machine; I4 overlap in `run_full.sh` with a RAM guard; each on a feature branch, tested by Umair, then merged.
+
+Findings so far (STATUS §7.2): GP GPU 298 s vs CPU 2,241 s (R-101 / R-059); BA GPU 1,232 s vs CPU 1,011–1,529 s;
+retriangulation 832 vs 734 s; Caspar (all-GPU BA) cannot take our OPENCV camera; Ceres never turns on cuDSS hybrid
+memory; `run_full.sh` exit-1 fix on `fix/run-full-exit-code` (`da145a1`), waiting for Umair's test.
 
 ## Step 4 · Room layout, semantics and mesh
 
