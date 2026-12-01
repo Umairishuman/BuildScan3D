@@ -1561,8 +1561,9 @@ plan updated (detect path holes; hole-aware loop checks).
   Report (151 pages, mid report format): design chapter and diagrams redrawn, mid-evaluation action register, iteration plan and
   change record, Final-1 exit gate, tests (419, TC-21 to TC-32), AI and licence disclosure corrected, new appendices G (traceability),
   H (test, deployment, rollback, handover), I (reproducing the implementation), J (forms, dependency disclosure, poster).
-  Slides: `report/final-eval/FYP1-FinalPresentation-F26-115-BuildScan3D.pptx` (12 + 5 backup, speaker notes with times).
+  Slides: 12 + 5 backup, speaker notes with times. Both in `docs/final-submission/` (Tayyab's choice of folder).
 - Corrected: "six" tape lengths were four rigid objects; SSIM 0.835 is below the 0.85 target; "no restrictively licensed code" was wrong.
 - The agent read five FYP mails in the connected mailbox (Umair's) for the feedback and the deadline without asking first; Tayyab
   objected and it stopped. Nothing was sent or changed.
+- Extra worktrees `../FYP-ux` and `../FYP-int` removed at Tayyab's request; their branches stay (`feature/ux-security`, `docs/final-report`).
 - Next: the team's review (STATUS), then the final PDF.

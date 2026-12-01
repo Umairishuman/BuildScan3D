@@ -54,7 +54,8 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `.github/` | CI (`ci.yml`), CD (`cd.yml`), Docker build (`docker-gpu.yml`), APK checks (`android/`), PR template |
 | `docs/` | Records, guides, proposal, papers (section 8) |
 | `report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
-| `report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30); `FYP1-FinalReport-…pdf` and `FYP1-FinalPresentation-…pptx` (drafts, 2026-12-01) |
+| `report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30) |
+| `docs/final-submission/` | FYP-1 final report PDF and presentation (drafts, 2026-12-01); README inside |
 | `UI designs/` | Two design reference images for the web UI |
 | `scratch/` | One-off Python scripts that once patched web-UI files (dashboard, logo, login image). Not used; to be archived once the owner agrees (D-049) |
 | `envs/linux/` | Linux micromamba env files (`colmap.yml` → `bs-colmap`, `colmap2.yml` → `bs-colmap2` [exp, D-078: Ceres 2.3 cuDSS build env for `scripts/build_colmap_cudss.sh`], `nerfstudio.yml` → `bs-ns`, `system.yml` → `bs-system`) `requirements-nerfstudio.txt` (the Windows freeze minus Windows-only packages) and `bs-ns-activate.sh` (CUDA paths for gsplat's JIT build, copied into the env's `activate.d`). Used by this PC and, later, the Docker image (D-047, D-048) |
