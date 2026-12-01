@@ -219,6 +219,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-156 | 2026-11-30 | `.sog` dials after the `-H` fix: palette error 3 / 4, SH bands 2 / 1 / 0, four scans | lab PC (Ubuntu, RTX 4000 Ada) | 1 - 2 min per scan | cutting SH bands costs 2.4 - 6.9 dB for 1 - 7 % size; `--sh-color-error 3` gives +2.9 to +6.0 dB for +8 - 17 % size | Kept |
 | R-157 | 2026-11-30 | SOG v2 for Spark 2.3.1: bundles, matrix (4 scans) and browser re-run (003 / 007 / 008, 3 link speeds, pictures) | lab PC + Zaid's PC | bundles 20 - 25 s, matrix 9 min, browser about 35 min | `.sog` v2 per group 34 - 39 % smaller than the viewer's `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 vs 10.7 / 38.7 / 36.7 / 47.4 MB), 0.5 - 2.2 dB sharper, picture-equal in the viewer; load time equal on a fast link, 4 - 14 % shorter at 50 and 20 - 31 % at 10 Mbit/s; v2 +3 % bytes over v3 | Kept |
 | R-161 | 2026-12-01 | The `webc` stage of `run_full.sh` end to end (`.spz` bundle -> `.sog` v2 in place), guard paths, scan_003 and scan_008, viewer check of scan_003 | lab PC (Ubuntu, RTX 4000 Ada) + Zaid's PC (viewer) | 16 s (003), 24 s (008) | bundle 17 % (003) / 27 % (008) smaller than `.spz` (8.74 vs 10.59, 34.40 vs 46.88 MB), 44.06 / 41.06 dB against the original splat, picture-equal in the viewer (42.2 / 40.0 dB vs 38.4 / 36.5 dB for `.spz` against the PLY screenshot); skipped / failed stage keeps the `.spz` bundle | Kept |
+| R-162 | 2026-12-01 | Where the worst-view depth difference of 35 - 70 mm on scans 006 / 007 comes from (`.spz` and `.sog` v2 vs the original; by depth, worst views, pictures; `evaluate.depth_max_m` cap) | lab PC (Ubuntu, RTX 4000 Ada) | about 4 min | error grows with the original depth (p95 0.4 - 5.1 mm under 4 m, 9 - 28 mm at 4 - 6 m, 59 - 165 mm beyond 6 m); the worst views look out through the open roof / a window; with a 4 m cap the worst view is 4.7 - 11 mm for both encoders | Kept |
 
 ## Runs
 
@@ -4965,3 +4966,39 @@ igs.txt`):
 
   **(d) Not covered:** the Windows RTX 3070 PC (the `.cmd` shim lookup is only unit-tested), `scripts/buildscan run` and the server path, `setup_linux.sh` as a whole (only step 9's command was run by hand), a machine whose default `splat-transform` adapter is not the NVIDIA GPU, GPU memory, a phone.
 - **Verdict:** kept. The `webc` stage does what STATUS 7.10 proposed and fails safe; it is on `feature/webc-stage`, not merged or pushed (Umair / Tayyab own the files). Decision D-115 (Zaid, 2026-12-01) is the reason for the stage.
+
+### R-162 · 2026-12-01 · Where the worst-view depth difference of 35 - 70 mm on scans 006 / 007 comes from (diagnostic)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (RTX 4000 Ada), own folder `~/zaid_compress/`
+- **Branch / commit:** `feature/webc-stage` @ dba2833 for the probe; the depth cap runs used 47fdafb (`evaluate.depth_max_m`) (uncommitted changes: no; the probe script `depth_probe.py` is a helper kept outside the repo, in `D:/FYP/compression_experiments/v3/`)
+- **Dataset:** scan_007 `gs_r1118` and scan_006 `gs_r1119b6` (Umair's files, read only)
+- **Command(s):** `python depth_probe.py <splat.ply> <frames.json> out/r162_<scan> spz sog` (the PLY encoded as `.spz` and as `.sog` v2 error 3, decoded with splat-transform, both rendered at the 20 evaluation views as in `evaluate.py`; per view p95, the difference by original depth, and for the worst views alpha and image position; picture of the worst view)
+- **Goal:** R-154 / R-157 found a worst-view p95 depth difference of 35 - 70 mm on scans 006 / 007 for every encoder (already for today's `.spz`) while the median is sub-millimetre; say what those pixels are (far surfaces, edges, thin or transparent splats, one bad view) before deciding whether it matters for measuring.
+- **Start → end:** 2026-12-01 about 17:10 → 17:14 (lab clock; probe 1 - 2 min per scan, cap runs about 15 s per row)
+- **Errors during the run:**
+  1. 17:12 cap runs — all twelve `evaluate.py` calls failed with `FileNotFoundError: .../scan_00x_.../frames.json` → cause: my loop looked for `frames.json` in the scan folder, it lives in `work_*_sfm/` → fix: path corrected, rerun (resolved: yes; nothing was measured by the failed calls)
+- **Result:** (20 held-out views per scan, 947 x 530 render; the original splat against its `.spz` (Spark encoder) and against its `.sog` SOG v2 palette error 3 (= preset A of D-115), both decoded with splat-transform; lab GPU; depth difference only where both renders are solid (alpha > 0.5))
+
+  **(a) The error grows with distance.** p95 difference in mm by the ORIGINAL depth of the pixel (all 20 views together):
+
+  | Scan, encoder | < 4 m | 4 - 6 m | 6 - 8 m | 8 m and more |
+  |---|---|---|---|---|
+  | 007 `.spz` | 0.7 - 2.2 | 15.6 | 90.1 | 115.7 |
+  | 007 `.sog` | 2.5 - 5.1 | 28.2 | 127.1 | 125.6 |
+  | 006 `.spz` | 0.4 - 1.2 | 9.5 | 58.9 | 119.9 |
+  | 006 `.sog` | 1.0 - 1.6 | 11.9 | 70.5 | 165.4 |
+
+  (the `< 4 m` cell is the range of the three bins 0 - 1 / 1 - 2 / 2 - 3 / 3 - 4 m, 006 from 1 m). Pixels at 6 m and farther are 2.3 % (007) and 2.5 % (006) of the evaluation pixels, 4 - 6 m another 7.0 % and 4.4 %.
+
+  **(b) It is a few views that look out of the room.** Worst views, p95: scan_007 frame 900: 71.9 mm (`.spz`) / 65.4 (`.sog`), the next view 15.3 / 25.2 mm, the median view 1.2 / 4.0 mm; scan_006 frame 420: 34.8 / 42.1 mm and frame 300: 29.9 / 35.2 mm, the median view 0.9 / 1.3 mm. In those views the pixels that differ by more than 20 mm have a median original depth of 7.9 - 10.2 m (the view's own median is 2.2 - 3.4 m) and alpha 1.00 (solid, not edges). Pictures of the worst views (original on the left, depth difference clipped at 100 mm on the right; `D:/FYP/compression_experiments/v3/r162/`): scan_007 frame 900 looks up through the open roof at the sky and the edge of the brick wall, the difference sits on the sky haze and the wall edge; scan_006 frame 420 looks out of a window at rubble and buildings 9 - 10 m away, the difference sits only inside the window opening and the room's own walls show none.
+
+  **(c) With a depth cap on the original depth** (`evaluate.depth_max_m`, off by default, real `evaluate.py` on the decoded files; median / p95 mean over views / worst-view p95, mm):
+
+  | Scan, encoder | no cap | cap 6 m | cap 4 m |
+  |---|---|---|---|
+  | 007 `.spz` | 0.20 / 6.29 / 71.93 | 0.18 / 3.16 / 27.49 | 0.16 / 1.94 / 10.96 |
+  | 007 `.sog` | 0.67 / 8.45 / 65.36 | 0.64 / 5.10 / 26.22 | 0.63 / 3.54 / 8.59 |
+  | 006 `.spz` | 0.14 / 4.16 / 34.82 | 0.13 / 1.27 / 7.48 | 0.12 / 1.01 / 4.68 |
+  | 006 `.sog` | 0.27 / 5.26 / 42.10 | 0.27 / 1.83 / 10.38 | 0.26 / 1.52 / 6.91 |
+
+  **Reading:** the 35 - 70 mm worst-view figure of R-154 / R-157 is the depth of far surfaces seen through openings or the sky (open-top and window views of the two unfinished brick rooms), for `.spz` as much as for `.sog`; inside the room (original depth under 4 m) the p95 is 0.4 - 5.1 mm for both encoders, and the worst view falls to 4.7 - 11 mm. `.sog` is a little worse than `.spz` at depth (e.g. 4 - 6 m on 007: 28 against 16 mm; 8 m and more on 006: 165 against 120 mm), better in picture quality (R-157). Why far splats move (position, scale or rotation precision of the encoders) was **not separated**: only where it happens was measured. Not measured: scans 003 / 008 (their worst-view p95 is 15.2 / 4.3 mm in R-161; their views were not looked at), a second camera path, other depths than 4 / 6 m.
+- **Verdict:** kept (diagnostic). Not a defect of the compression that touches measuring inside the room; the metric `depth_mm_worst_p95` (and so `bundle.budget` if a value N mm is ever set) is dominated by look-out views unless `evaluate.depth_max_m` is set (a proposal for Zaid, nothing decided; default stays off).
