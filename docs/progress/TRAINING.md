@@ -246,6 +246,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | (queued) | | |
 | R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | (running) | | |
 | R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | (queued after R-188) | | |
+| R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | (running) | | |
 
 ## Runs
 
@@ -5674,6 +5675,16 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Command(s):** `sfm_colmap.py --stage undistort / export --sim3 none`, `run_full.sh ... auto10 --from export -- --auto --split s10_test.txt`, `eval_align.py`
 - **Goal:** raw and aligned held-out PSNR on the frames shared with R-145 / R-128 (raw 21.3), and the look: duplicated walls gone?
 - **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-200 · 2026-12-02 · The visual-inertial cameras of R-193 as an unattended stage (`vi_path.py`, `frame_times.py`)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 3 threads
+- **Branch / commit:** `feature/robust-capture`, new files only
+- **Goal:** no hand-set factors; scan_009 again, newRoom (also with stretches of matches removed), bedroom, scan_3028; scale checked on newRoom
+- **Start → end:** 2026-12-02 about 02:35 → (running)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**

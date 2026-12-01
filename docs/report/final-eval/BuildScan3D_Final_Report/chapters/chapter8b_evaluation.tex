@@ -121,9 +121,10 @@ with SIFT. With ALIKED matching the automatic pipeline placed 78\,\% of the keyf
 25.68\,dB against 24.46\,dB for the best hand-built model on the same 61 frames (R-145). Without the alignment the gain disappears: on the
 63 frames R-145 shares with R-128, 21.27 against 21.33\,dB (aligned 25.46 against 24.25), and R-135 has 21.25\,dB on its 67. Seen in the
 viewer, the model has duplicated walls and doors. Its camera rotations are right (1.7 degrees against gravity) but its positions are not:
-where the walk sees the same place again after more than 15 seconds, the matches miss each other by 7.1 pixels (median of 553 pairs, clean
-places only), against about 1 pixel inside the parts of the recording that SfM solves consistently (R-192). One cause is matches between
-places that look alike. Scan\_009 is therefore a limitation, not a solved case. SfM with
+where the walk sees the same place again after more than 15 seconds, the matches miss each other by 6.6 pixels (median of 1034 pairs;
+36\,\% within 4 pixels), and its scale is about twice too large. A visual-inertial bundle adjustment written afterwards, by hand for this
+recording (gyroscope, accelerometer and rolling shutter in one optimisation), brings the same pairs to 1.6 pixels (91\,\% within 4
+pixels; R-193). Until that is a stage of the pipeline, scan\_009 is a limitation, not a solved case. SfM with
 ALIKED is slower (20.5 against 3.9 minutes). The room layout of this recording is still not trustworthy
 (Section~\ref{sec:eval-layout}).
 
