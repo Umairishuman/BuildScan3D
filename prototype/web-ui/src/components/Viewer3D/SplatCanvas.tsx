@@ -306,12 +306,23 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           // Level of detail is opt-in (?lod=on, see lodConfig.ts) until its effect is measured; without it nothing changes.
           const lodCfg = parseLodConfig(window.location.search);
           const lodMesh = lodCfg.mode === "off" ? {} : { lod: meshLod(lodCfg) };
-          // ?lod=auto: the splat budget follows the frame times of moving frames (adaptiveBudget.ts); phones start lower.
-          const budget = lodCfg.mode === "auto" ? new BudgetController(lodCfg.count ?? (isCoarse() ? 500_000 : 1_500_000)) : null;
+          // ?lod=auto: the level of detail follows the frame times of moving frames (adaptiveBudget.ts); phones start lower.
+          // Knob "scale" (default): the smallest splat size in pixels, level = 1 / size; knob "count": the splat budget.
+          const byScale = lodCfg.knob === "scale";
+          const budget =
+            lodCfg.mode !== "auto"
+              ? null
+              : byScale
+                ? new BudgetController(isCoarse() ? 1 / 3 : 1 / 1.5, { min: 1 / 6, max: 1 })
+                : new BudgetController(lodCfg.count ?? (isCoarse() ? 500_000 : 1_500_000));
           const sparkRenderer = new spark.SparkRenderer({
             renderer,
             ...rendererLodOptions(lodCfg),
-            ...(budget ? { lodSplatCount: budget.count } : {}),
+            ...(budget
+              ? byScale
+                ? { lodSplatCount: lodCfg.count ?? (isCoarse() ? 1_000_000 : 3_000_000), lodRenderScale: 1 / budget.count }
+                : { lodSplatCount: budget.count }
+              : {}),
           });
           scene.add(sparkRenderer);
           const pickTargets: THREE.Object3D[] = [];
@@ -491,7 +502,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             const snapshot = () => {
               const recent = frames.slice(-120).sort((a, b) => a - b);
               const med = recent.length ? recent[Math.floor(recent.length / 2)] : 0;
-              return { lod: lodCfg.mode, total: total(), drawn: sparkRenderer.activeSplats, budget: budget ? budget.count : null, medianMs: med, frames: frames.length };
+              return { lod: lodCfg.mode, total: total(), drawn: sparkRenderer.activeSplats, budget: budget ? (byScale ? Number((1 / budget.count).toFixed(2)) : Math.round(budget.count)) : null, medianMs: med, frames: frames.length };
             };
             (window as unknown as { __bsStats?: () => unknown; __bsFrames?: number[] }).__bsStats = snapshot;
             (window as unknown as { __bsFrames?: number[] }).__bsFrames = frames;
@@ -508,7 +519,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             };
             const timer = window.setInterval(() => {
               const s = snapshot();
-              box.textContent = `LoD ${s.lod}${s.budget ? ` (budget ${s.budget.toLocaleString()})` : ""}\ndrawn ${s.drawn.toLocaleString()} of ${s.total.toLocaleString()}\nframe ${s.medianMs.toFixed(1)} ms`;
+              box.textContent = `LoD ${s.lod}${s.budget ? ` (${byScale ? "min splat px" : "budget"} ${s.budget.toLocaleString()})` : ""}\ndrawn ${s.drawn.toLocaleString()} of ${s.total.toLocaleString()}\nframe ${s.medianMs.toFixed(1)} ms`;
             }, 500);
             cleanups.push(() => {
               window.clearInterval(timer);
@@ -531,7 +542,10 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
               prevQuat.copy(camera.quaternion);
               const next = budget.frame(now - prevT, moved);
               prevT = now;
-              if (next !== null) sparkRenderer.lodSplatCount = next;
+              if (next !== null) {
+                if (byScale) sparkRenderer.lodRenderScale = 1 / next;
+                else sparkRenderer.lodSplatCount = Math.round(next);
+              }
             }
             if (now - lastOrbit > 100) {
               camera.getWorldDirection(dir);

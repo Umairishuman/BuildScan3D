@@ -11,7 +11,8 @@
  *   &lodScale=0.5               multiplier on that default budget
  *   &lodRender=2                smallest splat drawn, in pixels (default 1)
  *   &lodInflate=1               soften instead of fading out far splats
- *   &lodTraverse=dynamic        how Spark walks the LoD tree (default standard)
+ *   &lodTraverse=standard       how Spark walks the LoD tree (default dynamic when LoD is on: it halved the frame time, R-166)
+ *   &lodKnob=scale | count      what ?lod=auto changes: the smallest splat size (default) or the splat count
  *   &stats=1                    small readout of frame time and splats drawn (also window.__bsStats())
  */
 export type LodMode = "off" | "on" | "quality" | "auto";
@@ -23,7 +24,8 @@ export interface LodConfig {
   scale?: number;
   render?: number;
   inflate?: boolean;
-  traverse?: "dynamic" | "standard";
+  traverse: "dynamic" | "standard";
+  knob: "scale" | "count";
   stats: boolean;
 }
 
@@ -44,7 +46,8 @@ export function parseLodConfig(search: string): LodConfig {
     scale: num(q.get("lodScale"), 0.05, 8),
     render: num(q.get("lodRender"), 0.5, 10),
     inflate: q.get("lodInflate") === "1" ? true : undefined,
-    traverse: q.get("lodTraverse") === "dynamic" ? "dynamic" : undefined,
+    traverse: q.get("lodTraverse") === "standard" ? "standard" : "dynamic",
+    knob: q.get("lodKnob") === "count" ? "count" : "scale",
     stats: q.get("stats") === "1",
   };
 }
@@ -57,7 +60,7 @@ export function rendererLodOptions(c: LodConfig): Record<string, unknown> {
   if (c.scale !== undefined) o.lodSplatScale = c.scale;
   if (c.render !== undefined) o.lodRenderScale = c.render;
   if (c.inflate !== undefined) o.lodInflate = c.inflate;
-  if (c.traverse !== undefined) o.lodTraverseMode = c.traverse;
+  o.lodTraverseMode = c.traverse;
   return o;
 }
 

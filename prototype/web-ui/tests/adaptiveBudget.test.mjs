@@ -58,7 +58,7 @@ test("a very slow frame cuts harder than a slightly slow one, within the limits"
   assert.equal(slow.count, 1_000_000);
   const slight = new BudgetController(2_000_000);
   windows(slight, 28, 1);                  // 20 / 28 = 0.71
-  assert.equal(slight.count, Math.round(2_000_000 * (20 / 28)));
+  assert.ok(Math.abs(slight.count - 2_000_000 * (20 / 28)) < 1e-6);
 });
 
 test("a cut happens within one window of frames (about 0.6 s of dragging at 50 ms)", () => {

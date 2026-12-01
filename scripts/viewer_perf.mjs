@@ -1,5 +1,5 @@
 // Viewer load and frame-time test through the Chrome DevTools protocol (GPU rendering, headless Chrome, ANGLE D3D11).
-// node scripts/viewer_perf.mjs <url> <label> [loadTimeoutS]   (a viewer server must be running; screenshots to $PERF_OUT, else next to this file)
+// node scripts/viewer_perf.mjs <url> <label> [loadTimeoutS]   (PERF_SIZE=2560,1440 and PERF_DPR=1.5 stress the fill rate; a viewer server must be running; screenshots to $PERF_OUT, else next to this file)
 // Phases: load (until the "Loading Gaussian splat scan" pill is gone), idle 4 s, drag-look 6 s, hover 4 s.
 // Reports frame intervals (median / p95 / max ms), frames > 50 ms, long tasks, WebGL renderer, context losses.
 import { spawn } from "node:child_process";
@@ -12,7 +12,7 @@ const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const port = 9300 + Math.floor(Math.random() * 500);
 const prof = mkdtempSync(join(tmpdir(), "vperf-"));
 const chrome = spawn(CHROME, [`--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--headless=new",
-  "--window-size=1600,900", "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run",
+  `--window-size=${process.env.PERF_SIZE || "1600,900"}`, ...(process.env.PERF_DPR ? [`--force-device-scale-factor=${process.env.PERF_DPR}`] : []), "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run",
   "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws, id = 0; const pending = new Map(); const events = [];

@@ -1,6 +1,8 @@
 /**
- * Adaptive splat budget (FR9 / NFR5): keeps the viewer near 30+ FPS on whatever device opens it by changing how many
- * splats level of detail may draw (`SparkRenderer.lodSplatCount`, read by Spark on every frame).
+ * Adaptive splat budget (FR9 / NFR5): keeps the viewer near 30+ FPS on whatever device opens it by changing how much
+ * detail level of detail may draw. The controller steers one positive "level" (higher = more detail, `count` below) and
+ * the viewer maps it to a Spark setting that is read on every frame: the splat count (`SparkRenderer.lodSplatCount`) or
+ * 1 / level as the smallest splat size in pixels (`lodRenderScale`, the better knob in R-166).
  *
  * Why only moving frames count: with the camera at rest nothing is re-sorted and every frame takes one display refresh,
  * whatever the budget (measured R-166), so idle frame times say nothing about the load. The cost shows while the camera moves.
@@ -57,7 +59,7 @@ export class BudgetController {
 
   constructor(start: number, opts: Partial<BudgetOptions> = {}) {
     this.o = { ...DEFAULT_BUDGET, ...opts };
-    this.count = Math.round(Math.min(this.o.max, Math.max(this.o.min, start)));
+    this.count = Math.min(this.o.max, Math.max(this.o.min, start));
   }
 
   /** One frame. `dtMs` = time since the previous frame, `moving` = the camera moved. Returns the new budget if it changed, else null. */
@@ -72,13 +74,13 @@ export class BudgetController {
     if (median > this.o.slowMs) {
       this.tooSlowAt = Math.min(this.tooSlowAt, this.count);
       const factor = Math.min(this.o.maxCut, Math.max(this.o.minCut, this.o.targetMs / median));
-      this.count = Math.max(this.o.min, Math.round(this.count * factor));
+      this.count = Math.max(this.o.min, this.count * factor);
       this.good = 0;
     } else if (median <= this.o.fastMs) {
       if (++this.good >= this.o.streak) {
         this.good = 0;
         const cap = Math.min(this.o.max, this.tooSlowAt * this.o.ceilingFraction);
-        this.count = Math.round(Math.max(this.count, Math.min(cap, this.count * this.o.grow)));
+        this.count = Math.max(this.count, Math.min(cap, this.count * this.o.grow));
       }
     } else {
       this.good = 0;
