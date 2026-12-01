@@ -241,9 +241,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-192 | 2026-12-01 | scan_009 cameras: rotations corrected at revisited places (loops + gyro + gravity), then positions (CPU) | 3070 | about 23:47 → 2026-12-02 00:08 | look-alike places at 110 / 150 s found; clean SfM pieces at 1.0 px (ALIKED pairs), but many pieces | Inconclusive, stopped by Tayyab |
 | R-193 | 2026-12-02 | scan_009: join the clean camera pieces of R-192 (CPU, agent) | 3070 | (running) | | |
 | R-194 | 2026-12-02 | Metric scale: sources, repeatability over existing SfM models (CPU, agent) | 3070 | about 00:51 → 01:23 (32 min) | scale repeats to 0.09 % (std, 8 sound runs) and is right; the -1.9 % is the layout (walls 1 - 10 cm inside); R-142's 0.23 m is 0.6 cm | Kept (no scale correction) |
-| R-195 | 2026-12-02 | Wall positions from SfM points and Gaussian centres (`wall_refine.py`, CPU, agent) | 3070 | (running) | | |
+| R-195 | 2026-12-02 | Wall positions from SfM points (`wall_refine.py`, CPU, agent) | 3070 | about 01:25 → 01:58 (33 min) | newRoom, 8 layouts: length spread 0.56 → 0.20 %, width 0.57 → 0.16 %; against the tape -1.49 → -0.06 % on average (-0.40 ... +0.25); nothing moved on scan_3028 / scan_009 | Kept (off by default, one taped room) |
 | R-196 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras trained without camera refinement | 3070 | (queued after R-188) | | |
 | R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | (queued) | | |
+| R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | (running) | | |
 
 ## Runs
 
@@ -5608,10 +5609,18 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
 - **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/wall_refine.py` (new), `dataset/r195_*.py`
 - **Goal:** the walls of a finished layout moved to the true surface; judged by repeatability over runs and layouts, tape once at the end
-- **Start → end:** 2026-12-02 about 01:25 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 about 01:25 → 01:58 (33 min, 2 threads, next to R-188)
+- **Errors during the run:** none reported
+- **Result:** the subagent's measurements; the coordinating agent ran its 29 tests (pass).
+  - **Cause (corrects R-194):** the splat surface of plain walls bulges into the room: 1 cm off within 15 cm of texture, 5 - 10 cm at 0.8 - 1.5 m, up
+    to 10 - 20 cm beyond (expected depth is secondary). R-194's "Gaussian-centre walls" are no valid evidence (hidden Gaussians, door leaves).
+  - **Method:** SfM points above 1.2 m near the layout's wall decide the offset (nearest strong peak), the model's surface at the same cells must
+    agree within 3 cm; offset only; a wall without good evidence stays, with the reason.
+  - **newRoom, 8 layouts, 4 SfM runs:** length 6.553 - 6.675 → 6.673 - 6.717 m (tape 6.700), width 4.358 - 4.429 → 4.435 - 4.458. Wall 3 gets worse
+    (0.77 → 1.16 cm std). Height does not improve. The rules were chosen on these same layouts (60 settings, by their spread, not by the tape).
+  - **Bedroom:** two walls per run move (-7.2 / -6.6 cm agree between runs); not taped. scan_3028, scan_009: nothing moves. 54 layouts, no crash.
+  - Labels follow the rendered surface: the refined layout is for numbers (dimensions, areas, plan), not for `semantic3d.py` / `mesh_labels.py`.
+- **Verdict:** kept, not called by the pipeline yet; a second taped room is needed before it is on by default. Next: the bulge itself (R-198).
 
 ### R-196 / R-197 · 2026-12-02 · newRoomAttemptSadness: training without camera refinement; with clock-corrected blur velocities
 
@@ -5623,6 +5632,16 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Goal:** raw (unaligned) held-out PSNR / SSIM against R-188: the automatic recipe lost 0.55 dB raw against v9 (R-136 24.61, v9_e2e 25.16; other
   differences too), and the gap between raw and aligned is 0.7 dB. One difference at a time. One run each: no repeat to measure the noise.
 - **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-198 · 2026-12-02 · Plain walls bulge into the room: the depth priors, corrected by planes known before training (CPU part)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
+- **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/plane_consistency.py` (new), `dataset/r198_*.py`
+- **Goal:** verify the cause of R-195's bulge; correct the priors only where SfM supports a plane; judged on held-out SfM points and by eye
+- **Start → end:** 2026-12-02 about 02:00 → (running)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
