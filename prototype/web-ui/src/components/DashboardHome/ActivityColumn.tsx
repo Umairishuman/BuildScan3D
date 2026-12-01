@@ -22,7 +22,9 @@ import {
   NotificationItem,
   NotificationKind,
   PipelineStep,
+  Project,
 } from "@/lib/mockData";
+import { newestFirst } from "./Overview";
 
 interface KindStyle {
   Icon: React.ComponentType<{ className?: string }>;
@@ -39,28 +41,81 @@ const KIND_STYLES: Record<NotificationKind, KindStyle> = {
   project_archived: { Icon: Archive, bg: "bg-slate-100", fg: "text-[#475569]" },
 };
 
-export const ActivityColumn: React.FC = () => (
-  <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-3">
-    <ActivityFeed items={MOCK_NOTIFICATIONS.slice(0, 5)} />
-    <WorkerStatusCard steps={MOCK_PIPELINE_STEPS} />
-  </aside>
-);
+/**
+ * Real activity on the deployed site (D-110): one "processed" row per listed scan, newest first, with the date on its
+ * card. Nothing else is known there (no comments, measurements or failures are recorded online).
+ */
+const scanActivity = (projects: Project[]): (NotificationItem & { href: string })[] =>
+  newestFirst(projects)
+    .slice(0, 5)
+    .map((p) => ({
+      id: `scan-${p.id}`,
+      kind: "scan_completed" as const,
+      category: "scans" as const,
+      title: p.name,
+      description: p.statusLabel,
+      timeAgo: p.dateCaptured,
+      unread: false,
+      href: `/viewer/${p.id}`,
+    }));
+
+interface ActivityColumnProps {
+  /** The page's list (useAllProjects); without demo mode only real scans. */
+  projects: Project[];
+  /** true: the demo feed and worker of a local PC (D-103); false: real scans only (deployed site, D-110). */
+  demoMode: boolean;
+  loading: boolean;
+}
+
+export const ActivityColumn: React.FC<ActivityColumnProps> = ({ projects, demoMode, loading }) => {
+  if (demoMode) {
+    return (
+      <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-3">
+        <ActivityFeed items={MOCK_NOTIFICATIONS.slice(0, 5)} />
+        <WorkerStatusCard steps={MOCK_PIPELINE_STEPS} />
+      </aside>
+    );
+  }
+  // The processing server is on a home network and sends no CORS headers, so the deployed site cannot ask it for
+  // its state: no worker card there. Without scans the column is left out and the overview takes the full width.
+  const items = scanActivity(projects);
+  if (loading || items.length === 0) return null;
+  return (
+    <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-3">
+      <ActivityFeed items={items} title="Recently Processed" viewAllHref="/projects" />
+    </aside>
+  );
+};
 
 /* ---------------------------- Activity ---------------------------- */
 
-const ActivityFeed: React.FC<{ items: NotificationItem[] }> = ({ items }) => (
+const ActivityFeed: React.FC<{
+  items: (NotificationItem & { href?: string })[];
+  title?: string;
+  /** Where "View all" goes; without it the button stays the demo's inert one. */
+  viewAllHref?: string;
+}> = ({ items, title = "Recent Activity", viewAllHref }) => (
   <section className="rounded-2xl bg-white border border-[#e2e8f0] shadow-sm overflow-hidden flex flex-col">
     <div className="px-4 py-3 flex items-center justify-between border-b border-[#f1f5f9] shrink-0">
       <div className="flex items-center gap-2">
         <Bell className="w-4 h-4 text-[#2563eb]" />
-        <h2 className="text-sm font-bold text-[#0f172a]">Recent Activity</h2>
+        <h2 className="text-sm font-bold text-[#0f172a]">{title}</h2>
       </div>
+      {viewAllHref ? (
+        <Link
+          href={viewAllHref}
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563eb] hover:text-[#1d4ed8] cursor-pointer"
+        >
+          View all <ArrowRight className="w-3 h-3" />
+        </Link>
+      ) : (
       <button
         type="button"
         className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563eb] hover:text-[#1d4ed8] cursor-pointer"
       >
         View all <ArrowRight className="w-3 h-3" />
       </button>
+      )}
     </div>
     <ul className="p-2 space-y-0.5">
       {items.map((item) => (
@@ -70,11 +125,11 @@ const ActivityFeed: React.FC<{ items: NotificationItem[] }> = ({ items }) => (
   </section>
 );
 
-const ActivityRow: React.FC<{ item: NotificationItem }> = ({ item }) => {
+const ActivityRow: React.FC<{ item: NotificationItem & { href?: string } }> = ({ item }) => {
   const style = KIND_STYLES[item.kind];
   const { Icon } = style;
-  return (
-    <li className="flex items-start gap-2.5 p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
+  const body = (
+    <>
       <span
         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${style.bg} ${style.fg}`}
       >
@@ -98,6 +153,18 @@ const ActivityRow: React.FC<{ item: NotificationItem }> = ({ item }) => {
           className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2563eb] shrink-0"
           aria-label="Unread"
         />
+      )}
+    </>
+  );
+  const rowClass = "flex items-start gap-2.5 p-2.5 rounded-xl hover:bg-slate-50 transition-colors";
+  return (
+    <li>
+      {item.href ? (
+        <Link href={item.href} className={`${rowClass} cursor-pointer`}>
+          {body}
+        </Link>
+      ) : (
+        <div className={rowClass}>{body}</div>
       )}
     </li>
   );

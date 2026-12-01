@@ -975,6 +975,8 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 
 ## 8. Changelog
 
+- **2026-11-30** — Header subtitle on the deployed site is neutral "Final-year project" (Navbar always; dashboard top bar keeps "FYP demo workspace" only in local mode, D-102 / D-103).
+
 - **2026-11-30** — Dashboard (D-110, PR #47, not merged): on the deployed site the status pills, KPI captions, flagged issues, demo activity, worker card, bell badge, New Capture and demo quick actions are replaced by real values from the listed scans (Scans Online, Labelled Rooms, Latest Scan, Recently Processed, newest scan as featured card) or hidden; local mode unchanged. CI green; eslint + `next build` green locally; headless screenshots desktop + 390 px in both modes looked at; "1 scans" → "1 scan" fixed (942fcb0). Not checked in a real browser or on a phone; phone-width thumbnails were blank in the headless capture. Open: "FYP demo workspace" under the team chip.
 
 - **2026-11-30** — Measurements are drawn on the scan (constant-size markers, line, "#n · distance" label, live preview, Esc to cancel); a side-panel row returns to the viewpoint where it was made.
