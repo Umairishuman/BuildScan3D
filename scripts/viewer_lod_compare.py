@@ -2,7 +2,8 @@
 
   python scripts/viewer_lod_compare.py <dir> <bundle> <reference-label> <label> [<label> ...]
 
-Reads <dir>/<bundle>_<label>_<n>.png written by scripts/viewer_lod_quality.mjs and prints, for every label and pose, the PSNR
+Reads <dir>/<bundle>_<label>_<n>.png written by scripts/viewer_lod_quality.mjs (a label of the form other_bundle:label reads
+<dir>/other_bundle_label_<n>.png, e.g. a pruned bundle shown with LoD off) and prints, for every label and pose, the PSNR
 and SSIM of the scene area (rows 70:700, columns 0:1400 of the 1600 x 900 window: no top bar, bottom toolbar or readout)
 against the reference, plus the mean over the poses. Needs numpy and Pillow only. SSIM: grey image, 7 x 7 box window, the
 usual constants (not the Gaussian-window version of scikit-image, so the values are for comparing settings with each other).
@@ -46,7 +47,8 @@ def main():
         ps, ss = [], []
         row = []
         for n in range(6):
-            a, b = load(f"{d}/{bundle}_{ref}_{n}.png"), load(f"{d}/{bundle}_{lab}_{n}.png")
+            other, _, short = lab.rpartition(":")
+            a, b = load(f"{d}/{bundle}_{ref}_{n}.png"), load(f"{d}/{other or bundle}_{short}_{n}.png")
             p, s = psnr(a, b), ssim(a, b)
             ps.append(p)
             ss.append(s)

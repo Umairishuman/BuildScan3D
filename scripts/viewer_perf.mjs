@@ -57,7 +57,7 @@ try {
     // with ?stats=1 the viewer reports the splats it draws (level of detail, lodConfig.ts)
     const sn = JSON.parse((await evalJs(`window.__bsStats ? JSON.stringify(window.__bsStats()) : "null"`)) || "null");
     r.drawn = sn ? sn.drawn : null; r.total = sn ? sn.total : null;
-    console.log(`${label.padEnd(18)} ${name.padEnd(6)} frames ${String(r.n).padStart(4)}  median ${r.med.toFixed(1)} ms  p95 ${r.p95.toFixed(1)}  max ${r.max.toFixed(0)}  >50ms ${r.over50}  long tasks ${r.longN} (${r.longMs} ms)  ctx lost ${r.lost}${sn ? `  drawn ${r.drawn} of ${r.total}` : ""}`);
+    console.log(`${label.padEnd(18)} ${name.padEnd(6)} frames ${String(r.n).padStart(4)}  median ${r.med.toFixed(1)} ms  p95 ${r.p95.toFixed(1)}  max ${r.max.toFixed(0)}  >50ms ${r.over50}  long tasks ${r.longN} (${r.longMs} ms)  ctx lost ${r.lost}${sn ? `  drawn ${r.drawn} of ${r.total}${sn.budget ? ` budget ${sn.budget}` : ""}` : ""}`);
     return r;
   };
   console.log(`${label}: loaded=${loaded} in ${loadS.toFixed(1)} s, GPU: ${gl}`);
