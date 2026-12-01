@@ -242,6 +242,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-193 | 2026-12-02 | scan_009: join the clean camera pieces of R-192 (CPU, agent) | 3070 | (running) | | |
 | R-194 | 2026-12-02 | Metric scale: sources, repeatability over existing SfM models (CPU, agent) | 3070 | about 00:51 → 01:23 (32 min) | scale repeats to 0.09 % (std, 8 sound runs) and is right; the -1.9 % is the layout (walls 1 - 10 cm inside); R-142's 0.23 m is 0.6 cm | Kept (no scale correction) |
 | R-195 | 2026-12-02 | Wall positions from SfM points and Gaussian centres (`wall_refine.py`, CPU, agent) | 3070 | (running) | | |
+| R-196 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras trained without camera refinement | 3070 | (queued after R-188) | | |
+| R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | (queued) | | |
 
 ## Runs
 
@@ -5607,6 +5609,20 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/wall_refine.py` (new), `dataset/r195_*.py`
 - **Goal:** the walls of a finished layout moved to the true surface; judged by repeatability over runs and layouts, tape once at the end
 - **Start → end:** 2026-12-02 about 01:25 → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-196 / R-197 · 2026-12-02 · newRoomAttemptSadness: training without camera refinement; with clock-corrected blur velocities
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` @ 31b67d9; `dataset/r196_train.py`, `dataset/night_r196.sh`
+- **Dataset:** R-188's cameras, priors, split and start cloud (`work_auto7_sfm`)
+- **Command(s):** `r196_train.py nopose` (R-196: no `--pose_opt`), `r196_train.py clock` (R-197: `blur_motion.py` reads every ARCore pose 64 ms
+  later, the offset of R-194, measured again on these cameras: 64 ms, residual 0.13 deg), `eval_align.py`, `layout.py`
+- **Goal:** raw (unaligned) held-out PSNR / SSIM against R-188: the automatic recipe lost 0.55 dB raw against v9 (R-136 24.61, v9_e2e 25.16; other
+  differences too), and the gap between raw and aligned is 0.7 dB. One difference at a time. One run each: no repeat to measure the noise.
+- **Start → end:** (queued)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
