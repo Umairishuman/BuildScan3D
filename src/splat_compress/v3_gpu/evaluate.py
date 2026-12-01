@@ -33,10 +33,14 @@ def pick_views(n_frames, split, max_views):
     return ids
 
 
-def depth_stats(da, db, aa, ab, min_alpha=0.5):
+def depth_stats(da, db, aa, ab, min_alpha=0.5, max_depth=None):
     """Depth difference between two renders where both are solid (alpha > min_alpha) and have depth. Returns the
-    absolute differences (scene units, metres in this pipeline) and the relative ones (share of the original depth)."""
+    absolute differences (scene units, metres in this pipeline) and the relative ones (share of the original depth).
+    `max_depth` (evaluate.depth_max_m, off by default) leaves out pixels whose ORIGINAL depth is larger: surfaces seen
+    through openings or the sky are loose, far splats whose depth changes tens of mm (R-162) and are not what is measured."""
     m = (aa > min_alpha) & (ab > min_alpha) & (da > 0) & (db > 0)
+    if max_depth:
+        m &= da <= max_depth
     d = (da - db).abs()[m]
     return d, d / da[m]
 
@@ -88,7 +92,7 @@ class Reference:
         rows = []
         for i, c2w, ra, da, aa in self.views:
             rb, db, ab = render(b, c2w, self.K, self.W, self.H, self.ev, self.dev)
-            dabs, drel = depth_stats(da, db, aa, ab)
+            dabs, drel = depth_stats(da, db, aa, ab, max_depth=self.ev.get("depth_max_m"))
             rows.append(dict(frame=i, psnr=psnr(ra, rb),
                              depth_mm_median=float(dabs.median() * 1000) if len(dabs) else None,
                              depth_mm_p95=float(torch.quantile(dabs, 0.95) * 1000) if len(dabs) else None,

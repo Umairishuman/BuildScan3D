@@ -218,6 +218,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-155 | 2026-11-30 | Browser load time of the web viewer: original PLY vs `.spz` vs `.sog` bundles, cold cache, unthrottled / 50 / 10 Mbit/s, headless Chrome on Zaid's PC (Intel iGPU); found that SOG v3 renders wrongly in Spark 2.3.1 | Zaid's PC (Windows, no NVIDIA GPU) | 3 repetitions per cell | all formats 1.7 - 3.1 s on a fast link; scan_003 original PLY 25 s at 50 / 112 s at 10 Mbit/s vs `.spz` 3.8 / 11.0 s vs `.sog` 3.6 / 8.4 s; scan_008 `.spz` 9.5 / 40.2 s vs `.sog` 7.8 / 28.0 s; `.sog` v3 displays wrongly (23.9 dB vs the PLY picture) | Kept (`.sog` rows replaced by R-157) |
 | R-156 | 2026-11-30 | `.sog` dials after the `-H` fix: palette error 3 / 4, SH bands 2 / 1 / 0, four scans | lab PC (Ubuntu, RTX 4000 Ada) | 1 - 2 min per scan | cutting SH bands costs 2.4 - 6.9 dB for 1 - 7 % size; `--sh-color-error 3` gives +2.9 to +6.0 dB for +8 - 17 % size | Kept |
 | R-157 | 2026-11-30 | SOG v2 for Spark 2.3.1: bundles, matrix (4 scans) and browser re-run (003 / 007 / 008, 3 link speeds, pictures) | lab PC + Zaid's PC | bundles 20 - 25 s, matrix 9 min, browser about 35 min | `.sog` v2 per group 34 - 39 % smaller than the viewer's `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 vs 10.7 / 38.7 / 36.7 / 47.4 MB), 0.5 - 2.2 dB sharper, picture-equal in the viewer; load time equal on a fast link, 4 - 14 % shorter at 50 and 20 - 31 % at 10 Mbit/s; v2 +3 % bytes over v3 | Kept |
+| R-161 | 2026-12-01 | The `webc` stage of `run_full.sh` end to end (`.spz` bundle -> `.sog` v2 in place), guard paths, scan_003 and scan_008, viewer check of scan_003 | lab PC (Ubuntu, RTX 4000 Ada) + Zaid's PC (viewer) | 16 s (003), 24 s (008) | bundle 17 % (003) / 27 % (008) smaller than `.spz` (8.74 vs 10.59, 34.40 vs 46.88 MB), 44.06 / 41.06 dB against the original splat, picture-equal in the viewer (42.2 / 40.0 dB vs 38.4 / 36.5 dB for `.spz` against the PLY screenshot); skipped / failed stage keeps the `.spz` bundle | Kept |
+| R-162 | 2026-12-01 | Where the worst-view depth difference of 35 - 70 mm on scans 006 / 007 comes from (`.spz` and `.sog` v2 vs the original; by depth, worst views, pictures; `evaluate.depth_max_m` cap) | lab PC (Ubuntu, RTX 4000 Ada) | about 4 min | error grows with the original depth (p95 0.4 - 5.1 mm under 4 m, 9 - 28 mm at 4 - 6 m, 59 - 165 mm beyond 6 m); the worst views look out through the open roof / a window; with a 4 m cap the worst view is 4.7 - 11 mm for both encoders | Kept |
+| R-163 | 2026-12-01 | Compression matrix (PLY / `.spz` / `.sog` v2 dials, 0 / 10 / 20 % pruning) on scans 001, 002 and newRoomAttemptSadness, and the preset-A bundles of 001 / 002 | lab PC (Ubuntu, RTX 4000 Ada) | 3 min | preset A (`.sog` v2, error 3) 29.8 / 31.0 / 22.8 % smaller than `.spz`, +7.0 / +6.2 / +8.3 dB, 94 % smaller than the PLY; per-group bundles 33.6 % (001) / 29.6 % (002) smaller than Umair's `.spz` bundles | Kept |
+| R-164 | 2026-12-01 | `.ksplat` (proposal format, GaussianSplats3D converter) level 0 / 1 / 2 with SH 3 / 1 / 0 against `.spz` and `.sog` v2 preset A, four big scans, same scoring | lab PC (Ubuntu, RTX 4000 Ada) | 8 min | smallest `.ksplat` with SH 3 is 2.2 - 2.4 x the `.spz` and 3.0 - 3.4 x the `.sog` size, +1.2 - 2.5 dB over `.spz`, 2.1 - 6.7 dB below `.sog`; best position precision (median depth change 0.06 - 0.25 mm) | Kept |
 | R-180 | 2026-11-30 | Layout: R-147's rule made two-sided (20 - 80 %), nine models before and after | 3070 | 08:02 → 08:55 (52.5 min) | R-146 6.553 x 4.374, R-144 6.582 x 4.367; five models identical (measured); R-145's 13 % wall kept; `room_closed` True even on the wrong plans | Kept (replaces R-147's rule; one room) |
 | R-181 | 2026-11-30 | scan_009: `--auto --weak_aliked` (`auto6`), the ALIKED retry of D-121 | 3070 | 11:27 → 12:38 (71.0 min), died in the sensor path | no model; the retry up to the sensor path works | Stopped, inconclusive |
 | R-182 | 2026-12-01 | Zaid's compression v3 on the RTX 3070: `.sog` bundles of R-136, R-145, R-134 | 3070 | 17:43 → 17:45 (2.0 min; `.spz` reference to 17:46) | 9.9 / 5.4 / 18.3 MB vs `.spz` 12.1 / 7.5 / 25.6; 43.7 / 43.1 / 42.9 dB vs 35.5 / 34.7 / 36.3 | Kept (opt-in; OD-1 open) |
@@ -4944,6 +4948,128 @@ igs.txt`):
   - **Not covered:** a phone and its decode time, real mobile networks (fixed-rate proxy, 40 ms), frame times (R-143), scan_006, the `.ksplat` format, the mesh load.
 - **Verdict:** kept. SOG v2 per label group is the smallest bundle the viewer displays correctly: 34 - 39 % smaller than the current `.spz` bundles (7.1 / 25.3 / 22.3 / 31.1 MB against 10.7 / 38.7 / 36.7 / 47.4), 0.5 - 2.2 dB sharper than `.spz` in the evaluation and picture-equal in the viewer, load time equal on a fast link and 4 - 14 % (50 Mbit/s) to 20 - 31 % (10 Mbit/s) shorter. Nothing decided; options in STATUS §7.10.
 
+### R-161 · 2026-12-01 · The `webc` stage of `run_full.sh` end to end on the lab PC (scan_003, then scan_008)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (Ubuntu, RTX 4000 Ada), own folder `~/zaid_compress/e2e/` (a throw-away repo skeleton: `scripts/run_full.sh` from the branch, `src` linked to `~/zaid_compress/src`, input files of Umair's scans linked read-only, `tools/splat-transform` installed with the command of `setup_linux.sh` step 9)
+- **Branch / commit:** `feature/webc-stage` @ ea28599 for the real runs (guard runs A - C and the first scan_003 run ran on earlier commits of the same branch, see errors 1 - 4) (uncommitted changes: no, except this record)
+- **Dataset:** scan_003 `gs_r061c1` (136 MB PLY, template bundle = Umair's `scan_003_6de634cbb8b2_r061c1`), then scan_008 `gs_r1116w9` (621 MB, 2.5 M splats)
+- **Command(s):** `GPU_EVERY=0 scripts/run_full.sh dataset/scan_003_6de634cbb8b2 e2e --from webc` in `~/zaid_compress/e2e`; guard paths: `WEBC=0`, the tool missing, a failing bundle (frames.json missing); then the same for scan_008
+- **Goal:** check that the stage does what STATUS 7.10 proposed: replaces the bundle's `.spz` by `.sog` v2 in place, `scan.json` urls updated, mesh kept, old `.spz` moved to `gs_<tag>/web_spz/`, a missing tool / `WEBC=0` / a failure keeps the `.spz` bundle and the run goes on; time and GPU memory of the stage; whether `splat-transform` without `-g` picks the RTX. Compared with the sizes of R-157 (bundle MB, `.sog` v2 error 3: 8.3 / 33.7 MB whole file for 003 / 008).
+- **Start → end:** 2026-12-01 16:51 → about 17:06 (lab clock; the stage itself takes 16 s on scan_003 and 24 s on scan_008)
+- **Errors during the run:**
+  1. 16:51 guard C (bundle fails because `frames.json` is missing) — the failure was caught and the `.spz` bundle kept, but the log said `webc done in 0 min 0 s` and `stages.tsv` got a `webc` row, as if the stage had worked → cause: my first version ran `webc_run` through `stage()` and returned 0 on a skip or failure → fix: `webc_run` returns 1 then, the stage writes its row only on success and otherwise prints `webc not done` (commit 2fd22e9) (resolved: yes)
+  2. 16:52 (found by reading the file, before it ran) — my fix wrote a raw tab and newline into the `awk` format string of that `stages.tsv` row (the escapes were lost while generating the edit) → fix: commit 2989b5e; no run used the broken line (resolved: yes)
+  3. 16:52 guard C again — exit status 1 although the stage handled the failure → cause: the last line of `run_full.sh`, `cat "$M/stages.tsv"`, fails when the only stage that ran (`--from webc`) wrote no row, and `set -e` ends the script → fix: `cat ... 2>/dev/null || true` (resolved: yes)
+  4. 16:53 first scan_003 run — the bundle folder got `report.json` with the absolute input path of the lab account in it; `publish_scan.py` uploads every file of the bundle folder to the public bucket → fix: the stage moves it to `gs_<tag>/webc_report.json` (commit ea28599); the later runs have it there (resolved: yes)
+  5. ~16:58 GPU adapter test — `splat-transform -g 0` (the Intel iGPU) did not finish in 5 min and `-g cpu` / `-g 2` (llvmpipe) not in 100 s on scan_003; I stopped my own processes on the lab PC by their command line (`t.sog`) → with no `-g` it takes 2.7 s, the same as `-g 1` (the RTX 4000 Ada, 2.7 s), so the default (`write.sog.gpu` unset) is right on this machine; the stage needs an NVIDIA GPU that splat-transform picks, other machines not tested (resolved: not a stage bug, a limit of the tool)
+  6. `fatal: Needed a single revision` in the log header: the throw-away `e2e` folder is a git repo without a commit (harmless, only the commit hash in the header is missing)
+- **Result:** (compression loss against the original `splat.ply`, 20 held-out views per scan, one camera path per scan; not accuracy against photos; lab GPU numbers)
+
+  **(a) Guard paths** (scan_003, `--from webc`): tool not installed → warning, `webc` skipped, exit 0; `WEBC=0` → skipped, exit 0; bundle fails → warning, exit 0 (after errors 1, 3); in all three the `.spz` bundle and its `scan.json` were unchanged.
+
+  **(b) The stage** (preset `config.web.json`: SOG v2, palette error 3, 0 % pruning, `splat-transform` 3.12.0 installed with the command of `setup_linux.sh` step 9 into `tools/splat-transform`, no `-g`):
+
+  | Scan | splats in → kept | `.spz` bundle (before) | `.sog` bundle (after) | smaller | PSNR mean (min) dB | SSIM | depth median / worst-view p95 mm | stage time (scoring) |
+  |---|---|---|---|---|---|---|---|---|
+  | 003 | 550,379 → 549,433 | 10.59 MB | 8.74 MB | 17.4 % | 44.06 (41.30) | 0.9952 | 0.57 / 15.2 | 16 s (4.4 s, 855 views) |
+  | 008 | 2,506,236 → 2,505,576 | 46.88 MB | 34.40 MB | 26.6 % | 41.06 (38.64) | 0.9934 | 0.21 / 4.3 | 24 s (6.2 s, 1,098 views); peak resident memory of the run 2.1 GB (GNU time); GPU memory not measured |
+
+  Sizes are the splat files only (`mesh.glb` 8.5 / 8.3 MB is unchanged). The per-group bundle is larger than the single `.sog` file of R-157 (003: 8.74 against 8.3 MB), so the saving over the `.spz` bundle is **17 % on scan_003 and 27 % on scan_008**, not the 22 – 30 % of the whole-file matrix quoted in D-115. Two runs of the same input give sizes 0.4 % apart (8.77 and 8.74 MB on 003; k-means start). Only 946 / 660 splats (0.17 % / 0.03 %) are invisible and dropped. `scan.json`: group urls `*.sog`, splat counts of the kept splats, `mesh.glb` kept; a second `--from webc` on the same folder works (the `.sog` template is read, the six `.spz` files stay in `gs_e2e/web_spz/`).
+
+  **(c) In the real viewer** (scan_003, the bundle the stage wrote, copied to Zaid's PC; `viewer_shots.mjs`, default and "Top" camera, 1600 x 900 headless Chrome, Intel iGPU; PSNR of the scene area only (a 1400 x 630 crop without the UI) against the screenshot of the original-PLY bundle `b003_ply_f00`): `.spz` bundle 38.41 dB (3D) / 36.48 dB (top); **this stage's `.sog` 42.22 / 40.01 dB**; no needles, door and screen look right. The crop differs from R-157's, so the values are not comparable with it. Screenshots in `D:/FYP/compression_experiments/v3/shots_e2e/` (outside the repo). scan_008 not opened in the viewer in this run.
+
+  **(d) Not covered:** the Windows RTX 3070 PC (the `.cmd` shim lookup is only unit-tested), `scripts/buildscan run` and the server path, `setup_linux.sh` as a whole (only step 9's command was run by hand), a machine whose default `splat-transform` adapter is not the NVIDIA GPU, GPU memory, a phone.
+- **Verdict:** kept. The `webc` stage does what STATUS 7.10 proposed and fails safe; it is on `feature/webc-stage`, not merged or pushed (Umair / Tayyab own the files). Decision D-115 (Zaid, 2026-12-01) is the reason for the stage.
+
+### R-162 · 2026-12-01 · Where the worst-view depth difference of 35 - 70 mm on scans 006 / 007 comes from (diagnostic)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (RTX 4000 Ada), own folder `~/zaid_compress/`
+- **Branch / commit:** `feature/webc-stage` @ dba2833 for the probe; the depth cap runs used 47fdafb (`evaluate.depth_max_m`) (uncommitted changes: no; the probe script `depth_probe.py` is a helper kept outside the repo, in `D:/FYP/compression_experiments/v3/`)
+- **Dataset:** scan_007 `gs_r1118` and scan_006 `gs_r1119b6` (Umair's files, read only)
+- **Command(s):** `python depth_probe.py <splat.ply> <frames.json> out/r162_<scan> spz sog` (the PLY encoded as `.spz` and as `.sog` v2 error 3, decoded with splat-transform, both rendered at the 20 evaluation views as in `evaluate.py`; per view p95, the difference by original depth, and for the worst views alpha and image position; picture of the worst view)
+- **Goal:** R-154 / R-157 found a worst-view p95 depth difference of 35 - 70 mm on scans 006 / 007 for every encoder (already for today's `.spz`) while the median is sub-millimetre; say what those pixels are (far surfaces, edges, thin or transparent splats, one bad view) before deciding whether it matters for measuring.
+- **Start → end:** 2026-12-01 about 17:10 → 17:14 (lab clock; probe 1 - 2 min per scan, cap runs about 15 s per row)
+- **Errors during the run:**
+  1. 17:12 cap runs — all twelve `evaluate.py` calls failed with `FileNotFoundError: .../scan_00x_.../frames.json` → cause: my loop looked for `frames.json` in the scan folder, it lives in `work_*_sfm/` → fix: path corrected, rerun (resolved: yes; nothing was measured by the failed calls)
+- **Result:** (20 held-out views per scan, 947 x 530 render; the original splat against its `.spz` (Spark encoder) and against its `.sog` SOG v2 palette error 3 (= preset A of D-115), both decoded with splat-transform; lab GPU; depth difference only where both renders are solid (alpha > 0.5))
+
+  **(a) The error grows with distance.** p95 difference in mm by the ORIGINAL depth of the pixel (all 20 views together):
+
+  | Scan, encoder | < 4 m | 4 - 6 m | 6 - 8 m | 8 m and more |
+  |---|---|---|---|---|
+  | 007 `.spz` | 0.7 - 2.2 | 15.6 | 90.1 | 115.7 |
+  | 007 `.sog` | 2.5 - 5.1 | 28.2 | 127.1 | 125.6 |
+  | 006 `.spz` | 0.4 - 1.2 | 9.5 | 58.9 | 119.9 |
+  | 006 `.sog` | 1.0 - 1.6 | 11.9 | 70.5 | 165.4 |
+
+  (the `< 4 m` cell is the range of the three bins 0 - 1 / 1 - 2 / 2 - 3 / 3 - 4 m, 006 from 1 m). Pixels at 6 m and farther are 2.3 % (007) and 2.5 % (006) of the evaluation pixels, 4 - 6 m another 7.0 % and 4.4 %.
+
+  **(b) It is a few views that look out of the room.** Worst views, p95: scan_007 frame 900: 71.9 mm (`.spz`) / 65.4 (`.sog`), the next view 15.3 / 25.2 mm, the median view 1.2 / 4.0 mm; scan_006 frame 420: 34.8 / 42.1 mm and frame 300: 29.9 / 35.2 mm, the median view 0.9 / 1.3 mm. In those views the pixels that differ by more than 20 mm have a median original depth of 7.9 - 10.2 m (the view's own median is 2.2 - 3.4 m) and alpha 1.00 (solid, not edges). Pictures of the worst views (original on the left, depth difference clipped at 100 mm on the right; `D:/FYP/compression_experiments/v3/r162/`): scan_007 frame 900 looks up through the open roof at the sky and the edge of the brick wall, the difference sits on the sky haze and the wall edge; scan_006 frame 420 looks out of a window at rubble and buildings 9 - 10 m away, the difference sits only inside the window opening and the room's own walls show none.
+
+  **(c) With a depth cap on the original depth** (`evaluate.depth_max_m`, off by default, real `evaluate.py` on the decoded files; median / p95 mean over views / worst-view p95, mm):
+
+  | Scan, encoder | no cap | cap 6 m | cap 4 m |
+  |---|---|---|---|
+  | 007 `.spz` | 0.20 / 6.29 / 71.93 | 0.18 / 3.16 / 27.49 | 0.16 / 1.94 / 10.96 |
+  | 007 `.sog` | 0.67 / 8.45 / 65.36 | 0.64 / 5.10 / 26.22 | 0.63 / 3.54 / 8.59 |
+  | 006 `.spz` | 0.14 / 4.16 / 34.82 | 0.13 / 1.27 / 7.48 | 0.12 / 1.01 / 4.68 |
+  | 006 `.sog` | 0.27 / 5.26 / 42.10 | 0.27 / 1.83 / 10.38 | 0.26 / 1.52 / 6.91 |
+
+  **Reading:** the 35 - 70 mm worst-view figure of R-154 / R-157 is the depth of far surfaces seen through openings or the sky (open-top and window views of the two unfinished brick rooms), for `.spz` as much as for `.sog`; inside the room (original depth under 4 m) the p95 is 0.4 - 5.1 mm for both encoders, and the worst view falls to 4.7 - 11 mm. `.sog` is a little worse than `.spz` at depth (e.g. 4 - 6 m on 007: 28 against 16 mm; 8 m and more on 006: 165 against 120 mm), better in picture quality (R-157). Why far splats move (position, scale or rotation precision of the encoders) was **not separated**: only where it happens was measured. Not measured: scans 003 / 008 (their worst-view p95 is 15.2 / 4.3 mm in R-161; their views were not looked at), a second camera path, other depths than 4 / 6 m.
+- **Verdict:** kept (diagnostic). Not a defect of the compression that touches measuring inside the room; the metric `depth_mm_worst_p95` (and so `bundle.budget` if a value N mm is ever set) is dominated by look-out views unless `evaluate.depth_max_m` is set (a proposal for Zaid, nothing decided; default stays off).
+
+### R-163 · 2026-12-01 · The compression matrix and the preset bundle on the three smaller scans (001, 002, newRoomAttemptSadness)
+- **Who / machine:** Zaid (agent) · lab PC `gpu-lab-precision-3680` (RTX 4000 Ada), own folder `~/zaid_compress/`
+- **Branch / commit:** `feature/webc-stage` @ 08a51ff (uncommitted changes: no)
+- **Dataset:** scan_001 `gs_umair` (116 MB PLY), scan_002 `gs_r1106lev` (155 MB), newRoomAttemptSadness `gs_r1112nr` (144 MB); Umair's files, read only. Bundles of 001 / 002 take Umair's existing bundle of the scan as template (`scan_001_..._umair`, `scan_002_..._r1106lev`); none for `gs_r1112nr` (the existing `newRoomAttemptSadness_r1119c` bundle belongs to a different model).
+- **Command(s):** `sweep.sh r163_s001|r163_s002|r163_nr <scan> <work> <gs> --config src/splat_compress/v3_gpu/config.v2.json` (0 / 10 / 20 % x PLY, `.spz`, `.sog` v2 error 5 / 3 / 2, `.sog` v3), then `bundle.sh b001_web|b002_web <scan> <work> <gs> <template> --set write.sog.sh_color_error=3` (preset A of D-115: the `webc` stage's settings), `batch_r163.sh`
+- **Goal:** the missing rows of the size / quality table for the report (COMPLETION_PLAN 5.4 / E6) with the same method as R-154 / R-157, and whether the preset's saving over the `.spz` bundle (R-161: 17 % / 27 %) holds on three more rooms.
+- **Start → end:** 2026-12-01 17:15:53 → 17:18:47 (lab clock, 3 min for the whole batch)
+- **Errors during the run:** none
+- **Result:** (compression loss against the original `splat.ply`, 20 held-out views per scan, one camera path per scan; not accuracy against photos; lab GPU)
+
+  **(a) Matrix at 0 % pruning** (whole file, MB / PSNR mean dB; depth change median mm is the same for every `.sog` setting of a scan; `sog_e3` = palette error 3 = preset A of D-115):
+
+  | Scan | PLY MB | `.spz` | `.sog` v2 error 5 | `.sog` v2 error 3 | `.sog` v2 error 2 | `.sog` v3 error 5 | depth median mm `.spz` / `.sog` | worst-view p95 mm `.spz` / `.sog` |
+  |---|---|---|---|---|---|---|---|---|
+  | 001 (`gs_umair`) | 111.1 | 8.85 / 37.12 | 5.72 / 39.32 | **6.21 / 44.07** | 8.27 / 47.78 | 5.53 / 39.54 | 0.59 / 0.58 | 18.3 / 27.4 |
+  | 002 (`gs_r1106lev`) | 160.3 | 12.10 / 36.58 | 7.96 / 37.23 | **8.36 / 42.77** | 9.85 / 46.40 | 7.70 / 37.46 | 0.20 / 0.19 | 8.3 / 6.6 |
+  | newRoom (`gs_r1112nr`) | 149.7 | 11.60 / 35.63 | 7.90 / 37.85 | **8.96 / 43.94** | 10.88 / 46.40 | 7.66 / 37.75 | 0.37 / 0.29 | 8.0 / 6.9 |
+
+  Preset A (error 3) is 29.8 / 31.0 / 22.8 % smaller than `.spz` and 7.0 / 6.2 / 8.3 dB higher; error 5 is 35.3 / 34.2 / 31.9 % smaller and 2.2 / 0.65 / 2.2 dB higher; against the PLY the preset is 94.4 / 94.8 / 94.0 % smaller. With the four scans of R-157 the saving of preset A over `.spz` is **22.4 - 31.0 %** on seven scans (whole file). Pruning rows (10 / 20 %) are in `results.tsv` of the three runs on the lab PC. For `.sog` error 3: 10 % pruning saves 1.9 / 8.6 / 7.4 % of the bytes (001 is low because the 8.1 % of splats no view sees are already dropped at 0 %) for 0.0 / 0.3 / 1.0 dB, 20 % saves 11.8 / 18.2 / 16.7 % for 0.2 / 1.9 / 4.6 dB (001 / 002 / newRoom).
+
+  **(b) The preset as a per-group bundle** (`bundle.sh`, `config.web.json` settings; splat files against the `.spz` files of Umair's existing bundle of that scan; mesh unchanged):
+
+  | Scan | splats in -> kept | `.spz` bundle | `.sog` bundle | smaller | PSNR mean (min) dB | SSIM | depth median / worst-view p95 mm | peak resident memory |
+  |---|---|---|---|---|---|---|---|---|
+  | 001 | 487,188 -> 447,922 | 9.53 MB | 6.33 MB | 33.6 % | 44.07 (42.43) | 0.9964 | 0.57 / 27.9 | 1.25 GB |
+  | 002 | 652,392 -> 646,417 | 12.15 MB | 8.56 MB | 29.6 % | 42.94 (39.30) | 0.9956 | 0.18 / 7.5 | 1.33 GB |
+
+  On scan_001 the preset removes 8.1 % of the splats (no training view sees them; the `.spz` bundle keeps them), on 002 0.9 %, which is part of 001's larger saving. The worst-view p95 of 27.9 mm on scan_001 was not looked into (the look-out cause of R-162 would fit; its views were not examined). newRoom has no bundle row (no template of the same model). Not run: viewer pictures and load times for these three scans.
+- **Verdict:** kept. The table of the report (COMPLETION_PLAN 5.4 / E6) has seven scans now; nothing decided.
+
+### R-164 · 2026-12-01 · `.ksplat` (the proposal's format) against `.spz` and `.sog` on the same scans with the same scoring
+- **Who / machine:** Zaid (agent, at Zaid's request: "run the same code on ksplat") · lab PC `gpu-lab-precision-3680` (RTX 4000 Ada), own folder `~/zaid_compress/`
+- **Branch / commit:** `feat/splat-compress` @ 8717048 + `config.ksplat.json` (uncommitted changes: the new config file only)
+- **Dataset:** scans 003 `gs_r061c1`, 006 `gs_r1119b6`, 007 `gs_r1118`, 008 `gs_r1116w9` (Umair's files, read only)
+- **Command(s):** `sweep.sh r164_s<N> <scan> <work> <gs> --config src/splat_compress/v3_gpu/config.ksplat.json --set write.ksplat.converter=$HOME/zaid_compress/ksplat/util/create-ksplat.local.js` (PLY, `.spz`, `.sog` v2 error 3 = preset A, `.ksplat` level 0 / 1 / 2 with SH 3, level 2 with SH 1 and SH 0 = the v1 README's setting; 0 % pruning; each file decoded back with splat-transform and scored against the original at the 20 held-out views). Converter = GaussianSplats3D `util/create-ksplat.js` (46 lines, read before use, fetched from GitHub raw into `~/zaid_compress/ksplat/`), library build from npm `@mkkellogg/gaussian-splats-3d` 0.4.7, `three` 0.169.0; the local copy only changes its `three` import path (the npm package does not ship `build/demo/lib/three.module.js`). Node from `bs-ns`.
+- **Goal:** the `.ksplat` row that was missing from every table (D-115 left it "never measured"): size, picture quality and depth change of `.ksplat` against `.spz` and preset A on the same scoring.
+- **Start → end:** 2026-12-01 17:35:39 → 17:43:26 (lab clock, 8 min for the four scans; converter set-up about 17:30 - 17:35)
+- **Errors during the run:**
+  1. ~17:31 set-up — `npm pack @mkkellogg/gaussian-splats-3d` contains only `build/` (no `util/create-ksplat.js`) → the 46-line script was fetched from the GitHub repo (raw file) into `~/zaid_compress/ksplat/util/` and read before use (resolved: yes)
+  2. ~17:33 set-up — the script imports `../build/demo/lib/three.module.js`, which the npm package does not ship, and the library imports the bare module `three` → `three` 0.169.0 installed next to it (`--ignore-scripts`), the local copy `create-ksplat.local.js` imports `three` instead; a test conversion of scan_003 worked (1.4 s, 37.5 MB) (resolved: yes)
+  3. the sweep itself: no errors
+- **Result:** (compression loss against the original `splat.ply`, 20 held-out views per scan, 0 % pruning, one camera path per scan; whole file MB / PSNR mean dB; lab GPU; `.ksplat` decoded back with splat-transform's `.ksplat` reader; the converter drops splats below its own alpha threshold 13 / 255 by default, the number dropped was not counted)
+
+  | Scan | PLY MB | `.spz` | `.sog` v2 error 3 (preset A) | `.ksplat` level 0, SH 3 | level 1, SH 3 | level 2, SH 3 | level 2, SH 1 | level 2, SH 0 |
+  |---|---|---|---|---|---|---|---|---|
+  | 003 | 136.3 | 10.66 / 35.93 | **8.37 / 43.82** | 72.85 / 37.17 | 37.49 / 37.16 | 25.00 / 37.14 | 17.20 / 32.76 | 12.52 / 30.79 |
+  | 006 | 505.6 | 38.66 / 34.38 | **27.16 / 39.50** | 272.1 / 36.77 | 140.0 / 36.73 | 93.39 / 36.68 | 64.23 / 32.76 | 46.74 / 31.22 |
+  | 007 | 456.2 | 36.69 / 33.99 | **25.97 / 37.49** | 238.9 / 35.36 | 123.0 / 35.33 | 82.00 / 35.34 | 56.40 / 31.32 | 41.04 / 29.69 |
+  | 008 | 621.4 | 47.39 / 34.82 | **33.65 / 40.17** | 332.9 / 37.49 | 171.3 / 37.44 | 114.3 / 37.36 | 78.59 / 33.78 | 57.19 / 32.11 |
+
+  Reading: the smallest `.ksplat` that keeps SH 3 (level 2) is **2.2 - 2.4 times the size of `.spz`** and **3.0 - 3.4 times the size of `.sog`**, for +1.2 / +2.3 / +1.4 / +2.5 dB over `.spz` and -6.7 / -2.8 / -2.1 / -2.8 dB against `.sog` (003 / 006 / 007 / 008). Level 2 with SH 1 (the v1 README's setting) is still 1.5 - 1.7 times the `.spz` and 1.0 - 3.2 dB worse than it. At about the `.spz` size (level 2, SH 0: 1.1 - 1.2 times) it is 2.7 - 5.1 dB worse. Level 0 is 8.7 - 10.0 times the `.sog` size for the same picture quality as level 2. **`.ksplat` keeps positions more precisely:** median depth change 0.06 - 0.25 mm (against 0.14 - 0.51 for `.spz`, 0.27 - 0.65 for `.sog`) and worst-view p95 1.6 / 37.4 / 26.2 / 2.1 mm at level 0 (`.spz` 8.4 / 34.8 / 71.9 / 4.1, `.sog` 8.5 / 42.1 / 67.7 / 5.0; scans 006 / 007 are the look-out views of R-162). That is the one thing it does better, and it does not make up for 2 - 3 times the bytes.
+- **Verdict:** kept. `.ksplat` is now measured: larger than `.spz` and `.sog` at every setting that keeps comparable quality, so the choice of D-115 (Zaid) is supported by the numbers. Nothing decided in this run. Not measured: the `.ksplat` load / decode time in the viewer, a picture check in Spark, a phone.
+
+
 **Renumbered (2026-12-01).** Tayyab's session of 2026-11-30 took R-148, R-149 and D-101 – D-106 while Umair (R-148, D-101 –
 D-114; R-148 and D-101 already on `master`) and Zaid (R-149 – R-157) used them too. Ours move, as in D-091: **R-148 → R-180,
 R-149 → R-181, D-101 – D-106 → D-120 – D-125** (same order). Commits e2198b7, c071bcc, 9649875, 8f346ac and 9c057b1 and the
@@ -5052,3 +5178,4 @@ line above already shows the final numbers). Tayyab's side continues at R-184, D
 - **Errors during the run:** none so far
 - **Result:** (pending)
 - **Verdict:** (pending)
+

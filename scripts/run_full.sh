@@ -19,6 +19,10 @@
 #   sem3d2                                   semantic3d.py again with verdicts (bs-ns)
 #   mesh meshlabels web                      mesh.py, mesh_labels.py, export_web.py (bs-ns; Node for .spz)
 #   plan                                     plan_export.py: plan.json / .svg / .dxf in layout/ (CPU, #12)
+#   webc                                     the web bundle's splat groups as .sog v2 (D-115, bs-ns, GPU, ~1 min): replaces
+#                                            export_web.py's .spz in place; the .spz files move to gs_<tag>/web_spz/. Skipped
+#                                            with WEBC=0, or with a warning when tools/splat-transform is not installed
+#                                            (scripts/setup_linux.sh step 9); a failure keeps the .spz bundle and goes on (no stages.tsv row then).
 # SEMANTICS=0 skips the fixture detection (sem2d / verify / sem3d2); walls / floor / ceiling are still labelled.
 # Every GPU_EVERY seconds (default 30) a status line shows GPU use, memory, temperature, power and, while training,
 # the step and time left (training itself writes only to train.log); also saved to gpu.csv. GPU_EVERY=0 turns it off.
@@ -50,7 +54,7 @@ S="$D/work_${TAG}_sfm"; M="$S/gs_${TAG}"
 NAME="$(basename "$D")_${TAG}"
 WEB_OUT="prototype/web-ui/public/scans/$NAME"
 
-ALL=(select sfm analyze sensor densify export prior init train ply layout sem2d sem3d verify sem3d2 mesh meshlabels web plan)
+ALL=(select sfm analyze sensor densify export prior init train ply layout sem2d sem3d verify sem3d2 mesh meshlabels web plan webc)
 idx() { local i; for i in "${!ALL[@]}"; do [[ "${ALL[$i]}" == "$1" ]] && { echo "$i"; return; }; done; echo "unknown stage: $1" >&2; exit 1; }
 FROM_I=$(idx "$FROM")
 
@@ -147,9 +151,36 @@ stage meshlabels ns  "$HERE/mesh_labels.py" --mesh "$M/mesh/mesh.ply" --ply "$M/
 stage web        ns  "$HERE/export_web.py" --ply "$M/splat.ply" --semantic "$M/semantic_v10" --glb "$M/mesh/mesh_web.glb" --out "$WEB_OUT"
 stage plan       ns  "$HERE/plan_export.py" --layout "$M/layout/layout.json" --semantic "$M/semantic_v10/semantic.json" --out "$M/layout" --title "$(basename "$D") $TAG" --square
 
-if [[ "${COMPRESS:-}" == sog ]]; then   # opt-in (OD-1): a second bundle <name>_sog; a failure here does not spoil the finished run
-  bash scripts/compress_bundle.sh "$D" "$TAG" || echo "WARNING: compress_bundle.sh failed; the .spz bundle is complete"
+# webc (Zaid, D-115): the bundle's groups as .sog v2 (src/splat_compress/v3_gpu/config.web.json: palette error 3, no pruning
+# beyond splats no training view sees), rewritten in place from the bundle `web` just made (scan.json urls, mesh.glb kept).
+# The viewer's bundle is valid before and after, so a missing tool or a failure only warns and keeps the .spz files; then
+# the stage is not recorded as done (no stages.tsv row) and the run still ends with "all done".
+webc_run() {   # 0 = bundle rewritten, 1 = skipped or failed (.spz bundle untouched)
+  local tool="$ROOT/tools/splat-transform/node_modules/.bin/splat-transform"
+  if [[ "${WEBC:-1}" == 0 ]]; then echo "webc skipped (WEBC=0): the web bundle keeps its .spz files"; return 1; fi
+  if [[ ! -e "$tool" && ! -e "$tool.cmd" ]]; then
+    echo "WARNING webc skipped: $tool is not installed (scripts/setup_linux.sh, step 9); the web bundle keeps its .spz files"; return 1
+  fi
+  if ! PYTHONPATH="$ROOT/src" ns -m splat_compress.v3_gpu.bundle "$M/splat.ply" "$M/semantic_v10" "$WEB_OUT"          --frames-json "$S/frames.json" --config "$ROOT/src/splat_compress/v3_gpu/config.web.json" --device cuda          --set bundle.template="$WEB_OUT"; then
+    echo "WARNING webc failed (see above): the web bundle keeps its .spz files"; return 1
+  fi
+  # the bundle folder is published as it is (publish_scan.py): the report holds local paths, keep it with the model
+  mv -f "$WEB_OUT/report.json" "$M/webc_report.json"
+  mkdir -p "$M/web_spz"      # archived, not deleted (D-049), and outside the folder the viewer and publish_scan.py use
+  local f; for f in "$WEB_OUT"/*.spz; do [[ -e "$f" ]] && mv -f "$f" "$M/web_spz/"; done
+  return 0
+}
+if [[ $(idx webc) -ge $FROM_I ]]; then
+  echo; echo "=== [$(date '+%T')] webc"
+  t0=$SECONDS
+  if webc_run; then
+    dt=$((SECONDS - t0))
+    awk -v d="$(date '+%F %T')" -v n="webc" -v t="$dt" 'BEGIN{printf "%s\t%s\t%.1f min\n", d, n, t/60}' >> "$M/stages.tsv"
+    echo "=== [$(date '+%T')] webc done in $((dt / 60)) min $((dt % 60)) s"
+  else
+    echo "=== [$(date '+%T')] webc not done: the web bundle keeps its .spz files"
+  fi
 fi
 
 echo; echo "=== all done $(date '+%F %T'): model $M, web bundle $WEB_OUT"
-cat "$M/stages.tsv"
+cat "$M/stages.tsv" 2>/dev/null || true   # absent when only a skipped / failed webc ran (--from webc)

@@ -212,6 +212,17 @@ def test_significance_offset_avoids_evaluation_views():
     assert set(sig.pick_frames(200, 5, 0)) & ev                     # the old default overlaps them
 
 
+def test_depth_stats_max_depth_leaves_out_far_pixels():
+    from splat_compress.v3_gpu.evaluate import depth_stats
+    da = torch.tensor([[1.0, 2.0, 9.0]])
+    db = torch.tensor([[1.001, 2.002, 9.5]])
+    a = torch.ones(1, 3)
+    d_all, _ = depth_stats(da, db, a, a)
+    d_cap, rel = depth_stats(da, db, a, a, max_depth=6.0)
+    assert len(d_all) == 3 and len(d_cap) == 2 and float(d_cap.max()) < 0.003 and float(rel.max()) < 0.0011
+    assert len(depth_stats(da, db, a, a, max_depth=None)[0]) == 3          # off by default
+
+
 def test_depth_stats_masks_and_units():
     from splat_compress.v3_gpu.evaluate import depth_stats
     da = torch.tensor([[2.0, 2.0], [4.0, 0.0]])
@@ -346,6 +357,30 @@ def test_matrix_config_is_valid_over_the_defaults():
         assert e["format"] in ("ply", "spz", "sog") and isinstance(w, dict)
 
 
+def test_ksplat_config_overrides_name_real_settings():
+    from splat_compress.v3_gpu import sweep
+    path = os.path.join(ROOT, "src", "splat_compress", "v3_gpu", "config.ksplat.json")
+    c = cfgmod.load_config(path, ["device=cpu"])
+    ks = [e for e in c["sweep"]["encoders"] if e["format"] == "ksplat"]
+    assert len(ks) >= 3
+    for e in c["sweep"]["encoders"]:
+        w = sweep.encoder_cfg(c["write"], e)
+        if e["format"] == "ksplat":
+            assert w["ksplat"]["level"] in (0, 1, 2) and w["ksplat"]["sh_degree"] in (0, 1, 2, 3)
+
+
+def test_web_config_is_the_preset_zaid_chose():
+    """D-115: per-group .sog written as SOG v2, palette error 3, no pruning beyond invisible splats, all non-held-out views."""
+    from splat_compress.v3_gpu import writers
+    path = os.path.join(ROOT, "src", "splat_compress", "v3_gpu", "config.web.json")
+    c = cfgmod.load_config(path, ["device=cpu"])
+    assert c["bundle"]["format"] == "sog" and c["bundle"]["drop_fraction"] == 0.0
+    assert all(v is None for k, v in c["bundle"]["budget"].items() if k != "candidates")   # no depth budget chosen
+    assert c["significance"]["stride"] == 1 and c["significance"]["max_views"] == 0 and c["significance"]["exclude_eval_views"]
+    cmd = writers.sog_command(c["write"], "in.ply", "out.sog")
+    assert cmd[cmd.index("--sog-version") + 1] == "2" and cmd[cmd.index("--sh-color-error") + 1] == "3"
+
+
 def test_bundle_scan_json_in_place_keeps_the_mesh(tmp_path):
     from splat_compress.v3_gpu import bundle
     (tmp_path / "mesh.glb").write_bytes(b"glb")
@@ -353,6 +388,24 @@ def test_bundle_scan_json_in_place_keeps_the_mesh(tmp_path):
     bundle.write_scan_json(str(tmp_path), str(tmp_path), dict(groups=dict(floor=dict(file="floor.sog", splats=9))))
     scan = json.loads((tmp_path / "scan.json").read_text())
     assert scan["groups"][0]["url"] == "floor.sog" and (tmp_path / "mesh.glb").read_bytes() == b"glb"
+
+
+def test_bundle_scan_json_refuses_a_group_the_template_does_not_know(tmp_path):
+    from splat_compress.v3_gpu import bundle
+    (tmp_path / "scan.json").write_text(json.dumps(dict(mesh=None, groups=[dict(key="floor", url="floor.spz", splats=10)])))
+    rep = dict(groups=dict(floor=dict(file="floor.sog", splats=9), walls=dict(file="walls.sog", splats=5)))
+    with pytest.raises(ValueError, match="walls"):
+        bundle.write_scan_json(str(tmp_path), str(tmp_path), rep)
+
+
+def test_tool_finds_the_npm_cmd_shim_on_windows(tmp_path, monkeypatch):
+    from splat_compress.v3_gpu import writers
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "splat-transform.cmd").write_text("@echo off")
+    monkeypatch.setattr(writers.os, "name", "nt")
+    assert writers._tool("bin/splat-transform", str(tmp_path)).endswith("splat-transform.cmd")
+    monkeypatch.setattr(writers.os, "name", "posix")
+    assert not writers._tool("bin/splat-transform", str(tmp_path)).endswith(".cmd")
 
 
 def test_choose_drop_fraction_stops_at_the_first_failure():

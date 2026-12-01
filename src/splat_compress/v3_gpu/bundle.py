@@ -49,6 +49,9 @@ def write_scan_json(template_dir, out_dir, report):
     """scan.json of the template bundle with this run's group files and counts; mesh.glb copied as it is."""
     with open(os.path.join(template_dir, "scan.json"), encoding="utf-8") as f:
         scan = json.load(f)
+    missing = sorted(set(report["groups"]) - {g["key"] for g in scan["groups"]})
+    if missing:   # splats the viewer would never show: refuse instead of dropping them
+        raise ValueError(f"groups {missing} have splats but are not in the template scan.json ({template_dir})")
     groups = []
     for g in scan["groups"]:
         if g["key"] in report["groups"]:

@@ -200,6 +200,12 @@ REMOTE_SKIP_SETUP=false          # Skip installing deps on remote (if already do
 MAX_POD_LIFETIME=7200            # Safety: kill RunPod pod after this many seconds (default 2 h)
 ```
 
+**Web bundle compression (`run_full.sh`, stage `webc`, D-115):** after `web`, the bundle's splat groups are rewritten as
+`.sog` (SOG v2, preset `src/splat_compress/v3_gpu/config.web.json`) on the GPU, about 22 – 30 % smaller than the `.spz`
+files (measured on four scans, TRAINING R-157). It needs `tools/splat-transform` (`scripts/setup_linux.sh`, step 9);
+without it, or with `WEBC=0` in the environment of `run_full.sh`, the bundle keeps the `.spz` files. A failed `webc`
+only warns. The replaced `.spz` files are moved to `gs_<tag>/web_spz/`.
+
 ---
 
 ## Safety Features

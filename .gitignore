@@ -31,6 +31,7 @@ myenv/
 tools/colmap_dl/
 tools/cudnn9/
 tools/colmap2-build/
+tools/splat-transform/
 
 
 # saved best models (large binaries, kept locally)
@@ -66,6 +67,3 @@ saved_models/
 .env
 .env.*
 !.env.example
-
-# encoder of scripts/compress_bundle.sh (npm, ~260 MB)
-/tools/splat_transform/

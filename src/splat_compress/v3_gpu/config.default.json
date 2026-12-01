@@ -70,6 +70,7 @@
     "max_views": 20,
     "scale": 2,
     "near": 0.05,
-    "far": 50.0
+    "far": 50.0,
+    "depth_max_m": null
   }
 }
