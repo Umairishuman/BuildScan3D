@@ -536,12 +536,14 @@ for f in meta["frames"][:: max(1, len(meta["frames"]) // 60)]:
             vis.append(seg)
     if vis:
         im = cv2.imread(os.path.join(args.work, "images", f["name"] + ".jpg"))
+        if im is None:                     # the keyframes of an old run can be gone (R-137, R-180): only a picture is missing
+            continue
         for seg in vis:
             for a_, b_ in zip(seg[:-1], seg[1:]):
                 cv2.line(im, a_, b_, (0, 0, 255), 4)
         tiles.append(cv2.resize(im, (640, 360)))
     if len(tiles) == 6:
         break
-if tiles:
+if len(tiles) >= 2:                        # rows of two
     cv2.imwrite(os.path.join(args.out, "corners.jpg"), np.vstack([np.hstack(tiles[i:i + 2]) for i in range(0, len(tiles) - 1, 2)]))
 print("->", args.out)

@@ -61,6 +61,8 @@ ap.add_argument("--init", default="fmvs", choices=["mono", "fmvs", "fmvs_mono"],
                 help="dense init: mono depth (12 s), fast PatchMatch on every 7th frame (fast_mvs.py), or both")
 ap.add_argument("--planar", type=float, default=0.0, help="> 0: planar prior weight (plane_seg.py runs on the CPU during init)")
 ap.add_argument("--blur", type=float, default=0.0, help="> 0: motion-blur model with this exposure (s)")
+ap.add_argument("--recorded_exposure", action="store_true",
+                help="--auto: blur model with the exposure the phone logged (camera.csv) instead of 1/45 s for every frame")
 ap.add_argument("--init_args", default="", help='extra fast_mvs.py args, e.g. "--photometric" (7.5 vs 20 min, TRAINING R-063)')
 ap.add_argument("--prior_args", default="", help='extra mono_prior.py args, e.g. "--fill_scale" (FEATURELESS §10)')
 ap.add_argument("--pgsr", action="store_true", help="PGSR-lite in the same training (the best model's recipe, R-023)")
@@ -70,7 +72,21 @@ ap.add_argument("--blur_gyro", default="", help="motion-blur velocities from the
                 "a gyro bias json (gyro_loop_bias.py) or 'nobias'; per-frame exposure from camera.csv (FEATURELESS 10.f)")
 ap.add_argument("--train_args", default="", help='extra geo_splatfacto.py args, e.g. "--depth_lambda 0.1"')
 args = ap.parse_args()
+PER_FRAME_EXPOSURE = False
 AUTO = {"recipe": [], "decisions": []}                      # --auto: what was chosen and why (gs_<tag>/auto.json)
+
+
+def recorded_exposure(dataset):
+    """Median exposure time (s) the phone logged in camera.csv (app >= 2026-10-12), or None."""
+    from common import read_csv_rows
+    p = os.path.join(dataset, "camera.csv")
+    if not os.path.exists(p):
+        return None
+    e = read_csv_rows(p, 2, usecols=(0, 1))[0][:, 1] / 1e9
+    e = e[(e > 1e-4) & (e < 0.2)]
+    return float(sorted(e)[len(e) // 2]) if len(e) >= 10 else None
+
+
 if args.auto:
     # the best general recipe (RUN_PIPELINE §4, R-023) + camera refinement (R-120); the caller's explicit values win
     if not args.pose_free:
@@ -80,7 +96,11 @@ if args.auto:
     if args.planar == 0:
         args.planar = 0.2; AUTO["recipe"].append("planar prior 0.2")
     if args.blur == 0:
-        args.blur = 0.0222; AUTO["recipe"].append("motion-blur model, exposure 1/45 s")
+        exp_ = recorded_exposure(args.dataset) if args.recorded_exposure else None
+        args.blur = round(exp_, 5) if exp_ else 0.0222
+        PER_FRAME_EXPOSURE = bool(exp_)
+        AUTO["recipe"].append(f"motion-blur model, exposure {1000 * args.blur:.1f} ms "
+                              + ("recorded by the phone, per frame" if exp_ else "assumed (1/45 s)"))
     if not args.pgsr:
         args.pgsr = True; AUTO["recipe"].append("PGSR-lite (flat surfaces, unbiased depth for the mesh)")
     if not args.pose_opt:
@@ -109,9 +129,21 @@ os.makedirs(OUT, exist_ok=True)
 timing = json.load(open(timing_file)) if os.path.exists(timing_file) else {}
 
 
-def run(stage, cmd, log=None, extra_env=None):
+# a stage somebody stopped (Ctrl-C, kill, taskkill) ends the run; only a stage that failed by itself has a fallback
+STOPPED = (130, 143, -2, -15, 0xC000013A)
+
+
+def warn(msg):
+    """a problem the run works around: shown here and, through run_full.sh / scan_quality.py, with the scan"""
+    print("WARNING " + msg, flush=True)
+    with open(os.path.join(OUT, "run_warnings.txt"), "a", encoding="utf-8") as f:
+        f.write(msg + "\n")
+
+
+def run(stage, cmd, log=None, extra_env=None, soft=False):
+    """Run one stage. soft: a failure returns False instead of ending the run (the caller has something to fall back to)."""
     if STAGES.index(stage) < STAGES.index(args.from_stage):
-        return
+        return True
     print(f"== {stage}: {' '.join(cmd)}", flush=True)
     t0 = time.time()
     e = dict(env, **(extra_env or {}))
@@ -121,12 +153,18 @@ def run(stage, cmd, log=None, extra_env=None):
     else:
         r = subprocess.run(cmd, cwd=ROOT, env=e)
     if r.returncode:
+        if soft and r.returncode not in STOPPED:
+            print(f"   {stage} failed ({r.returncode})" + (f", see {log}" if log else ""), flush=True)
+            return False
         sys.exit(f"stage {stage} failed ({r.returncode})" + (f", see {log}" if log else ""))
     timing[stage] = round((time.time() - t0) / 60, 2)
     json.dump(timing, open(timing_file, "w"), indent=1)
     print(f"   {stage} {timing[stage]:.1f} min", flush=True)
+    return True
 
 
+SENSOR_FAILED = os.path.join(OUT, "sensor_path_failed.txt")    # scan_quality.py reads it too; kept for a resumed run
+MIN_PLACED = 20                                              # cameras; below that there is nothing to train
 py, nspy = sys.executable, toolpaths.ns_cmd("python")   # nspy is a command list
 SIFT_FIRST = os.path.join(D, f"work_{args.tag}_sfm_sift")     # the SIFT solution, kept when ALIKED replaced it
 ALIKED_MARK = os.path.join(OUT, "sfm_aliked_retry.txt")      # a resumed run must go on with the ALIKED solution
@@ -209,9 +247,20 @@ if args.auto:
         AUTO["decisions"].append(f"route: normal SfM ({100 * an['placed_share']:.0f} % of the keyframes placed)")
     if sensor:
         if STAGES.index(args.from_stage) <= STAGES.index("sensor"):
-            run("sensor", [py, os.path.join(HERE, "sensor_path.py"), D, W, S, sensor_out, "--prior_args=" + da3_args]
-                + (["--track_dirs"] if args.track_dirs else []),
-                log=os.path.join(OUT, "sensor_path.log"))
+            if os.path.exists(SENSOR_FAILED):
+                os.remove(SENSOR_FAILED)
+            # its outputs replace sparse/0 only after it succeeded, so on a failure the SfM cameras are still there
+            if not run("sensor", [py, os.path.join(HERE, "sensor_path.py"), D, W, S, sensor_out, "--prior_args=" + da3_args]
+                       + (["--track_dirs"] if args.track_dirs else []),
+                       log=os.path.join(OUT, "sensor_path.log"), soft=True):
+                open(SENSOR_FAILED, "w").write("sensor_path.py failed, see sensor_path.log; the SfM cameras are used\n")
+        if os.path.exists(SENSOR_FAILED):
+            sensor = False
+            warn(f"the camera path could not be completed from the motion sensors: only the {100 * an['placed_share']:.0f}% of "
+                 "the keyframes that image matching placed are used, parts of the room are missing")
+            AUTO["decisions"].append("sensor path failed (sensor_path.log): continuing with the cameras SfM placed")
+    if sensor:
+        if STAGES.index(args.from_stage) <= STAGES.index("sensor"):
             if not os.path.isdir(os.path.join(S, "sparse_sfm")):
                 shutil.copytree(sp0, os.path.join(S, "sparse_sfm"))    # normal SfM's model, kept
             shutil.rmtree(sp0); shutil.copytree(os.path.join(sensor_out, "model"), sp0)
@@ -225,6 +274,10 @@ if args.auto:
         an = json.load(open(analysis))
         AUTO["analysis_after_sensor_path"] = {"placed_share": an["placed_share"], "labels": an["labels"],
                                               "windows": label_string(an), "route": an["route"]}
+    if not sensor and an["placed"] < MIN_PLACED:
+        save_auto()
+        sys.exit(f"stage analyze failed: only {an['placed']} of {an['selected']} keyframes could be placed (at least {MIN_PLACED} "
+                 "are needed): too little texture, too dark or too blurred; record again, slower and with more light")
     n_weak = an["labels"].get("weak", 0) + an["labels"].get("featureless", 0)
     room = min(300, args.frame_budget - an["selected"])            # densify cap within the RAM budget
     if args.no_densify or n_weak == 0 or room < 20:
@@ -239,11 +292,17 @@ if args.auto:
             shutil.rmtree(before, ignore_errors=True); shutil.copytree(sp0, before)
             dense = os.path.join(S, "sparse_dense")
             shutil.rmtree(dense, ignore_errors=True)
-            run("densify", [py, os.path.join(HERE, "densify_frames.py"), D, W, before, analysis, dense,
-                            "--max_new", str(room)])
-            shutil.rmtree(sp0); shutil.copytree(dense, sp0)
-            re_export("densify", sim3=not sensor)
-            AUTO["densify_added"] = len(json.load(open(os.path.join(dense, "densify.json")))["added"])
+            frames_before = os.path.join(S, "frames_predensify.json")
+            shutil.copy(os.path.join(W, "frames.json"), frames_before)
+            if run("densify", [py, os.path.join(HERE, "densify_frames.py"), D, W, before, analysis, dense,
+                               "--max_new", str(room)], soft=True):
+                shutil.rmtree(sp0); shutil.copytree(dense, sp0)
+                re_export("densify", sim3=not sensor)
+                AUTO["densify_added"] = len(json.load(open(os.path.join(dense, "densify.json")))["added"])
+            else:
+                shutil.copy(frames_before, os.path.join(W, "frames.json"))      # densify adds its frames there
+                warn("no extra frames could be added in the weak parts of the recording")
+                AUTO["decisions"].append("densify failed: continuing without the extra frames")
     AUTO["decisions"].append(prior_note)
     save_auto()
 if STAGES.index(args.from_stage) <= STAGES.index("export"):
@@ -269,26 +328,49 @@ if STAGES.index(args.from_stage) <= STAGES.index("prior") and os.path.exists(os.
 side = []
 if STAGES.index(args.from_stage) <= STAGES.index("init"):
     if args.planar > 0:
-        side.append(subprocess.Popen([py, os.path.join(HERE, "plane_seg.py"), "--work", S], cwd=ROOT, env=env,
-                                     stdout=open(os.path.join(OUT, "plane_seg.log"), "w"), stderr=subprocess.STDOUT))
+        side.append(("plane_seg", subprocess.Popen([py, os.path.join(HERE, "plane_seg.py"), "--work", S], cwd=ROOT, env=env,
+                                     stdout=open(os.path.join(OUT, "plane_seg.log"), "w"), stderr=subprocess.STDOUT)))
     if args.blur > 0:
         bg = ([] if args.blur_gyro in ("", "nobias") else ["--bg_json", args.blur_gyro])
         gy = (["--source", "gyro", "--gyro_calib", S, "--per_frame_exposure"] + bg) if args.blur_gyro else []  # ARCore vs gyro: 14 deg median apart on scan_009
-        side.append(subprocess.Popen([py, os.path.join(HERE, "blur_motion.py"), "--work", S] + gy, cwd=ROOT, env=env,
-                                     stdout=open(os.path.join(OUT, "blur_motion.log"), "w"), stderr=subprocess.STDOUT))
+        side.append(("blur_motion", subprocess.Popen([py, os.path.join(HERE, "blur_motion.py"), "--work", S, "--exposure", str(args.blur)]
+                                     + gy + (["--per_frame_exposure"] if PER_FRAME_EXPOSURE and not gy else []), cwd=ROOT, env=env,
+                                     stdout=open(os.path.join(OUT, "blur_motion.log"), "w"), stderr=subprocess.STDOUT)))
 init_json = f"transforms_{args.init}.json"
+# what init fell back to, for a run resumed at train
+FALL_FILE = os.path.join(OUT, "init_fallbacks.json")
+if STAGES.index(args.from_stage) <= STAGES.index("init"):
+    if os.path.exists(FALL_FILE):
+        os.remove(FALL_FILE)
+elif os.path.exists(FALL_FILE):
+    fall_ = json.load(open(FALL_FILE))
+    init_json = fall_.get("init_json", init_json); args.planar = fall_.get("planar", args.planar); args.blur = fall_.get("blur", args.blur)
+    print("resumed with init fallbacks:", fall_, flush=True)
+fall = {}
 if args.init == "mono":
     run("init", [py, os.path.join(HERE, "mono_init.py"), "--work", S, "--json", data, "--out_json", init_json,
                  "--every", "6", "--voxel", "0.015", "--min_views", "6"])
 else:
-    run("init", [py, os.path.join(HERE, "fast_mvs.py"), "--work", S, "--json", data, "--out_json", init_json]
-        + (["--mono"] if args.init == "fmvs_mono" else []) + args.init_args.split())
+    if not run("init", [py, os.path.join(HERE, "fast_mvs.py"), "--work", S, "--json", data, "--out_json", init_json]
+               + (["--mono"] if args.init == "fmvs_mono" else []) + args.init_args.split(), soft=True):
+        warn("the dense start cloud from image matching failed: it is made from the depth priors (lower detail)")
+        init_json = fall["init_json"] = "transforms_mono.json"
+        run("init", [py, os.path.join(HERE, "mono_init.py"), "--work", S, "--json", data, "--out_json", init_json,
+                     "--every", "6", "--voxel", "0.015", "--min_views", "6"])
 t_side = time.time()
-for p_ in side:
+for what, p_ in side:
     if p_.wait():
-        sys.exit("plane_seg / blur_motion failed, see their logs in " + OUT)
+        print(f"{what} failed, see its log in {OUT}", flush=True)
+        if what == "plane_seg":
+            args.planar = fall["planar"] = 0.0
+            warn("the flat-surface prior could not be computed: walls may be less flat")
+        else:
+            args.blur = fall["blur"] = 0.0
+            warn("the motion-blur model could not be computed: the model may be less sharp")
 if side:
     timing["init_wait_cpu"] = round((time.time() - t_side) / 60, 2)
+if fall:
+    json.dump(fall, open(FALL_FILE, "w"))
 half = str(args.iters // 2)
 run("train", nspy + ["-W", "ignore", os.path.join(HERE, "geo_splatfacto.py"), "--data", os.path.join(S, init_json),
               "--name", NAME, "--iters", str(args.iters), "--dash_res_steps", half, "--stop_split_at", half, "--no_eval",
