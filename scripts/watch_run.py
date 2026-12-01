@@ -33,6 +33,7 @@ STAGES = [
     ("meshlabels", "colouring the mesh with the labels", 0.2),
     ("web", "packing everything for the web viewer", 0.1),
     ("plan", "writing the floor plan (svg, dxf)", 0.0),
+    ("webc", "compressing the web bundle (.sog)", 0.0),
 ]
 NAMES = [s[0] for s in STAGES]
 GPU_RE = re.compile(r"^\s*\[gpu (\d\d:\d\d:\d\d)\] (\d+)% \| (\d+) / (\d+) MiB \| (\d+) C \| (\d+) W")
