@@ -42,7 +42,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | D-027 | 2026-11-03 | Semantics v10 changes | Active |
 | D-028 | 2026-10-27 | Priors matched by frame name; don't use the v8_geofast15 model | Active |
 | D-029 | 2026-10-27 | Checkpoint every 2500 steps, `--resume` | Active |
-| D-030 | 2026-10-24 | Web viewer renders splats in the browser (Spark) from `.spz` | Active (see OD-1) |
+| D-030 | 2026-10-24 | Web viewer renders splats in the browser (Spark) from `.spz` | Active (Spark); bundle format `.sog` v2 since D-115 |
 | D-031 | 2026-10-12 | App logs exposure, rolling shutter, anchors and lens calibration | Active |
 | D-032 | 2026-10-23 | App: predicted-blur IQA, lighter recording; overlay features reverted | Active |
 | D-033 | 2026-10-22 | Scope and claims fixed for the mid report | Active |
@@ -1002,11 +1002,33 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected:** archiving everything (no second disk offered).
 - **By:** Umair ("delete the test copies of scan 6", 2026-11-30) · **Status:** Active
 
+## D-115 · 2026-12-01 · Web bundles as `.sog` (SOG v2), palette error 3, no pruning beyond invisible splats; written by a `webc` stage
+
+- **Decision:** the web viewer's per-label-group splat files are delivered as `.sog` written as **SOG v2**
+  (PlayCanvas splat-transform, `--sog-version 2`), with `--sh-color-error 3` and 0 % significance pruning (only splats
+  that no training view sees are dropped). Preset file: `src/splat_compress/v3_gpu/config.web.json` (option A of
+  STATUS 7.10). Zaid also allowed the integration as a `webc` stage of `scripts/run_full.sh` (feature branch, nothing
+  pushed; the files belong to Umair / Tayyab, who review it before it reaches `master`). `export_web.py` and its `.spz`
+  stay as they are and remain the fallback.
+- **Why:** against today's `.spz` bundles, whole-file matrix of R-157 (a), scans 003 / 006 / 007 / 008: 8.3 / 27.1 / 26.0 /
+  33.7 MB against 10.7 / 38.7 / 36.7 / 47.4 MB (22 – 30 % smaller) and 3.5 – 7.8 dB higher PSNR against the original
+  splat (43.7 / 39.5 / 37.5 / 40.2 dB against 35.9 / 34.4 / 34.0 / 34.8 dB). Pruning beyond the invisible splats costs
+  more quality than the bytes it saves (R-154, R-156, R-157).
+- **Evidence:** TRAINING R-152 – R-157 (compression loss against the original `splat.ply`, 20 held-out views per scan,
+  one camera path per scan, lab GPU for the numbers, desktop headless Chrome on an Intel iGPU for the viewer; **not
+  measured on a phone, not accuracy against photos**). Spark 2.3.1 renders SOG v3 (the splat-transform default)
+  wrongly, hence v2 (R-155, R-157).
+- **Rejected alternatives:** (B) error 5, 0 – 10 % pruning (smallest, 2.9 – 6.0 dB lower than A at 0 % pruning); (C) error 2 (+3 – 8 dB
+  and +16 – 39 % bytes over B, R-157 (a)); (D) stay on `.spz` (34 – 39 % larger than B, 0.5 – 2.2 dB worse, but works in
+  every Spark version); `.ksplat` (converter missing, not measured).
+- **By:** Zaid Fareed (2026-12-01, chose option A and allowed the `webc` stage) · **Status:** Active. Settles OD-1 for the
+  bundle format of the viewer (`.ksplat` stays unmeasured); the depth budget `bundle.budget` stays unset (no N mm chosen).
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
 |---|---|---|
-| OD-1 | `.spz` (in the viewer now) or `.ksplat` (proposal, Zaid's `feat/splat-compress`)? | `.spz` 148 → 12.5 MB; `.ksplat` v2-A 40 MB visually lossless, v1 18 MB with a small loss |
+| ~~OD-1~~ | ~~`.spz` (in the viewer now) or `.ksplat` (proposal, Zaid's `feat/splat-compress`)?~~ Settled for the web bundles by D-115 (Zaid, 2026-12-01: `.sog` v2); `.ksplat` never measured | `.spz` 148 → 12.5 MB; `.ksplat` v2-A 40 MB visually lossless, v1 18 MB with a small loss |
 | OD-2 | Keep the FastAPI + thread server, or build the proposal's Redis / Node queue (FR4)? | Proposal CCP claim 5 ("beyond standard practice") cites the queue |
 | ~~OD-3~~ | ~~When to merge `feature/semantics-mesh` into `master`?~~ | Settled by D-051 (2026-11-06) |
 | OD-4 | Merge, keep or close `origin/feat/splat-compress` and `origin/exp/trainer-arkitscenes`? | Both by Zaid, unmerged |
