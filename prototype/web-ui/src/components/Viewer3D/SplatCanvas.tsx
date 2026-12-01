@@ -14,6 +14,7 @@ import { MeasurementManager, MeasurementRecord } from "./MeasurementTool";
 import type { Canvas3DHandle, InteractionMode, ViewMode } from "./Canvas3D";
 import { FIXTURE_COLORS, ScanInfo } from "./scanTypes";
 import { meshLod, parseLodConfig, rendererLodOptions } from "./lodConfig";
+import { BudgetController } from "./adaptiveBudget";
 
 /**
  * Real 3D Gaussian Splatting viewer for captured scans (Spark renderer, in-browser).
@@ -305,7 +306,13 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           // Level of detail is opt-in (?lod=on, see lodConfig.ts) until its effect is measured; without it nothing changes.
           const lodCfg = parseLodConfig(window.location.search);
           const lodMesh = lodCfg.mode === "off" ? {} : { lod: meshLod(lodCfg) };
-          const sparkRenderer = new spark.SparkRenderer({ renderer, ...rendererLodOptions(lodCfg) });
+          // ?lod=auto: the splat budget follows the frame times of moving frames (adaptiveBudget.ts); phones start lower.
+          const budget = lodCfg.mode === "auto" ? new BudgetController(lodCfg.count ?? (isCoarse() ? 500_000 : 1_500_000)) : null;
+          const sparkRenderer = new spark.SparkRenderer({
+            renderer,
+            ...rendererLodOptions(lodCfg),
+            ...(budget ? { lodSplatCount: budget.count } : {}),
+          });
           scene.add(sparkRenderer);
           const pickTargets: THREE.Object3D[] = [];
           const ready: Promise<unknown>[] = [];
@@ -464,6 +471,8 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           // otherwise every camera frame re-rendered the whole viewer page.
           const dir = new THREE.Vector3();
           let lastOrbit = 0, lastTheta = NaN, lastPhi = NaN;
+          const prevPos = new THREE.Vector3(), prevQuat = new THREE.Quaternion();
+          let prevT = performance.now();
 
           // ?stats=1: frame time and splats drawn, as a small readout and as window.__bsStats() (for measuring, lodConfig.ts).
           let frameStats: { frames: number[]; total: () => number; last: number } | null = null;
@@ -482,19 +491,32 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             const snapshot = () => {
               const recent = frames.slice(-120).sort((a, b) => a - b);
               const med = recent.length ? recent[Math.floor(recent.length / 2)] : 0;
-              return { lod: lodCfg.mode, total: total(), drawn: sparkRenderer.activeSplats, medianMs: med, frames: frames.length };
+              return { lod: lodCfg.mode, total: total(), drawn: sparkRenderer.activeSplats, budget: budget ? budget.count : null, medianMs: med, frames: frames.length };
             };
             (window as unknown as { __bsStats?: () => unknown; __bsFrames?: number[] }).__bsStats = snapshot;
             (window as unknown as { __bsFrames?: number[] }).__bsFrames = frames;
+            // fixed camera poses for image comparisons (scripts/viewer_lod_quality.mjs)
+            const w = window as unknown as { __bsView?: unknown; __bsPose?: unknown };
+            w.__bsView = (a: number[], b: number[]) => {
+              camera.position.set(a[0], a[1], a[2]);
+              camera.lookAt(b[0], b[1], b[2]);
+            };
+            w.__bsPose = () => {
+              const d = new THREE.Vector3();
+              camera.getWorldDirection(d);
+              return { pos: camera.position.toArray(), dir: d.toArray() };
+            };
             const timer = window.setInterval(() => {
               const s = snapshot();
-              box.textContent = `LoD ${s.lod}\ndrawn ${s.drawn.toLocaleString()} of ${s.total.toLocaleString()}\nframe ${s.medianMs.toFixed(1)} ms`;
+              box.textContent = `LoD ${s.lod}${s.budget ? ` (budget ${s.budget.toLocaleString()})` : ""}\ndrawn ${s.drawn.toLocaleString()} of ${s.total.toLocaleString()}\nframe ${s.medianMs.toFixed(1)} ms`;
             }, 500);
             cleanups.push(() => {
               window.clearInterval(timer);
               box.remove();
               delete (window as unknown as { __bsStats?: unknown }).__bsStats;
               delete (window as unknown as { __bsFrames?: unknown }).__bsFrames;
+              delete (window as unknown as { __bsView?: unknown }).__bsView;
+              delete (window as unknown as { __bsPose?: unknown }).__bsPose;
             });
           }
           const animate = () => {
@@ -502,6 +524,15 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             controls.update(camera);
             measurement.update();
             const now = performance.now();
+            if (budget) {
+              // moving = the camera changed since the last frame; only those frames say how heavy the splat load is
+              const moved = camera.position.distanceToSquared(prevPos) > 1e-8 || 1 - Math.abs(camera.quaternion.dot(prevQuat)) > 1e-9;
+              prevPos.copy(camera.position);
+              prevQuat.copy(camera.quaternion);
+              const next = budget.frame(now - prevT, moved);
+              prevT = now;
+              if (next !== null) sparkRenderer.lodSplatCount = next;
+            }
             if (now - lastOrbit > 100) {
               camera.getWorldDirection(dir);
               const theta = Math.atan2(dir.x, dir.z), phi = Math.acos(THREE.MathUtils.clamp(-dir.y, -1, 1));

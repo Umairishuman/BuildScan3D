@@ -6,14 +6,14 @@
  * no smaller than `lodRenderScale` pixels. This module only reads the settings from the page address so that the same
  * build can be measured with LoD off and on, with different budgets, without a rebuild:
  *
- *   ?lod=off | on | quality     (default off until measured: D-116 pending)
+ *   ?lod=off | on | quality | auto   (default off until measured: D-116 pending); auto = on + adaptiveBudget.ts
  *   &lodCount=1500000           target number of splats drawn (default: Spark's, 2.5 M desktop / 1 - 1.5 M mobile)
  *   &lodScale=0.5               multiplier on that default budget
  *   &lodRender=2                smallest splat drawn, in pixels (default 1)
  *   &lodInflate=1               soften instead of fading out far splats
  *   &stats=1                    small readout of frame time and splats drawn (also window.__bsStats())
  */
-export type LodMode = "off" | "on" | "quality";
+export type LodMode = "off" | "on" | "quality" | "auto";
 
 export interface LodConfig {
   mode: LodMode;
@@ -35,7 +35,7 @@ const num = (v: string | null, min: number, max: number): number | undefined => 
 export function parseLodConfig(search: string): LodConfig {
   const q = new URLSearchParams(search);
   const m = q.get("lod");
-  const mode: LodMode = m === "on" || m === "quality" ? m : "off";
+  const mode: LodMode = m === "on" || m === "quality" || m === "auto" ? m : "off";
   return {
     mode,
     count: num(q.get("lodCount"), 10_000, 20_000_000),
@@ -58,4 +58,4 @@ export function rendererLodOptions(c: LodConfig): Record<string, unknown> {
 }
 
 /** Value of `SplatMesh({ lod })`. */
-export const meshLod = (c: LodConfig): boolean | "quality" => (c.mode === "quality" ? "quality" : c.mode === "on");
+export const meshLod = (c: LodConfig): boolean | "quality" => (c.mode === "quality" ? "quality" : c.mode !== "off");
