@@ -96,7 +96,7 @@ export const ScanLayersPanel: React.FC<ScanLayersPanelProps> = ({
   if (!scan) {
     return <p className="pt-3 text-xs text-[#64748b]">Loading scan labels…</p>;
   }
-  // No ceiling and not an open-top room: the wall heights, and every area made from them, are unknown too (D-103).
+  // No ceiling and not an open-top room: the wall heights, and every area made from them, are unknown too (D-122).
   const heightsKnown = scan.ceiling_height !== null || scan.open_top === true;
   const netWall = scan.walls.reduce((s, w) => s + w.net_area, 0);
   return (
