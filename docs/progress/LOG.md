@@ -1634,3 +1634,5 @@ plan updated (detect path holes; hole-aware loop checks).
   The two test bundles on Zaid's PC (`public/scans/r202_b008_rad{q,c}`, gitignored) can be fetched again from the lab PC.
 - Not pushed: `feature/lod-startup` (Zaid: "not yet").
 - Next: phone test, `paged: true` streaming (first picture early) if wanted, then the merge into `master` through a PR.
+- Merged into `master` at Tayyab's request after CI run 145: `c725b81` (note: [MERGE_NOTE_2026-12-02.md](MERGE_NOTE_2026-12-02.md)); Zaid's
+  `feature/viewer-lod` merged into the branch first; run numbers renumbered (Tayyab R-220 - R-224).
