@@ -1571,3 +1571,15 @@ plan updated (detect path holes; hole-aware loop checks).
   missed. Not tested on a phone. No decision made: **OD-22** (default on / only for phones / off).
 - Found on the way: `tsc` and `next build` rewrite the tracked file `prototype/web-ui/tsconfig.tsbuildinfo` (not committed).
 - Next: a phone test of `?lod=auto&stats=1` (Zaid), OD-22 with Tayyab, a headed-browser look; then merge into `master` through a PR.
+
+## 2026-12-02 · Zaid (agent, `feature/viewer-lod`)
+
+- Zaid asked for an overview of the open requirements and features (read-only: nothing changed for that). Fetched `origin`: `master` has
+  nothing new for this branch (the poster PDF, `9e2b674`, is already in it); `origin/feature/viewer-lod` is the same commit as the local
+  branch (`9383e16`), so it was pushed on 2026-12-01. Nothing was merged.
+- **OD-22 closed: D-129**, the viewer's level of detail stays opt-in (`?lod=`, off by default). Records updated: DECISIONS (D-129, OD-22
+  row), STATUS (summary line, FR9 row, §7 item ticked), `prototype/web-ui/STATUS.md`. No code change.
+- Not done: the phone test of `?lod=auto&stats=1`, a headed-browser look, a second room for the picture comparison (STATUS §7).
+- Seen, left as is: Tayyab's `origin/feature/robust-capture` also uses the number OD-22 (camera refinement in `--auto`); it has D-127 and
+  D-128 too, so this branch's decision is D-129. To be renumbered when the two branches meet.
+- Next: phone test, then the merge into `master` through a PR.
