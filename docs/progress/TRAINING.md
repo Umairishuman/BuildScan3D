@@ -252,12 +252,16 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
 | R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | 22:13 → 23:08 (55 min, CPU) | bedroom passed (0.6 cm from SfM, scale 0.06 % off); newRoom second blind set passed (scale 0.76 %); scan_009 from plain SIFT FAILED SILENTLY (pieces 20 % apart in scale, "ok") | Kept; gate added to vi_path.py (accelerometer factor > 5 % off = failure) |
 | R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
-| R-225 | 2026-12-03 | Why the automatic models look messier than the old hand-tuned ones (floaters, clouds, strings): measure, causes, fix (agent) | 3070 | (running) | | |
+| R-225 | 2026-12-03 | Why the automatic models look messier than the old hand-tuned ones (floaters, clouds, strings): measure, causes, fix (agent) | 3070 | 2026-12-03 about 00:20 → 02:23 | confirmed against v9_e2e: needles / clouds / strings from PGSR-lite (`--pgsr`, always on in --auto), floaters also from camera refinement; fix tested (R-231): without PGSR the mess returns to v9_e2e level, -0.18 dB raw | Kept: `--no_pgsr` switch (off by default); the default is Tayyab's decision (OD-24) |
 | R-226 | 2026-12-03 | scan #7 (construction site, no roof): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
 | R-227 | 2026-12-03 | scan #8: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
 | R-228 | 2026-12-03 | scan #6 (L-shaped room): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
 | R-229 | 2026-12-03 | scan #5 (never processed): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
 | R-230 | 2026-12-03 | lecture hall scan_3028a4de8fa0: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
+| R-231 | 2026-12-03 | newRoom: R-196 without `--pgsr` (R-225 ablation `nopgsr`) | 3070 | about 00:57 → 01:28 (31.4 min) | raw 25.17 / aligned 25.41 (R-196 25.36 / 25.55), SSIM equal; needles gone, cloud / strings at v9_e2e level, opaque floaters -13 % | Kept as evidence |
+| R-232 | 2026-12-03 | newRoom: R-221 without `--pgsr` (`planes_nopgsr`) | 3070 | about 01:48 → 02:15 (27.2 min) | raw 25.01 / aligned 25.28 (R-221 25.41 / 25.60); flattest walls (+3.1 / +7.0 cm far from texture) | Inconclusive (-0.40 dB) |
+| R-233 | 2026-12-03 | Bedroom: R-220's no-refinement arm without `--pgsr` (second room for the fix) | 3070 | not run yet (queued first, night_q3) | | |
+| R-234 | 2026-12-03 | Mesh flatness without PGSR: mesh.py on R-196 (unbiased depth) vs R-231 (expected depth) | 3070 | not run yet (queued) | | |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
 | R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
@@ -5928,10 +5932,28 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Models:** newRoom v3 / v6 / v9_e2e / v9 PGSR (hand-tuned) against R-136 / R-188 / R-196 / R-197 / R-221 (automatic); bedroom R-220 arms
 - **Measures:** free-space floaters, large low-opacity Gaussians, anisotropy, unseen Gaussians, novel-view renders at spots fixed beforehand, held-out scores
 - **GPU:** the queue (R-222, R-187, R-190) is held after R-221 for this investigation; restarted afterwards
-- **Start → end:** 2026-12-03 about 00:20 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-03 about 00:20 → 02:23 (GPU only after R-221 ended at 00:55)
+- **Errors during the run:** none reported. 4 of 8 close-up views (chosen before rendering) missed their target; reported anyway.
+- **Result:** (subagent's measurements; the coordinator re-checked R-231's held-out numbers and looked at `dataset/mess_r225/sheet_final.jpg`: the needle / shard
+  streaks under the ceiling in R-196's top views are absent in v9_e2e and R-231.) Every model mapped into R-188's world (Sim3 on camera centres, 2.3 mm for v9).
+  Free space carved from R-188's 881k SfM observations. Full tables: `dataset/mess_r225/table_newroom.md`, `table_bedroom.md`.
+
+  | measure | v9_e2e | v9 + PGSR (same split) | R-136 | R-188 | R-196 | R-221 | R-231 no PGSR | R-232 planes no PGSR |
+  |---|---|---|---|---|---|---|---|---|
+  | opaque floaters (n) | 3995 | 5120 | 5888 | 6164 | 5558 | 5789 | 4844 | 4991 |
+  | cloud, area-weighted | 1.75 % | 2.25 % | 2.33 % | 2.19 % | 2.35 % | 2.07 % | 1.81 % | 1.69 % |
+  | largest scale p99 | 93 mm | 112 | 110 | 107 | 111 | 110 | 93 | 93 |
+  | strings (largest / middle > 5) | 8.9 % | 12.7 % | 11.7 % | 11.8 % | 12.8 % | 12.8 % | 9.0 % | 8.9 % |
+  | floor strings | 5.5 % | 7.8 % | 7.8 % | 7.9 % | 8.8 % | 8.8 % | 5.8 % | 5.5 % |
+  | wall bulge far from texture (0.8 - 1.5 / > 1.5 m) | +5.8 / +9.0 cm | | | | +8.0 / +10.1 | +4.8 / +6.2 | +6.7 / +12.1 | +3.1 / +7.0 |
+
+  Causes: (1) PGSR-lite, always on in `--auto` (run_v8.py): v9_e2e against v9 + PGSR on the same split: +28 % opaque floaters, strings 8.9 → 12.7 %, cloud
+  1.75 → 2.25 %; flat discs seen edge-on render as needles. (2) Camera refinement: +10 % floaters (R-188 vs R-196; removed by D-130). (3) Other inputs (DA3,
+  frames, SfM): +9 %. The training recipe of `--auto` is otherwise identical to hand-set v9 (config dumps). Picture and door close-ups: no visible difference.
+  Bedroom: complaint not confirmed (old v9pgsr8 5140 floaters, R-220 nopose 4217). Free-space cleanup after training: rejected (it removes content seen through
+  glass and doorways).
+- **Verdict:** confirmed on newRoom; fix = train without PGSR (R-231), -0.18 dB raw, one room. `--no_pgsr` added to run_v8.py (off by default). Open for Tayyab:
+  the default and the mesh (PGSR exists for its unbiased depth): R-234 measures the mesh, R-233 checks the bedroom (OD-24).
 
 ### R-226 - R-230 · 2026-12-03 · Overnight: the newest pipeline on the other rooms (scans #5 - #8, lecture hall)
 

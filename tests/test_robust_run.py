@@ -441,6 +441,13 @@ def test_failed_plane_priors_fall_back_to_the_original_ones(v8):
     assert "planes" in (v8.model / "run_warnings.txt").read_text()
 
 
+def test_no_pgsr_switches_pgsr_off(v8):
+    _, calls = v8()
+    assert "--pgsr" in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--no_pgsr")
+    assert p.returncode == 0 and "--pgsr" not in next(c for c in calls if c[0] == "geo_splatfacto")
+
+
 def test_vi_path_makes_the_cameras_on_the_sensor_route(v8):
     p, calls = v8("--vi_path", ROUTE="sensor path", PLACED="400")
     assert p.returncode == 0, p.stdout + p.stderr

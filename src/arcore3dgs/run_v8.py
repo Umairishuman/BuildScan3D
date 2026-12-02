@@ -73,6 +73,8 @@ ap.add_argument("--save_every", type=int, default=2500, help="checkpoint interva
 ap.add_argument("--vi_path", action="store_true",
                 help="--auto: on the sensor route the cameras come from the visual-inertial bundle adjustment (vi_path.py, R-200); "
                      "sensor_path.py only if it fails. Implies keeping the --weak_sift retry's richer matches")
+ap.add_argument("--no_pgsr", action="store_true",
+                help="--auto: train without PGSR-lite (R-225: fewer needles / clouds / strings, -0.18 dB raw on newRoom; the mesh may be less flat); off by default")
 ap.add_argument("--no_pose_opt", action="store_true",
                 help="--auto: no camera refinement in training (R-196: +0.8 dB raw where SfM's cameras are good; OD-23)")
 ap.add_argument("--plane_priors", action="store_true",
@@ -112,8 +114,10 @@ if args.auto:
         PER_FRAME_EXPOSURE = bool(exp_)
         AUTO["recipe"].append(f"motion-blur model, exposure {1000 * args.blur:.1f} ms "
                               + ("recorded by the phone, per frame" if exp_ else "assumed (1/45 s)"))
-    if not args.pgsr:
+    if not args.pgsr and not args.no_pgsr:
         args.pgsr = True; AUTO["recipe"].append("PGSR-lite (flat surfaces, unbiased depth for the mesh)")
+    elif args.no_pgsr:
+        AUTO["recipe"].append("no PGSR-lite (--no_pgsr, R-225)")
     # D-130: camera refinement in training only where the cameras come from the sensor route (R-120); where SfM placed the
     # recording it costs 0.8 - 1.4 dB on held-out frames (R-196, R-220). Decided after the analysis below; --pose_opt forces it.
     POSE_OPT_AUTO = not args.pose_opt and not args.no_pose_opt
