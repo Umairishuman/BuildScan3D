@@ -71,7 +71,7 @@ ap.add_argument("--prior_args", default="", help='extra mono_prior.py args, e.g.
 ap.add_argument("--pgsr", action="store_true", help="PGSR-lite in the same training (the best model's recipe, R-023)")
 ap.add_argument("--save_every", type=int, default=2500, help="checkpoint interval for --resume after a crash")
 ap.add_argument("--no_pose_opt", action="store_true",
-                help="--auto: no camera refinement in training (R-196: +0.8 dB raw where SfM's cameras are good; OD-22)")
+                help="--auto: no camera refinement in training (R-196: +0.8 dB raw where SfM's cameras are good; OD-23)")
 ap.add_argument("--plane_priors", action="store_true",
                 help="depth priors put onto planes from the SfM points before training (plane_consistency.py, R-198); off by default")
 ap.add_argument("--pose_opt", action="store_true", help="refine camera poses during training (sensor-path models)")

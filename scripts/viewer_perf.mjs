@@ -1,5 +1,5 @@
 // Viewer load and frame-time test through the Chrome DevTools protocol (GPU rendering, headless Chrome, ANGLE D3D11).
-// node scripts/viewer_perf.mjs <url> <label> [loadTimeoutS]   (a viewer server must be running; screenshots to $PERF_OUT, else next to this file)
+// node scripts/viewer_perf.mjs <url> <label> [loadTimeoutS]   (PERF_SIZE=2560,1440 and PERF_DPR=1.5 stress the fill rate; a viewer server must be running; screenshots to $PERF_OUT, else next to this file)
 // Phases: load (until the "Loading Gaussian splat scan" pill is gone), idle 4 s, drag-look 6 s, hover 4 s.
 // Reports frame intervals (median / p95 / max ms), frames > 50 ms, long tasks, WebGL renderer, context losses.
 import { spawn } from "node:child_process";
@@ -12,7 +12,7 @@ const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const port = 9300 + Math.floor(Math.random() * 500);
 const prof = mkdtempSync(join(tmpdir(), "vperf-"));
 const chrome = spawn(CHROME, [`--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--headless=new",
-  "--window-size=1600,900", "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run",
+  `--window-size=${process.env.PERF_SIZE || "1600,900"}`, ...(process.env.PERF_DPR ? [`--force-device-scale-factor=${process.env.PERF_DPR}`] : []), "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run",
   "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws, id = 0; const pending = new Map(); const events = [];
@@ -54,7 +54,10 @@ try {
     const r = await evalJs(`(() => { const f = window.__perf.frames; const d = []; for (let i = 1; i < f.length; i++) d.push(f[i] - f[i-1]); d.sort((a,b)=>a-b);
       const q = (p) => d.length ? d[Math.min(d.length-1, Math.floor(p*d.length))] : 0;
       return { n: d.length, med: q(0.5), p95: q(0.95), max: d[d.length-1] || 0, over50: d.filter(x=>x>50).length, longN: window.__perf.long.length, longMs: Math.round(window.__perf.long.reduce((s,e)=>s+e[1],0)), lost: window.__perf.lost }; })()`);
-    console.log(`${label.padEnd(18)} ${name.padEnd(6)} frames ${String(r.n).padStart(4)}  median ${r.med.toFixed(1)} ms  p95 ${r.p95.toFixed(1)}  max ${r.max.toFixed(0)}  >50ms ${r.over50}  long tasks ${r.longN} (${r.longMs} ms)  ctx lost ${r.lost}`);
+    // with ?stats=1 the viewer reports the splats it draws (level of detail, lodConfig.ts)
+    const sn = JSON.parse((await evalJs(`window.__bsStats ? JSON.stringify(window.__bsStats()) : "null"`)) || "null");
+    r.drawn = sn ? sn.drawn : null; r.total = sn ? sn.total : null;
+    console.log(`${label.padEnd(18)} ${name.padEnd(6)} frames ${String(r.n).padStart(4)}  median ${r.med.toFixed(1)} ms  p95 ${r.p95.toFixed(1)}  max ${r.max.toFixed(0)}  >50ms ${r.over50}  long tasks ${r.longN} (${r.longMs} ms)  ctx lost ${r.lost}${sn ? `  drawn ${r.drawn} of ${r.total}${sn.budget ? ` budget ${sn.budget}` : ""}` : ""}`);
     return r;
   };
   console.log(`${label}: loaded=${loaded} in ${loadS.toFixed(1)} s, GPU: ${gl}`);

@@ -1592,5 +1592,33 @@ plan updated (detect path holes; hole-aware loop checks).
 - Report: raw scores next to the aligned ones (the 25 dB target is met only aligned; scan_009's "ALIKED gain" was alignment); R-141 / R-142 measuring
   errors corrected (0.245 m → 3.8 cm, 0.23 m → 0.6 cm); scan_009 paragraph from R-193 / R-199; R-196 row.
 - Both agents stopped 05:15 - 20:30 on the usage limit; the hourly check-in died with the session. Resumed 20:30 ("ok resume").
-- Evening: R-201 (bedroom, OD-22) running; R-202, R-187, R-190 queued. Open for Tayyab: OD-22, the freeze on 2026-12-03, what to merge.
+- Evening: R-201 (bedroom, OD-23) running; R-202, R-187, R-190 queued. Open for Tayyab: OD-23 (OD-22 is Zaid's, viewer LoD), the freeze on 2026-12-03, what to merge.
 
+## 2026-12-01 (night) · Zaid (agent, `feature/viewer-lod` from `origin/master`)
+
+- Zaid: "find some work for us ... a proper feature ... test it, try different approaches, compare results, work on its optimization".
+  Feature chosen from the proposal list (FR9 / NFR5): **adaptive splat budget (level of detail) in the web viewer**. Branch
+  `feature/viewer-lod` from `origin/master` 9e2b674; small commits, nothing pushed.
+- Built: `lodConfig.ts` (query settings, LoD off by default), `adaptiveBudget.ts` (controller, 9 tests), wiring and a `?stats=1`
+  readout in `SplatCanvas.tsx`; scripts `viewer_lod_quality.mjs`, `viewer_lod_compare.py`, `viewer_lod_measure.mjs`; `viewer_perf.mjs`
+  prints the splats drawn and takes `PERF_SIZE` / `PERF_DPR`.
+- **R-166** (about 100 min, Zaid's PC Intel Iris Xe; two pruned bundles made on the lab GPU): LoD with Spark's standard tree walk is
+  slower than none unless the budget is below about 0.75 M splats; the **dynamic walk** halves frame time at the same picture;
+  `auto` (smallest splat size + resolution, only for scans of 1 M splats or more) takes the 2.5 M-splat scan from a 33 ms to a
+  16.7 ms drag median at the price of 7 s more load; offline pruning to the same splat count is far worse (22 against 37 dB);
+  measuring clicks under LoD came from a 25,000-splat subset (fixed with `lodRaycast: 0`), still up to 9 cm off and 2 of 12 pairs
+  missed. Not tested on a phone. No decision made: **OD-22** (default on / only for phones / off).
+- Found on the way: `tsc` and `next build` rewrite the tracked file `prototype/web-ui/tsconfig.tsbuildinfo` (not committed).
+- Next: a phone test of `?lod=auto&stats=1` (Zaid), OD-22 with Tayyab, a headed-browser look; then merge into `master` through a PR.
+
+## 2026-12-02 · Zaid (agent, `feature/viewer-lod`)
+
+- Zaid asked for an overview of the open requirements and features (read-only: nothing changed for that). Fetched `origin`: `master` has
+  nothing new for this branch (the poster PDF, `9e2b674`, is already in it); `origin/feature/viewer-lod` is the same commit as the local
+  branch (`9383e16`), so it was pushed on 2026-12-01. Nothing was merged.
+- **OD-22 closed: D-129**, the viewer's level of detail stays opt-in (`?lod=`, off by default). Records updated: DECISIONS (D-129, OD-22
+  row), STATUS (summary line, FR9 row, §7 item ticked), `prototype/web-ui/STATUS.md`. No code change.
+- Not done: the phone test of `?lod=auto&stats=1`, a headed-browser look, a second room for the picture comparison (STATUS §7).
+- Seen, left as is: Tayyab's `origin/feature/robust-capture` also uses the number OD-22 (camera refinement in `--auto`); it has D-127 and
+  D-128 too, so this branch's decision is D-129. To be renumbered when the two branches meet.
+- Next: phone test, then the merge into `master` through a PR.
