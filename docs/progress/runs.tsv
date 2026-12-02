@@ -195,3 +195,4 @@ R-197	newRoomAttemptSadness	clock	2026-12-02	Tayyab (agent)	RTX 3070 PC	done		20
 R-199	scan_009_057ed3beb4fc	auto10	2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12-02 02:53	2026-12-02 03:36	43.9																							TRAINING	R-193 cameras, --from export
 R-198	newRoomAttemptSadness		2026-12-02	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	CPU agent, running; time not recorded yet
 R-200	scan_009_057ed3beb4fc		2026-12-02	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	CPU agent, running; time not recorded yet
+R-201	roomAttemptSadness2		2026-12-02	Tayyab (agent)	RTX 3070 PC	running		2026-12-02 20:33																									TRAINING	pose / nopose arms

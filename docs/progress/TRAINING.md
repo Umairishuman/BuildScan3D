@@ -247,6 +247,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | (running) | | |
 | R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | (running) | | |
+| R-201 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-22) | 3070 | (running) | | |
 
 ## Runs
 
@@ -5700,6 +5701,18 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Branch / commit:** `feature/robust-capture`, new files only
 - **Goal:** no hand-set factors; scan_009 again, newRoom (also with stretches of matches removed), bedroom, scan_3028; scale checked on newRoom
 - **Start → end:** 2026-12-02 about 02:35 → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-201 · 2026-12-02 · roomAttemptSadness2: camera refinement in training or not, second room for OD-22
+
+- **Who / machine:** Tayyab (agent; "ok resume", 2026-12-02 20:29) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` @ 8e2efbd; `dataset/r201_train.py`, `dataset/night_r201.sh`
+- **Dataset:** roomAttemptSadness2, R-134's cameras, priors, start cloud; held-out split by `make_split.py` (6 x 3 s, new: R-134 had none)
+- **Command(s):** `r201_train.py nopose`, `r201_train.py pose` (only `--pose_opt` differs), then `eval_align.py` on both
+- **Goal:** does R-196's +0.8 dB raw without `--pose_opt` hold on another room? One run per arm.
+- **Start → end:** 2026-12-02 about 20:33 → (running)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
