@@ -260,8 +260,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-230 | 2026-12-03 | lecture hall scan_3028a4de8fa0: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
 | R-231 | 2026-12-03 | newRoom: R-196 without `--pgsr` (R-225 ablation `nopgsr`) | 3070 | about 00:57 → 01:28 (31.4 min) | raw 25.17 / aligned 25.41 (R-196 25.36 / 25.55), SSIM equal; needles gone, cloud / strings at v9_e2e level, opaque floaters -13 % | Kept as evidence |
 | R-232 | 2026-12-03 | newRoom: R-221 without `--pgsr` (`planes_nopgsr`) | 3070 | about 01:48 → 02:15 (27.2 min) | raw 25.01 / aligned 25.28 (R-221 25.41 / 25.60); flattest walls (+3.1 / +7.0 cm far from texture) | Inconclusive (-0.40 dB) |
-| R-233 | 2026-12-03 | Bedroom: R-220's no-refinement arm without `--pgsr` (second room for the fix) | 3070 | not run yet (queued first, night_q3) | | |
-| R-234 | 2026-12-03 | Mesh flatness without PGSR: mesh.py on R-196 (unbiased depth) vs R-231 (expected depth) | 3070 | not run yet (queued) | | |
+| R-233 | 2026-12-03 | Bedroom: R-220's no-refinement arm without `--pgsr` (second room for the fix) | 3070 | 02:26:25 → 02:59:22 (32.9 min, training + eval) | 68 held-out frames: raw 23.28 / aligned 23.39 (R-220 nopose with PGSR 23.23 / 23.36) | Kept: no PSNR cost on the bedroom either (+0.05 dB raw); floaters not measured |
+| R-234 | 2026-12-03 | Mesh flatness without PGSR: mesh.py on R-196 (unbiased depth) vs R-231 (expected and unbiased depth) | 3070 | first try 02:59:22 → 02:59:23 failed (exit 127: `dataset/r234_mesh.sh` had not been written); queued again as `R-234b` after R-222 | | |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
 | R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
@@ -5954,6 +5954,27 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   glass and doorways).
 - **Verdict:** confirmed on newRoom; fix = train without PGSR (R-231), -0.18 dB raw, one room. `--no_pgsr` added to run_v8.py (off by default). Open for Tayyab:
   the default and the mesh (PGSR exists for its unbiased depth): R-234 measures the mesh, R-233 checks the bedroom (OD-24).
+
+### R-233 · 2026-12-03 · Bedroom without PGSR-lite (second room for R-225's fix)
+
+- **Who / machine:** Tayyab (agent), RTX 3070 PC, branch `feature/robust-capture` at 6a0c476.
+- **Command:** `python dataset/r225_train.py bed_nopgsr`, then `eval_align.py --work dataset/roomAttemptSadness2/work_auto1_sfm --models
+  bed_nopgsr=dataset/mess_r225/gs_bed_nopgsr/splat.ply --csv dataset/mess_r225/eval_bed_nopgsr.csv` (queue `night_q3.sh`).
+- **Goal:** R-220's no-refinement arm (same cameras, split and priors) trained without `--pgsr`: does the fix cost PSNR on a second room?
+- **Start → end:** 2026-12-03 02:26:25 → 02:59:22 (32.9 min including the eval).
+- **Errors during the run:** none.
+- **Result:** 68 held-out frames: raw 23.28, aligned 23.39 dB; R-220 nopose (with PGSR) 23.23 / 23.36. Floater / string counts were not measured for this model.
+- **Verdict:** kept as evidence for OD-24: no PSNR cost on the bedroom (+0.05 dB raw, within noise).
+
+### R-234 · 2026-12-03 · Mesh flatness without PGSR-lite
+
+- **Who / machine:** Tayyab (agent), RTX 3070 PC.
+- **Command:** `bash dataset/r234_mesh.sh` (mesh.py on R-196's splat with `--depth unbiased`, R-231's with `--depth expected` and `--depth unbiased`,
+  work dir `dataset/newRoomAttemptSadness/work_auto7_sfm`, out `dataset/mess_r225/mesh_r234/`).
+- **Goal:** PGSR was kept for the mesh (unbiased depth, P&S 4.17); measure what the mesh loses without it (OD-24).
+- **Errors during the run:** 2026-12-03 02:59:23, the first try exited at once with 127: the script `dataset/r234_mesh.sh` had been queued but never
+  written (the coordinator's mistake). Fix: script written at 03:50, queued again as `R-234b` after R-222.
+- **Start → end:** (second try pending in the queue)
 
 ### R-226 - R-230 · 2026-12-03 · Overnight: the newest pipeline on the other rooms (scans #5 - #8, lecture hall)
 
