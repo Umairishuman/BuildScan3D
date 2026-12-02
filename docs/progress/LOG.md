@@ -1587,7 +1587,11 @@ plan updated (detect path holes; hole-aware loop checks).
   (`adaptiveBudget.ts`, `?lodWindowMs=`, 0 = old). Stress window, 2 runs each, old against new on one build: 2.5 M scan 107 / 111 → 149 / 159
   frames in 6 s, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137; normal window unchanged. Not cured (26 - 29 frames over
   50 ms remain, worst frame not better). The PC was busier than in R-166, so only the A/B pairs count. 13 unit tests pass.
-- Lab PC checked (read-only): reachable over Tailscale, GPU idle, Node present, **no Rust**, Umair's `r149` screen from 2026-11-30 still open (not touched).
-  Spark's `build-lod` (pre-built LoD files, to remove the 6 - 8 s tree build at load) is a Rust tool that is not in the npm package: not started
-  (needs Rust and Spark's source).
-- Next: pre-built LoD files (needs a decision on installing Rust), phone test, then the merge into `master` through a PR.
+- Lab PC checked: reachable over Tailscale, GPU idle, Node present, no Rust, Umair's `r149` screen from 2026-11-30 still open (not touched). Zaid chose the
+  lab PC for the Rust build (his own disk is short). **R-202**: Rust 1.100.1 and Spark v2.3.1 `build-lod` inside `~/zaid_compress` only; the `.sog` groups of the
+  2.5 M scan turned into pre-built `.rad` files. They remove the browser's tree build (after the last byte 7.8 s → 0.4 s, clustered bundle loads locally in
+  2.73 s, like no LoD) but are 2.2 x (clustered) to 4.0 x (quick) the bytes: 50 Mbit/s 13.7 / 22.9 s against 16.1 s, 10 Mbit/s 58.8 / 104.7 s against 37.9 s;
+  clustering -2.4 dB. Result: an option for fast / local links, not for the online site; no pipeline stage. Viewer: `.rad` urls get no `lod` flag.
+  The two test bundles on Zaid's PC (`public/scans/r202_b008_rad{q,c}`, gitignored) can be fetched again from the lab PC.
+- Not pushed: `feature/lod-startup` (Zaid: "not yet").
+- Next: phone test, `paged: true` streaming (first picture early) if wanted, then the merge into `master` through a PR.
