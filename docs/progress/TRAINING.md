@@ -249,19 +249,19 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | 02:35 → 05:15 (usage limit), 20:30 → about 21:40 | unattended, same settings: scan_009 796 placed, 794 confirmed (checked by the coordinator), 2.6 cm from R-193; newRoom within 1.0 cm of SfM, scale 0.9 % off; with 85 s of matches removed 1.3 % | Kept (`run_v8.py --vi_path`, off by default) |
 | R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | 20:30:12 → 23:51:10 (nopose 71 min, pose 100 min: GPU shared with a game; eval 30 min) | 68 held-out frames: raw 23.23 without / 21.80 with `--pose_opt` (56 of 68 better), aligned 23.36 / 23.39, SSIM raw 0.922 / 0.882 | Kept: the bedroom confirms R-196 (OD-23) |
 | R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | 2026-12-02 23:51:38 → 2026-12-03 00:34:00 (42.4 min; eval + layout to 00:55) | raw 25.41 vs R-196 25.36 (36 of 62 better), aligned 25.60 vs 25.55, SSIM 0.834 / 0.836 (equal); layout 6.582 x 4.388 m; wall flatness: measured in R-225 | Inconclusive until the flatness is measured: no cost in PSNR |
-| R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
+| R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | first try 02:59:23 → 03:47:24 (48.0 min) failed in training; second try `R-222b` queued after R-230 | route: sensor path (SfM 794 / 894 placed); vi_path, densify, prior, init ran; training stopped: images 1836 x 1042, cameras 1904 x 1064 (stale images after vi_path refined the lens, fixed in b485c35) | Failed (pipeline bug, fixed); retried as R-222b |
 | R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | 22:13 → 23:08 (55 min, CPU) | bedroom passed (0.6 cm from SfM, scale 0.06 % off); newRoom second blind set passed (scale 0.76 %); scan_009 from plain SIFT FAILED SILENTLY (pieces 20 % apart in scale, "ok") | Kept; gate added to vi_path.py (accelerometer factor > 5 % off = failure) |
 | R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
 | R-225 | 2026-12-03 | Why the automatic models look messier than the old hand-tuned ones (floaters, clouds, strings): measure, causes, fix (agent) | 3070 | 2026-12-03 about 00:20 → 02:23 | confirmed against v9_e2e: needles / clouds / strings from PGSR-lite (`--pgsr`, always on in --auto), floaters also from camera refinement; fix tested (R-231): without PGSR the mess returns to v9_e2e level, -0.18 dB raw | Kept: `--no_pgsr` switch (off by default); the default is Tayyab's decision (OD-24) |
-| R-226 | 2026-12-03 | scan #7 (construction site, no roof): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
-| R-227 | 2026-12-03 | scan #8: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
-| R-228 | 2026-12-03 | scan #6 (L-shaped room): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
-| R-229 | 2026-12-03 | scan #5 (never processed): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
-| R-230 | 2026-12-03 | lecture hall scan_3028a4de8fa0: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
+| R-226 | 2026-12-03 | scan #7 (construction site, no roof): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:47 - 03:49 failed within 1 s (broken dataset link); second try `R-226b` queued after R-222b |  | Failed (set-up), retried |
+| R-227 | 2026-12-03 | scan #8: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:47 - 03:49 failed within 1 s (broken dataset link); second try `R-227b` queued after R-222b |  | Failed (set-up), retried |
+| R-228 | 2026-12-03 | scan #6 (L-shaped room): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:47 - 03:49 failed within 1 s (broken dataset link); second try `R-228b` queued after R-222b |  | Failed (set-up), retried |
+| R-229 | 2026-12-03 | scan #5 (never processed): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:47 - 03:49 failed within 1 s (broken dataset link); second try `R-229b` queued after R-222b |  | Failed (set-up), retried |
+| R-230 | 2026-12-03 | lecture hall scan_3028a4de8fa0: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | started 03:49:06 (running) |  |  |
 | R-231 | 2026-12-03 | newRoom: R-196 without `--pgsr` (R-225 ablation `nopgsr`) | 3070 | about 00:57 → 01:28 (31.4 min) | raw 25.17 / aligned 25.41 (R-196 25.36 / 25.55), SSIM equal; needles gone, cloud / strings at v9_e2e level, opaque floaters -13 % | Kept as evidence |
 | R-232 | 2026-12-03 | newRoom: R-221 without `--pgsr` (`planes_nopgsr`) | 3070 | about 01:48 → 02:15 (27.2 min) | raw 25.01 / aligned 25.28 (R-221 25.41 / 25.60); flattest walls (+3.1 / +7.0 cm far from texture) | Inconclusive (-0.40 dB) |
 | R-233 | 2026-12-03 | Bedroom: R-220's no-refinement arm without `--pgsr` (second room for the fix) | 3070 | 02:26:25 → 02:59:22 (32.9 min, training + eval) | 68 held-out frames: raw 23.28 / aligned 23.39 (R-220 nopose with PGSR 23.23 / 23.36) | Kept: no PSNR cost on the bedroom either (+0.05 dB raw); floaters not measured |
-| R-234 | 2026-12-03 | Mesh flatness without PGSR: mesh.py on R-196 (unbiased depth) vs R-231 (expected and unbiased depth) | 3070 | first try 02:59:22 → 02:59:23 failed (exit 127: `dataset/r234_mesh.sh` had not been written); queued again as `R-234b` after R-222 | | |
+| R-234 | 2026-12-03 | Mesh flatness without PGSR: mesh.py on R-196 (unbiased depth) vs R-231 (expected and unbiased depth) | 3070 | first try 02:59:22 failed (script missing); second try 03:47:26 → 03:49:04 (3 meshes, 1.6 min) + flatness score on the CPU 04:20 | flatness against R-196's layout, median distance: floor 1.41 (PGSR unbiased) / 1.49 (no PGSR, expected depth) cm; ceiling 4.08 / 3.62; walls 2.45 / 2.47, 1.77 / 1.67, 0.33 / 0.35, 2.91 / 2.10, 0.90 / 0.70 cm | Kept: the mesh without PGSR is as flat (one room) |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
 | R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
@@ -5836,10 +5836,17 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Branch / commit:** `feature/robust-capture` (with `--vi_path`); `dataset/night_r203.sh`
 - **Dataset:** scan_009_057ed3beb4fc, raw video, R-128's split
 - **Goal:** the pipeline alone against R-199 (hand-made cameras): raw 22.91 / aligned 25.68 on 56 frames, room height 2.73 m; camera_check
-- **Start → end:** (queued in `dataset/night_q3.sh` after R-225; D-130 applies: sensor route, so camera refinement stays on)
+- **Start → end:** first try 2026-12-03 02:59:23 → 03:47:24 (48.0 min; queue `night_q3.sh`). Stage times: SfM 18.4 min (weak_sift retry included),
+  sensor (vi_path) 15.1, densify 0.7, prior 1.7, init 5.6, train failed at once.
 - **Errors during the run:**
-- **Result:**
-- **Verdict:**
+  - 03:47, train: `AssertionError: The size of image (1836, 1042) loaded does not match the camera parameters ((1904, 1064))`. Cause: `sfm_colmap.py`
+    keeps `<out>/images/` from the first undistortion and its export copies only missing files; vi_path refines the lens (OPENCV k1 0.131 → 0.102,
+    undistorted size 1836 x 1042 → 1904 x 1064), the undistort runs again, but the old images stay. sensor_path.py keeps the calibration, so it never showed.
+    Fix (b485c35): the undistort stage removes `<out>/images/` first. Tests: test_robust_run + test_vi_path pass (98). Second try `R-222b`
+    (`dataset/night_r222b.sh`): undistort + export again with the fix, then `run_full.sh --from export`, eval, camera_check, scale_check_metric.
+- **Result:** route sensor path: SfM placed 794 of 894 keyframes (89 %), windows textured 14 / weak 15 / featureless 5 / hole 4; vi_path ran (its
+  accelerometer gate passed); 206 frames densified. No model in the first try.
+- **Verdict:** first try failed on a pipeline bug (fixed); result in R-222b.
 
 ### R-223 · 2026-12-02 · `vi_path.py` unattended on the recordings R-200 did not reach (CPU)
 
@@ -5974,7 +5981,26 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Goal:** PGSR was kept for the mesh (unbiased depth, P&S 4.17); measure what the mesh loses without it (OD-24).
 - **Errors during the run:** 2026-12-03 02:59:23, the first try exited at once with 127: the script `dataset/r234_mesh.sh` had been queued but never
   written (the coordinator's mistake). Fix: script written at 03:50, queued again as `R-234b` after R-222.
-- **Start → end:** (second try pending in the queue)
+- **Start → end:** second try (`R-234b` in the queue) 2026-12-03 03:47:26 → 03:49:04 (fusion 0.4 - 0.5 min per mesh); the meshes were written
+  without a score (no `--layout` given), so the coordinator scored them on the CPU at about 04:20: `mesh.py --eval_only --layout
+  dataset/newRoomAttemptSadness/work_auto7_sfm/gs_nopose/layout/layout.json` (R-196's layout, from the PGSR model: if anything this favours R-196).
+  Logs `dataset/mess_r225/mesh_r234/*.eval.log`.
+- **Result:** median distance of the mesh vertices from each layout plane (cm) / share within 1 cm:
+
+  | surface | R-196 PGSR, unbiased depth (what `--auto` does now) | R-231 no PGSR, expected depth | R-231 no PGSR, unbiased depth |
+  |---|---|---|---|
+  | floor | 1.41 / 37.3 % | 1.49 / 34.3 % | 1.71 / 28.1 % |
+  | ceiling | 4.08 / 11.4 % | 3.62 / 13.9 % | 3.93 / 12.3 % |
+  | wall_0 | 2.45 / 19.6 % | 2.47 / 22.7 % | 1.40 / 38.6 % |
+  | wall_1 | 1.77 / 27.5 % | 1.67 / 30.4 % | 1.46 / 36.4 % |
+  | wall_2 | 0.33 / 77.0 % | 0.35 / 80.9 % | 0.72 / 63.5 % |
+  | wall_3 | 2.91 / 13.7 % | 2.10 / 23.3 % | 2.69 / 15.7 % |
+  | wall_4 | 0.90 / 54.3 % | 0.70 / 65.7 % | 0.85 / 56.7 % |
+
+  Triangles after cleaning: 1.88 M / 1.89 M / 2.02 M.
+- **Verdict:** kept as evidence for OD-24: without PGSR the mesh from expected depth is as flat as today's (floor 0.08 cm worse, ceiling and 4 of 5 walls
+  equal or better). One room (newRoom), one layout. Note: `run_full.sh` asks mesh.py for `--depth unbiased` whenever `--auto` is given; with
+  `--no_pgsr` it should ask for `expected` (not changed: only if Tayyab chooses option (a)).
 
 ### R-226 - R-230 · 2026-12-03 · Overnight: the newest pipeline on the other rooms (scans #5 - #8, lecture hall)
 
@@ -5986,7 +6012,11 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Command(s):** `WALL_REFINE=1 scripts/run_full.sh dataset/<scan> q3 -- --auto --weak_sift --vi_path`, then `camera_check.py` and `scale_check_metric.py`.
   Work folders: #7 / #8 on C: (`dataset/runs_q3/`), #5 / #6 / lecture hall on G:; a job is skipped with less than 8 GB free.
 - **Goal:** production models of every room we have; which route each takes; scale checks; layout with refined walls. No held-out split (no scores).
-- **Start → end:** (queued after R-222)
+- **Start → end:** R-230 started 2026-12-03 03:49:06.
 - **Errors during the run:**
+  - 03:47 - 03:49, R-226 - R-229 failed within a second each (exit 1): the links `dataset/scan_005 ... scan_008` made at 01:03 pointed to the literal path
+    `G:/Software/FYPDataset/dataset$s` (a quoting mistake by the coordinator), so the folders were empty. Fix 04:09: Windows junctions to
+    `G:\Software\FYPDataset\dataset\<scan>` (`toolpaths.link_dir`; a first `ln -s` in Git Bash copied the folders instead, 5.6 GB, removed at once,
+    originals on G: untouched). Requeued as R-226b - R-229b after R-222b.
 - **Result:**
 - **Verdict:**
