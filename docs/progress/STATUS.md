@@ -978,7 +978,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
         its rotations held and R-186's matches as loops; `--weak_sift` must be judged over long spans (gravity, 15 s), not 1 s.
       - [x] 2026-12-02 scan_009's cameras by a visual-inertial bundle adjustment, by hand (R-193); trained (R-199): raw 22.91 vs 21.02 dB, room
         height 2.73 m. **[new 2026-12-02] As a pipeline stage:** `vi_path.py` (R-200, agent, running); scale trusted to ~20 % only.
-      - [ ] **[new 2026-12-02] OD-23, training without `--pose_opt` for the normal route:** R-196 (+0.81 dB raw, newRoom); R-220 (bedroom) running. Tayyab decides.
+      - [x] 2026-12-03 D-130 (`--auto`: no camera refinement on the normal route) **[new 2026-12-02] OD-23, training without `--pose_opt` for the normal route:** R-196 (+0.81 dB raw, newRoom); R-220 (bedroom) running. Tayyab decides.
       - [ ] **[new 2026-12-02] Flat walls:** `plane_consistency.py` (R-198) corrects the priors; R-221 trains with them. If good: `run_full.sh` switch, second room.
       - [ ] **[new 2026-12-02] Room dimensions:** `wall_refine.py` (R-195) into `run_full.sh` behind a switch; a second taped room (length and width) before it is the default;
         the 4 cm wall remnant at a corner of R-188's layout should be dropped by `layout.py`.

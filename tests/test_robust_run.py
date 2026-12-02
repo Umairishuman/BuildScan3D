@@ -406,11 +406,17 @@ def test_without_an_imu_the_normal_route_is_kept(v8):
     assert p.returncode == 0 and who(v8) == "sfm"
 
 
-def test_no_pose_opt_switches_the_camera_refinement_off(v8):
-    p, calls = v8()
-    assert "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
-    p, calls = v8("--no_pose_opt")
+def test_camera_refinement_only_on_the_sensor_route(v8):
+    p, calls = v8()                                                         # normal SfM route: off (D-130)
     assert p.returncode == 0 and "--pose_opt" not in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8(ROUTE="sensor path", PLACED="400")                         # sensor route: on (R-120)
+    assert p.returncode == 0 and "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--pose_opt")                                             # forced
+    assert "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--no_pose_opt", ROUTE="sensor path", PLACED="400")       # switched off everywhere
+    assert "--pose_opt" not in next(c for c in calls if c[0] == "geo_splatfacto")
+    _, calls = v8("--from_stage", "train", ROUTE="sensor path", PLACED="400")  # resumed: the route of the stored analysis
+    assert "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
 
 
 def test_plane_priors_are_off_by_default(v8):

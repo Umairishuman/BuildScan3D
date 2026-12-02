@@ -13,7 +13,7 @@ Run with system python (Metric3D and COLMAP wrappers); nerfstudio steps use nerf
 --auto (2026-11-27, Tayyab: "the user inputs video -> gets web viewer output", no hand-picked stretches; D-099,
 PIPELINE_ANALYZER_PLAN): the recipe and the per-recording choices are made here, not by the caller:
   recipe    keep frames without an ARCore pose (--pose_free), SfM with retrieval pairs, fast-MVS init, planar prior,
-            blur model, PGSR-lite, camera refinement in training (--pose_opt)
+            blur model, PGSR-lite; camera refinement in training (--pose_opt) only on the sensor route (D-130)
   analyze   analyze_recording.py labels every 5 s window textured / weak / featureless / hole from the SfM output
             and says whether normal SfM placed the recording (route)
   densify   weak / featureless windows get the dropped video frames between placed keyframes (densify_frames.py,
@@ -83,6 +83,7 @@ ap.add_argument("--blur_gyro", default="", help="motion-blur velocities from the
 ap.add_argument("--train_args", default="", help='extra geo_splatfacto.py args, e.g. "--depth_lambda 0.1"')
 args = ap.parse_args()
 PER_FRAME_EXPOSURE = False
+POSE_OPT_AUTO = False
 AUTO = {"recipe": [], "decisions": []}                      # --auto: what was chosen and why (gs_<tag>/auto.json)
 
 
@@ -113,10 +114,9 @@ if args.auto:
                               + ("recorded by the phone, per frame" if exp_ else "assumed (1/45 s)"))
     if not args.pgsr:
         args.pgsr = True; AUTO["recipe"].append("PGSR-lite (flat surfaces, unbiased depth for the mesh)")
-    if not args.pose_opt and not args.no_pose_opt:
-        args.pose_opt = True; AUTO["recipe"].append("camera refinement during training (R-120)")
-    elif args.no_pose_opt:
-        AUTO["recipe"].append("no camera refinement in training (--no_pose_opt, R-196)")
+    # D-130: camera refinement in training only where the cameras come from the sensor route (R-120); where SfM placed the
+    # recording it costs 0.8 - 1.4 dB on held-out frames (R-196, R-220). Decided after the analysis below; --pose_opt forces it.
+    POSE_OPT_AUTO = not args.pose_opt and not args.no_pose_opt
     # Frame budget: training caches every image (~5.8 MB at 1839 x 1048); ~1,100 frames fit a 16 GB PC (R-069 needed
     # --window 8 on a long recording by hand). Window = video frames / budget, at least 6 (the default).
     if args.window == 6:
@@ -400,6 +400,15 @@ if args.auto:
         AUTO["cameras_confirmed"] = confirmed(S)                     # the cameras that are trained; scan_quality.py reads the file
     AUTO["decisions"].append(prior_note)
     save_auto()
+if args.auto and POSE_OPT_AUTO:
+    an_file = os.path.join(S, "analysis.json")
+    route_ = json.load(open(an_file))["route"] if os.path.exists(an_file) else "normal SfM"
+    args.pose_opt = route_ != "normal SfM"
+    AUTO["recipe"].append("camera refinement during training: " + ("yes, sensor route (R-120)" if args.pose_opt else
+                                                                  "no, SfM placed the recording (D-130: R-196, R-220)"))
+    save_auto()
+elif args.auto and args.no_pose_opt:
+    AUTO["recipe"].append("no camera refinement in training (--no_pose_opt)")
 if STAGES.index(args.from_stage) <= STAGES.index("export"):
     shutil.rmtree(os.path.join(S, "undist", "images"), ignore_errors=True)   # export copies what it needs
 run("export", nspy + [os.path.join(HERE, "export_nerfstudio.py"), "--work", S, "--downscale", "1"])
