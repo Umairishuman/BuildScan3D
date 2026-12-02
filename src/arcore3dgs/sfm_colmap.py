@@ -291,6 +291,9 @@ if run("undistort"):
     d = os.path.join(OUT, "undist")
     if os.path.exists(d):
         shutil.rmtree(d)
+    # the export copies undist/images to <out>/images only where a file is missing: images undistorted with an older
+    # calibration (vi_path refines the lens after SfM) would stay and no longer match the cameras (R-222, 1836 vs 1904 px)
+    shutil.rmtree(os.path.join(OUT, "images"), ignore_errors=True)
     colmap("image_undistorter", "--image_path", os.path.join(WK, "images"), "--input_path", os.path.join(OUT, "sparse", "0"),
            "--output_path", d, "--output_type", "COLMAP")
     colmap("model_converter", "--input_path", os.path.join(d, "sparse"), "--output_path", os.path.join(d, "sparse"),
