@@ -1024,6 +1024,8 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 
 ## 8. Changelog
 
+- **2026-12-02** — `?lod=auto` reacts sooner when frames are slow: a decision window also closes after 600 ms of moving frames (`?lodWindowMs=`, 0 = old; `adaptiveBudget.ts`, `lodConfig.ts`, `SplatCanvas.tsx`, branch `feature/lod-startup`, repo R-201). Stress window, 2.5 M scan: 149 / 159 frames in a 6 s drag against 107 / 111, frames over 50 ms 27 against 36 - 39; normal window unchanged; the stutter is shorter, not gone. `tsc` silent, eslint 0 problems on the three files, `next build` ok, `node --test` 13 pass; not checked: the picture (no image comparison), a phone.
+
 - **2026-12-02** — Level of detail stays opt-in (repo D-129, OD-22 closed); no code change. A phone test is still open.
 
 - **2026-12-01** — Level of detail and an adaptive splat budget in the scan viewer (`?lod=`, `?stats=1`, opt-in, `feature/viewer-lod`, R-166): the 2.5 M-splat scan drags at 16.7 ms instead of 33 ms on an Intel Iris Xe with `?lod=auto`; measuring under LoD is not exact; not tested on a phone.

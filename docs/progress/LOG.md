@@ -1582,4 +1582,12 @@ plan updated (detect path holes; hole-aware loop checks).
 - Not done: the phone test of `?lod=auto&stats=1`, a headed-browser look, a second room for the picture comparison (STATUS §7).
 - Seen, left as is: Tayyab's `origin/feature/robust-capture` also uses the number OD-22 (camera refinement in `--auto`); it has D-127 and
   D-128 too, so this branch's decision is D-129. To be renumbered when the two branches meet.
-- Next: phone test, then the merge into `master` through a PR.
+- New branch `feature/lod-startup` (from `feature/viewer-lod`): **R-201**, the stutter at the start of a drag with `?lod=auto` (R-166 open item). The
+  controller decided every 12 moving frames, i.e. every 1.8 s at 150 ms per frame; a decision window now also closes after 600 ms
+  (`adaptiveBudget.ts`, `?lodWindowMs=`, 0 = old). Stress window, 2 runs each, old against new on one build: 2.5 M scan 107 / 111 → 149 / 159
+  frames in 6 s, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137; normal window unchanged. Not cured (26 - 29 frames over
+  50 ms remain, worst frame not better). The PC was busier than in R-166, so only the A/B pairs count. 13 unit tests pass.
+- Lab PC checked (read-only): reachable over Tailscale, GPU idle, Node present, **no Rust**, Umair's `r149` screen from 2026-11-30 still open (not touched).
+  Spark's `build-lod` (pre-built LoD files, to remove the 6 - 8 s tree build at load) is a Rust tool that is not in the npm package: not started
+  (needs Rust and Spark's source).
+- Next: pre-built LoD files (needs a decision on installing Rust), phone test, then the merge into `master` through a PR.
