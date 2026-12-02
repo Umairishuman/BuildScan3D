@@ -247,7 +247,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | 02:00 → 05:15 (cut off by the usage limit), resumed 20:30 → 20:33 | priors 5 - 17 cm off on plain walls, same sign as the trained bulge; corrected: held-out SfM points 1.7 - 11.8 → 0.6 - 1.5 cm on changed pixels, harm > 3 cm on 0.2 - 0.4 %; training not yet run | Kept (CPU part); training queued |
 | R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | 02:35 → 05:15 (usage limit), 20:30 → about 21:40 | unattended, same settings: scan_009 796 placed, 794 confirmed (checked by the coordinator), 2.6 cm from R-193; newRoom within 1.0 cm of SfM, scale 0.9 % off; with 85 s of matches removed 1.3 % | Kept (`run_v8.py --vi_path`, off by default) |
-| R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | (running) | | |
+| R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | 20:30:12 → 23:51:10 (nopose 71 min, pose 100 min: GPU shared with a game; eval 30 min) | 68 held-out frames: raw 23.23 without / 21.80 with `--pose_opt` (56 of 68 better), aligned 23.36 / 23.39, SSIM raw 0.922 / 0.882 | Kept: the bedroom confirms R-196 (OD-23) |
 | R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-220) | | |
 | R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
 | R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | 22:13 → 23:08 (55 min, CPU) | bedroom passed (0.6 cm from SfM, scale 0.06 % off); newRoom second blind set passed (scale 0.76 %); scan_009 from plain SIFT FAILED SILENTLY (pieces 20 % apart in scale, "ok") | Kept; gate added to vi_path.py (accelerometer factor > 5 % off = failure) |
@@ -5740,10 +5740,13 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Dataset:** roomAttemptSadness2, R-134's cameras, priors, start cloud; held-out split by `make_split.py` (6 x 3 s, new: R-134 had none)
 - **Command(s):** `r201_train.py nopose`, `r201_train.py pose` (only `--pose_opt` differs), then `eval_align.py` on both
 - **Goal:** does R-196's +0.8 dB raw without `--pose_opt` hold on another room? One run per arm.
-- **Start → end:** 2026-12-02 about 20:33 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 20:30:12 → 23:51:10. nopose 20:30 → 21:41, pose 21:41 → 23:21 (the user played a game on the same GPU: times not comparable),
+  evaluation 23:21 → 23:51
+- **Errors during the run:** none
+- **Result:** split by `make_split.py`: 976 train / 68 held out (6 x 3 s). `eval_r201.csv`: without `--pose_opt` raw 23.23 / aligned 23.36 dB, SSIM 0.9224 / 0.9239,
+  test-camera correction 0.07 deg; with it raw 21.80 / aligned 23.39, SSIM 0.8824 / 0.9204, correction 0.18 deg. 56 of 68 frames better without.
+- **Verdict:** kept: two rooms of two (newRoom +0.81, bedroom +1.43 dB raw; aligned equal) favour training without camera refinement where SfM placed the
+  recording. Recommendation for OD-23: `--auto` drops `--pose_opt` on the normal route. Tayyab decides.
 
 ### R-221 · 2026-12-02 · newRoomAttemptSadness: R-196's recipe (no `--pose_opt`) with R-198's plane-corrected priors (`planes_nopose`)
 

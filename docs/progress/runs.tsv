@@ -196,7 +196,7 @@ R-197	newRoomAttemptSadness	clock	2026-12-02	Tayyab (agent)	RTX 3070 PC	done		20
 R-199	scan_009_057ed3beb4fc	auto10	2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12-02 02:53	2026-12-02 03:36	43.9																							TRAINING	R-193 cameras, --from export
 R-198	newRoomAttemptSadness		2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12-02 02:00	2026-12-02 20:33																								TRAINING	CPU agent; cut off 05:15 - 20:30 by the usage limit; time not recorded exactly
 R-200	scan_009_057ed3beb4fc		2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12-02 02:35	2026-12-02 21:40																								TRAINING	CPU agent; cut off 05:15 - 20:30; time not recorded exactly
-R-220	roomAttemptSadness2		2026-12-02	Tayyab (agent)	RTX 3070 PC	running		2026-12-02 20:33																									TRAINING	pose / nopose arms
+R-220	roomAttemptSadness2		2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12-02 20:33	2026-12-02 23:51	201																							TRAINING	pose / nopose arms; GPU shared with a game
 R-221	newRoomAttemptSadness	planes_nopose	2026-12-02	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued after R-220
 R-222	scan_009_057ed3beb4fc	auto11	2026-12-02	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued after R-221
 R-223	roomAttemptSadness2		2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12-02 22:13	2026-12-02 23:08	55																							TRAINING	CPU agent: vi_path on bedroom, scan_009 plain SIFT (failed silently), newRoom blind 2
