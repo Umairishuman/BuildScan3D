@@ -250,7 +250,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | (running) | | |
 | R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-220) | | |
 | R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
-| R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | (running) | | |
+| R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | 22:13 → 23:08 (55 min, CPU) | bedroom passed (0.6 cm from SfM, scale 0.06 % off); newRoom second blind set passed (scale 0.76 %); scan_009 from plain SIFT FAILED SILENTLY (pieces 20 % apart in scale, "ok") | Kept; gate added to vi_path.py (accelerometer factor > 5 % off = failure) |
 | R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
@@ -5828,10 +5828,21 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 
 - **Who / machine:** Tayyab (subagent; "add more agents as needed") · RTX 3070 PC, CPU, 2 threads
 - **Goal:** bedroom against its SfM and scale; scan_009 from the plain SIFT database; newRoom with a second set of blind stretches. Settings as committed.
-- **Start → end:** 2026-12-02 about 22:10 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 22:13 → 23:08 (55 min; 2 pinned CPUs, next to R-220's training)
+- **Errors during the run:** the subagent's first launch failed before vi_path started (`FileNotFoundError`, relative interpreter path in its
+  watchdog); fixed. No vi_path crash. Peak memory 1.22 GB.
+- **Result:** settings as committed (e925960).
+  - **Bedroom:** 1049 of 1060 placed, 1049 confirmed (coordinator's camera_check run by the subagent, not repeated); 0.6 cm median / 1.7 cm p90 from its SfM;
+    20 frames > 5 cm, all at 231 - 240 s, where the SfM's own camera_check is also unsure; scale 0.06 % off the ARCore-scaled SfM (claimed 0.2 %). 25 min.
+  - **scan_009 from the plain SIFT database: failed silently.** 753 placed, 752 confirmed, exit 0, no warning; but 9.7 cm median / 60 cm p90 from R-193 and 25 % small.
+    Each visual piece is right alone (0.2 - 1.5 cm after its own fit), the pieces have two scales about 20 % apart; the rounds ran 4 times without converging
+    (accelerometer factor 1.33, 1.25, 1.23, 1.27) and the final factor was 1.21. camera_check cannot see it (rotations only).
+  - **newRoom, second blind set (30 - 80, 105 - 130, 205 - 215 s, chosen before the run):** seen frames 0.9 cm; scale 0.76 % off (claimed 0.7 %); R-200's 1.29 % does
+    not repeat. The IMU-only error grows as in R-200 (1 cm at < 1 s from a seen frame, 92 cm at 16 - 40 s).
+- **Fix (coordinator, after the run):** `vi_path.check_accel_scale`: a final accelerometer factor more than 5 % from 1 fails the run (the pipeline then falls back
+  to sensor_path.py); a warning when the rounds did not converge. Recorded factors: good runs 1.0015 - 1.025, the failed one 1.21. Not re-run on the four good
+  recordings (their factors are in their vi_path.json).
+- **Verdict:** kept; `--vi_path` stays off by default; R-222 (queued) runs with the gate.
 
 ### R-224 · 2026-12-02 · Layout: wall remnants at corners (`layout_clean.py`) and their effect on `wall_refine.py` (CPU)
 

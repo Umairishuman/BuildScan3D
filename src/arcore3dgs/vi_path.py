@@ -99,6 +99,17 @@ def ba_round(b, obs, stages, log):
     return cost
 
 
+MAX_ACCEL_OFF = 0.05
+
+
+def check_accel_scale(acc):
+    """R-223: with plain SIFT matches on scan_009 the pieces kept two scales 20 % apart, every check passed and the final accelerometer
+    factor said 1.21 (runs that were right: 1.002 - 1.025). A model whose own accelerometer disagrees with its scale is no result."""
+    if acc["n"] >= 5 and abs(np.log(max(acc["rma"], 1e-6))) > MAX_ACCEL_OFF:
+        raise Fail(f"scale: the accelerometer says the model is {acc['rma']:.3f} x its size (more than {100 * MAX_ACCEL_OFF:.0f} % off): "
+                   "parts of the model probably have different scales")
+
+
 def run_rounds(b, obs, log, rep, max_rounds=4):
     for rd in range(max_rounds):
         lab = current_components(b, obs)
@@ -118,6 +129,7 @@ def run_rounds(b, obs, log, rep, max_rounds=4):
             f"(corr {acc['corr']:.2f}, {acc['n']} windows)")
         bad = [c for c in ids if c not in ok and cnt[c] >= 20]
         if rd > 0 and not bad and abs(np.log(g)) < 0.03:
+            rep["rounds_converged"] = True
             break
         main = np.isin(lab, ok)
         placed = vi.resect(b, obs, good) & ~good
@@ -384,6 +396,9 @@ def vi_path(dataset, work, sfm, out, max_coast=2.0, blind=(), cap=120, log=print
                         accel_factor=acc["rma"], accel_interval=[acc["low"], acc["high"]], accel_corr=acc["corr"], uncertainty=round(float(unc), 3))
     if spread >= 0.05:
         rep["warnings"].append(f"scale: the starts end {100 * spread:.0f} % apart, the one with the lowest IMU cost was kept")
+    check_accel_scale(acc)
+    if not rep.get("rounds_converged"):
+        rep["warnings"].append("scale: the components' scales did not converge in the rounds")
     if acc["n"] < 8 or acc["corr"] < 0.8:
         rep["warnings"].append(f"scale: little motion the accelerometer can measure ({acc['n']} windows, correlation {acc['corr']:.2f})")
     lap("scale")
