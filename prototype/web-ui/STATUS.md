@@ -138,7 +138,7 @@ real path.** Currently only `/dashboard` has a href.
 
 ## 4. Completed
 
-### Level of detail and adaptive splat budget in the scan viewer ✅ (2026-12-01, Zaid's feature, branch `feature/viewer-lod` from `master`, FR9 / NFR5, repo R-166 / OD-22; **opt-in, off by default, not merged, not pushed**)
+### Level of detail and adaptive splat budget in the scan viewer ✅ (2026-12-01, Zaid's feature, branch `feature/viewer-lod` from `master`, FR9 / NFR5, repo R-166 / OD-22; **opt-in, off by default (repo D-129), not merged; branch on origin**)
 - **Why / what:** the proposal asks for an adaptive splat budget and viewer FPS on a mid-range device; Spark 2.3.1 can build a level-of-detail (LoD) tree at load (`SplatMesh({lod})`) and draw a budgeted subset per frame. Nothing here was tried before. Everything is switched by the page address, so one build can be measured with LoD off and on: `?lod=off|on|quality|auto`, `lodCount`, `lodScale`, `lodRender`, `lodTraverse` (default dynamic), `lodKnob` (scale | count), `lodMin`, `lodRes`, `pixelRatio`, `stats=1` (small readout of splats drawn, budget and frame time; `window.__bsStats()`, `__bsView()`, `__bsPose()` for the scripts). Without `?lod=` nothing changes.
 - **New** `src/components/Viewer3D/lodConfig.ts` (parsing + Spark options; `lodRaycast: 0` while LoD is on), `adaptiveBudget.ts` (controller: from the frame times of *moving* frames, cut in proportion to how slow they are every 12 frames, grow after three fast windows, never back above 85 % of a level that was too slow), `tests/adaptiveBudget.test.mjs` (`node --test`, 9 tests, they are not part of CI). **Modified** `SplatCanvas.tsx`: LoD meshes only when on (`auto` only for scans of 1 M splats or more: the tree costs load time), `auto` steers the smallest splat size (1 - 6 px) and then the render resolution (down to half), the stats readout.
 - **Measured** (repo TRAINING R-166, Intel Iris Xe, headless Chrome, 6 s drags): 2.5 M-splat scan, drag median / p95 33.3 / 66.8 ms off, 16.7 / 33.5 with `auto`, load 2.3 → 9.4 s; 1.8 M scan 33.2 / 66.7 → 16.7 / 33.5, load 2.0 → 8.7 s; scans under 0.7 M splats 16.7 ms either way (LoD stays off). Spark's dynamic tree walk halves the frame time of the standard walk at the same picture; a big budget with the standard walk is slower than no LoD; image difference against LoD off 34 - 36 dB PSNR (SSIM 0.96) at about 0.7 M drawn; offline pruning to the same splat count 22 dB.
@@ -1023,6 +1023,8 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 ---
 
 ## 8. Changelog
+
+- **2026-12-02** — Level of detail stays opt-in (repo D-129, OD-22 closed); no code change. A phone test is still open.
 
 - **2026-12-01** — Level of detail and an adaptive splat budget in the scan viewer (`?lod=`, `?stats=1`, opt-in, `feature/viewer-lod`, R-166): the 2.5 M-splat scan drags at 16.7 ms instead of 33 ms on an Intel Iris Xe with `?lod=auto`; measuring under LoD is not exact; not tested on a phone.
 
