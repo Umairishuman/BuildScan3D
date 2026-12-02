@@ -343,7 +343,9 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             totalSplats = scan.groups.reduce((n, g) => n + g.splats, 0);
             if (lodCfg.mode === "auto") lodActive = totalSplats >= lodCfg.minSplats;
             for (const g of scan.groups) {
-              const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key), ...(lodActive ? lodMeshOpts : {}) });
+              // a .rad file already holds the LoD tree (Spark's build-lod, R-202): nothing is built in the browser, so no `lod` flag
+              const prebuilt = /\.rad$/i.test(g.url);
+              const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key), ...(lodActive && !prebuilt ? lodMeshOpts : {}) });
               scene.add(mesh);
               groups.set(g.key, { mesh, color: g.color });
               pickTargets.push(mesh);
