@@ -65,6 +65,8 @@ v9, faster training + photometric init & 79 & 25.16$^a$ & 0.8240 & R-063 \\
 Automatic pipeline (\texttt{-{}-auto}) & 62$^b$ & 24.61$^a$ (25.33 aligned) & 0.8222 (0.8350) & R-136 \\
 Automatic, photometric initialisation & 62$^b$ & 24.50$^a$ (25.11 aligned) & 0.8233 (0.8335) & R-144 \\
 Automatic, ALIKED features & 62$^b$ & 24.05$^a$ (25.24 aligned) & 0.8091 (0.8320) & R-146 \\
+Merged code, same recipe, from the raw video & 62$^b$ & 24.55$^a$ (25.44 aligned) & 0.8165 (0.8351) & R-188 \\
+Same cameras, trained without camera refinement & 62$^b$ & \textbf{25.36}$^a$ (25.55 aligned) & 0.8337 (0.8361) & R-196 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -73,7 +75,9 @@ Automatic, ALIKED features & 62$^b$ & 24.05$^a$ (25.24 aligned) & 0.8091 (0.8320
 \footnotesize $^a$ colour-fitted PSNR without pose alignment. $^b$ the v9 list mapped to the automatic run's keyframes
 (49 of 79 identical, the rest at most 0.2\,s away).
 \end{table}
-The v6 and v9 rows use different held-out lists and are not directly comparable: the v9 list holds out off-path
+Training without camera refinement (R-196) scores 0.8\,dB higher without moving the test cameras than the same cameras with it
+(54 of the 62 frames better): where SfM's cameras are good, refining them during training moves the model away from them. This is
+one run on one room; a second room is being checked. The v6 and v9 rows use different held-out lists and are not directly comparable: the v9 list holds out off-path
 views, which are harder. On this textured room learned ALIKED features gave no gain over SIFT (25.24 against
 25.33\,dB aligned on the same 62 frames) and a slower SfM (52.6 against 28.4~minutes): feature extraction took 25.2
 instead of 0.6 and matching 18.4 instead of 1.0~minutes, while the mapper was faster (5.8 instead of 21.4; R-146).
@@ -104,6 +108,7 @@ Same, Depth Anything 3 priors with confidence cut-off$^c$ & 24.25 & & R-133 \\
 Automatic pipeline (\texttt{-{}-auto}, sensor path chosen by itself) & 23.07$^d$ & & R-135 \\
 Same + track directions in the rotation solve (rejected) & 21.81$^h$ & & R-140 \\
 \textbf{Automatic pipeline with ALIKED features} & \textbf{25.68}$^d$ & & R-145 \\
+Visual-inertial cameras (by hand), automatic training & 25.72 (raw 22.99)$^e$ & 0.916 & R-193, R-199 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -111,7 +116,7 @@ Same + track directions in the rotation solve (rejected) & 21.81$^h$ & & R-140 \
 \smallskip
 \footnotesize $^c$ commercial-use weights (D-098); 26.56\,dB on the blank-wall stretch (60--90\,s), the best of all runs.
 $^d$ on the 61 frames it shares with R-128 (R-128: 24.46 on the same 61). $^h$ on the 56 frames shared by R-140,
-R-135, R-128 and R-133 (23.03, 24.33 and 24.41 on the same 56).
+R-135, R-128 and R-133 (23.03, 24.33 and 24.41 on the same 56). $^e$ on 57 of the 69 frames (12 are not in this model).
 \end{table}
 The first automatic run reached the sensor-assisted chain without a hand choice (SfM placed 41\,\% of the keyframes;
 after the chain 81\,\%), but its cameras were worse than the hand-built chain's, by 1.4\,dB overall and 3\,dB on the
@@ -124,7 +129,10 @@ viewer, the model has duplicated walls and doors. Its camera rotations are right
 where the walk sees the same place again after more than 15 seconds, the matches miss each other by 6.6 pixels (median of 1034 pairs;
 36\,\% within 4 pixels), and its scale is about twice too large. A visual-inertial bundle adjustment written afterwards, by hand for this
 recording (gyroscope, accelerometer and rolling shutter in one optimisation), brings the same pairs to 1.6 pixels (91\,\% within 4
-pixels; R-193). Until that is a stage of the pipeline, scan\_009 is a limitation, not a solved case. SfM with
+pixels; R-193). Trained with the automatic recipe, these cameras give the best scan\_009 model so far: on the 56 held-out frames it shares
+with R-145 and R-128, 22.91\,dB without moving the test cameras (21.02 and 20.77) and 25.68 aligned (25.44 and 23.98), and a room height
+of 2.73\,m instead of 4.27\,m (R-199). Its metric scale rests on the accelerometer and is trusted only to about 20\,\%. Until the
+camera step is a stage of the pipeline, scan\_009 remains a limitation. SfM with
 ALIKED is slower (20.5 against 3.9 minutes). The room layout of this recording is still not trustworthy
 (Section~\ref{sec:eval-layout}).
 

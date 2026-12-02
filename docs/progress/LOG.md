@@ -1584,3 +1584,13 @@ plan updated (detect path holes; hole-aware loop checks).
 - Queue resumed 23:45 ("ok resume": R-188 first, R-189 cancelled), stopped 00:10 ("ok stop"). R-188 stopped in SfM, R-187 and R-190 not run.
 - R-192: scan_009's matches tie look-alike places together (110 s, 150 s); without them SfM pieces agree to about 1 px, eight pieces, not joined.
 - Next: R-188 (`--from sfm`) before the freeze; join the pieces; report raw next to aligned PSNR.
+
+## 2026-12-02 · Tayyab (agent, `feature/robust-capture`)
+
+- Night (Tayyab: "you have the entire night ... create other agents if needed"): R-188 full run of the merged code (no regression); agents R-193 (scan_009
+  cameras), R-194 (scale), R-195 (walls), R-198 (wall bulge in the priors), R-200 (vi_path stage, running); runs R-196 / R-197 / R-199.
+- Report: raw scores next to the aligned ones (the 25 dB target is met only aligned; scan_009's "ALIKED gain" was alignment); R-141 / R-142 measuring
+  errors corrected (0.245 m → 3.8 cm, 0.23 m → 0.6 cm); scan_009 paragraph from R-193 / R-199; R-196 row.
+- Both agents stopped 05:15 - 20:30 on the usage limit; the hourly check-in died with the session. Resumed 20:30 ("ok resume").
+- Evening: R-201 (bedroom, OD-22) running; R-202, R-187, R-190 queued. Open for Tayyab: OD-22, the freeze on 2026-12-03, what to merge.
+
