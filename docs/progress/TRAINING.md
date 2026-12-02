@@ -248,7 +248,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | 02:35 → 05:15 (usage limit), 20:30 → about 21:40 | unattended, same settings: scan_009 796 placed, 794 confirmed (checked by the coordinator), 2.6 cm from R-193; newRoom within 1.0 cm of SfM, scale 0.9 % off; with 85 s of matches removed 1.3 % | Kept (`run_v8.py --vi_path`, off by default) |
 | R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | 20:30:12 → 23:51:10 (nopose 71 min, pose 100 min: GPU shared with a game; eval 30 min) | 68 held-out frames: raw 23.23 without / 21.80 with `--pose_opt` (56 of 68 better), aligned 23.36 / 23.39, SSIM raw 0.922 / 0.882 | Kept: the bedroom confirms R-196 (OD-23) |
-| R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-220) | | |
+| R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | 2026-12-02 23:51:38 → 2026-12-03 00:34:00 (42.4 min; eval + layout to 00:55) | raw 25.41 vs R-196 25.36 (36 of 62 better), aligned 25.60 vs 25.55, SSIM 0.834 / 0.836 (equal); layout 6.582 x 4.388 m; wall flatness: measured in R-225 | Inconclusive until the flatness is measured: no cost in PSNR |
 | R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
 | R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | 22:13 → 23:08 (55 min, CPU) | bedroom passed (0.6 cm from SfM, scale 0.06 % off); newRoom second blind set passed (scale 0.76 %); scan_009 from plain SIFT FAILED SILENTLY (pieces 20 % apart in scale, "ok") | Kept; gate added to vi_path.py (accelerometer factor > 5 % off = failure) |
 | R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
@@ -5757,10 +5757,12 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Branch / commit:** `feature/robust-capture`; `dataset/r198_train.py planes_nopose`, `dataset/night_r198t.sh`
 - **Dataset:** R-188's cameras, start cloud, split; priors `dataset/plane_r198/auto7_all/priors` (all SfM points)
 - **Goal:** against R-196 (raw 25.36): flatter walls (rendered offset far from texture, R-188 +6.4 cm), raw PSNR not worse by more than ~0.3 dB, seams?
-- **Start → end:** (queued)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 23:51:38 → 2026-12-03 00:34:00 (42.4 min); evaluation and layout to 00:55:11
+- **Errors during the run:** none
+- **Result:** same 62 frames as R-196: raw 25.41 (R-196 25.36; 36 of 62 frames better), aligned 25.60 (25.55), SSIM 0.8338 / 0.8363 (0.8337 / 0.8361),
+  correction 0.12 deg. Layout 6.582 x 4.388 m, height 2.778 m. The rendered wall offset far from texture (the goal) is measured by R-225.
+- **Verdict:** inconclusive: no cost in image quality; flatness pending.
+
 ### R-166 · 2026-12-01 · Viewer level of detail (Spark `lod`): frame time, load time and image difference, LoD off against on
 - **Who / machine:** Zaid (agent) · Zaid's PC (Windows, no discrete GPU: headless Chrome on the Intel integrated GPU, ANGLE D3D11); the lab PC is only used if a GPU result is needed
 - **Branch / commit:** `feature/viewer-lod` (from `origin/master` 9e2b674), commits 5ef2838 ... bbe6000 (the viewer was rebuilt and restarted after each code change; the logs name the setting, not the commit); `next build` then `next start -p 4173`. The two pruned bundles were made on the lab PC (`~/zaid_compress`, RTX 4000 Ada, `bundle.sh` with `config.web.json`, `bundle.drop_fraction` 0.6 / 0.8, 19 s and 17 s) and copied down
