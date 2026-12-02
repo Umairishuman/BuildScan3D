@@ -253,6 +253,11 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | 22:13 → 23:08 (55 min, CPU) | bedroom passed (0.6 cm from SfM, scale 0.06 % off); newRoom second blind set passed (scale 0.76 %); scan_009 from plain SIFT FAILED SILENTLY (pieces 20 % apart in scale, "ok") | Kept; gate added to vi_path.py (accelerometer factor > 5 % off = failure) |
 | R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
 | R-225 | 2026-12-03 | Why the automatic models look messier than the old hand-tuned ones (floaters, clouds, strings): measure, causes, fix (agent) | 3070 | (running) | | |
+| R-226 | 2026-12-03 | scan #7 (construction site, no roof): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
+| R-227 | 2026-12-03 | scan #8: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
+| R-228 | 2026-12-03 | scan #6 (L-shaped room): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
+| R-229 | 2026-12-03 | scan #5 (never processed): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
+| R-230 | 2026-12-03 | lecture hall scan_3028a4de8fa0: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | not run yet (queued, `night_q3.sh`) | | |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
 | R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
@@ -5924,6 +5929,21 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Measures:** free-space floaters, large low-opacity Gaussians, anisotropy, unseen Gaussians, novel-view renders at spots fixed beforehand, held-out scores
 - **GPU:** the queue (R-222, R-187, R-190) is held after R-221 for this investigation; restarted afterwards
 - **Start → end:** 2026-12-03 about 00:20 → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-226 - R-230 · 2026-12-03 · Overnight: the newest pipeline on the other rooms (scans #5 - #8, lecture hall)
+
+- **Who / machine:** Tayyab (agent; Tayyab: "execute a few runs on other rooms like lecture hall and the construction site scans too ... ive added 4 new datasets
+  ... run it on them too ... queue up everything") · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` (D-130 default; `--vi_path` gated, R-223); `dataset/q3_room.sh`, `dataset/queue_q3.txt`, `dataset/night_q3.sh`
+- **Datasets:** scan_005 - scan_008 (Umair's recordings, copied by Tayyab to `G:\Software\FYPDataset\dataset` on 2026-12-03 ~00:48 - 01:00, junctions in
+  `dataset/`); lecture hall scan_3028a4de8fa0. Capture check (2026-12-03): all usable; scans #5, #6, #8 warn "the light changes strongly".
+- **Command(s):** `WALL_REFINE=1 scripts/run_full.sh dataset/<scan> q3 -- --auto --weak_sift --vi_path`, then `camera_check.py` and `scale_check_metric.py`.
+  Work folders: #7 / #8 on C: (`dataset/runs_q3/`), #5 / #6 / lecture hall on G:; a job is skipped with less than 8 GB free.
+- **Goal:** production models of every room we have; which route each takes; scale checks; layout with refined walls. No held-out split (no scores).
+- **Start → end:** (queued after R-222)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**

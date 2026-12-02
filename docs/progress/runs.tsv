@@ -204,3 +204,8 @@ R-224	newRoomAttemptSadness		2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12
 R-201	b008		2026-12-02	Zaid (agent)	Zaid's PC	done		2026-12-02 20:56	2026-12-02 21:12																								TRAINING	viewer lod=auto stutter (row added by Tayyab's agent at the merge; wall time not recorded)
 R-202	b008		2026-12-02	Zaid (agent)	lab PC + Zaid's PC	done		2026-12-02 21:10	2026-12-02 21:47																								TRAINING	viewer .rad files (row added by Tayyab's agent at the merge; wall time not recorded)
 R-225	newRoomAttemptSadness		2026-12-03	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	agent: mess investigation
+R-226	scan_007_e6d4f090f88e	q3	2026-12-03	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued in night_q3
+R-227	scan_008_7b486c855ed6	q3	2026-12-03	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued in night_q3
+R-228	scan_006_1e457a214ce1	q3	2026-12-03	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued in night_q3
+R-229	scan_005_4aadb16181d9	q3	2026-12-03	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued in night_q3
+R-230	scan_3028a4de8fa0	q3	2026-12-03	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued in night_q3
