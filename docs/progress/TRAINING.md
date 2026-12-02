@@ -242,10 +242,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-193 | 2026-12-02 | scan_009: one camera model by visual-inertial BA (CPU, agent) | 3070 | 00:51 → about 02:28 (97 min) | 705 well-seen frames; ALIKED pairs over 15 s (all 1034): 1.56 px, 91 % under 4 px (R-145 6.57 px, 36.5 %); gyro 15 s 0.82 deg; R-145 is about 2x too large | Kept (trained as R-199) |
 | R-194 | 2026-12-02 | Metric scale: sources, repeatability over existing SfM models (CPU, agent) | 3070 | about 00:51 → 01:23 (32 min) | scale repeats to 0.09 % (std, 8 sound runs) and is right; the -1.9 % is the layout (walls 1 - 10 cm inside); R-142's 0.23 m is 0.6 cm | Kept (no scale correction) |
 | R-195 | 2026-12-02 | Wall positions from SfM points (`wall_refine.py`, CPU, agent) | 3070 | about 01:25 → 01:58 (33 min) | newRoom, 8 layouts: length spread 0.56 → 0.20 %, width 0.57 → 0.16 %; against the tape -1.49 → -0.06 % on average (-0.40 ... +0.25); nothing moved on scan_3028 / scan_009 | Kept (off by default, one taped room) |
-| R-196 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras trained without camera refinement | 3070 | (queued after R-188) | | |
-| R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | (queued) | | |
+| R-196 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras trained without camera refinement | 3070 | 03:42:19 → 04:13:34 (31.3 min; eval + layout to 04:26) | raw 25.36 vs R-188 24.55 dB on the same 62 frames (54 of 62 better), aligned 25.55 vs 25.44, SSIM raw 0.834 vs 0.817; layout 6.577 x 4.377 m | Kept: camera refinement in training costs 0.8 dB raw on a room with good SfM cameras |
+| R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | 04:26:28 → 04:58:35 (32.1 min; eval + layout to 05:10:52) | clock offset 64 ms; raw 24.53 vs 24.55, aligned 25.41 vs 25.44 (24 of 62 frames better) | Rejected: no measurable effect |
 | R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | (running) | | |
-| R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | (queued after R-188) | | |
+| R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | (running) | | |
 
 ## Runs
@@ -5661,10 +5661,12 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   later, the offset of R-194, measured again on these cameras: 64 ms, residual 0.13 deg), `eval_align.py`, `layout.py`
 - **Goal:** raw (unaligned) held-out PSNR / SSIM against R-188: the automatic recipe lost 0.55 dB raw against v9 (R-136 24.61, v9_e2e 25.16; other
   differences too), and the gap between raw and aligned is 0.7 dB. One difference at a time. One run each: no repeat to measure the noise.
-- **Start → end:** (queued)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** R-196 2026-12-02 03:42:19 → 04:13:34; R-197 04:26:28 → 04:58:35 (evaluation and layout after each)
+- **Errors during the run:** none
+- **Result:** same 62 held-out frames as R-188. R-196 (no `--pose_opt`): raw 25.36 (R-188 24.55; 54 of 62 frames better), aligned 25.55 (25.44), SSIM
+  0.834 / 0.836 (0.817 / 0.835); layout 6.577 x 4.377 m, 2.788 m. R-197 (blur velocities at +64 ms): raw 24.53, aligned 25.41, SSIM 0.818 / 0.836; layout
+  6.603 x 4.367 m plus a false third dimension 4.727 m. One run each, no repeat.
+- **Verdict:** R-196 kept as evidence: `--pose_opt` (R-120, chosen on scan_009 with the sensor chain) costs 0.8 dB raw where SfM cameras are good; whether `--auto` should drop it for the normal route is Tayyab's decision (OD-22). R-197 rejected.
 
 ### R-198 · 2026-12-02 · Plain walls bulge into the room: the depth priors, corrected by planes known before training (CPU part)
 
@@ -5683,10 +5685,14 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Dataset:** scan_009_057ed3beb4fc; cameras A (SIFT + KLT + IMU, no ALIKED), 701 frames after the export, 57 of R-128's 69 held-out frames present
 - **Command(s):** `sfm_colmap.py --stage undistort / export --sim3 none`, `run_full.sh ... auto10 --from export -- --auto --split s10_test.txt`, `eval_align.py`
 - **Goal:** raw and aligned held-out PSNR on the frames shared with R-145 / R-128 (raw 21.3), and the look: duplicated walls gone?
-- **Start → end:** (queued)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 02:53:02 → 03:36:54 (43.9 min), eval to 03:42:19
+- **Errors during the run:** none
+- **Result:** `gs_auto10`, 701 frames trained (route "sensor path" by the analyzer but `--from export`: the sensor chain did not run). Held-out
+  (57 of R-128's 69 frames are in the model): raw 22.99, aligned 25.72, SSIM 0.880 / 0.916, correction 0.53 deg. On the 56 frames shared with R-145 and
+  R-128: raw 22.91 / 21.02 / 20.77, aligned 25.68 / 25.44 / 23.98. Layout: closed, 3.81 x 2.69 m, height 2.73 m (warning: ceiling taken as the strongest
+  candidate). `quality.json`: doubtful (15 % of the cameras agree with ARCore: ARCore tracked a quarter of this walk). Scale from the accelerometer, ~20 %.
+  Not yet looked at in the viewer.
+- **Verdict:** kept: the best scan_009 model so far by every measure; its cameras were made by hand (R-193), R-200 is the pipeline version.
 
 ### R-200 · 2026-12-02 · The visual-inertial cameras of R-193 as an unattended stage (`vi_path.py`, `frame_times.py`)
 
