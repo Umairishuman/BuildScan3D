@@ -250,6 +250,8 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-201 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | (running) | | |
 | R-202 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-201) | | |
 | R-203 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-202) | | |
+| R-204 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | (running) | | |
+| R-205 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | (running) | | |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 
 ## Runs
@@ -5812,6 +5814,24 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Dataset:** scan_009_057ed3beb4fc, raw video, R-128's split
 - **Goal:** the pipeline alone against R-199 (hand-made cameras): raw 22.91 / aligned 25.68 on 56 frames, room height 2.73 m; camera_check
 - **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-204 · 2026-12-02 · `vi_path.py` unattended on the recordings R-200 did not reach (CPU)
+
+- **Who / machine:** Tayyab (subagent; "add more agents as needed") · RTX 3070 PC, CPU, 2 threads
+- **Goal:** bedroom against its SfM and scale; scan_009 from the plain SIFT database; newRoom with a second set of blind stretches. Settings as committed.
+- **Start → end:** 2026-12-02 about 22:10 → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-205 · 2026-12-02 · Layout: wall remnants at corners (`layout_clean.py`) and their effect on `wall_refine.py` (CPU)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
+- **Goal:** R-188's 4 cm wall blocked `wall_refine.py` (-0.79 % instead of about -0.1 %); a general cleaning rule, measured on all layouts
+- **Start → end:** 2026-12-02 about 22:10 → (running)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
