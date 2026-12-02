@@ -5475,6 +5475,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
      (`dataset/pause_runs.py`); times of this run include the pause
 - **Result:** none
 - **Verdict:** stopped in the control; no lighting case was run
+- **Queued again 2026-12-03 00:30** in `dataset/night_q3.sh` / `queue_q3.txt` (after R-225).
 
 ### R-188 · 2026-12-01 · newRoomAttemptSadness: the merged code from the raw video, everything new switched on (`auto7`)
 
@@ -5529,6 +5530,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Errors during the run:**
 - **Result:** none
 - **Verdict:** not started (stopped by Tayyab)
+- **Queued again 2026-12-03 00:30** in `dataset/night_q3.sh` / `queue_q3.txt` (after R-225).
 
 ### R-191 · 2026-12-01 · scan_009: gravity and gyro-gated pairs in the global mapper, on R-186's level_clahe + peak matches (CPU)
 
@@ -5823,7 +5825,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Branch / commit:** `feature/robust-capture` (with `--vi_path`); `dataset/night_r203.sh`
 - **Dataset:** scan_009_057ed3beb4fc, raw video, R-128's split
 - **Goal:** the pipeline alone against R-199 (hand-made cameras): raw 22.91 / aligned 25.68 on 56 frames, room height 2.73 m; camera_check
-- **Start → end:** (queued)
+- **Start → end:** (queued in `dataset/night_q3.sh` after R-225; D-130 applies: sensor route, so camera refinement stays on)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
