@@ -196,4 +196,4 @@ R-199	scan_009_057ed3beb4fc	auto10	2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2
 R-198	newRoomAttemptSadness		2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12-02 02:00	2026-12-02 20:33																								TRAINING	CPU agent; cut off 05:15 - 20:30 by the usage limit; time not recorded exactly
 R-200	scan_009_057ed3beb4fc		2026-12-02	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	CPU agent, running; time not recorded yet
 R-201	roomAttemptSadness2		2026-12-02	Tayyab (agent)	RTX 3070 PC	running		2026-12-02 20:33																									TRAINING	pose / nopose arms
-R-202	newRoomAttemptSadness	planes_nopose	2026-12-02	Tayyab (agent)	RTX 3070 PC	queued																											TRAINING	queued after R-201
+R-202	newRoomAttemptSadness	planes_nopose	2026-12-02	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued after R-201
