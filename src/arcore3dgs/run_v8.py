@@ -70,6 +70,9 @@ ap.add_argument("--init_args", default="", help='extra fast_mvs.py args, e.g. "-
 ap.add_argument("--prior_args", default="", help='extra mono_prior.py args, e.g. "--fill_scale" (FEATURELESS §10)')
 ap.add_argument("--pgsr", action="store_true", help="PGSR-lite in the same training (the best model's recipe, R-023)")
 ap.add_argument("--save_every", type=int, default=2500, help="checkpoint interval for --resume after a crash")
+ap.add_argument("--vi_path", action="store_true",
+                help="--auto: on the sensor route the cameras come from the visual-inertial bundle adjustment (vi_path.py, R-200); "
+                     "sensor_path.py only if it fails. Implies keeping the --weak_sift retry's richer matches")
 ap.add_argument("--no_pose_opt", action="store_true",
                 help="--auto: no camera refinement in training (R-196: +0.8 dB raw where SfM's cameras are good; OD-23)")
 ap.add_argument("--plane_priors", action="store_true",
@@ -291,6 +294,10 @@ if args.auto:
         timing["sfm"] = round(timing.get("sfm", 0) + t_sift, 2)
         timing["analyze"] = round(timing.get("analyze", 0) + t_an, 2)
         AUTO["sfm_sift_min"] = t_sift
+        if why and args.vi_path and ok_:
+            # vi_path.py rebuilds the cameras from the matches and the IMU: the richer database is what counts (R-200)
+            AUTO["decisions"].append(f"retry kept although {why}: --vi_path uses its matches")
+            why = ""
         if why:
             rejected = SIFT_FIRST + "_rejected"
             shutil.rmtree(rejected, ignore_errors=True)
@@ -322,7 +329,18 @@ if args.auto:
             if os.path.exists(SENSOR_FAILED):
                 os.remove(SENSOR_FAILED)
             # its outputs replace sparse/0 only after it succeeded, so on a failure the SfM cameras are still there
-            if not run("sensor", [py, os.path.join(HERE, "sensor_path.py"), D, W, S, sensor_out, "--prior_args=" + da3_args]
+            VI_OUT = os.path.join(S, "vi_path")
+            vi_ok = args.vi_path and run("sensor", [py, os.path.join(HERE, "vi_path.py"), D, W, S, VI_OUT],
+                                         log=os.path.join(OUT, "vi_path.log"), soft=True)
+            if vi_ok:
+                sensor_out = VI_OUT
+                AUTO["decisions"].append("cameras: visual-inertial bundle adjustment (vi_path.py)")
+                if os.path.exists(os.path.join(VI_OUT, "vi_path.json")):
+                    AUTO["vi_path"] = {k: v for k, v in json.load(open(os.path.join(VI_OUT, "vi_path.json"))).items()
+                                       if k in ("scale", "scale_sigma", "warnings", "frames", "kept", "camera_check")}
+            elif args.vi_path:
+                warn("the visual-inertial camera solution failed (vi_path.log): the older sensor chain is used")
+            if not vi_ok and not run("sensor", [py, os.path.join(HERE, "sensor_path.py"), D, W, S, sensor_out, "--prior_args=" + da3_args]
                        + (["--track_dirs"] if args.track_dirs else []),
                        log=os.path.join(OUT, "sensor_path.log"), soft=True):
                 open(SENSOR_FAILED, "w").write("sensor_path.py failed, see sensor_path.log; the SfM cameras are used\n")
@@ -337,6 +355,9 @@ if args.auto:
                 shutil.copytree(sp0, os.path.join(S, "sparse_sfm"))    # normal SfM's model, kept
             shutil.rmtree(sp0); shutil.copytree(os.path.join(sensor_out, "model"), sp0)
             re_export("sensor", sim3=False)                      # the chain's model is metric and +Y up
+        if args.vi_path and os.path.exists(os.path.join(S, "vi_path", "model")) and not os.path.exists(SENSOR_FAILED) \
+                and STAGES.index(args.from_stage) > STAGES.index("sensor"):
+            sensor_out = os.path.join(S, "vi_path")                 # resumed after a vi_path run
         sp_rep = os.path.join(sensor_out, "sensor_path.json")
         if os.path.exists(sp_rep):
             AUTO["sensor_path_min"] = json.load(open(sp_rep)).get("steps")

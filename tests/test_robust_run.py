@@ -218,6 +218,8 @@ elif name == "analyze_recording":
     put(val("--out"), dict(route=os.environ.get("ROUTE", "normal SfM"), placed=N, selected=1000, placed_share=N / 1000,
         hole_time_s=0, duration_s=100, labels=dict(textured=10, weak=int(os.environ.get("WEAK", "0"))), obs_median=100,
         arcore_tracked=1.0, windows=[dict(label="textured")] * 10))
+elif name == "vi_path":
+    put(os.path.join(a[3], "model", "who.json"), "vi"); put(os.path.join(a[3], "vi_path.json"), dict(scale=1.0))
 elif name == "sensor_path":
     put(os.path.join(a[3], "model", "who.json"), "sensor"); put(os.path.join(a[3], "sensor_path.json"), dict(steps={}))
 elif name == "plane_consistency":
@@ -235,7 +237,7 @@ def v8(tmp_path):
     for f in ("run_v8.py", "common.py"):
         shutil.copy(os.path.join(SRC, f), src / f)
     for f in ("select_sharp", "sfm_colmap", "analyze_recording", "sensor_path", "densify_frames", "export_nerfstudio", "mono_prior",
-              "camera_check", "plane_consistency", "sfm_scale_check", "plane_seg", "blur_motion", "fast_mvs", "mono_init", "geo_splatfacto", "ns_export"):
+              "camera_check", "plane_consistency", "vi_path", "sfm_scale_check", "plane_seg", "blur_motion", "fast_mvs", "mono_init", "geo_splatfacto", "ns_export"):
         (src / (f + ".py")).write_text(FAKE_V8)
     (src / "toolpaths.py").write_text("import os, sys\n\n\ndef ns_cmd(n):\n"
                                       "    h = os.path.dirname(os.path.abspath(__file__))\n"
@@ -431,6 +433,32 @@ def test_failed_plane_priors_fall_back_to_the_original_ones(v8):
     assert p.returncode == 0, p.stdout + p.stderr
     assert arg(calls, "geo_splatfacto", "--prior_dir") == "mono_prior"
     assert "planes" in (v8.model / "run_warnings.txt").read_text()
+
+
+def test_vi_path_makes_the_cameras_on_the_sensor_route(v8):
+    p, calls = v8("--vi_path", ROUTE="sensor path", PLACED="400")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "vi" and not any(c[0] == "sensor_path" for c in calls)
+    assert any("vi_path" in d for d in json.loads((v8.model / "auto.json").read_text())["decisions"])
+
+
+def test_a_failed_vi_path_falls_back_to_the_sensor_chain(v8):
+    p, calls = v8("--vi_path", ROUTE="sensor path", PLACED="400", FAIL="vi_path")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "sensor" and "visual-inertial" in (v8.model / "run_warnings.txt").read_text()
+
+
+def test_vi_path_is_off_by_default_and_not_used_on_the_normal_route(v8):
+    _, calls = v8(ROUTE="sensor path", PLACED="400")
+    assert not any(c[0] == "vi_path" for c in calls)
+    _, calls = v8("--vi_path")
+    assert not any(c[0] == "vi_path" for c in calls)
+
+
+def test_vi_path_keeps_the_retrys_matches(v8):
+    p, _ = v8("--weak_sift", "--vi_path", PLACED_LOW="900", GYRO='{"sfm": 300, "low": 250}', ROUTE="sensor path", PLACED="400")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (v8.model / "sfm_lowpeak_retry.txt").exists()
 
 
 def write_exposure(ds, ms):

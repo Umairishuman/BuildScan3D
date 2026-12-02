@@ -246,9 +246,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | 04:26:28 → 04:58:35 (32.1 min; eval + layout to 05:10:52) | clock offset 64 ms; raw 24.53 vs 24.55, aligned 25.41 vs 25.44 (24 of 62 frames better) | Rejected: no measurable effect |
 | R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | 02:00 → 05:15 (cut off by the usage limit), resumed 20:30 → 20:33 | priors 5 - 17 cm off on plain walls, same sign as the trained bulge; corrected: held-out SfM points 1.7 - 11.8 → 0.6 - 1.5 cm on changed pixels, harm > 3 cm on 0.2 - 0.4 %; training not yet run | Kept (CPU part); training queued |
 | R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
-| R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | (running) | | |
+| R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | 02:35 → 05:15 (usage limit), 20:30 → about 21:40 | unattended, same settings: scan_009 796 placed, 794 confirmed (checked by the coordinator), 2.6 cm from R-193; newRoom within 1.0 cm of SfM, scale 0.9 % off; with 85 s of matches removed 1.3 % | Kept (`run_v8.py --vi_path`, off by default) |
 | R-201 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | (running) | | |
 | R-202 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-201) | | |
+| R-203 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-202) | | |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 
 ## Runs
@@ -5712,10 +5713,17 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 3 threads
 - **Branch / commit:** `feature/robust-capture`, new files only
 - **Goal:** no hand-set factors; scan_009 again, newRoom (also with stretches of matches removed), bedroom, scan_3028; scale checked on newRoom
-- **Start → end:** 2026-12-02 about 02:35 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 about 02:35 → 05:15 (stopped by the usage limit), 20:30 → about 21:40
+- **Errors during the run:** development runs counted by the subagent: scan_009 three (one stopped: its first join shrank components), newRoom blind four
+  (focal length sent to 1.5, then to 9223 on a 180 deg axis candidate: fixed with bounds and choice by starting cost; one stopped for a stale KLT cache).
+- **Result:** new `frame_times.py`, `vi_path.py`, `vi_ba.py`, `vi_init.py`, `vi_tracks.py`, 21 tests (pass here). Unattended, identical settings:
+  scan_009 (full database of R-186): 796 of 894 placed, camera_check 794 confirmed (coordinator's check: gyro 15 s 0.51 deg, tilt 0.93 deg), 2.6 cm
+  median from R-193's hand-made cameras, scale 0.982 of them (starts agree, uncertainty 2.5 %), 13 min. newRoom: 992 of 1005, 1.0 cm from SfM (robust),
+  accelerometer scale 0.9 % small against the ARCore-scaled SfM, 38 min. newRoom with 85 s of matches removed: seen frames 0.8 cm; scale 1.3 % off
+  (claimed 0.8 %). IMU alone over a gap: ~3 cm at 10 s, 13.5 cm median at 25 s, 82 cm at 50 s; frames > 2 s from image support are left out.
+  sensor_path.py's scan_009 cameras are 0.69 m (median) from R-193. Frame times: pts are 45 - 86 ms early on all four recordings; rolling shutter along
+  rows, ~19.3 ms, on scan_009 and newRoom. Not run: bedroom, scan_009 from the plain SIFT database; scan_3028 has no database.
+- **Verdict:** kept; wired into `run_v8.py` as `--vi_path` (sensor route only, sensor_path.py as fallback), off by default; end to end: R-203.
 
 ### R-201 · 2026-12-02 · roomAttemptSadness2: camera refinement in training or not, second room for OD-23
 
@@ -5796,3 +5804,14 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 
   **(h) Not covered:** a phone or any real mid-range Android GPU (the only weak-GPU evidence is (f)), GPU memory, battery, a second room for the image differences, the hover readout and picking time under LoD, `.rad` files built in advance (Spark's streaming format; `build-lod` is a Rust tool from the Spark repository, not in the npm package, not tried), headed Chrome, a 120 Hz screen, a view that never settles.
 - **Verdict:** kept as an opt-in feature on `feature/viewer-lod` (default **off**, nothing changes for normal use; not merged, not pushed). Findings: (1) on this GPU LoD only pays off with the **dynamic tree walk** and a budget of about 0.75 M splats or a 3 px limit: then the 2.5 M and 1.8 M scans drag at 16.7 ms instead of 33 ms (p95 33 against 67 - 83 ms) at 34 - 36 dB against LoD off; (2) it costs 6 - 8 s of load on the big scans and nothing on small ones, so `auto` leaves scans under 1 M splats alone; (3) offline pruning to the same splat count is far worse (22 dB against 37 dB); (4) at high resolution the resolution is the second limit; (5) measuring under LoD is not exact (up to 9 cm, two misses in 12). Whether LoD (auto) becomes the default, for which devices (for example only phones), and whether measuring switches it off, is **not decided**: OD-22 in DECISIONS.md.
+
+### R-203 · 2026-12-02 · scan_009 from the raw video, pipeline only (`--auto --weak_sift --vi_path`, `auto11`)
+
+- **Who / machine:** Tayyab (agent; Tayyab asked whether R-199 was hand-made or pipeline) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` (with `--vi_path`); `dataset/night_r203.sh`
+- **Dataset:** scan_009_057ed3beb4fc, raw video, R-128's split
+- **Goal:** the pipeline alone against R-199 (hand-made cameras): raw 22.91 / aligned 25.68 on 56 frames, room height 2.73 m; camera_check
+- **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
