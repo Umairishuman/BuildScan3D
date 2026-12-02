@@ -209,13 +209,28 @@ elif [[ $LAYOUT_OK -eq 1 ]]; then
     warn_run "the surface mesh could not be labelled: the viewer has no mesh"
   fi
 fi
+# WALL_REFINE=1 (R-195, off by default: one taped room so far): walls moved onto the SfM points, for the numbers only (dimensions, areas,
+# plan); labels and mesh keep the original layout. Its own folders, never overwriting; a failure keeps the original numbers.
+LAYOUT_NUM="$M/layout/layout.json"; SEM_NUM="$M/semantic_v10/semantic.json"
+if [[ "${WALL_REFINE:-0}" == 1 && $LAYOUT_OK -eq 1 ]]; then
+  rm -rf "$M/semantic_refined"; mkdir -p "$M/layout_refined"; cp -r "$M/semantic_v10" "$M/semantic_refined"
+  echo; echo "=== [$(date '+%T')] layout: wall_refine (WALL_REFINE=1)"; rc=0
+  ns "$HERE/wall_refine.py" --layout "$M/layout/layout.json" --ply "$M/splat.ply" --work "$S" \
+       --out "$M/layout_refined/layout.json" --semantic "$M/semantic_v10/semantic.json" --semantic_out "$M/semantic_refined/semantic.json" || rc=$?
+  if [[ $rc -eq 130 || $rc -eq 143 ]]; then exit $rc; fi
+  if [[ $rc -eq 0 ]]; then
+    LAYOUT_NUM="$M/layout_refined/layout.json"; SEM_NUM="$M/semantic_refined/semantic.json"; SEM="$M/semantic_refined"
+  else
+    warn_run "the wall positions could not be refined: the original room dimensions are used"
+  fi
+fi
 QFAIL=(); [[ $LAYOUT_OK -eq 0 ]] && QFAIL=(--layout_failed)
 QUALITY=()
 if sys "$HERE/scan_quality.py" --work "$S" --model "$M" --out "$M/quality.json" "${QFAIL[@]}"; then QUALITY=(--quality "$M/quality.json"); fi
 web_run() { ns "$HERE/export_web.py" --ply "$M/splat.ply" --semantic "$SEM" --glb "$GLB" --out "$WEB_OUT" "${QUALITY[@]}"; }
 stage web        web_run
 if [[ $LAYOUT_OK -eq 1 ]]; then
-  try_stage plan ns "$HERE/plan_export.py" --layout "$M/layout/layout.json" --semantic "$M/semantic_v10/semantic.json" --out "$M/layout" --title "$(basename "$D") $TAG" --square \
+  try_stage plan ns "$HERE/plan_export.py" --layout "$LAYOUT_NUM" --semantic "$SEM_NUM" --out "$(dirname "$LAYOUT_NUM")" --title "$(basename "$D") $TAG" --square \
     || warn_run "the floor plan could not be made"
 fi
 

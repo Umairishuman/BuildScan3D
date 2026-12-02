@@ -70,6 +70,10 @@ ap.add_argument("--init_args", default="", help='extra fast_mvs.py args, e.g. "-
 ap.add_argument("--prior_args", default="", help='extra mono_prior.py args, e.g. "--fill_scale" (FEATURELESS §10)')
 ap.add_argument("--pgsr", action="store_true", help="PGSR-lite in the same training (the best model's recipe, R-023)")
 ap.add_argument("--save_every", type=int, default=2500, help="checkpoint interval for --resume after a crash")
+ap.add_argument("--no_pose_opt", action="store_true",
+                help="--auto: no camera refinement in training (R-196: +0.8 dB raw where SfM's cameras are good; OD-22)")
+ap.add_argument("--plane_priors", action="store_true",
+                help="depth priors put onto planes from the SfM points before training (plane_consistency.py, R-198); off by default")
 ap.add_argument("--pose_opt", action="store_true", help="refine camera poses during training (sensor-path models)")
 ap.add_argument("--blur_gyro", default="", help="motion-blur velocities from the gyro where ARCore has no pose: path to "
                 "a gyro bias json (gyro_loop_bias.py) or 'nobias'; per-frame exposure from camera.csv (FEATURELESS 10.f)")
@@ -106,8 +110,10 @@ if args.auto:
                               + ("recorded by the phone, per frame" if exp_ else "assumed (1/45 s)"))
     if not args.pgsr:
         args.pgsr = True; AUTO["recipe"].append("PGSR-lite (flat surfaces, unbiased depth for the mesh)")
-    if not args.pose_opt:
+    if not args.pose_opt and not args.no_pose_opt:
         args.pose_opt = True; AUTO["recipe"].append("camera refinement during training (R-120)")
+    elif args.no_pose_opt:
+        AUTO["recipe"].append("no camera refinement in training (--no_pose_opt, R-196)")
     # Frame budget: training caches every image (~5.8 MB at 1839 x 1048); ~1,100 frames fit a 16 GB PC (R-069 needed
     # --window 8 on a long recording by hand). Window = video frames / budget, at least 6 (the default).
     if args.window == 6:
@@ -439,10 +445,27 @@ if side:
     timing["init_wait_cpu"] = round((time.time() - t_side) / 60, 2)
 if fall:
     json.dump(fall, open(FALL_FILE, "w"))
+PRIOR_DIR = "mono_prior"
+if args.plane_priors:
+    planes_ok = os.path.join(S, "mono_prior_planes", "plane_consistency.json")
+    if STAGES.index(args.from_stage) <= STAGES.index("train") and (STAGES.index(args.from_stage) <= STAGES.index("init") or not os.path.exists(planes_ok)):
+        if os.path.exists(planes_ok):
+            os.remove(planes_ok)
+        t0_ = time.time()
+        r_ = subprocess.run([py, os.path.join(HERE, "plane_consistency.py"), "--work", S, "--out", "mono_prior_planes"], cwd=ROOT, env=env,
+                            stdout=open(os.path.join(OUT, "plane_consistency.log"), "w"), stderr=subprocess.STDOUT)
+        timing["plane_priors"] = round((time.time() - t0_) / 60, 2)
+        if r_.returncode in STOPPED:
+            sys.exit(f"plane_consistency.py was stopped ({r_.returncode})")
+    if os.path.exists(planes_ok):
+        PRIOR_DIR = "mono_prior_planes"
+        AUTO["recipe"].append("depth priors on the SfM planes (plane_consistency.py, R-198)")
+    else:
+        warn("the depth priors could not be put onto the room's planes: the original priors are used")
 half = str(args.iters // 2)
 run("train", nspy + ["-W", "ignore", os.path.join(HERE, "geo_splatfacto.py"), "--data", os.path.join(S, init_json),
               "--name", NAME, "--iters", str(args.iters), "--dash_res_steps", half, "--stop_split_at", half, "--no_eval",
-              "--prior", os.path.join(S, "mono_prior", f"train_{args.tag}.npz"),
+              "--prior", os.path.join(S, PRIOR_DIR, f"train_{args.tag}.npz"), "--prior_dir", PRIOR_DIR,
               "--planar_lambda", str(args.planar), "--blur_exposure", str(args.blur),
               "--save_every", str(args.save_every)] + (["--pgsr"] if args.pgsr else [])
               + (["--pose_opt"] if args.pose_opt else []) + args.train_args.split(), log=os.path.join(OUT, "train.log"))

@@ -43,6 +43,10 @@ elif name == "run_v8":
     m = os.path.join(val("--dataset"), f"work_{val('--tag')}_sfm", f"gs_{val('--tag')}")
     put(os.path.join(m, "splat.ply"), "ply\nformat ascii 1.0\nelement vertex 7\nend_header\n")
 elif name == "layout": put(os.path.join(val("--out"), "layout.json"))
+elif name == "wall_refine":
+    put(val("--out"), '{"refined": 1}'); put(val("--semantic_out"), '{"refined": 1}')
+elif name == "plan_export":
+    open(os.environ["CALLS"] + ".plan", "w").write(val("--layout") + "|" + val("--semantic"))
 elif name == "semantic3d": put(os.path.join(val("--out"), "semantic.json"))
 elif name == "mesh_labels": put(os.path.join(os.path.dirname(val("--mesh")), "mesh_web.glb"))
 elif name == "export_web":
@@ -131,6 +135,34 @@ def test_resume_after_a_fallback_keeps_the_fallback(full):
     assert "plan_export" not in names
 
 
+def test_wall_refine_is_off_by_default(full):
+    _, names, web = full()
+    assert "wall_refine" not in names and web["semantic"].endswith("semantic_v10")
+
+
+def test_wall_refine_gives_the_numbers_to_the_plan_and_the_bundle(full, tmp_path):
+    p, names, web = full(WALL_REFINE="1")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert names.index("wall_refine") < names.index("scan_quality") < names.index("export_web")
+    assert web["semantic"].endswith("semantic_refined")
+    lay, sem = open(str(tmp_path / "calls.jsonl") + ".plan").read().split("|")
+    assert lay.endswith("layout_refined/layout.json") and sem.endswith("semantic_refined/semantic.json")
+    assert (full.model / "layout" / "layout.json").read_text() == "{}"          # the original is kept
+
+
+def test_a_failed_wall_refine_keeps_the_original_numbers(full, tmp_path):
+    p, names, web = full(WALL_REFINE="1", fail="wall_refine")
+    assert p.returncode == 0 and "=== all done" in p.stdout
+    assert web["semantic"].endswith("semantic_v10") and "wall positions" in (full.model / "run_warnings.txt").read_text()
+    lay, _ = open(str(tmp_path / "calls.jsonl") + ".plan").read().split("|")
+    assert lay.endswith("layout/layout.json")
+
+
+def test_wall_refine_is_skipped_without_a_layout(full):
+    p, names, web = full(WALL_REFINE="1", fail="layout")
+    assert p.returncode == 0 and "wall_refine" not in names
+
+
 @pytest.mark.parametrize("stage", ["run_v8", "export_web"])
 def test_stages_without_a_fallback_fail_the_run(full, stage):
     p, _, _ = full(fail=stage)
@@ -188,6 +220,8 @@ elif name == "analyze_recording":
         arcore_tracked=1.0, windows=[dict(label="textured")] * 10))
 elif name == "sensor_path":
     put(os.path.join(a[3], "model", "who.json"), "sensor"); put(os.path.join(a[3], "sensor_path.json"), dict(steps={}))
+elif name == "plane_consistency":
+    put(os.path.join(val("--work"), val("--out"), "plane_consistency.json"), {})
 elif name == "densify_frames":
     put(os.path.join(a[4], "densify.json"), dict(added=["x"]))
 '''
@@ -201,7 +235,7 @@ def v8(tmp_path):
     for f in ("run_v8.py", "common.py"):
         shutil.copy(os.path.join(SRC, f), src / f)
     for f in ("select_sharp", "sfm_colmap", "analyze_recording", "sensor_path", "densify_frames", "export_nerfstudio", "mono_prior",
-              "camera_check", "sfm_scale_check", "plane_seg", "blur_motion", "fast_mvs", "mono_init", "geo_splatfacto", "ns_export"):
+              "camera_check", "plane_consistency", "sfm_scale_check", "plane_seg", "blur_motion", "fast_mvs", "mono_init", "geo_splatfacto", "ns_export"):
         (src / (f + ".py")).write_text(FAKE_V8)
     (src / "toolpaths.py").write_text("import os, sys\n\n\ndef ns_cmd(n):\n"
                                       "    h = os.path.dirname(os.path.abspath(__file__))\n"
@@ -368,6 +402,35 @@ def test_a_right_sfm_stays_on_the_normal_route(v8):
 def test_without_an_imu_the_normal_route_is_kept(v8):
     p, calls = v8(PLACED="1000")
     assert p.returncode == 0 and who(v8) == "sfm"
+
+
+def test_no_pose_opt_switches_the_camera_refinement_off(v8):
+    p, calls = v8()
+    assert "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--no_pose_opt")
+    assert p.returncode == 0 and "--pose_opt" not in next(c for c in calls if c[0] == "geo_splatfacto")
+
+
+def test_plane_priors_are_off_by_default(v8):
+    p, calls = v8()
+    assert not any(c[0] == "plane_consistency" for c in calls)
+    assert arg(calls, "geo_splatfacto", "--prior_dir") == "mono_prior"
+
+
+def test_plane_priors_are_used_when_asked_for(v8):
+    p, calls = v8("--plane_priors")
+    assert p.returncode == 0, p.stdout + p.stderr
+    g = next(c for c in calls if c[0] == "geo_splatfacto")
+    assert g[g.index("--prior_dir") + 1] == "mono_prior_planes" and "mono_prior_planes" in g[g.index("--prior") + 1]
+    _, calls = v8("--plane_priors", "--from_stage", "train")                 # resumed: the corrected priors exist, not made again
+    assert not any(c[0] == "plane_consistency" for c in calls) and arg(calls, "geo_splatfacto", "--prior_dir") == "mono_prior_planes"
+
+
+def test_failed_plane_priors_fall_back_to_the_original_ones(v8):
+    p, calls = v8("--plane_priors", FAIL="plane_consistency")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert arg(calls, "geo_splatfacto", "--prior_dir") == "mono_prior"
+    assert "planes" in (v8.model / "run_warnings.txt").read_text()
 
 
 def write_exposure(ds, ms):
