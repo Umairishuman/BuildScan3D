@@ -54,6 +54,32 @@ def umeyama(X, Y):
     R = U @ D @ Vt; s = np.trace(np.diag(S) @ D) / Xc.var(0).sum(); return s, R, my - s * R @ mx
 
 
+def robust_sim3(X, Y, iters=2000, seed=0):
+    """Sim3 X -> Y from the cameras that agree: RANSAC (4 cameras, threshold 2 % of Y's extent), then refits on the inliers. One
+    plain fit over all cameras is bent by a few misplaced ones: R-142's "0.23 m apart" came from them (R-194: 0.5 cm)."""
+    thr = 0.02 * float(np.median(np.linalg.norm(Y - np.median(Y, 0), axis=1)))
+    rng = np.random.default_rng(seed)
+    best = None
+    for _ in range(iters):
+        k = rng.choice(len(X), 4, replace=False)
+        if np.linalg.matrix_rank(X[k] - X[k].mean(0), tol=1e-9) < 2:
+            continue
+        s, R, t = umeyama(X[k], Y[k])
+        inl = np.linalg.norm((s * (R @ X.T)).T + t - Y, axis=1) < thr
+        if best is None or inl.sum() > best.sum():
+            best = inl
+    if best is None or best.sum() < 4:
+        return umeyama(X, Y), np.ones(len(X), bool)
+    for _ in range(5):
+        s, R, t = umeyama(X[best], Y[best])
+        e = np.linalg.norm((s * (R @ X.T)).T + t - Y, axis=1)
+        new = e < thr
+        if new.sum() < 4 or (new == best).all():
+            break
+        best = new
+    return (s, R, t), best
+
+
 ap = argparse.ArgumentParser()
 ap.add_argument("work"); ap.add_argument("a"); ap.add_argument("b")
 ap.add_argument("--names", nargs=2, default=["A", "B"]); ap.add_argument("--out", default="")
@@ -70,6 +96,12 @@ if len(com) >= 3:
     X = np.array([A[k] for k in com]); Y = np.array([B[k] for k in com])
     s, R, t = umeyama(X, Y); e = np.linalg.norm((s * (R @ X.T)).T + t - Y, axis=1)
     res["common"] = len(com)
+    if len(com) >= 10:
+        (s2, R2, t2), inl = robust_sim3(X, Y)
+        e2 = np.linalg.norm((s2 * (R2 @ X.T)).T + t2 - Y, axis=1)
+        # all cameras against the fit of the agreeing ones; misplaced cameras then show as outliers instead of bending the fit
+        res[f"{args.names[0]}_vs_{args.names[1]}_robust"] = dict(median=round(float(np.median(e2)), 4), p90=round(float(np.percentile(e2, 90)), 4),
+                                                                  max=round(float(e2.max()), 4), inliers=int(inl.sum()), scale=round(float(s2), 4))
     res[f"{args.names[0]}_vs_{args.names[1]}"] = dict(median=round(float(np.median(e)), 4), p90=round(float(np.percentile(e, 90)), 4),
                                                        rmse=round(float(np.sqrt((e ** 2).mean())), 4), scale=round(float(s), 4))
 T = max(fps_t.values()); per = []

@@ -1,0 +1,46 @@
+\chapter{Requirements Traceability Matrix}
+\label{app:rtm}
+Every committed requirement of the proposal (FR1--FR11, NFR1--NFR6) and of this report (FR-M, FR-S, FR-P, FR-U, FR-W; NFR-*) is
+traced to its design, its implementation and its test. ``Measured'' is a run or a table of this report. ``--'' means that there is none.
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{p{0.08\textwidth}p{0.19\textwidth}p{0.10\textwidth}p{0.25\textwidth}p{0.17\textwidth}p{0.13\textwidth}}
+\caption{Traceability: requirement, design, implementation, test, status}\label{tab:rtm}\\
+\toprule
+\textbf{Prop.} & \textbf{Report requirement} & \textbf{Design} & \textbf{Implementation} & \textbf{Test / measured} & \textbf{Status} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Prop.} & \textbf{Report requirement} & \textbf{Design} & \textbf{Implementation} & \textbf{Test / measured} & \textbf{Status} \\
+\midrule
+\endhead
+FR1 & FR-M1--M4 recording & Fig.~\ref{fig:androidarch} & \texttt{CaptureActivity}, \texttt{CaptureLogger} & TC-1, R-031 & Done \\
+FR2 & FR-M5, FR-M6 guidance & Fig.~\ref{fig:coverage} & \texttt{QualityMonitor}, \texttt{CoverageMap} & TC-2, TC-3 & Done; not tuned on device \\
+FR3 & FR-M7--M9, FR-S1 upload & Fig.~\ref{fig:sequence} & \texttt{Processing\allowbreak{}Activity}, \texttt{main.py} & TC-8, TC-9 & Done \\
+FR4 & FR-S2--S6 jobs & Fig.~\ref{fig:jobstate} & \texttt{pipeline.py} & TC-15, TC-21 & Changed (C2) \\
+-- & FR-S7 pod termination & -- & \texttt{runpod\_\allowbreak{}client.py} & TC-7 & Older recipe only \\
+-- & FR-S8 token and limits & Sec.~\ref{sec:security} & \texttt{main.py} & TC-22 & Done; token optional \\
+FR5 & FR-P1--P3 cameras and scale & Fig.~\ref{fig:sim3} & \texttt{select\_\allowbreak{}sharp.py}, \texttt{sfm\_colmap.py} & TC-5, TC-6, R-136 & Done; scale varies \\
+-- & FR-P5, FR-P6 tracking without texture & Fig.~\ref{fig:autoflow} & \texttt{fallback.py}, \texttt{sensor\_path.py} & TC-4, R-145 & Done; one recording \\
+FR6 & FR-P4 3DGS & Fig.~\ref{fig:dataflow} & \texttt{geo\_\allowbreak{}splatfacto.py} & TC-13, R-136 & PSNR met only aligned (24.61 / 25.33), SSIM not (0.822 / 0.835) \\
+-- & FR-P7 automatic choices & Fig.~\ref{fig:autoflow} & \texttt{run\_v8.py}, \texttt{analyze\_\allowbreak{}recording.py} & TC-23 & Done \\
+FR7 & FR-U2 labels & Fig.~\ref{fig:dataflow} & \texttt{semantic2d/\allowbreak{}3d.py}, \texttt{verify\_\allowbreak{}fixtures.py} & TC-25, P\&S 4.18 & Changed (C3); one room \\
+FR10 & FR-U1 layout, FR-U3 areas, FR-W2 measure & Fig.~\ref{fig:domainmodel} & \texttt{layout.py}, \texttt{MeasurementTool} & TC-24, TC-27 & Done; limits in Sec.~\ref{sec:eval-layout} \\
+-- & FR-U4 mesh, FR-U5 plan & Fig.~\ref{fig:dataflow} & \texttt{mesh.py}, \texttt{plan\_export.py} & TC-26 & Done \\
+FR8 & FR-W3 compression & Fig.~\ref{fig:dataflow} & \texttt{export\_web.py}, \texttt{v3\_gpu} & TC-28, R-182 & Done (C4) \\
+FR9 & FR-W1 browser viewer & Fig.~\ref{fig:architecture} & \texttt{SplatCanvas} & TC-27 & Done; no splat budget (C7) \\
+FR11 & X-ray overlay & -- & -- & -- & Dropped (C3) \\
+\midrule
+NFR1 & NFR-P2 30\,FPS & -- & app & 28.9\,FPS (R-031) & Not met \\
+NFR2 & -- quality check $<$16\,ms & -- & \texttt{QualityMonitor} & -- & Not measured \\
+NFR3 & NFR-P1 time & Fig.~\ref{fig:pipelinesteps} & pipeline & 72--106\,min, RTX 3070 & Not met \\
+NFR4 & -- size $\geq$60\,\% smaller & -- & \texttt{.sog}, \texttt{.spz} & 92--95\,\% & Met \\
+NFR5 & -- viewer $\geq$30\,FPS, phone & -- & viewer & desktop only & Not measured \\
+NFR6 & FR-P3 error $\leq$5\,\% & -- & pipeline & 0.19\,\% (v3), 1.86\,\% (automatic) & Met on one room \\
+-- & NFR-R1 pod terminated & -- & \texttt{runpod\_\allowbreak{}client.py} & -- & Not measured \\
+-- & NFR-R2 time limits & Fig.~\ref{fig:jobstate} & \texttt{pipeline.py} & TC-14 not executed & Implemented \\
+-- & NFR-U1 usability & Sec.~5.9 & app, viewer & review only & No users yet \\
+-- & NFR-S1, S2 key handling & Sec.~\ref{sec:security} & \texttt{.env} & CI scan, TC-10 & Met; key rotated \\
+\bottomrule
+\end{longtable}
+}

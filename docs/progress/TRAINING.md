@@ -232,6 +232,29 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-183 | 2026-12-01 | Layout: our rule (R-180) + Umair's phantom-wall fix (R-159) together, nine models | 3070 | 17:59 → 18:35 (35.6 min) | Umair's fix as pushed opens R-146's closed room; 5 of 9 identical | Rejected as it is |
 | R-184 | 2026-12-01 | Layout: the phantom-wall test applied later, nine models | 3070 | 18:35 → 19:07 (32.0 min) | 8 of 9 identical, scan_009 loses a false piece; scan #6 not tested | Kept (D-126) |
 | R-185 | 2026-12-01 | Zaid's `webc` stage on Windows (R-136's model, sandbox copy) | 3070 | 19:07 → 19:09 (stage 37 s) | two Windows bugs fixed; 9.92 MB, 43.71 dB | Kept |
+| R-186 | 2026-12-01 | scan_009 SfM only: SIFT on contrast-enhanced copies (CLAHE) and / or a lower peak threshold (low texture, dim light) | 3070 | 20:27:49 → 21:26:15 (58.4 min; SfM 8.1 / 8.5 / 21.2 / 18.1 min) | `level_clahe` + peak 0.002: 89.6 % placed, **72.7 % gyro-confirmed** (SIFT 37.7, ALIKED 52.8); CLAHE alone 24.4; **but the model is globally wrong, parts upside down (R-191)** | Inconclusive (verdict "kept" withdrawn; `--weak_sift` stays off) |
+| R-187 | 2026-12-01 | newRoomAttemptSadness under simulated light (dim, exposure jumps, colour cast, overexposed), SfM only | 3070 | 2026-12-01 21:26:24 → 21:40 (paused), ended 23:45 | nothing measured (control stopped in mapping) | Stopped |
+| R-188 | 2026-12-01 | newRoomAttemptSadness: first full run of the merged code from the raw video, with `--weak_sift --recorded_exposure` and the fault-tolerant stages (`auto7`) | 3070 | 23:45 → 00:10 (stopped), resumed 2026-12-02 00:50:40 → 02:43:12 (112.5 min) | raw 24.55 / aligned 25.44 dB (R-136 24.61 / 25.34, same 62 frames), SSIM 0.817 / 0.835, tape -1.85 % (-1.86); all stages ran, 0 warnings | Kept: the merged code and the fault-tolerant stages do not make the room worse |
+| R-189 | 2026-12-01 | scan_009: `--auto --weak_sift` from the raw video (`auto8`) | 3070 | not run | cancelled 2026-12-01 23:45: it picks its solution with the 1 s gyro check (R-191) | Cancelled |
+| R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | not run | none | Not started |
+| R-191 | 2026-12-01 | scan_009: gravity in the rotation averaging and gyro-gated pairs on the matches of R-186 (CPU, SfM only) | 3070 | about 21:47 → 21:55:27 and about 21:58 → 22:05:24 | matches agree with the gyro (96 - 99 %), COLMAP's rotations do not; with gravity 1.2 - 1.5 deg tilt but three pieces (414 / 236 / 99); known rotations: 367 / 217 / 79, not checked | Inconclusive, stopped by Tayyab |
+| R-192 | 2026-12-01 | scan_009 cameras: rotations corrected at revisited places (loops + gyro + gravity), then positions (CPU) | 3070 | about 23:47 → 2026-12-02 00:08 | look-alike places at 110 / 150 s found; clean SfM pieces at 1.0 px (ALIKED pairs), but many pieces | Inconclusive, stopped by Tayyab |
+| R-193 | 2026-12-02 | scan_009: one camera model by visual-inertial BA (CPU, agent) | 3070 | 00:51 → about 02:28 (97 min) | 705 well-seen frames; ALIKED pairs over 15 s (all 1034): 1.56 px, 91 % under 4 px (R-145 6.57 px, 36.5 %); gyro 15 s 0.82 deg; R-145 is about 2x too large | Kept (trained as R-199) |
+| R-194 | 2026-12-02 | Metric scale: sources, repeatability over existing SfM models (CPU, agent) | 3070 | about 00:51 → 01:23 (32 min) | scale repeats to 0.09 % (std, 8 sound runs) and is right; the -1.9 % is the layout (walls 1 - 10 cm inside); R-142's 0.23 m is 0.6 cm | Kept (no scale correction) |
+| R-195 | 2026-12-02 | Wall positions from SfM points (`wall_refine.py`, CPU, agent) | 3070 | about 01:25 → 01:58 (33 min) | newRoom, 8 layouts: length spread 0.56 → 0.20 %, width 0.57 → 0.16 %; against the tape -1.49 → -0.06 % on average (-0.40 ... +0.25); nothing moved on scan_3028 / scan_009 | Kept (off by default, one taped room) |
+| R-196 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras trained without camera refinement | 3070 | 03:42:19 → 04:13:34 (31.3 min; eval + layout to 04:26) | raw 25.36 vs R-188 24.55 dB on the same 62 frames (54 of 62 better), aligned 25.55 vs 25.44, SSIM raw 0.834 vs 0.817; layout 6.577 x 4.377 m | Kept: camera refinement in training costs 0.8 dB raw on a room with good SfM cameras |
+| R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | 04:26:28 → 04:58:35 (32.1 min; eval + layout to 05:10:52) | clock offset 64 ms; raw 24.53 vs 24.55, aligned 25.41 vs 25.44 (24 of 62 frames better) | Rejected: no measurable effect |
+| R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | 02:00 → 05:15 (cut off by the usage limit), resumed 20:30 → 20:33 | priors 5 - 17 cm off on plain walls, same sign as the trained bulge; corrected: held-out SfM points 1.7 - 11.8 → 0.6 - 1.5 cm on changed pixels, harm > 3 cm on 0.2 - 0.4 %; training not yet run | Kept (CPU part); training queued |
+| R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
+| R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | 02:35 → 05:15 (usage limit), 20:30 → about 21:40 | unattended, same settings: scan_009 796 placed, 794 confirmed (checked by the coordinator), 2.6 cm from R-193; newRoom within 1.0 cm of SfM, scale 0.9 % off; with 85 s of matches removed 1.3 % | Kept (`run_v8.py --vi_path`, off by default) |
+| R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | (running) | | |
+| R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-220) | | |
+| R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
+| R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | (running) | | |
+| R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
+| R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
+| R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
+| R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
 
 ## Runs
 
@@ -5235,6 +5258,10 @@ D-114; R-148 and D-101 already on `master`) and Zaid (R-149 – R-157) used them
 R-149 → R-181, D-101 – D-106 → D-120 – D-125** (same order). Commits e2198b7, c071bcc, 9649875, 8f346ac and 9c057b1 and the
 file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: see below.
 
+**Renumbered (2026-12-02, evening).** Zaid pushed his own R-201 / R-202 (viewer) two minutes before Tayyab's; Tayyab's R-201 - R-205 are
+R-220 - R-224 (scripts and status files in `dataset/` keep the old names: `night_r201.sh` = R-220, `night_r198t.sh` = R-221, `night_r203.sh` = R-222). Tayyab's side
+continues at R-225; R-203 - R-219 are left to Zaid and Umair.
+
 **Renumbered again (2026-12-01, evening).** Zaid's push of 17:54 uses R-161 - R-164. Our three were first moved to
 R-161 / R-162 / R-163 the same afternoon (commits 03c23b8, 6437e30, e16192e); they are now **R-180 / R-181 / R-182** (the
 line above already shows the final numbers). Tayyab's side continues at R-186, D-127; R-166 - R-179 are left to Zaid and Umair.
@@ -5389,3 +5416,483 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   p95 6.7 mm (R-182: 9.93 MB, 43.72 dB); `scan.json` points to the `.sog` files, the `.spz` are in `web_spz/`, exit 0.
 - **Verdict:** kept.
 
+### R-186 · 2026-12-01 · scan_009, SfM only: SIFT with contrast-enhanced feature images (CLAHE) and / or a lower peak threshold
+
+- **Who / machine:** Tayyab (agent; Tayyab: "start 1-8", item 5) · RTX 3070 PC (in use for other things)
+- **Branch / commit:** `feature/robust-capture` (`sfm_colmap.py --enhance / --extract_args`, `enhance.py`, new)
+- **Dataset:** scan_009_057ed3beb4fc, the 894 keyframes of R-142 (`work_e1vis`)
+- **Command(s):** `dataset/night_r186.sh`: `sfm_colmap.py --pairs arcore --retrieval 20 --stage {extract, match, map}` five times
+  (control; `--enhance clahe`; peak threshold 0.002 instead of 0.00667; both; `level_clahe` + peak), then
+  `dataset/sfm_probe_r186.py`
+- **Goal:** does SIFT place more of a low-texture recording without ALIKED's unclear licence (OD-17)? Judged by the frames whose
+  rotation the gyroscope confirms (frame score <= 2 deg, `gyro_check.py`), not by placed frames: measured before this run on
+  the same keyframes, R-135's SIFT model places 409 (45.7 %), 337 of them gyro-confirmed (37.7 %); R-145's ALIKED model places
+  761 (85.1 %), 472 confirmed (52.8 %). The gyro checks rotation within 1 s only, not position or scale.
+- **Start → end:** 2026-12-01 20:27:49 → 21:26:15 (58.4 min); per variant extract + match + map: control stopped after 33 s,
+  clahe 483 s, peak 512 s, clahe + peak 1274 s, level_clahe + peak 1084 s (unit tests and a browser ran at the same time)
+- **Errors during the run:**
+  1. 20:28:21 control, matching: COLMAP aborts, `essential_matrix.cc:252] Check failed: cam_rays1_with_jac.size() >= kMinNumSamples
+     (4 vs. 5)` (11564 of 11864 pairs done) → cause: a pair with almost no matches in the essential-matrix refinement → fix:
+     `colmap_match` in `sfm_colmap.py` starts the matcher again, finished pairs are kept (102f858; resolved, tested with a fake COLMAP).
+     The control was not repeated: the same keyframes and settings gave 409 placed twice before (R-135, R-142).
+- **Result:** (gyro-confirmed = frame score <= 2 deg; 894 keyframes)
+
+  | Variant | Placed | Gyro-confirmed | Pair error median / p90 | 3D obs per camera |
+  |---|---|---|---|---|
+  | SIFT, R-135's model | 409 (45.7 %) | 337 (37.7 %) | 0.43 / 6.4 deg | 74 |
+  | ALIKED, R-145's model | 761 (85.1 %) | 472 (52.8 %) | 1.04 / 14.7 deg | 61 |
+  | `--enhance clahe` | 235 (26.3 %) | 218 (24.4 %) | 0.45 / 2.4 deg | 93 |
+  | peak 0.002 | 536 (60.0 %) | 413 (46.2 %) | 0.63 / 6.3 deg | 57 |
+  | clahe + peak 0.002 | 779 (87.1 %) | 616 (68.9 %) | 0.79 / 6.7 deg | 46 |
+  | **level_clahe + peak 0.002** | **801 (89.6 %)** | **650 (72.7 %)** | 0.72 / 6.3 deg | 55 |
+
+  CLAHE alone is worse (ten components, the largest 235 frames); with the lower threshold the model is nearly one piece (801 / 8 / 4).
+  Only rotations within 1 s are checked: position and scale are not, 151 placed frames are not confirmed, and it is one recording.
+- **Verdict:** inconclusive. First written (2026-12-01 21:27) as "kept, better than ALIKED"; **withdrawn at 22:05**: the gyro check only
+  looks 1 s ahead. The level_clahe + peak model is globally wrong (gravity tilt median 39 deg, p90 164 deg, i.e. parts upside
+  down; gyro over 15 s 136 deg off). Its image matches are good (R-191), its camera model is not. `--weak_sift` stays off; its choice by the
+  1 s check is not reliable.
+
+### R-187 · 2026-12-01 · newRoomAttemptSadness under simulated light, SfM only (lighting test)
+
+- **Who / machine:** Tayyab (agent; "start 1-8", item 6) · RTX 3070 PC (in use for other things)
+- **Branch / commit:** `feature/robust-capture` (`relight.py`, new)
+- **Dataset:** newRoomAttemptSadness, the 1005 keyframes of R-136 / R-142 (`work_e1vis`); copies and results on C: in
+  `dataset/relight_r187/` (the room itself is on G:, 10.9 GB free)
+- **Command(s):** `dataset/night_r187.sh` (after R-186): `relight.py --mode dim | jumps | cast | blown` (dim: -2.5 stops with noise;
+  jumps: +-1.25 stops every 8 s and -2 stops in the second half; cast: warm - cold every 20 s; blown: +1.75 stops every other
+  6 s), then `sfm_colmap.py --pairs arcore --retrieval 20 --stage {extract, match, map}` on a control (original images) and the
+  four copies, and on dim / jumps again with SIFT peak threshold 0.002; `sfm_probe_r186.py`, `sfm_compare.py` against R-136
+- **Goal:** what does changing light do to the cameras? No recording we have is dark or overexposed (quality.csv of four
+  recordings, 2026-12-01: no frame under the app's "too dark" limit of 35). A simulation: no longer exposure, no shadows, no
+  lamp glare; it does not replace a dim recording.
+- **Start → end:** 2026-12-01 21:26:24 → 21:40 paused → ended 23:45
+- **Errors during the run:**
+  0. 23:45 the suspended control was ended and the queue restarted (`dataset/night_r188c.sh`: R-188, R-190, then R-187 with the five
+     base cases, without the peak-threshold cases); checked with `camdiag_r191.py` (gravity, gyro to 15 s, loops), not the 1 s check
+  1. 21:40 paused, resume time still open on 2026-12-01 22:05 (Tayyab: "pause current runs"): control, mapping; `colmap.exe` and its Python process suspended, not killed
+     (`dataset/pause_runs.py`); times of this run include the pause
+- **Result:** none
+- **Verdict:** stopped in the control; no lighting case was run
+
+### R-188 · 2026-12-01 · newRoomAttemptSadness: the merged code from the raw video, everything new switched on (`auto7`)
+
+- **Who / machine:** Tayyab (agent; "start 1-8", item 8) · RTX 3070 PC (in use for other things)
+- **Branch / commit:** `feature/robust-capture` @ eb9c73a or later
+- **Dataset:** newRoomAttemptSadness; the work folders are junctions to `dataset/r188/` on C:
+- **Command(s):** `dataset/night_r188.sh`: `scripts/run_full.sh dataset/newRoomAttemptSadness auto7 -- --auto --weak_sift
+  --recorded_exposure --split offpath_test_auto1.txt`, `eval_align.py`, `tape_check.py`
+- **Goal:** nothing got worse on a good room: R-136 25.33 dB on the same held-out frames, tape -1.86 %. Also the first run of the
+  merged code from a raw video (STATUS: not done since the merge of 2026-12-01). The room has no `camera.csv`, so the recorded
+  exposure cannot change it; `--weak_sift` only acts when normal SfM does not place the recording.
+- **Start → end:** 2026-12-01 23:45:07 → 2026-12-02 00:10:11 (select 2.45 min; R-192 ran at the same time on 3 threads)
+- **Errors during the run:**
+  1. 00:10:11 sfm, `model_converter`: CalledProcessError, exit 1 → cause: at the moment the run was stopped, most likely the stop itself (not verified)
+- **Result:** no model; capture check passed, SfM mapping placed 1005 of 1005
+- **Verdict:** stopped by Tayyab ("ok stop"); resume with `--from sfm`
+- **Resumed:** 2026-12-02 00:50:40 at `sfm` (`dataset/night_r188d.sh`, commit aaa4b70; Tayyab: "ok resume ... you have the entire night"); two CPU agents
+  (R-193, R-194) run at the same time, so its stage times are not comparable. The verdict above is of the stopped part.
+- **Result of the resumed run:** exit 0, 2026-12-02 00:50:40 → 02:43:12 (112.5 min; evaluation and tape to 02:52:49). Stage minutes: select 2.45 (first part), sfm
+  21.93, densify 2.09, prior 2.16, init 19.38, train 39.86, ply 1.11; layout 6.1, sem2d 15.3, sem3d 0.4, verify 0.3, sem3d2 0.3, mesh 0.7, meshlabels 1.8,
+  web 0.1, webc 0.8. CPU agents ran at the same time. Held-out, same 62 frames as R-136: raw 24.55 (24.61), aligned 25.44 (25.34); SSIM 0.8165 / 0.8351; test
+  camera correction 0.14 deg median. Room 6.576 x 4.371 m (tape -1.85 %; R-136 -1.86 %), closed, height 2.771 m (2.811). `quality.json`: scale ok, no
+  warnings. Started at aaa4b70: the camera check of 31b67d9 was not part of it.
+- **Found:** the layout has a 4 cm "wall 4" at a corner (corner angles 57.5 and 31.7 deg): a remnant that a filter should drop.
+- **Clean test of R-195's `wall_refine.py` (a model its rules never saw):** room length 6.576 → 6.647 m (tape -1.85 → -0.79 %), width 4.371 → 4.411: only two of
+  five walls moved, because moving the other two would turn the 4 cm remnant inside out. Worse than R-195's -0.06 % on the layouts it was chosen on.
+- **Verdict of the resumed run:** kept.
+
+### R-189 · 2026-12-01 · scan_009: `--auto --weak_sift` from the raw video (`auto8`)
+
+- **Who / machine:** Tayyab (agent; item 5) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` @ eb9c73a or later
+- **Dataset:** scan_009_057ed3beb4fc, raw video, R-128's split
+- **Command(s):** `dataset/night_r188.sh`: `scripts/run_full.sh dataset/scan_009_057ed3beb4fc auto8 -- --auto --weak_sift --split
+  s10_test.txt`, `eval_align.py`
+- **Goal:** the low-texture recording without ALIKED, end to end: R-135 (SIFT) 23.07, R-145 (ALIKED) 25.68 on the 61 common frames
+- **Start → end:** not run
+- **Errors during the run:** none (not run)
+- **Result:** none
+- **Verdict:** cancelled 2026-12-01 23:45 before it started: its choice between two SfM solutions uses the 1 s gyro check that R-191 showed to
+  be unreliable (the agent's recommendation; Tayyab: "ok resume")
+
+### R-190 · 2026-12-01 · scan_009: training with the recorded exposure times on R-145's cameras (`auto9`)
+
+- **Who / machine:** Tayyab (agent; item 7) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` @ eb9c73a or later
+- **Dataset:** scan_009_057ed3beb4fc; cameras, priors and start cloud copied from R-145 (`work_auto4_sfm`)
+- **Command(s):** `dataset/night_r188.sh`: `blur_motion.py --exposure 0.01999 --per_frame_exposure`, then `run_full.sh ... auto9 --from
+  train -- --auto --recorded_exposure` (`SEMANTICS=0`), `eval_align.py`
+- **Goal:** only the exposure differs from R-145 (25.68): the phone's recorded times (median 20.0 ms) instead of 1/45 s for every frame
+- **Start → end:** not run
+- **Errors during the run:**
+- **Result:** none
+- **Verdict:** not started (stopped by Tayyab)
+
+### R-191 · 2026-12-01 · scan_009: gravity and gyro-gated pairs in the global mapper, on R-186's level_clahe + peak matches (CPU)
+
+- **Who / machine:** Tayyab (agent; after Tayyab's look at R-145: duplicated walls / doors) · RTX 3070 PC, CPU (the GPU runs are paused)
+- **Branch / commit:** `feature/robust-capture`, `dataset/r191_gravity.py`
+- **Dataset:** scan_009_057ed3beb4fc, database of `work_lt_levelpeak`
+- **Command(s):** `python dataset/r191_gravity.py`; checked with a camera diagnosis (loops, gravity, gyro over 1 / 5 / 15 s)
+- **Goal:** measured before this run: R-186's level_clahe + peak model is locally good but globally wrong (gravity tilt median 39 deg, p90
+  164 deg; gyro over 15 s 136 deg off): parts of it are upside down, which R-186's 1 s check cannot see. R-145's final cameras have the right
+  rotations (gravity 1.7 deg, gyro over 15 s 1.7 deg) but wrong positions (pairs over 15 s apart: 14.9 px median, 22 % under 4 px). Do
+  gravity (COLMAP `ra_use_gravity`) and rejecting pairs the gyro contradicts give both?
+- **Start → end:** 2026-12-01 about 21:47 → 21:55:27 (part 1), about 21:58 → 22:05:24 (part 2, `dataset/r191b_known_rot.py`); start
+  times from the files' times. Then stopped (Tayyab: "ok stop at next pause point").
+- **Errors during the run:** none; `known.db` lost 890 of 7439 pairs to the 12-inlier limit (rotation moved by the fit: p90 7.4 deg).
+- **Result:** 894 keyframes. Pairs = verified matches of R-186's database, checked against R-145's rotations (gyro in between):
+  inside the limit 99.5 % (under 2 s), 98.5 % (2 - 15 s), 97.9 % (15 - 60 s), 96.4 % (over 60 s); with a random rotation 27 - 53 %, so the test
+  separates but is not sharp for long pairs. COLMAP's own rotation averaging marks 1356 of 7374 pairs as wrong (gated + gravity).
+
+  | Model | Frames | Gravity tilt median / p90 | Gyro over 15 s median / p90 | Pairs over 15 s (ALIKED's, independent) under 4 px |
+  |---|---|---|---|---|
+  | R-145 final (shown in the viewer) | 673 | 1.7 / 3.0 deg | 1.7 / 3.0 deg | 36 % of the placed (median 6.6 px); R-186's pairs 22 % (14.9 px) |
+  | R-186 level_clahe + peak | 801 | 39 / 164 | 136 / 180 | 79 % |
+  | + gravity | 414 + 236 + 99 + ... | 1.4 / 3.7 (largest) | 3.7 / 29 | 73 % |
+  | gated pairs, no gravity | 801 | 40 / 122 | 117 / 155 | 77 % |
+  | gated + gravity, piece 1 | 414 | 1.2 / 3.5 | 6.1 / 30 | 78 % |
+  | gated + gravity, piece 2 | 236 | 1.5 / 4.4 | 2.4 / 8.1 | 95 % |
+  | gated + gravity, piece 3 | 99 | 1.8 / 4.4 | 9.7 / 12 | none |
+  | known rotations written into the pairs + gravity | 367 + 217 + 79 + 17 + ... | not measured | not measured | not measured |
+
+  Also measured on the held-out scores (`eval_r145.csv`, `eval_r136.csv`): the alignment of the test camera moves it 1.21 deg
+  (p90 9.8 deg) on scan_009 and adds 4.0 dB (21.07 → 25.10 on 69 frames); on newRoom 0.15 deg and 0.7 dB. The 25.68 of R-145 therefore
+  hides misplaced cameras; the raw score should be reported next to it.
+- **Verdict:** inconclusive. R-145's rotations are right and its positions wrong (the same place at different times is off by 6.6 - 14.9 px):
+  the cause of the duplicated walls and doors. Not tried: positions solved with R-145's rotations held and R-186's pairs as loops.
+
+### R-192 · 2026-12-01 · scan_009 cameras: rotations corrected at revisited places, then positions (CPU)
+
+- **Who / machine:** Tayyab (agent; "ok resume") · RTX 3070 PC, CPU with 3 threads (R-188 on the GPU)
+- **Branch / commit:** `feature/robust-capture`, `dataset/r192_loops.py`
+- **Dataset:** scan_009_057ed3beb4fc, R-191's gated pairs of R-186's level_clahe + peak matches; start rotations: R-145
+- **Command(s):** `python dataset/r192_loops.py`, then `camdiag_r191.py` with ALIKED's matches (R-145's database, not used here)
+- **Goal:** `rot_sfm.py` integrates the gyro once over 188 s and never corrects it at revisited places (its direction residual p90 is 47 deg in
+  R-145). Rotation averaging over gyro steps + loop pairs + gravity, then positions. Better than R-145 (pairs over 15 s apart on ALIKED's
+  matches: median 6.6 px, 36 % under 4 px) before anything is trained. Also fixes part 2 of R-191, whose robust loss also acted on the prior.
+- **Start → end:** 2026-12-01 about 23:47 → 2026-12-02 about 00:08 (start from file times)
+- **Errors during the run:**
+  1. `r192c_mapper.py` stopped at `project.ini` in the output folder (FileNotFoundError) before its stricter variant: that variant was not run
+- **Result:** 1043 loop rotations. Heading does not drift (yaw median about 0 for every place pair). Tilt error, which gravity fixes: 0.5 - 2.2 deg
+  for 0 - 20 s with 170 / 180 s, 60 / 70 with 170, 90 with 140; 2.5 - 8.8 deg for nearly all pairs with 110 s or 150 s: most likely look-alike
+  places matched to each other. 9 clean place pairs kept (10 s bins; chosen on the same matches), 1020 image pairs removed. On ALIKED's
+  matches over 15 s apart between clean places (553 pairs):
+
+  | Model | Frames | Error median | Under 4 px (of placed / of all) | Gravity tilt median | Gyro over 15 s median / p90 |
+  |---|---|---|---|---|---|
+  | R-145 (ALIKED is its own input) | 673 | 7.1 px | 42 / 33 % | 1.7 deg | 1.7 / 3.0 deg |
+  | own positions, tight / mid accelerometer | 894 | 9.0 / 5.2 px | 36 / 46 % of all | 0.8 deg | 0.9 / 1.7 deg |
+  | R-191 gated + gravity, piece 1 | 414 | 1.0 px | 93 / 63 % | 1.2 deg | 6.1 / 29.6 deg |
+  | clean pairs + gravity, piece 0 | 141 | 1.0 px | 100 / 51 % | 0.8 deg | 2.2 / 17.5 deg |
+  | clean pairs + gravity, piece 1 | 84 | 1.5 px | 97 / 31 % | 0.6 deg | 0.9 / 1.0 deg |
+  | clean pairs + gravity, piece 2 | 191 | 0.9 px | 89 / 7 % | 1.2 deg | 2.9 / 9.9 deg |
+
+  The clean SfM is eight pieces of 29 - 191 frames (757 of 894); they are not joined. R-191's figures for pairs over 15 s include the look-alike
+  places, so its "22 % / 36 %" for R-145 is too pessimistic; the clean value is 42 %. A pair error cannot see scale.
+- **Correction 2026-12-02 (R-193):** the pairs at 110 / 150 s are real revisits, not look-alike places; the "clean" figures below / above are a selection.
+- **Verdict:** inconclusive, stopped by Tayyab. Next: join the pieces with the gyro, gravity and accelerometer between them; nothing trained.
+
+### R-193 · 2026-12-02 · scan_009: one metric camera model from the clean pieces of R-192 (CPU)
+
+- **Who / machine:** Tayyab (subagent; "create other agents if needed") · RTX 3070 PC, CPU, 3 threads
+- **Branch / commit:** `feature/robust-capture`, `dataset/r193_*.py`
+- **Goal:** pieces, gyro, accelerometer, ARCore segments and clean loops in one model; judged by gravity, gyro to 15 s, held-out loops, scale
+- **Start → end:** 2026-12-02 00:51 → about 02:28 (97 min; 3 threads, briefly more)
+- **Errors during the run:** (subagent's list) KLT array layout, GP stopping at once, MemoryError in s3, s7 rescaling the model to 0.58 (killed, scale held):
+  all worked around in its own scripts. An intermediate model had every loop at 1 px and metre-sized jumps: loop error cannot see them.
+- **Result:** `dataset/scan_009_057ed3beb4fc/work_r193/sfm_well` (A: SIFT + KLT + IMU, 705 frames), `sfm_all` (894, 189 weak), `sfm_b_well` (with ALIKED).
+  Visual-inertial BA in `dataset/r193_lib.py`: rolling shutter, pre-integrated gyro + accelerometer between all keyframes, bias knots, IMU-camera
+  rotation, lever arm, time offset, intrinsics. Checked by the coordinating agent: `camera_check.py` confirms 705 of 705 (893 of 894); the top view
+  shows one room instead of R-145's overlapping parts. The rest is the subagent's measurement.
+
+  | Check (true frame times) | R-145 (673) | A (705) |
+  |---|---|---|
+  | ALIKED pairs >= 15 s, all 1034 (independent of A): median, < 4 px of placed / of all | 6.57 px, 36.5 / 28.2 % | 1.56 px, 91.0 / 87.5 % |
+  | own held-out pairs >= 15 s, the 204 R-192 removed as look-alike | 25.9 px, 11.4 % | 1.20 px, 96.0 % |
+  | gravity tilt median / p90 | 1.72 / 3.22 deg | 0.95 / 2.28 deg |
+  | gyro 15 s / 60 s median | 1.86 / 2.56 deg | 0.82 / 1.04 deg |
+  | accelerometer, 3 s windows: correlation, m per unit | 0.78, 0.49 | 0.98, 1.04 (part of the BA, not independent) |
+
+  - **R-192 was wrong:** the pairs at 110 / 150 s are real revisits (same AC, curtain, socket in the images); R-145's 42 % "clean" value used that filter.
+  - **True frame times are in the mp4** (stream 1, field 2.5): frames.json `pts` differs by -89 ms on scan_009, -62 ms on newRoom. Rolling shutter runs along
+    the rows, 19 ms (R-087's probe said columns).
+  - Scale trusted to about 20 % only (accelerometer 1.02, ARCore where it fits 1.19; local minima; partly by construction). 36 - 52 s (77 frames) rests on
+    the IMU. Hand-driven on this one recording: no pipeline stage yet. `meta.npy` came from a throwaway script.
+- **Verdict:** kept; training: R-199.
+
+### R-194 · 2026-12-02 · Metric scale: where its error comes from, repeatability over existing models (CPU)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
+- **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/scale_check_metric.py` (new)
+- **Goal:** a repeatable scale from the recording alone; the tape is looked at once, at the end
+- **Start → end:** 2026-12-02 about 00:51 → 01:23 (32 min, 2 threads, next to R-188)
+- **Errors during the run:** none reported
+- **Result:** checked by the coordinating agent: the 20 tests pass; R-142's artefact reproduced with other code (one fit 0.228 m median, trimmed
+  0.5 cm; `sfm_compare.py`'s new robust fit 0.64 cm, 982 of 1005 cameras). The rest is the agent's measurement (`dataset/scale_r194/`).
+  - **Scale:** six sources (Sim3, 10 s windows, ARCore stretches, ARCore points, ARCore depth, accelerometer) on 12 newRoom and 3 bedroom
+    models: combined factor 0.994 - 1.005, sigma about 0.6 %, verdict "ok, no correction is justified" on all. Implied size over the 8 sound
+    newRoom runs: current method 0.09 % std / 0.30 % range (camera Sim3) or 0.26 / 0.82 (local), combined 0.18 / 0.54 or 0.17 / 0.46: no clear
+    gain. scan_009 and scan_3028: scale unknown to worse than 5 %. About 25 variants looked at, chosen on repeatability.
+  - **Tape (6.700 m, at the end):** layout 6.553 - 6.617 (-2.2 to -1.2 %); SfM-point walls on 7 sound runs 6.686 m on average (-0.21 %, std
+    0.34 %); with the combined factor -0.19 %, std 0.52 %.
+  - **Layout:** same cameras, different layouts differ by 0.9 %. Of 24 long walls 23 have their SfM points 1 - 10 cm behind the layout plane
+    (bedroom too). Expected minus median depth 1 - 9 cm towards the camera on auto1 / auto5, none on v9e2e.
+  - **Artefacts in the records:** P&S 4.15 / 4.16 (0.981 / 0.973 / 0.953 → 0.999 / 0.998 / 1.006 with a robust fit), R-142's 0.23 m, R-141's medians
+    (0.245 / 0.690 → 0.038 / 1.033; bedroom 0.138 / 0.337 → 0.038 / 0.189 m: ARCore is close most of the time and jumps 1.17 m at 53.9 s).
+  - **Clock:** ARCore's pose belongs to PTS + 62 ms on newRoom (ARCore and gyro agree), 42 - 48 ms on the bedroom; effect on the scale <= 0.1 %, on
+    keyframe choice and blur terms not measured.
+  - Not verified: absolute scale beyond one taped room; what a median depth in `layout.py` does.
+- **Verdict:** kept: no scale correction; `scale_check_metric.py` as a check. Next: wall positions (R-195).
+
+### R-195 · 2026-12-02 · Wall positions from SfM points and Gaussian centres (`wall_refine.py`)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
+- **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/wall_refine.py` (new), `dataset/r195_*.py`
+- **Goal:** the walls of a finished layout moved to the true surface; judged by repeatability over runs and layouts, tape once at the end
+- **Start → end:** 2026-12-02 about 01:25 → 01:58 (33 min, 2 threads, next to R-188)
+- **Errors during the run:** none reported
+- **Result:** the subagent's measurements; the coordinating agent ran its 29 tests (pass).
+  - **Cause (corrects R-194):** the splat surface of plain walls bulges into the room: 1 cm off within 15 cm of texture, 5 - 10 cm at 0.8 - 1.5 m, up
+    to 10 - 20 cm beyond (expected depth is secondary). R-194's "Gaussian-centre walls" are no valid evidence (hidden Gaussians, door leaves).
+  - **Method:** SfM points above 1.2 m near the layout's wall decide the offset (nearest strong peak), the model's surface at the same cells must
+    agree within 3 cm; offset only; a wall without good evidence stays, with the reason.
+  - **newRoom, 8 layouts, 4 SfM runs:** length 6.553 - 6.675 → 6.673 - 6.717 m (tape 6.700), width 4.358 - 4.429 → 4.435 - 4.458. Wall 3 gets worse
+    (0.77 → 1.16 cm std). Height does not improve. The rules were chosen on these same layouts (60 settings, by their spread, not by the tape).
+  - **Bedroom:** two walls per run move (-7.2 / -6.6 cm agree between runs); not taped. scan_3028, scan_009: nothing moves. 54 layouts, no crash.
+  - Labels follow the rendered surface: the refined layout is for numbers (dimensions, areas, plan), not for `semantic3d.py` / `mesh_labels.py`.
+- **Verdict:** kept, not called by the pipeline yet; a second taped room is needed before it is on by default. Next: the bulge itself (R-198).
+
+### R-196 / R-197 · 2026-12-02 · newRoomAttemptSadness: training without camera refinement; with clock-corrected blur velocities
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` @ 31b67d9; `dataset/r196_train.py`, `dataset/night_r196.sh`
+- **Dataset:** R-188's cameras, priors, split and start cloud (`work_auto7_sfm`)
+- **Command(s):** `r196_train.py nopose` (R-196: no `--pose_opt`), `r196_train.py clock` (R-197: `blur_motion.py` reads every ARCore pose 64 ms
+  later, the offset of R-194, measured again on these cameras: 64 ms, residual 0.13 deg), `eval_align.py`, `layout.py`
+- **Goal:** raw (unaligned) held-out PSNR / SSIM against R-188: the automatic recipe lost 0.55 dB raw against v9 (R-136 24.61, v9_e2e 25.16; other
+  differences too), and the gap between raw and aligned is 0.7 dB. One difference at a time. One run each: no repeat to measure the noise.
+- **Start → end:** R-196 2026-12-02 03:42:19 → 04:13:34; R-197 04:26:28 → 04:58:35 (evaluation and layout after each)
+- **Errors during the run:** none
+- **Result:** same 62 held-out frames as R-188. R-196 (no `--pose_opt`): raw 25.36 (R-188 24.55; 54 of 62 frames better), aligned 25.55 (25.44), SSIM
+  0.834 / 0.836 (0.817 / 0.835); layout 6.577 x 4.377 m, 2.788 m. R-197 (blur velocities at +64 ms): raw 24.53, aligned 25.41, SSIM 0.818 / 0.836; layout
+  6.603 x 4.367 m plus a false third dimension 4.727 m. One run each, no repeat.
+- **Verdict:** R-196 kept as evidence: `--pose_opt` (R-120, chosen on scan_009 with the sensor chain) costs 0.8 dB raw where SfM cameras are good; whether `--auto` should drop it for the normal route is Tayyab's decision (OD-23). R-197 rejected.
+
+### R-198 · 2026-12-02 · Plain walls bulge into the room: the depth priors, corrected by planes known before training (CPU part)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
+- **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/plane_consistency.py` (new), `dataset/r198_*.py`
+- **Goal:** verify the cause of R-195's bulge; correct the priors only where SfM supports a plane; judged on held-out SfM points and by eye
+- **Start → end:** 2026-12-02 about 02:00 → 05:15 (stopped by the usage limit), resumed 20:30 → 20:33
+- **Errors during the run:** 05:15 the subagent stopped on the usage limit ("monthly spend limit"); resumed at 20:30, no work lost
+- **Result:** subagent's measurements; the coordinating agent ran the 16 tests (pass) and read `dataset/r198_train.py`.
+  - **Cause:** the per-frame DA3 priors are 5 - 17 cm off the SfM wall planes on plain walls; far from texture (0.8 - 1.5 m) the rendered surface and the
+    fused prior are off in the same direction on 5 of 5 walls (newRoom wall 1: per cell |render - prior| median 1.4 cm). Near texture the photometric
+    loss wins. Frames disagree: per-cell spread 3 - 17 cm. Verified as a contributor; its share of the bulge needs the training.
+  - **`plane_consistency.py`:** planes from SfM points only (floor / ceiling levels, walls in three passes, gravity prior, uncertainty); per-cell and
+    per-pixel gates (relief, points in front / behind, rays through doorways, connectivity, >= 2.2 m2, view angle, trend); untouched pixels bit-identical.
+  - **Held-out SfM points (30 %, fixed first), changed pixels, median old → new cm:** newRoom walls 3.0 / 11.3 / 11.8 → 0.6 / 1.5 / 1.4 (near / mid / far
+    from texture; 257 / 24 / 9 points), floor 1.7 → 0.6; bedroom wall 1.0 → 0.3, floor 1.8 → 1.1. Worse by > 3 cm: 0.4 / 0.2 % of changed pixels.
+    Changed: 26.7 % (newRoom), 15.0 % (bedroom), 0 % (scan_009). Ceiling never supported, never changed.
+  - **Risks:** a step at the border of corrected pieces (median 7.8 cm on newRoom); framed pictures flattened 2 - 4 cm (about 20 % of checked pieces);
+    0 of 40 checked pieces on a wrong surface. Rules were added after looking at the same recordings' sheets, not at the reported numbers or the tape.
+- **Verdict:** kept as a module, off by default; training R-221.
+
+### R-199 · 2026-12-02 · scan_009: training on R-193's cameras (`auto10`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture`; `dataset/night_r199.sh`
+- **Dataset:** scan_009_057ed3beb4fc; cameras A (SIFT + KLT + IMU, no ALIKED), 701 frames after the export, 57 of R-128's 69 held-out frames present
+- **Command(s):** `sfm_colmap.py --stage undistort / export --sim3 none`, `run_full.sh ... auto10 --from export -- --auto --split s10_test.txt`, `eval_align.py`
+- **Goal:** raw and aligned held-out PSNR on the frames shared with R-145 / R-128 (raw 21.3), and the look: duplicated walls gone?
+- **Start → end:** 2026-12-02 02:53:02 → 03:36:54 (43.9 min), eval to 03:42:19
+- **Errors during the run:** none
+- **Result:** `gs_auto10`, 701 frames trained (route "sensor path" by the analyzer but `--from export`: the sensor chain did not run). Held-out
+  (57 of R-128's 69 frames are in the model): raw 22.99, aligned 25.72, SSIM 0.880 / 0.916, correction 0.53 deg. On the 56 frames shared with R-145 and
+  R-128: raw 22.91 / 21.02 / 20.77, aligned 25.68 / 25.44 / 23.98. Layout: closed, 3.81 x 2.69 m, height 2.73 m (warning: ceiling taken as the strongest
+  candidate). `quality.json`: doubtful (15 % of the cameras agree with ARCore: ARCore tracked a quarter of this walk). Scale from the accelerometer, ~20 %.
+  Not yet looked at in the viewer.
+- **Verdict:** kept: the best scan_009 model so far by every measure; its cameras were made by hand (R-193), R-200 is the pipeline version.
+
+### R-200 · 2026-12-02 · The visual-inertial cameras of R-193 as an unattended stage (`vi_path.py`, `frame_times.py`)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 3 threads
+- **Branch / commit:** `feature/robust-capture`, new files only
+- **Goal:** no hand-set factors; scan_009 again, newRoom (also with stretches of matches removed), bedroom, scan_3028; scale checked on newRoom
+- **Start → end:** 2026-12-02 about 02:35 → 05:15 (stopped by the usage limit), 20:30 → about 21:40
+- **Errors during the run:** development runs counted by the subagent: scan_009 three (one stopped: its first join shrank components), newRoom blind four
+  (focal length sent to 1.5, then to 9223 on a 180 deg axis candidate: fixed with bounds and choice by starting cost; one stopped for a stale KLT cache).
+- **Result:** new `frame_times.py`, `vi_path.py`, `vi_ba.py`, `vi_init.py`, `vi_tracks.py`, 21 tests (pass here). Unattended, identical settings:
+  scan_009 (full database of R-186): 796 of 894 placed, camera_check 794 confirmed (coordinator's check: gyro 15 s 0.51 deg, tilt 0.93 deg), 2.6 cm
+  median from R-193's hand-made cameras, scale 0.982 of them (starts agree, uncertainty 2.5 %), 13 min. newRoom: 992 of 1005, 1.0 cm from SfM (robust),
+  accelerometer scale 0.9 % small against the ARCore-scaled SfM, 38 min. newRoom with 85 s of matches removed: seen frames 0.8 cm; scale 1.3 % off
+  (claimed 0.8 %). IMU alone over a gap: ~3 cm at 10 s, 13.5 cm median at 25 s, 82 cm at 50 s; frames > 2 s from image support are left out.
+  sensor_path.py's scan_009 cameras are 0.69 m (median) from R-193. Frame times: pts are 45 - 86 ms early on all four recordings; rolling shutter along
+  rows, ~19.3 ms, on scan_009 and newRoom. Not run: bedroom, scan_009 from the plain SIFT database; scan_3028 has no database.
+- **Verdict:** kept; wired into `run_v8.py` as `--vi_path` (sensor route only, sensor_path.py as fallback), off by default; end to end: R-222.
+
+### R-220 · 2026-12-02 · roomAttemptSadness2: camera refinement in training or not, second room for OD-23
+
+- **Who / machine:** Tayyab (agent; "ok resume", 2026-12-02 20:29) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` @ 8e2efbd; `dataset/r201_train.py`, `dataset/night_r201.sh`
+- **Dataset:** roomAttemptSadness2, R-134's cameras, priors, start cloud; held-out split by `make_split.py` (6 x 3 s, new: R-134 had none)
+- **Command(s):** `r201_train.py nopose`, `r201_train.py pose` (only `--pose_opt` differs), then `eval_align.py` on both
+- **Goal:** does R-196's +0.8 dB raw without `--pose_opt` hold on another room? One run per arm.
+- **Start → end:** 2026-12-02 about 20:33 → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-221 · 2026-12-02 · newRoomAttemptSadness: R-196's recipe (no `--pose_opt`) with R-198's plane-corrected priors (`planes_nopose`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture`; `dataset/r198_train.py planes_nopose`, `dataset/night_r198t.sh`
+- **Dataset:** R-188's cameras, start cloud, split; priors `dataset/plane_r198/auto7_all/priors` (all SfM points)
+- **Goal:** against R-196 (raw 25.36): flatter walls (rendered offset far from texture, R-188 +6.4 cm), raw PSNR not worse by more than ~0.3 dB, seams?
+- **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+### R-166 · 2026-12-01 · Viewer level of detail (Spark `lod`): frame time, load time and image difference, LoD off against on
+- **Who / machine:** Zaid (agent) · Zaid's PC (Windows, no discrete GPU: headless Chrome on the Intel integrated GPU, ANGLE D3D11); the lab PC is only used if a GPU result is needed
+- **Branch / commit:** `feature/viewer-lod` (from `origin/master` 9e2b674), commits 5ef2838 ... bbe6000 (the viewer was rebuilt and restarted after each code change; the logs name the setting, not the commit); `next build` then `next start -p 4173`. The two pruned bundles were made on the lab PC (`~/zaid_compress`, RTX 4000 Ada, `bundle.sh` with `config.web.json`, `bundle.drop_fraction` 0.6 / 0.8, 19 s and 17 s) and copied down
+- **Dataset:** four published `.sog` v2 bundles copied into `prototype/web-ui/public/scans/` (gitignored): `b003_v2_sog_f00` (549,433 splats), `full_sog` (R-165, 666,974), `b007_v2_sog_f00` (1,832,293), `b008_v2_sog_f00` (2,505,576)
+- **Command(s):** `node scripts/viewer_perf.mjs "http://127.0.0.1:4173/viewer/run-<bundle>?lod=off&stats=1" <label>` and the same with `lod=on` and other budgets (`lodCount`, `lodScale`, `lodRender`); screenshots with `scripts/viewer_shots.mjs`
+- **Goal:** FR9 / NFR5 (adaptive splat budget; viewer FPS on a weak device): measure load time, frame time (idle, drag, hover) and the image difference with LoD off and on, and try budgets, to see whether LoD should be on by default and with which setting
+- **Start → end:** 2026-12-01 21:17 → 22:56 (Zaid's PC clock; many headless-Chrome runs of 40 - 60 s: the 35-run matrix, the variants, experiments 3 - 6 and the measuring checks, each listed in its log)
+- **Errors during the run** (in the order they happened; the times were not written down):
+  1. auto mode, first version (budget cut by a fixed 0.7 every 30 moving frames): drag median 50 - 66 ms and the splats drawn were still 1.5 M at the end of a 6 s drag (cut only after the drag) → cause: too slow a loop for a short drag (30 frames at 50 ms = 1.5 s per step) → fix: cut in proportion to the slowness (target / median, 0.5 - 0.9) every 12 frames, then steer the smallest splat size instead of the count (resolved: yes; commits d5afe33, 283b6c9)
+  2. auto mode with 1 knob at the 8 Mpx stress window: median 66 - 83 ms although the budget was at its minimum → cause: the cost is per pixel there, not per splat → fix: second knob, the render resolution, lowered only when the detail is at its minimum (resolved: yes; 70fd070; p95 at that window is still 130 - 170 ms, see result (f))
+  3. measuring check, first version: one distance per setting only → cause: my script pressed Escape between pairs and Escape stops measuring when no first point is pending; then `Input.dispatchKeyEvent` refused `text: "Escape"` ("Invalid 'text' parameter") → fix: no Escape between pairs, no text for named keys (resolved: yes)
+  4. **measuring under LoD gave other distances** (one pair 2.68 m against 2.18 m, two pairs without a hit) → cause: with LoD on, Spark raycasts against a separate subset of at most 25,000 LoD splats (`lodRaycast`, refreshed every 500 ms), not against the splats that are drawn → fix: `lodRaycast: 0` (picks come from the drawn splats): 10 of 12 pairs then agree with LoD off to 0 - 9 cm, two pairs still hit nothing (resolved: partly; see result (g))
+  5. tried `mesh.enableLod = false` while measuring to pick from every splat: no pair registered at all → cause not found (probably the full-detail array is not kept once the LoD tree exists) → removed again (resolved: no, abandoned)
+  6. `?stats=1` showed "drawn of total" with total = drawn under LoD (a mesh reports only what it draws) → total now read from `scan.json` (resolved: yes)
+  7. housekeeping: `next start` does not see bundles added later (as in R-155), so the server was restarted after copying the pruned bundles; `tsc` and `next build` rewrite the tracked file `prototype/web-ui/tsconfig.tsbuildinfo`: it was restored before each commit and is not part of any commit
+- **Result:** logs, screenshots and the shots for the image differences are in `D:/FYP/compression_experiments/v3/lod/` (outside the repo; `matrix_r166.log`, `variants_r166.log`, `exp3_*`, `exp4_*`, `exp5_*`, `exp6_*`, `measure4_r166.log`, `q_b008/`). Code: `prototype/web-ui/src/components/Viewer3D/lodConfig.ts`, `adaptiveBudget.ts` (+ `tests/adaptiveBudget.test.mjs`, 9 tests pass), `SplatCanvas.tsx`; scripts `scripts/viewer_perf.mjs` (prints the splats drawn, `PERF_SIZE` / `PERF_DPR`), `viewer_lod_quality.mjs`, `viewer_lod_compare.py`, `viewer_lod_measure.mjs`. All numbers: **Intel Iris Xe integrated GPU, headless Chrome (ANGLE D3D11), 1600 x 900 unless stated, a 6 s mouse drag, medians in ms.** Frame times sit on multiples of 16.7 ms (60 Hz): a difference of one step is within the noise; repeated runs (2) agreed except where stated. No phone, one room per image test.
+
+  **(a) The scans and what the viewer costs without LoD** (drag median / p95, load seconds): 2,505,576 splats 33.3 / 66.8, 2.3 s (idle and hover 16.7 - 25); 1,832,293 splats 33.2 / 66.7, 2.0 s; 666,974 splats 16.7 / 16.9, 1.8 s; 549,433 splats 16.7 / 17.0, 2.2 s. So on this GPU the viewer already holds about 30 FPS at 2.5 M splats and 60 FPS under 0.7 M; idle frames are one refresh at every size (nothing is re-sorted at rest), the cost shows while the camera moves.
+
+  **(b) Spark's LoD with the standard tree walk, budget sweep** (`lodSplatCount`; drag median / p95; load; 2 runs each; "default" = Spark's 2.5 M desktop budget):
+
+  | Scan | off | LoD default | 1.5 M | 1.0 M | 750 k | 500 k | 250 k |
+  |---|---|---|---|---|---|---|---|
+  | 2.5 M splats | 33.3 / 66.8 | 66.6 / 116.5 (1.70 M drawn) | 58.2 / 108.3 | 33.2 / 66.7 | 16.9 / 52.6 | 16.7 / 33.5 | 16.7 / 17.0 |
+  | 1.8 M splats | 33.2 / 66.7 | 50.0 / 108.2 (1.34 M drawn) | 50.0 / 100.3 | 33.5 / 83.2 | 17.2 / 66.7 | 16.7 / 49.8 | 16.7 / 17.0 |
+  | 0.67 M splats (1 run) | 16.7 / 16.9 | 16.7 / 33.3 | 16.7 / 33.3 | 16.7 / 33.5 | 16.7 / 33.3 | 16.7 / 17.8 | 16.7 / 16.9 |
+
+  Load time with LoD: 7.5 - 9.9 s on the two big scans (2.0 - 2.3 s without), 3.6 - 4.2 s on the small one (1.8 s): Spark builds the LoD tree in the browser. **A large budget makes the viewer slower than no LoD** (66.6 against 33.3 ms), and only about 0.75 M splats or fewer reach 60 FPS in drags.
+
+  **(c) Image difference against LoD off** (2.5 M scan, six fixed camera poses from the viewer's default camera: four turns of 90 degrees, 1.5 m forward and back; scene area 1400 x 630 px; mean over the poses; `viewer_lod_compare.py`; one of the six poses is nearly unaffected, 45 dB, so the means are not worst cases; the worst pose is in the third column):
+
+  | Setting | splats drawn (typical) | PSNR mean | SSIM mean | worst pose PSNR |
+  |---|---|---|---|---|
+  | standard walk, default | 1.3 - 2.0 M | 33.84 | 0.932 | 26.43 |
+  | standard walk 1.0 M | 1.0 M | 37.06 | 0.968 | 29.96 |
+  | standard walk 750 k / 500 k / 250 k | 0.75 / 0.5 / 0.25 M | 33.99 / 30.81 / 27.71 | 0.932 / 0.860 / 0.719 | 27.36 / 24.92 / 22.19 |
+  | dynamic walk 1.5 M | 1.5 M | 42.12 | 0.993 | 37.18 |
+  | dynamic walk 1.0 M | 1.0 M | 37.09 | 0.969 | 30.05 |
+  | dynamic walk 750 k / 500 k | 0.75 / 0.5 M | 34.01 / 30.83 | 0.933 / 0.862 | 27.36 / 24.97 |
+  | dynamic walk, smallest splat 3 px, budget 1.5 M or 3 M | 0.33 - 1.08 M by pose | 35.64 | 0.964 | 30.85 |
+  | dynamic walk, smallest splat 3 px, budget 1.0 M | 0.33 - 1.0 M | 35.36 | 0.961 | 29.99 |
+  | dynamic walk, smallest splat 5 px, budget 1.0 M | 0.15 - 0.62 M | 30.38 | 0.866 | 25.19 |
+  | offline pruning, 60 % dropped (1.0 M splats), LoD off | 1.0 M | **22.17** | **0.713** | 19.48 |
+  | offline pruning, 80 % dropped (0.5 M splats), LoD off | 0.5 M | **17.87** | **0.521** | 16.83 |
+
+  Same splat count: LoD at 1.0 M is 37 dB, deleting the least significant splats offline (R-149 / R-163 pruning, render-based significance, `webc` preset with `drop_fraction` 0.6 / 0.8) is 22 dB (the bundle step's own check on the 20 held-out views: 22.77 dB, SSIM 0.708 and 18.56 dB, SSIM 0.532). Pruning gives load 2.1 / 1.7 s and 14.2 / 7.3 MB splat files, but the picture is far worse: **offline pruning is rejected as a way to reach a small splat count.**
+
+  **(d) Other Spark settings at a 1.0 M budget** (standard walk unless stated; drag median / p95; PSNR against LoD off): smallest splat 2 px: 32.9 / 66.6, 37.04 dB (no change from 1 px); smallest splat 3 px: 16.8 / 50.2, 35.35 dB (673 k drawn); `lod: "quality"`: 33.4 / 83.3, 37.93 dB (+0.9 dB) but **50.0 s load** (rejected); `lodInflate`: 33.3 / 83.1, 37.07 dB (no effect); **dynamic tree walk: 16.7 / 50.1, 37.09 dB, the same picture in half the frame time.** Dynamic walk across budgets (1 run each, drag median / p95): 3 M (1.80 M drawn) 29.4 / 83.1; 1.5 M 16.9 / 66.9; 1.0 M 16.7 / 50.0; 750 k 16.7 / 33.3; 500 k 16.7 / 17.1. Dynamic walk with smallest splat 3 px, budget 3 M / 1.5 M / 1.0 M: 16.7 / 17.2, 16.7 / 17.3, 16.7 / 17.2 (0.69 - 0.76 M drawn at every budget: the pixel limit binds, not the count).
+
+  **(e) The finished `?lod=auto`** (dynamic walk; the smallest splat size is steered between 1 and 6 px from the frame times of moving frames, phones start at 3 px, desktops 1.5 px; below 1.0 M splats LoD is not used; the render resolution is lowered only at the minimum detail; commits 283b6c9, 70fd070): normal window, 2 runs each, drag median / p95, load: 2.5 M scan **16.7 / 33.5, 9.4 s** (off: 33.5 / 83.3, 2.6 s); 1.8 M scan **16.7 / 33.5, 8.7 s** (off: 33.3 / 66.7, 2.7 s); 0.67 M and 0.55 M scans: LoD stays off, 16.7 / 17.1 and 16.7 / 18.1, load 2.1 and 1.8 s (the same as off). Smallest splat size at the end of a drag: 2.4 - 5.9 px (2.5 M: 2.4 - 2.8 px, 1.8 M: 4.1 - 5.9 px; about 0.36 - 0.87 M drawn).
+
+  **(f) A weaker GPU, emulated by pixels** (window 2560 x 1440 at pixel ratio 1.5, 5.8 times the pixels of the normal one; it is not a phone): off 83.2 / 183.2 (2.5 M) and 100.0 / 200.1 (1.8 M); LoD with a fixed 3 px limit 66.8 / 199.9 and 99.7 / 283.2; auto with one knob (splat detail only) 66.5 / 249.8 and 83.4 / 300.2; **auto with the resolution knob 16.9 / 141.9 and 25.2 / 158.6** (2 runs; the first seconds of a drag stutter while it adapts: 35 of 140 frames over 50 ms). Experiment 5 at that window, fixed settings, drag median / p95: pixel ratio 1.5 / 1.0 / 0.75 / 0.5: off 83.1 / 183.3, 50.1 / 100.0, 50.0 / 83.3, 49.7 / 67.5; LoD (3 px, dynamic) 66.7 / 199.9, 33.2 / 83.0, **16.8 / 50.0, 16.7 / 33.5**. So splat count and resolution are separate limits: lowering the resolution alone stops at about 50 ms (the 2.5 M splats still have to be sorted), LoD alone does little at 8 Mpx, together they reach 60 FPS.
+
+  **(g) Does LoD change what the measuring tool reports?** (`viewer_lod_measure.mjs`: 12 fixed pairs of screen points, two camera directions, the viewer's own distance in m): LoD off, run twice: identical (0.0 cm). With Spark's default pick subset (25,000 splats) one pair moved by 50 cm (2.68 m against 2.18 m) and two pairs found nothing. With `lodRaycast: 0` (picks from the drawn splats, the committed code): dynamic 1.0 M and dynamic 3 px: 10 of 12 pairs agree with LoD off within 0 - 9 cm (the 9 cm one is 1.82 m against 1.91 m, 5 %), `auto` within 0 - 3 cm; **2 of 12 pairs hit nothing under LoD (not under off)**. So LoD makes measuring slightly less exact and can miss a point: this is why it is off by default, and a person measuring against tape (NFR6, 5 %) should do it with LoD off. Not measured: tape, a different scan, picking while the camera moves.
+
+  **(h) Not covered:** a phone or any real mid-range Android GPU (the only weak-GPU evidence is (f)), GPU memory, battery, a second room for the image differences, the hover readout and picking time under LoD, `.rad` files built in advance (Spark's streaming format; `build-lod` is a Rust tool from the Spark repository, not in the npm package, not tried), headed Chrome, a 120 Hz screen, a view that never settles.
+- **Verdict:** kept as an opt-in feature on `feature/viewer-lod` (default **off**, nothing changes for normal use; not merged, not pushed). Findings: (1) on this GPU LoD only pays off with the **dynamic tree walk** and a budget of about 0.75 M splats or a 3 px limit: then the 2.5 M and 1.8 M scans drag at 16.7 ms instead of 33 ms (p95 33 against 67 - 83 ms) at 34 - 36 dB against LoD off; (2) it costs 6 - 8 s of load on the big scans and nothing on small ones, so `auto` leaves scans under 1 M splats alone; (3) offline pruning to the same splat count is far worse (22 dB against 37 dB); (4) at high resolution the resolution is the second limit; (5) measuring under LoD is not exact (up to 9 cm, two misses in 12). Whether LoD (auto) becomes the default, for which devices (for example only phones), and whether measuring switches it off, is **not decided**: OD-22 in DECISIONS.md.
+
+### R-222 · 2026-12-02 · scan_009 from the raw video, pipeline only (`--auto --weak_sift --vi_path`, `auto11`)
+
+- **Who / machine:** Tayyab (agent; Tayyab asked whether R-199 was hand-made or pipeline) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` (with `--vi_path`); `dataset/night_r203.sh`
+- **Dataset:** scan_009_057ed3beb4fc, raw video, R-128's split
+- **Goal:** the pipeline alone against R-199 (hand-made cameras): raw 22.91 / aligned 25.68 on 56 frames, room height 2.73 m; camera_check
+- **Start → end:** (queued)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-223 · 2026-12-02 · `vi_path.py` unattended on the recordings R-200 did not reach (CPU)
+
+- **Who / machine:** Tayyab (subagent; "add more agents as needed") · RTX 3070 PC, CPU, 2 threads
+- **Goal:** bedroom against its SfM and scale; scan_009 from the plain SIFT database; newRoom with a second set of blind stretches. Settings as committed.
+- **Start → end:** 2026-12-02 about 22:10 → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-224 · 2026-12-02 · Layout: wall remnants at corners (`layout_clean.py`) and their effect on `wall_refine.py` (CPU)
+
+- **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
+- **Goal:** R-188's 4 cm wall blocked `wall_refine.py` (-0.79 % instead of about -0.1 %); a general cleaning rule, measured on all layouts
+- **Start → end:** 2026-12-02 about 22:10 → 22:20 (CPU, 2 threads)
+- **Errors during the run:** none reported
+- **Result:** subagent's measurements; the coordinator ran the tests (13 + wall_refine's 29, pass). Cause (R-146's `--debug` log): a 0.57 m
+  candidate surface at newRoom's corner near (-3.9, -2.2) passes every wall rule and, in the angular order, sits between the two real walls,
+  which then meet it instead of each other; its trim makes it 1.6 - 25 cm long. `layout_clean.py` drops a wall < 0.30 m and < 0.1 x its neighbours
+  whose ends are both measured corners (no openings) and joins the neighbours (move <= 0.30 m), or drops a step < 0.08 m between parallel walls.
+  60 layouts: 8 change. R-188 (never used to choose rules): wall_refine moves 4 of 4 walls instead of 2 of 5; length 6.576 → 6.685 m (tape -0.22 %,
+  without cleaning -0.79 %), width 4.371 → 4.440. v9planar: corner moved 20.8 cm, length unchanged after refine. scan_009 auto10: a 1.1 cm step and a
+  made-up 1.086 m dimension removed. Not changed (on purpose): longer slanted pieces with a free end at the same corner (R-136 / R-144 / auto1,
+  gs_clock, gs_nopose): these need area and height, which layout.json does not keep.
+- **Verdict:** kept; to be called in layout.py before `json.dump`, behind a switch (Tayyab decides the default).
+### R-201 · 2026-12-02 · Viewer `?lod=auto`: the stutter at the start of a drag (time-bounded decision windows)
+- **Who / machine:** Zaid (agent) · Zaid's PC (Windows, no discrete GPU: headless Chrome on the Intel integrated GPU, ANGLE D3D11, as R-166)
+- **Branch / commit:** `feature/lod-startup` (from `feature/viewer-lod` 067906a); baseline = 067906a unchanged, then the change (commit named below)
+- **Dataset:** the R-166 bundles in `prototype/web-ui/public/scans/` (gitignored): `b008_v2_sog_f00` (2,505,576 splats), `b007_v2_sog_f00` (1,832,293)
+- **Command(s):** `next build` then `next start -p 4173`; `PERF_SIZE=2560,1440 PERF_DPR=1.5 node scripts/viewer_perf.mjs "http://127.0.0.1:4173/viewer/run-<bundle>?lod=auto&stats=1" <label>` (the stress window of R-166 (f)); the normal window (no `PERF_*`) as a check that nothing got worse
+- **Goal:** R-166 left "the first seconds of a drag stutter while `auto` adapts" open (2.5 M scan at 2560 x 1440 @ 1.5: median 16.9 ms but p95 133 - 150 ms, 35 - 36 of about 140 frames over 50 ms). The controller decides every 12 *moving frames*, so at 150 ms per frame one decision takes about 1.8 s. Change tried: a decision window also closes after about 600 ms of moving frames (at least 3). Compared by frames over 50 ms and frames drawn in the 6 s drag, 2 runs each, before and after
+- **Start → end:** 20:56 → 21:12 (Zaid's PC clock; two `next build`s of about 1.5 min each, 4 baseline runs, 12 A/B runs of 40 - 60 s each; about 75 min with the code change and tests)
+- **Errors during the run:**
+  1. 21:00 baseline, unchanged code (067906a) at the stress window: much worse than R-166 (load 22 - 46 s against 9 s; 1.8 M scan drag median 100 ms against 17 - 33 ms; drawn 1.22 M at the minimum detail against 0.45 M) → cause: not found for certain; the PC was busier than in R-166 (CPU 38 % with VS Code, a Java process and a Chrome window open; Spark sorts splats on a CPU worker; "Balanced" power plan) → workaround: no comparison with R-166's absolute numbers; the change is switchable (`?lodWindowMs=0` = the old behaviour) so old and new were run alternately on one build (resolved: workaround)
+  2. 21:03 after the change, 2.5 M scan at the stress window: the single worst frame got longer (450 and 483 ms against 269 and 317 ms) → cause: not investigated; probably the resolution change (`setPixelRatio` + `setSize` reallocate the canvas) now happens earlier in the drag, together with the splat sort (resolved: no)
+- **Result:** the change is in `adaptiveBudget.ts` (`windowMs` 600, `minSamples` 3: a decision window also closes after 600 ms of moving frames), `lodConfig.ts` (`?lodWindowMs=`, 0 = frames only), `SplatCanvas.tsx` (passes it on); `tests/adaptiveBudget.test.mjs` 13 pass (9 before; one test now feeds 60 ms frames instead of 200 ms; 4 new). Logs and screenshots outside the repo (session scratch folder `lodstart`). Drag of 6 s, stress window 2560 x 1440 @ 1.5, `?lod=auto&stats=1`, 2 runs each (old = `lodWindowMs=0`, new = default), frames drawn / median ms / p95 ms / frames over 50 ms / worst frame ms:
+
+  | Scan | old | new |
+  |---|---|---|
+  | 2.5 M (b008) | 107, 111 / 33.4, 33.3 / 167, 167 / 39, 36 / 269, 317 | **149, 159 / 17.0, 17.1 / 134, 133 / 27, 27** / 450, 483 |
+  | 1.8 M (b007) | 67, 82 / 99.0, 48.5 / 183, 200 / 41, 38 / 266, 267 | **133, 137 / 18.9, 33.2 / 167, 167 / 26, 29** / 317, 300 |
+
+  Frames drawn in the same 6 s rise by 40 - 100 %, the frames over 50 ms fall by about a quarter to a third. Not solved: 26 - 29 frames over 50 ms (about one in five) and p95 still 133 - 167 ms, so the first seconds still stutter, only shorter; the worst single frame is not better. Normal 1600 x 900 window (2 runs each, both scans): old 281 - 299 frames and 6 - 10 over 50 ms, new 271 - 308 and 7 - 12: no difference, median 16.7 ms both. Not measured: the picture (the controller ends at similar settings, 0.35 - 0.67 M splats drawn, but no image comparison was made), a phone, a headed browser.
+- **Verdict:** kept: `windowMs` 600 is the default; `?lodWindowMs=0` gives the old behaviour. An improvement of the first seconds, not a cure. Next step if wanted: when frames are very slow let the resolution be cut at the same time as the splat detail (today the resolution waits until the detail is at its minimum), and look at the longest frame.
+
+### R-202 · 2026-12-02 · Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build
+- **Who / machine:** Zaid (agent) · build on the lab PC (`gpu-lab-precision-3680`, over Tailscale, only inside `~/zaid_compress`: Rust toolchain in `~/zaid_compress/rust`, Spark source in `~/zaid_compress/spark`, nothing in Umair's checkouts); load time measured on Zaid's PC (Intel iGPU, headless Chrome, as R-166 / R-201)
+- **Branch / commit:** `feature/lod-startup` @ 1b006fa (uncommitted changes: no at the start)
+- **Dataset:** the R-166 bundle `b008_v2_sog_f00` (2,505,576 splats, label groups as `.sog` v2, 31.9 MB); b007 was not used
+- **Command(s):** Rust via `rustup` into `~/zaid_compress/rust` (CARGO_HOME / RUSTUP_HOME there, minimal profile, `--no-modify-path`; 620 MB); `git clone --depth 1 --branch v2.3.1 https://github.com/sparkjsdev/spark` (24 MB); `cargo build --release --no-default-features` in `rust/build-lod` (29 s, linker `x86_64-conda-linux-gnu-gcc` from `bs-ns`); `build-lod --quick <group>.sog` (all six groups, 17 s) = bundle `r202_b008_radq`; `build-lod --quick --cluster-sh-cpu <groups>` (under 20 min on the CPU) = bundle `r202_b008_radc`; both in `~/zaid_compress/out/`, copied to `prototype/web-ui/public/scans/` (gitignored) with `scan.json` urls changed to `<group>-lod.rad`; `node scripts/viewer_loadtime.mjs "http://127.0.0.1:<port>/viewer/run-<bundle>?lod=auto" <label> --reps N` (port 4173 direct, 4174 / 4175 behind `scripts/throttle_proxy.mjs` at 50 / 10 Mbit/s), `viewer_perf.mjs` and `viewer_lod_quality.mjs` + `viewer_lod_compare.py` (Python 3.13, which has numpy and Pillow)
+- **Goal:** R-166 found that `?lod=auto` costs 6 - 8 s of load on the big scans because Spark builds the LoD tree in the browser (2.3 s without LoD, 9.4 s with). Spark's docs call a pre-built `.rad` file the recommended way (`SplatMesh({ url: "x-lod.rad" })`, optionally `paged: true` to stream). Compared by: load time, file size, frame time in a drag, picture and measuring, against the `.sog` bundle with the in-browser tree
+- **Start → end:** about 21:10 → 21:47 (Zaid's PC clock)
+- **Errors during the run:**
+  1. 21:10 first read-only check of the lab PC from PowerShell: `grep` is not a PowerShell command, the output was lost → my mistake, the check was run again with `Where-Object` (resolved: yes)
+  2. every `labrun.ps1` call prints `bash: line 1: <BOM>: command not found` → cause: a byte-order mark at the start of the script it pipes to bash; harmless, the commands run (resolved: no, ignored; not Zaid's helper to change here)
+  3. the `build-lod` binary was built with `--no-default-features`, so without the GPU feature (wgpu): `--cluster-sh` (GPU) is not available and `--cluster-sh-cpu` took 231 s for one 11.8 MB group, under 20 min for the bundle → workaround: ran it in the background; a GPU build was not tried (resolved: workaround)
+  4. 21:44 `viewer_lod_compare.py`: `No module named 'numpy'` (default Python is the MSYS one), then `No module named 'PIL'` (Python 3.14) → used the Python 3.13 install, which has both; nothing installed (resolved: yes)
+  5. `scripts/viewer_loadtime.mjs` did not count `.rad` files as splat files (its `SPLAT` pattern), so "net" would have been wrong → `rad|radc` added to the pattern (resolved: yes)
+- **Result:** Spark v2.3.1's `build-lod` builds on the lab PC (Rust 1.100.1) and reads our `.sog` v2 groups; the viewer needs one change to load the result (`SplatCanvas.tsx`: no `lod` flag for `.rad` urls; a `.rad` has the tree in it).
+
+  **Size** (the six groups of b008, `.sog` total 31.9 MB): `--quick` 126.6 MB (4.0 x; `--quality` 132 MB, `--csplat` the same), `--quick --cluster-sh-cpu` **69.4 MB** (2.2 x), `--max-sh=1` on `walls` 26.5 MB (not used: R-157 says SH bands are not to be cut), the deprecated `--spz` output 21.1 MB for `walls` (11.8 MB as `.sog`). Build time: 6 s (quick) to 16 s (quality) per big group on the CPU, 231 s with `--cluster-sh-cpu`.
+
+  **Load time** (headless Chrome on Zaid's PC, cold cache, `?lod=auto`; median; "after last byte" = decode and tree work the browser still does after the last download):
+
+  | Bundle | Local (3 reps) | 50 Mbit/s (2 reps) | 10 Mbit/s (1 rep) |
+  |---|---|---|---|
+  | `.sog`, no LoD (`?lod=off`) | 2.87 s (after last byte 1.29) | not measured | not measured |
+  | `.sog`, LoD tree built in the browser | 9.33 s (7.79) | 16.12 s (8.68) | 37.90 s (9.48) |
+  | `.rad` quick, 126.6 MB | 4.13 s (0.56) | 22.91 s (0.41) | 104.67 s (0.52) |
+  | `.rad` clustered, 69.4 MB | **2.73 s** (0.40) | **13.72 s** (0.33) | 58.76 s (0.41) |
+
+  **Picture** (six same-camera screenshots, `?lod=auto`, against the `.sog` bundle with LoD off, mean PSNR / SSIM): `.sog` with browser tree 43.20 dB / 0.9946; `.rad` quick 42.91 / 0.9942; `.rad` clustered 40.52 / 0.9921 (worst pose 39.68 dB). **Drag** (normal window, 2 runs, quick bundle only): median 16.7 ms like the browser-tree bundle; 293 - 299 frames against 312 - 320 and 8 - 9 frames over 50 ms against 5 - 6 (noise level). Not measured: drag and measuring on the clustered bundle, measuring accuracy under a `.rad`, a second scan, `paged: true` streaming and `--rad-chunked` (first picture before the last byte), a GPU build with `--cluster-sh`, a phone, the pipeline.
+- **Verdict:** inconclusive as a default, useful as an option. A pre-built `.rad` removes the browser's tree build completely (after-last-byte 7.8 s → 0.4 s; locally the clustered bundle loads as fast as no LoD at all, 2.73 against 2.87 s), but it is 2.2 - 4.0 times the bytes of the `.sog` bundle, so it only wins on a fast link: clustered, 50 Mbit/s is 2.4 s better than the browser tree, 10 Mbit/s is 21 s worse; quick (the size that builds in seconds) loses at 50 Mbit/s already (22.9 against 16.1 s). Clustering costs 2.4 dB against the quick file (2.7 dB against the browser tree). So: not for the online site (R2 + Vercel, unknown links), possible for the local / LAN viewer; no pipeline stage was added. The viewer change is kept (it only acts on `.rad` urls); no decision was made.

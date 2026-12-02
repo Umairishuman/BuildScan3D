@@ -1,0 +1,227 @@
+\chapter{Feedback, Action Registers and Iteration Plan}
+
+\section{Proposal Feedback Summary}
+The proposal defense result was issued by the FYP Committee by email on 14~September~2026 (Figure~\ref{fig:panelemail}). The decision was \textbf{Approved with Minor Modifications}. The committee judged the idea sound and told the team to focus on implementation, but asked for three things in particular: clarity on how the system would handle scale, drift, incomplete visual coverage, lighting variation, contrast, low-texture surfaces and reconstruction quality; a clearly defined practical capture scope and set of operating conditions, including the type and size of sites targeted and the limitations of commodity Android devices; and capture guidance and the handling of poor-quality input treated as part of the solution rather than left to the user. The committee also noted that the scope looked large, that feasibility should be checked deeply, and that the presentation should have stated plainly that the scope is limited to budget phone video.
+\section{Proposal Action Register}
+\label{sec:actionregister}
+Table~\ref{tab:actionregister} records each point the committee raised and what was done about it.
+
+{\small
+\begin{longtable}{p{0.03\textwidth}p{0.20\textwidth}p{0.42\textwidth}p{0.07\textwidth}p{0.16\textwidth}}
+\caption{Proposal action register. Feedback is condensed from the committee's email of 14~September~2026 (Figure~\ref{fig:panelemail}).}\label{tab:actionregister}\\
+\toprule
+\textbf{No.} & \textbf{Committee feedback} & \textbf{Action taken} & \textbf{Status} & \textbf{Evidence} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{No.} & \textbf{Committee feedback} & \textbf{Action taken} & \textbf{Status} & \textbf{Evidence} \\
+\midrule
+\endhead
+1 & Handling of scale & Sim3 alignment of the COLMAP reconstruction to ARCore's metric frame, validated against a tape measure: mean error 4.8\,mm (0.19\%), worst case 0.29\%. & Done & Figure~\ref{fig:sim3}, Table~\ref{tab:tape} \\
+\midrule
+2 & Handling of drift & Diagnosed ARCore's silent re-anchoring (about 1\,m and 28\textdegree) as the cause of ghosting, and replaced ARCore poses with image-based COLMAP poses. Anchor logging makes re-anchor events detectable, and the IMU bridges tracking gaps: 3.8\,cm error over a simulated 9\,s gap, against 30.6\,cm for interpolation. & Done & Table~\ref{tab:imufallback} \\
+\midrule
+3 & Incomplete visual coverage & Live coverage overlay: depth is accumulated into 10\,cm voxels, each recording which of 16 directions it was seen from, drawn back as red, yellow and green dots at 2\,Hz while recording. & Done & Figure~\ref{fig:coverage}, Figure~\ref{fig:appcapture} \\
+\midrule
+4 & Lighting variation and contrast & Live IQA warns on darkness during capture, and training applies per-image bilateral-grid exposure compensation for the phone's auto-exposure. Capture across markedly different lighting conditions has not yet been tested. & Partial & Section~\ref{sec:completed}, Table~\ref{tab:risks} \\
+\midrule
+5 & Low-texture surfaces & Live IQA warns on low texture, and the IMU fallback bridges the tracking loss that plain walls cause. Reconstruction on large untextured surfaces remains weaker than on textured ones. & Partial & Table~\ref{tab:imufallback}, Chapter~\ref{ch:testing} \\
+\midrule
+6 & Reconstruction quality & Acceptance thresholds fixed at PSNR $\geq$ 25\,dB and SSIM $\geq$ 0.85 on held-out views. The v6 model reaches 26.52\,dB and 0.8886 on 42 held-out frames (test cameras aligned). & Done & Table~\ref{tab:quality} \\
+\midrule
+7 & Define the practical capture scope and operating conditions, including site size and the limits of commodity Android & Scope now states single rooms or a connected set of rooms, captured on a commodity Android phone (realme, no LiDAR), with the lighting and tracking conditions ARCore needs listed as explicit constraints. & Done & Sections~1.6 and~1.10 \\
+\midrule
+8 & Capture guidance and handling of poor-quality input should be part of the solution & Live IQA for blur, brightness, motion speed and texture, with a colour-coded banner and a vibration alert, plus the coverage overlay; poor frames are then dropped at preprocessing by gyro-aware sharp-frame selection. & Done & Section~\ref{sec:completed}, Figure~\ref{fig:appcapture} \\
+\midrule
+9 & State plainly that the scope is limited to budget phone video & The abstract and the scope section both state that capture is from a commodity Android phone with no LiDAR and no special hardware. & Done & Abstract, Section~1.6 \\
+\midrule
+10 & Work on edge devices and handle every edge case & Edge and failure cases are documented with their mitigations: tracking loss, plain walls, mirrors and glass, network interruption and pod failure. Mirrors, glass and large rooms remain open and are carried in the risk register. & Partial & Chapter~\ref{ch:testing}, Table~\ref{tab:risks} \\
+\midrule
+11 & Check feasibility deeply; focus on implementation & The end-to-end pipeline is implemented and measured on real captures, from phone recording through cloud GPU reconstruction to a metric model. Remaining work is listed honestly rather than claimed. & Done & Chapter~\ref{ch:evidence}, Chapter~\ref{ch:testing} \\
+\bottomrule
+\end{longtable}
+}
+\section{Mid-Evaluation Feedback and Action Register}
+\label{sec:midregister}
+The supervisor's feedback from the FYP-1 mid evaluation was sent by the FYP Committee on 4~November~2026. It had three points: the
+team is progressing according to plan, but \emph{optimization} should be done in addition to completing the application; the
+\emph{design diagrams} need to be updated; and the \emph{implementation should be reproducible} in the final submission.
+Table~\ref{tab:midregister} is the action register for them. The register of the proposal stage
+(Table~\ref{tab:actionregister}) is continued: its three ``Partial'' items are re-stated at the end of the table.
+
+{\small
+\begin{longtable}{p{0.03\textwidth}p{0.19\textwidth}p{0.45\textwidth}p{0.08\textwidth}p{0.15\textwidth}}
+\caption{Mid-evaluation action register}\label{tab:midregister}\\
+\toprule
+\textbf{No.} & \textbf{Feedback} & \textbf{Action taken} & \textbf{Status} & \textbf{Evidence} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{No.} & \textbf{Feedback} & \textbf{Action taken} & \textbf{Status} & \textbf{Evidence} \\
+\midrule
+\endhead
+M1 & Optimization: processing time & Training on the same model 42.5 $\rightarrow$ 28.2\,min by exact loss and colour fixes (R-062); initialisation 2\,h\,15 $\rightarrow$ about 20\,min (v9); compute options for COLMAP measured on the GPU and the CPU. The automatic pipeline takes 72--106\,min on an RTX~3070 for 188--240\,s videos; the target (15\,min for 60\,s on an RTX~4090) is not met and was not measured on that GPU. & Partial & Table~\ref{tab:eval-time} \\
+\midrule
+M2 & Optimization: viewer & Splat ray tests on every mouse move removed: worst frame while dragging 195 $\rightarrow$ 15\,ms on a 1.84-million-splat scan. Not measured on a phone. & Done (desktop) & Section~\ref{sec:eval-web} \\
+\midrule
+M3 & Optimization: size & Web bundles as \texttt{.sog}: 18--28\,\% smaller than \texttt{.spz} on three models at 42.9--43.7\,dB to the trained model (\texttt{.spz}: 34.7--36.3). & Done & Table~\ref{tab:eval-sog} \\
+\midrule
+M4 & Optimization: no hand tuning & One automatic pipeline chooses the recipe per recording and records its reasons. & Done & Section~\ref{sec:auto} \\
+\midrule
+M5 & Optimization: server & One GPU run at a time, a tag per job, results only after the last stage ended. & Done, not yet run from a phone & Section~\ref{sec:components} \\
+\midrule
+M6 & Design diagrams to be updated & Redrawn for the current system: architecture, job states, data flow, sequence, app classes, domain model, pipeline stages, scale alignment; new: activity and deployment. Use cases and coverage were checked and are still valid. & Done & Chapter~\ref{ch:design}, Appendix~\ref{app:diagrams} \\
+\midrule
+M7 & Implementation to be reproducible & One set-up script with pinned versions and checks, one run command, recorded commands and errors of every run, a repeat of an earlier run on the same recording, and the known sources of variation. & Done on the team's PCs; not tried by an outsider & Appendix~\ref{app:repro} \\
+\midrule
+P4 & Lighting variation (proposal) & Exposure is logged per frame and used by the blur model. Capture under clearly different lighting is still untested. & Partial & Section~\ref{sec:process} \\
+\midrule
+P5 & Low-texture surfaces (proposal) & Sensor chain for walls without texture; SfM alone placed 87 of 5{,}629 frames, the chain gives a model, with duplicated walls (21.3\,dB, 25.5 with aligned test cameras). One recording; the room height of that model is not trustworthy. & Partial & Section~\ref{sec:featureless} \\
+\midrule
+P10 & Edge cases (proposal) & GPU memory fallback, low storage, interrupted upload, refused publication, missing encoder and failed stages are handled. Mirrors, glass and large rooms remain open. & Partial & Chapter~\ref{ch:testing} \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Iteration Strategy}
+\label{sec:iterations}
+FYP-1 was carried out in two iterations, each ending with a version that runs end to end; FYP-2 continues with three more
+(Chapter~\ref{ch:plan}). Table~\ref{tab:iterations} compares the plan of the mid report with what was done.
+
+{\small
+\begin{longtable}{p{0.15\textwidth}p{0.11\textwidth}p{0.32\textwidth}p{0.32\textwidth}}
+\caption{Iterations: plan and outcome}\label{tab:iterations}\\
+\toprule
+\textbf{Iteration} & \textbf{Period} & \textbf{Planned} & \textbf{Outcome} \\
+\midrule
+\endfirsthead
+1 Core pipeline & to the mid evaluation (19 Oct 2026) & App, SfM and 3DGS pipeline, server, cloud mode, CI & Done (Chapter~6) \\
+\midrule
+2 From pipeline to product & 20 Oct -- 1 Dec 2026 & Planned for FYP-2 in the mid report: speed, web viewer, structural layer; mesh unscheduled & Viewer, measurement, layout, labels, mesh, plan, compression, automatic pipeline and featureless chain built ahead of plan (Chapter~\ref{ch:iteration2}). Speed improved, target not met \\
+\midrule
+3a, 3b, 3c & FYP-2 & -- & Phone to viewer; new rooms and speed; user testing and deployment \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Iteration 1 Plan}
+\begin{itemize}
+    \item \textbf{Objective}: the complete path from phone capture to a 3D model.
+    \item \textbf{Deliverables}: Android app, processing server, cloud GPU mode, reconstruction verified in two rooms.
+    \item \textbf{Evidence}: capture $\rightarrow$ upload $\rightarrow$ processing $\rightarrow$ model shown at the mid evaluation.
+\end{itemize}
+
+\section{Iteration 2 Plan}
+\begin{itemize}
+    \item \textbf{Objective}: a product a visitor can use: one command, a labelled and measurable model in the browser, and
+          recordings of plain walls.
+    \item \textbf{Features}: faster recipe, room layout, labels, mesh, floor plan, web viewer with measurement, compression, sensor
+          chain, analyzer, safer server.
+    \item \textbf{Deliverables}: \texttt{run\_full.sh}, web site with published scans, server on the new pipeline, evaluation
+          chapter.
+    \item \textbf{Acceptance}: the proposal's Final-1 exit gate (Table~\ref{tab:exitgate}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Final-1 exit gate of the proposal (Section 11.1) against the evidence}
+\label{tab:exitgate}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{5.4cm}p{5.6cm}p{1.9cm}}
+\toprule
+\textbf{Gate} & \textbf{Evidence} & \textbf{Status} \\
+\midrule
+(a) A 60\,s phone capture uploads and starts the cloud pipeline & Upload to the local server works (first recording with app v0.3.6, R-031). Server on the new pipeline tested without a GPU; the RunPod mode runs the older recipe. Recorded phone-to-viewer run: planned 2~Dec 2026 & Partial \\
+(b) ARCore-assisted COLMAP reconstruction produces a 3DGS scene & R-134, R-136, R-158 & Met \\
+(c) Scene compressed and rendered in a browser viewer (first deployed integration) & Live site with eight published scans; \texttt{.sog} and \texttt{.spz} instead of \texttt{.ksplat} (change C4) & Met, format changed \\
+(d) Visual-only against ARCore-assisted baseline, with ATE and track completion & R-141, R-142: both place the same frames on both recordings (1005 and 409 of 894); path difference 0.6\,cm median on the main room (982 of 1005 cameras; R-194). ATE against the pipeline's cameras, as no ground truth exists & Met \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Recorded Scope and Design Changes}
+\label{sec:changes}
+The approved proposal is version~4 (August 2026). Table~\ref{tab:changes} lists every committed item that was changed, with the
+reason and where it was recorded. These are team decisions; no written approval of them by the supervisor is claimed.
+
+{\small
+\begin{longtable}{p{0.04\textwidth}p{0.26\textwidth}p{0.45\textwidth}p{0.14\textwidth}}
+\caption{Change record}\label{tab:changes}\\
+\toprule
+\textbf{ID} & \textbf{Proposal} & \textbf{Change and reason} & \textbf{Record} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Proposal} & \textbf{Change and reason} & \textbf{Record} \\
+\midrule
+\endhead
+C1 & ARCore poses bridged into COLMAP as priors & SfM poses, ARCore for scale and gravity only; ARCore re-anchors silently and has no lens model & D-014, 11 Oct 2026 \\
+C2 & Redis queue, Node service (FR4) & FastAPI server with one job thread per recording and a GPU lock; one GPU runs one job at a time & D-034, D-105 \\
+C3 & Semantic segmentation of materials, MEP and X-ray overlay (FR7, FR11) & Walls, floor, ceiling, openings and electrical fixtures; the rooms scanned are finished, so no hidden services are visible & D-033, 22 Oct 2026 \\
+C4 & \texttt{.ksplat} web files (FR8) & \texttt{.sog}: \texttt{.ksplat} is 3.0--3.4 times larger at the smallest setting that keeps the harmonics & D-115, R-164 \\
+C5 & MongoDB review portal & No database: bundles are files listed by the site; no user accounts & D-074, D-076 \\
+C6 & Cloud GPU workers in Docker & Processing on the team's GPU PCs; the RunPod mode was kept but not ported to the new pipeline & D-105; open (OD-7) \\
+C7 & Adaptive splat budget in the viewer (FR9) & Not built; smaller files and the lag fix instead. FYP-2 & Chapter~\ref{ch:plan} \\
+C8 & Processing target 15\,min for 60\,s (NFR3) & The mid report used 35\,min on an RTX~4090 as FYP-2 target; both are reported here, neither is met & D-033 \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Work Breakdown and Responsibilities}
+
+Table~\ref{tab:workbreakdown} records who owns each task and its status at the final evaluation.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Work breakdown and ownership}
+\label{tab:workbreakdown}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{4cm}p{3.5cm}p{3cm}}
+\toprule
+\textbf{Task} & \textbf{Owner} & \textbf{Status} \\
+\midrule
+ARCore capture app & Tayyab, Umair & Complete \\
+Live IQA + coverage overlay & Tayyab (IQA), Umair and Tayyab (coverage) & Complete \\
+Upload UI (ProcessingActivity) & Umair & Complete \\
+Reconstruction pipeline (SfM, sensor chain) & Tayyab & Complete; scale varies between runs \\
+3DGS training \& analysis & Tayyab; trainer fixes by Zaid & Complete (v9 recipe) \\
+FastAPI processing server & Umair & Complete \\
+RunPod cloud GPU integration & Umair & Older recipe; not ported \\
+CI/CD (GitHub Actions) & Zaid, Umair & Complete \\
+Unit tests (pytest) & Zaid & Complete \\
+Pipeline optimization & Umair, Tayyab & Automatic pipeline works; time target not met \\
+Compression (\texttt{v3\_gpu}, \texttt{webc}) & Zaid & Complete; phone not measured \\
+Semantics (labels and fixtures) & Tayyab & Working; scored on one room \\
+Run records, GPU COLMAP, online site & Umair & Complete \\
+Security and usability review & Tayyab; server part Umair & First pass done \\
+Web viewer & Zaid, Tayyab, Umair & Working; phone not measured \\
+3D mesh creation & Team & Working (TSDF, labelled) \\
+Structural layer (\texttt{layout.py}) & Tayyab & Working on textured rooms; limits in Section~\ref{sec:eval-layout} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Progress Against Plan}
+\begin{itemize}
+    \item \textbf{Ahead of plan}: web viewer with measurement, room layout, mesh, labels, floor plan, compression and the automatic
+          pipeline were planned for FYP-2 or unscheduled and are working.
+    \item \textbf{On plan}: capture app releases, CI and CD, evaluation of rooms beyond the first (classroom, bedroom, L-shaped
+          room, brick rooms, featureless walk).
+    \item \textbf{Behind plan}: processing time on an RTX~4090, the cloud mode on the new pipeline, tape measurements of more
+          rooms, hand-checked fixture sheets, phone measurements of the viewer, testing with people outside the team.
+\end{itemize}
+
+\section{Delays, Deviations and Recovery Plan}
+\begin{itemize}
+    \item \textbf{Trainer} (Iteration~1): about two weeks went into our own trainer before splatfacto was adopted; the analysis fixed
+          the design.
+    \item \textbf{Featureless walls} (Iteration~2): the research part took longer than planned; many experiments were rejected before the chain worked.
+          Recovery: after R-145 (28~November) the time went into integration and evaluation.
+    \item \textbf{Two machines and three members} worked in parallel on long-lived branches; run numbers clashed several times and
+          were renumbered. Recovery: everything was merged and tested together on 1~December (D-126).
+    \item \textbf{Automatic pipeline on an L-shaped room} (R-158) gave a wrong plan three days before the freeze. Recovery: cause
+          found the same evening (R-159), corrected rule tested on nine models (R-184); to be confirmed on that room.
+\end{itemize}

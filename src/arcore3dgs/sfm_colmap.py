@@ -51,6 +51,12 @@ ap.add_argument("--stage", default="all", choices=["all", "extract", "match", "m
 ap.add_argument("--feature", default="sift", choices=["sift", "aliked"],
                 help="aliked = learned ALIKED-N16rot keypoints + LightGlue matching (COLMAP 4.2 ONNX models)")
 ap.add_argument("--max_features", type=int, default=0, help="0 = 8192 SIFT / 4096 ALIKED")
+ap.add_argument("--enhance", default="none", choices=["none", "clahe", "level_clahe"],
+                help="find the features in contrast-enhanced copies of the keyframes (enhance.py; everything after the "
+                     "extraction uses the originals)")
+ap.add_argument("--peak_threshold", type=float, default=0.0,
+                help="SIFT peak threshold, 0 = COLMAP's 0.00667; lower finds keypoints on plain walls (0.002: R-186)")
+ap.add_argument("--extract_args", default="", help='extra feature_extractor options, e.g. "--SiftExtraction.peak_threshold 0.002"')
 ap.add_argument("--retrieval", type=int, default=0,
                 help="> 0: also match each frame with its N most similar frames by vocabulary-tree "
                      "retrieval -- loop closures that ARCore-pose neighbours miss after ARCore drift")
@@ -95,6 +101,27 @@ def colmap(*a, log=None):
         subprocess.run(cmd, check=True, stdout=f, stderr=subprocess.STDOUT, env=ENV)
 
 
+# COLMAP can abort on one pair with almost no matches (R-186: "Check failed: cam_rays1_with_jac.size() >=
+# kMinNumSamples (4 vs. 5)" in the essential-matrix refinement; plain walls). Finished pairs are in the database and are
+# skipped by a rerun, so the matcher is started again: as it is, with another seed, then without that refinement.
+MATCH_RETRIES = ([], ["--TwoViewGeometry.random_seed", "1"], ["--TwoViewGeometry.use_sampson_refinement", "0"])
+
+
+def colmap_match(*a):
+    """A COLMAP matcher, started again after an internal check failure (other errors are raised at once)."""
+    for k in range(len(MATCH_RETRIES) + 1):
+        try:
+            return colmap(*a, *(MATCH_RETRIES[k - 1] if k else []))
+        except subprocess.CalledProcessError:
+            logf = os.path.join(OUT, f"{a[0]}.log")
+            text = open(logf, errors="replace").read() if os.path.exists(logf) else ""
+            hit = re.search(r"Check failed:.*", text)
+            if not hit or k == len(MATCH_RETRIES):
+                raise
+            shutil.copy(logf, os.path.join(OUT, f"{a[0]}_crash{k}.log"))
+            print(f"{a[0]} crashed ({hit.group(0)[:120]}); retry {k + 1} of {len(MATCH_RETRIES)}: finished pairs are kept", flush=True)
+
+
 def arcore_c2w(x):
     """Raw ARCore c2w of a frames.json entry, NaN (4x4) when the frame has none (select_sharp.py --pose_free)."""
     m = x.get("c2w_arcore", x.get("c2w"))
@@ -110,17 +137,28 @@ if run("extract"):
         os.remove(db)
     with open(os.path.join(OUT, "image_list.txt"), "w") as f:
         f.write("\n".join(x["name"] + ".jpg" for x in fr))
-    colmap("feature_extractor", "--database_path", db, "--image_path", os.path.join(WK, "images"),
+    feat_dir = os.path.join(WK, "images")
+    if args.enhance != "none":
+        from enhance import enhance_folder
+        feat_dir = os.path.join(OUT, "images_feat")
+        t0_ = time.time()
+        n_ = enhance_folder(os.path.join(WK, "images"), feat_dir, [x["name"] + ".jpg" for x in fr], args.enhance)
+        print(f"features from {n_} {args.enhance} copies ({time.time() - t0_:.0f} s)", flush=True)
+    colmap("feature_extractor", "--database_path", db, "--image_path", feat_dir,
            "--image_list_path", os.path.join(OUT, "image_list.txt"),
            "--ImageReader.single_camera", 1, "--ImageReader.camera_model", "OPENCV",
            "--ImageReader.camera_params", f"{meta['fx']},{meta['fy']},{meta['cx']},{meta['cy']},0,0,0,0",
            "--FeatureExtraction.use_gpu", args.extract_gpu,
            *(["--FeatureExtraction.type", "ALIKED_N16ROT", "--AlikedExtraction.max_num_features", args.max_features or 4096]
-             if args.feature == "aliked" else ["--SiftExtraction.max_num_features", args.max_features or 8192]))
+             if args.feature == "aliked" else ["--SiftExtraction.max_num_features", args.max_features or 8192,
+                   *(["--SiftExtraction.peak_threshold", args.peak_threshold] if args.peak_threshold > 0 else [])]),
+           *shlex.split(args.extract_args))
+    if args.enhance != "none":
+        shutil.rmtree(os.path.join(OUT, "images_feat"))      # made here, only needed for the extraction
 
 if run("match"):
     if args.pairs == "exhaustive":
-        colmap("exhaustive_matcher", "--database_path", db, "--FeatureMatching.use_gpu", 1, "--FeatureMatching.type", MATCH_TYPE)
+        colmap_match("exhaustive_matcher", "--database_path", db, "--FeatureMatching.use_gpu", 1, "--FeatureMatching.type", MATCH_TYPE)
     else:
         # ARCore-guided pairs: +-args.temporal neighbours in time, plus the args.spatial nearest cameras by ARCore
         # pose (position + viewing direction). ARCore's world is only locally consistent (silent re-anchors), so
@@ -149,10 +187,10 @@ if run("match"):
         print(f"{len(pairs)} {'visual-only (temporal)' if args.pairs == 'visual' else 'ARCore-guided'} pairs ({len(pairs) / len(fr):.1f}/frame, exhaustive would be "
               f"{len(fr) * (len(fr) - 1) // 2}); {int((~np.isfinite(C).all(1)).sum())} frames without an ARCore pose "
               f"(temporal + retrieval pairs only)", flush=True)
-        colmap("matches_importer", "--database_path", db, "--match_list_path", os.path.join(OUT, "pairs.txt"),
-               "--match_type", "pairs", "--FeatureMatching.use_gpu", 1, "--FeatureMatching.type", MATCH_TYPE)
+        colmap_match("matches_importer", "--database_path", db, "--match_list_path", os.path.join(OUT, "pairs.txt"),
+                     "--match_type", "pairs", "--FeatureMatching.use_gpu", 1, "--FeatureMatching.type", MATCH_TYPE)
         if args.retrieval > 0:
-            colmap("vocab_tree_matcher", "--database_path", db, "--VocabTreeMatching.vocab_tree_path", os.path.abspath(VOCAB),
+            colmap_match("vocab_tree_matcher", "--database_path", db, "--VocabTreeMatching.vocab_tree_path", os.path.abspath(VOCAB),
                    "--VocabTreeMatching.num_images", args.retrieval, "--FeatureMatching.use_gpu", 1,
                    "--FeatureMatching.type", MATCH_TYPE)
 
@@ -246,7 +284,7 @@ if run("map"):
         with open(os.path.join(OUT, f"pairs_bridge{rnd}.txt"), "w") as f:
             f.write("\n".join(f"{a}.jpg {b}.jpg" for a, b in sorted(pairs)))
         print(f"bridge round {rnd}: {len(out_)} frames outside the main component x {len(sample)} -> {len(pairs)} pairs", flush=True)
-        colmap("matches_importer", "--database_path", db, "--match_list_path", os.path.join(OUT, f"pairs_bridge{rnd}.txt"),
+        colmap_match("matches_importer", "--database_path", db, "--match_list_path", os.path.join(OUT, f"pairs_bridge{rnd}.txt"),
                "--match_type", "pairs", "--FeatureMatching.use_gpu", 1, "--FeatureMatching.type", MATCH_TYPE)
 
 if run("undistort"):

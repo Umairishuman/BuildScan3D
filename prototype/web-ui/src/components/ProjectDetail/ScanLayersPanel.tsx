@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Eye, EyeOff, Crosshair } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, Crosshair } from "lucide-react";
 import { FIXTURE_COLORS, ScanFixture, ScanInfo } from "@/components/Viewer3D/scanTypes";
 
 /**
@@ -101,6 +101,15 @@ export const ScanLayersPanel: React.FC<ScanLayersPanelProps> = ({
   const netWall = scan.walls.reduce((s, w) => s + w.net_area, 0);
   return (
     <div className="space-y-4 pt-2">
+      {scan.scale_verified === false && (
+        <div role="note" className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] leading-relaxed text-[#92400e]">
+          <div className="flex items-center gap-1.5 font-bold">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            Sizes not verified
+          </div>
+          <p className="mt-1">Lengths, heights and areas of this scan may be wrong{scan.scale_reasons?.length ? `: ${scan.scale_reasons.join("; ")}.` : "."}</p>
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-2">
         {[
           ["Floor", scan.floor_area !== null ? `${scan.floor_area.toFixed(1)} m²` : "–"],

@@ -1,0 +1,273 @@
+\chapter{Testing and Validation}
+\label{ch:testing}
+
+\section{Testing Strategy}
+Our approach to testing involves utilizing automated unit/integration tests alongside manual validation of the system on real-life indoor scans. This is justified based on the fact that unit tests manage to test only algorithm correctness (coordinate transformations, file processing, API agreements), while complete validation on actual data checks for reconstruction quality and metrics accuracy, which cannot be tested through unit tests.
+
+\begin{itemize}
+    \item \textbf{Unit testing}: Python pipeline modules are verified through pytest using synthetic capture folders with no hardware like GPUs and smartphones. The test runs automatically via GitHub Actions CI whenever there are pushes to branches other than master and when making pull requests or through the CD pipeline.
+    \item \textbf{Linting}: There is the running of ruff in CI. Real bugs lead to failure of the run, while issues relating to unused code have no impact on running.
+    \item \textbf{Integration testing}: There is testing of the server endpoints using FastAPI test client even though the job starters are replaced by recorders and also the client of RunPod even when the network is faked. There are no executions with the real pod of RunPod.
+    \item \textbf{Android}: The released app (v0.3.10) has no Java unit tests; it is verified on the phone and its packaging by the APK tests. The unreleased guidance version has 75 Java unit tests (Section~\ref{sec:testresults}).
+    \item \textbf{System tests}: Manual execution of the reconstruction pipeline using actual media recordings. Evaluation is conducted by applying the metrics discussed earlier and comparing the outputs of experiments using tape measures. So far, no captured runs of the entire upload $\rightarrow$ server $\rightarrow$ RunPod $\rightarrow$ download path have been made.
+    \item \textbf{Regression tests}: Each change in the pipeline is compared on the same held-out frames of reference recordings (the first room, \texttt{new\allowbreak{}Room\allowbreak{}Attempt\allowbreak{}Sadness}, and the second room, \texttt{room\allowbreak{}Attempt\allowbreak{}Sadness2}) to determine any regressions in quality. The comparison is done manually using the evaluation scripts, not in CI.
+\end{itemize}
+
+\section{Test Levels and Techniques}
+
+Table~\ref{tab:testlevels} sets out what is tested at each level, the technique used, and whether it is automated.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Test levels and techniques}
+\label{tab:testlevels}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{2.5cm}p{3cm}p{3cm}p{2.5cm}}
+\toprule
+\textbf{Level} & \textbf{Scope} & \textbf{Technique} & \textbf{Automation} \\
+\midrule
+Unit & Python pipeline modules & pytest on synthetic captures & CI (GitHub Actions) \\
+Static analysis & All Python code & ruff; every file compiles & CI (GitHub Actions) \\
+Integration & Server API, RunPod client & FastAPI test client; faked network & CI (GitHub Actions) \\
+Packaging & Android APK and manifest & APK checker tests & CI (GitHub Actions) \\
+Device & Android capture app & On-device use & Manual; no Java unit tests \\
+System & Capture to model & Pipeline runs on real recordings & Manual \\
+Acceptance & Quality and metric accuracy & Held-out frames; tape measure & Manual \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Test Cases}
+
+The pytest suite found in \texttt{tests/} includes 23 test files along with a shared \texttt{conftest.py} responsible for generating the synthetic ARCore capture folders (without GPU, network, or device). The tests in this suite check only the Python part of the implementation. 
+
+\paragraph{Where ``Pass (CI)'' comes from.} On 1~December~2026 the suite of the merged code (commit \texttt{721a133}) passed in GitHub Actions on Python 3.10, 3.11 and 3.12, with the lint, web, workflow and hygiene jobs; the delivery run on \texttt{master} also built the Android debug app. The suite has 419 tests, 147 of them one compile test per Python file. Run locally on Windows (with plyfile installed), 414 pass, one is skipped and four fail for reasons of that system: three use a Unix script as a fake COLMAP, one needs the right to create symbolic links.
+
+\paragraph{Faults found by tests and checks since the mid evaluation.} Three faults in the server found by re-running the suite at the mid evaluation were fixed. Since then: the served web bundle contained a temporary file after a failed compression and the encoder did not start on Windows (R-185); a killed run ended with status 0 (R-181); a check called ``closed room'' passed on wrong plans (R-180, R-158); and the viewer's library drew SOG~v3 wrongly (R-155).
+
+Table~\ref{tab:testfiles} shows what each pytest file tests, and Table~\ref{tab:testcases} describes every test case with its expected result, evidence and status.
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{p{0.27\textwidth}p{0.06\textwidth}p{0.61\textwidth}}
+\caption{Automated test files and what each covers}\label{tab:testfiles}\\
+\toprule
+\textbf{File} & \textbf{Tests} & \textbf{What it checks} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{File} & \textbf{Tests} & \textbf{What it checks} \\
+\midrule
+\endhead
+\texttt{test\_\allowbreak{}fallback.py} & 17 & \texttt{fallback.py} IMU bridging maths on synthetic data: pose loading, tracking-loss intervals, smoothing, gyro integration and bias, bridged gaps that land on the end anchor with the right velocity, rotation blending. \\
+\texttt{test\_\allowbreak{}common\_\allowbreak{}fallback.py} & 12 & \texttt{common.Capture} with fallback output: fused poses used when present, bridged intervals marked, interpolated rotations stay valid rotations. \\
+\texttt{test\_imu.py} & 7 & \texttt{imu.py} protobuf parsers that read gyroscope/accelerometer samples from the ARCore recording, including truncated or garbage input. \\
+\texttt{test\_\allowbreak{}common\_\allowbreak{}capture.py} & 11 & Reading \texttt{poses.csv}, \texttt{points.csv} and \texttt{tracking.csv}: interpolation between samples, no pose inside a tracking gap, intrinsics, frame-time offsets. \\
+\texttt{test\_\allowbreak{}common\_\allowbreak{}project.py} & 6 & OpenGL$\rightarrow$OpenCV conversion and pinhole projection (points behind or outside the image rejected). \\
+\texttt{test\_\allowbreak{}relocalize\_\allowbreak{}and\_\allowbreak{}sfm.py} & 6 & Rigid segment correction (\texttt{relocalize.py}) and the Umeyama Sim3 fit used by \texttt{sfm\_colmap.py}: recovers a known scale/rotation/translation and returns a proper rotation. \\
+\texttt{test\_\allowbreak{}process\_\allowbreak{}dataset.py} & 3 & PLY export and \texttt{transforms.json} generation from a synthetic capture. \\
+\texttt{test\_\allowbreak{}server\_\allowbreak{}api.py} & 22 & FastAPI endpoints with the job starters replaced: health, config, upload, status, jobs, download. \\
+\texttt{test\_\allowbreak{}server\_\allowbreak{}pipeline.py} & 43 & Older six steps; the v9 command, recipes, tags, GPU waiting, stage lines, results and publishing; stage names equal to \texttt{run\_full.sh}. \\
+\texttt{test\_\allowbreak{}server\_\allowbreak{}security.py} & 18 & Upload token, \texttt{/config} only from the PC, dataset names, upload size limit. \\
+\texttt{test\_\allowbreak{}runpod\_\allowbreak{}client.py} & 14 & RunPod client with network and subprocesses faked. \\
+\texttt{test\_\allowbreak{}apk\_\allowbreak{}checks.py} & 26 & APK and manifest checker used by CI/CD. Packaging, not app logic. \\
+\texttt{test\_\allowbreak{}changelog.py} & 6 & The app's changelog and release notes. \\
+\texttt{test\_\allowbreak{}scan\_\allowbreak{}numbers.py} & 7 & Numbering of recordings. \\
+\texttt{test\_\allowbreak{}run\_\allowbreak{}times.py} & 12 & The run table against the files of each run. \\
+\texttt{test\_\allowbreak{}publish\_\allowbreak{}scan.py} & 3 & Publishing and the storage cap. \\
+\texttt{test\_\allowbreak{}sfm\_\allowbreak{}gpu\_\allowbreak{}fallback.py} & 3 & COLMAP repeats the mapping on the CPU when the GPU is out of memory. \\
+\texttt{test\_\allowbreak{}openings.py} & 6 & Doorways and windows from gaps in the walls. \\
+\texttt{test\_\allowbreak{}plan\_\allowbreak{}export.py} & 2 & Floor plan files. \\
+\texttt{test\_\allowbreak{}tape\_\allowbreak{}check.py} & 6 & Comparison with the tape. \\
+\texttt{test\_\allowbreak{}rs\_\allowbreak{}rectify.py} & 3 & Rolling-shutter rectification (experiment). \\
+\texttt{test\_\allowbreak{}splat\_\allowbreak{}compress\_\allowbreak{}v3.py} & 39 & Compression engine on synthetic splats. \\
+\texttt{test\_\allowbreak{}sources\_\allowbreak{}compile.py} & 147 & Every Python file in the repository compiles. \\
+\bottomrule
+\end{longtable}
+}
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{p{0.05\textwidth}p{0.31\textwidth}p{0.34\textwidth}p{0.08\textwidth}p{0.14\textwidth}}
+\caption{Test cases and their status}\label{tab:testcases}\\
+\toprule
+\textbf{ID} & \textbf{Test case and expected result} & \textbf{Evidence / input} & \textbf{Level} & \textbf{Status} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Test case and expected result} & \textbf{Evidence / input} & \textbf{Level} & \textbf{Status} \\
+\midrule
+\endhead
+TC-1 & Pose logging completeness (\texttt{Capture\allowbreak{}Logger.java}). Expected: one pose row per tracked frame with valid position, quaternion and intrinsics & No Android unit test exists; the Python reader of \texttt{poses.csv} is covered by \texttt{test\_\allowbreak{}common\_\allowbreak{}capture} & Device & Not yet automated \\
+TC-2 & IQA blur detection (\texttt{Quality\allowbreak{}Monitor.java}). Expected: blur warning on blurred frames & No Android unit test; no recorded on-device test run & Device & Not yet automated \\
+TC-3 & Coverage voxel counting (\texttt{Coverage\allowbreak{}Map.java}). Expected: direction counts drive red/yellow/green dots & No Android unit test; no recorded on-device test run & Device & Not yet automated \\
+TC-4 & IMU fallback bridging. Expected: bridged poses land on the end anchor; rotations stay valid; gyro bias removed & \texttt{test\_fallback}, \texttt{test\_\allowbreak{}common\_\allowbreak{}fallback}, \texttt{test\_imu} (36 tests, synthetic data) & Unit & Pass (CI) \\
+TC-5 & COLMAP SfM convergence. Expected: frames register; reprojection error $<$1.0\,px & First room: v3 trained on 574 frames; 1166 gyro-selected frames registered into the v3 model, 1108 kept; global BA 0.97 $\rightarrow$ 0.88\,px & System & Pass (manual) \\
+TC-6 & Sim3 scale. Expected: known Sim3 recovered; model distances within 5\% of tape & \texttt{test\_\allowbreak{}relocalize\_\allowbreak{}and\_\allowbreak{}sfm} (Umeyama fit, synthetic data); tape measure: mean 0.19\%, worst 0.29\% (Table~\ref{tab:tape}) & Unit + Accept. & Pass (CI, manual) \\
+TC-7 & RunPod client. Expected: correct GraphQL calls, SSH discovery, timeout raised, terminate call sent; on a live pod, termination in every path & \texttt{test\_\allowbreak{}runpod\_\allowbreak{}client} with faked network. Live run on a real pod, including termination on failure: not done & Unit / Integ. & Pass (CI); live run not yet executed \\
+TC-8 & Upload endpoint. Expected: files saved, job started; bad uploads rejected cleanly & \texttt{test\_\allowbreak{}server\_\allowbreak{}api}: multipart upload, missing file, depth zip, corrupt zip & Integ. & Pass (CI) \\
+TC-9 & Status polling. Expected: status has the fields the app reads; unknown job is 404 & \texttt{test\_\allowbreak{}server\_\allowbreak{}api}, \texttt{test\_\allowbreak{}server\_\allowbreak{}pipeline} & Integ. & Pass (CI) \\
+TC-10 & Config switching. Expected: mode and GPU switch; unknown mode ignored; API key never returned & \texttt{test\_\allowbreak{}server\_\allowbreak{}api}: POST then GET \texttt{/config} & Integ. & Pass (CI) \\
+TC-11 & End-to-end, first room. Expected: \texttt{splat.ply} produced; distances within 5\% of tape & Capture \texttt{new\allowbreak{}Room\allowbreak{}Attempt\allowbreak{}Sadness} $\rightarrow$ local pipeline $\rightarrow$ model; distances vs tape. App upload $\rightarrow$ server $\rightarrow$ RunPod path not yet executed as a recorded test & System & Partial: local pipeline Pass (manual) \\
+TC-12 & End-to-end, second room. Expected: model produced; held-out SSIM $\geq$ 0.85 & Capture \texttt{room\allowbreak{}Attempt\allowbreak{}Sadness2} $\rightarrow$ local pipeline $\rightarrow$ model: SSIM 0.91, 1\% badly placed surfaces. Tape measurement not yet done & System & Partial: reconstruction Pass (manual) \\
+TC-13 & Reconstruction quality. Expected: PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85 & v6 on the 42 held-out frames of the first room (\texttt{fair\_\allowbreak{}compare.py}, which first aligns each test camera to its photo): 26.52\,dB / 0.8886 & Accept. & Pass (manual) \\
+TC-14 & Processing timeout. Expected: step killed; job status ``failed''; error mentions timeout & Set a step timeout below its run time and run the pipeline. The kill path has never been exercised & Integ. & Not yet executed \\
+TC-15 & Pipeline consistency. Expected: six steps in order with positive timeouts; RunPod and local pipelines match; called scripts exist & \texttt{test\_\allowbreak{}server\_\allowbreak{}pipeline} & Unit & Pass (CI) \\
+TC-16 & Download endpoint. Expected: 404 unknown job; 409 unfinished or failed job; file returned when finished & \texttt{test\_\allowbreak{}server\_\allowbreak{}api} & Integ. & Pass (CI) \\
+TC-17 & APK and manifest checks. Expected: wrong SDK, package, permission, signer or size reported; real manifest passes & \texttt{test\_\allowbreak{}apk\_\allowbreak{}checks} & Unit & Pass (CI) \\
+TC-18 & Coordinate conventions. Expected: GL$\rightarrow$CV flips $y$ and $z$; projection and pose interpolation correct & \texttt{test\_\allowbreak{}common\_\allowbreak{}project}, \texttt{test\_\allowbreak{}common\_\allowbreak{}capture} & Unit & Pass (CI) \\
+TC-19 & Dataset export. Expected: PLY written with header; \texttt{transforms.json} built & \texttt{test\_\allowbreak{}process\_\allowbreak{}dataset} & Unit & Pass (CI) \\
+TC-20 & Source compilation. Expected: every Python file compiles & \texttt{test\_\allowbreak{}sources\_\allowbreak{}compile} & Static & Pass (CI) \\
+TC-21 & Server on the new pipeline. Expected: right command per recipe, one GPU run, failed without the last line & \texttt{test\_\allowbreak{}server\_\allowbreak{}pipeline} (no GPU) & Unit & Pass (CI) \\
+TC-22 & Server security. Expected: 401 without token, 413 above the limit, bad names refused, \texttt{/config} only local & \texttt{test\_\allowbreak{}server\_\allowbreak{}security} & Integ. & Pass (CI) \\
+TC-23 & Automatic pipeline end to end from raw video. Expected: no hand-set option; model, labels, mesh, bundle & R-134, R-136 (RTX 3070), R-158 (RTX 4000 Ada) & System & Pass; plan wrong on R-158 \\
+TC-24 & Room layout. Expected: closed room, length within 5\,\% of the tape & Main room 6.575 against 6.700\,m ($-1.86$\,\%); L-shaped room wrong before R-184, not re-run & Accept. & Partial \\
+TC-25 & Fixtures. Expected: precision and recall against a person's check & Main room: 15 of 15 correct, 15 of 17 found (room used for tuning); other rooms unchecked & Accept. & Partial \\
+TC-26 & Floor plan export & \texttt{test\_\allowbreak{}plan\_\allowbreak{}export} & Unit & Pass (CI) \\
+TC-27 & Viewer: load, two-click measurement, Escape in two steps, layers & Scripted headless Chrome on three local scans and one published scan, 0 console errors (1~Dec) & System & Pass; not on a phone \\
+TC-28 & Compression: size and render difference; same distance in both formats & R-182: 18--28\,\% smaller than \texttt{.spz}; 2.01\,m measured in both & System & Pass \\
+TC-29 & Publishing. Expected: refused above the cap & \texttt{test\_\allowbreak{}publish\_\allowbreak{}scan} & Unit & Pass (CI) \\
+TC-30 & GPU out of memory in mapping. Expected: repeated on the CPU & \texttt{test\_\allowbreak{}sfm\_\allowbreak{}gpu\_\allowbreak{}fallback}; run R-116 & Unit, System & Pass (CI) \\
+TC-31 & Phone to viewer: record, upload, process, publish, open & Checklist for 2~December~2026 & System & Not yet executed \\
+TC-32 & User test with people outside the team & \texttt{UAT\_SHEET.md} & Accept. & Not yet executed \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Test Results}
+
+\label{sec:testresults}
+\paragraph{Automated tests (CI):} Green on 1~December~2026 (above). Of the 32 test cases, TC-1 to TC-3 (app on a device), TC-14 (timeout) and TC-31 and TC-32 have not been executed; TC-11, TC-12, TC-24 and TC-25 are partial.
+
+\paragraph{App guidance version (not released):} 75 Java unit tests pass in CI and locally with all branches merged (1~December~2026); Android lint reports no error in the code.
+
+\paragraph{System-level results of Iteration~1} (those of Iteration~2 are in Chapter~\ref{ch:evaluation}):
+
+\begin{table}[htbp]
+\centering
+\caption{Reconstruction quality on the first room: 42 held-out frames that no model was trained on (\texttt{fair\_\allowbreak{}compare.py})}
+\label{tab:quality}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{4.2cm}cccc}
+\toprule
+\textbf{Model} & \textbf{Frames} & \textbf{Initialisation} & \textbf{PSNR (dB)} & \textbf{SSIM} \\
+\midrule
+v3 (image-based poses) & 574 & SfM points & 26.04 & 0.8756 \\
+v4\_sharp (+ gyro-selected frames) & 1108 & SfM points & 26.30 & 0.8849 \\
+v5 (+ dense MVS initialisation) & 1108 & dense MVS & 26.51 & 0.8879 \\
+\textbf{v6 (+ finer densification)} & 1108 & dense MVS & \textbf{26.52} & \textbf{0.8886} \\
+\midrule
+Acceptance target & & & $\geq$25 & $\geq$0.85 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The model with the best results to date, v6, surpasses both benchmarks of acceptance. The factor that produced the biggest single improvement is gyro-aware frame selection (1166 candidate frames examined, 1108 retained), which resulted in a gain of +0.26\,dB (increase of SSIM value by 0.009). In turn, dense MVS initialization caused the second step increment equal to +0.21\,dB (SSIM improvement of 0.003), bringing the amount of fused points from 1.15 million to about 460,000 points at 1\,cm voxel resolution.
+
+\paragraph{Effect of the pose fix.} Table~\ref{tab:posefix} demonstrates the performance of the previously employed ARCore-pose pipeline when compared to the current image-based method.
+
+\begin{table}[htbp]
+\centering
+\caption{Before and after replacing ARCore poses with image-based (COLMAP) poses}
+\label{tab:posefix}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{4cm}p{4cm}p{4cm}}
+\toprule
+\textbf{Measure} & \textbf{Before (ARCore poses)} & \textbf{After (v3)} \\
+\midrule
+Training-view fit & 21.9\,dB, 12--30\,px misaligned & $\sim$28\,dB, 2--3\,px \\
+Held-out SSIM & 0.78 & 0.86 (second room: 0.91) \\
+Badly placed surfaces & 7--23\% & 3\% (second room: 1\%) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Second room.} The image-based pipeline was also applied to a different room (\texttt{room\allowbreak{}Attempt\allowbreak{}Sadness2}) and the provided result by Muhammad Tayyab showed a held-out SSIM of 0.91 and 1\% of poorly positioned surfaces. Meanwhile, the held-out PSNR has not been calculated yet for this room.
+
+\paragraph{Splatfacto versus our own trainer (different scene).} For \texttt{room\allowbreak{}Attempt\allowbreak{}Sadness2}, Nerfstudio's splatfacto trained on our processed data has achieved results of 27.81\,dB for held-out views and 28.08\,dB for training views compared to 24.70\,dB for our own trainer applying the adjusted recipe. This situation has led the developers to migrate to splatfacto. It represents a different scene that has a different protocol than Table~\ref{tab:quality} and is therefore not the score of v6.
+
+\section{Acceptance Testing / Validation}
+Acceptance tests compare the system with success criteria as described above:
+
+\begin{enumerate}
+    \item \textbf{Metric accuracy}: Four rigid-object distances measured in the model correspond to the tape measure, yielding a mean error of 4.8\,mm (0.19\%) and a worst case of 0.29\% (Table~\ref{tab:tape}), against a 5\% target.
+    \item \textbf{Reconstruction quality}: V6 produces 26.52\,dB of PSNR / 0.8886 of SSIM on the 42 held-out frames from the first room, surpassing the required thresholds of 25\,dB / 0.85. This score is measured after a small alignment of each test camera to its photo, and frames on which every compared model is below 17\,dB are left out; the score without alignment was not recorded. The second room reaches a held-out SSIM of 0.91; its PSNR is not yet measured. Additionally, views rendered from the centre of the room, where no camera stood, are coherent, with the earlier ghosts and floating splats removed.
+    \item \textbf{Processing time}: 72 to 106~minutes with the automatic pipeline on an RTX~3070, 99~minutes on an RTX~4000~Ada (R-158). The targets on an RTX~4090 are not verified.
+    \item \textbf{Capture usability}: Not yet formally evaluated. The app and the viewer were reviewed against usability principles; testing with external users is planned for FYP-2.
+\end{enumerate}
+
+
+\paragraph{Tape-measure evidence.} Table~\ref{tab:tape} compares distances measured in the reconstructed model (first room, image-based pipeline) with a tape measure. Two further measurements on soft edges (a chair and a rug) are recorded in \texttt{docs/\allowbreak{}progress/\allowbreak{}Problems\_\allowbreak{}and\_\allowbreak{}Solutions.md}; they are excluded from the rigid-object mean because their endpoints are not well defined.
+
+\begin{table}[htbp]
+\centering
+\caption{Metric accuracy: model versus tape measure (rigid objects)}
+\label{tab:tape}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{3.6cm}cccc}
+\toprule
+\textbf{Object} & \textbf{Model (m)} & \textbf{Tape (m)} & \textbf{Error} & \textbf{Relative} \\
+\midrule
+Table (short side) & 0.458 & 0.459 & $-1$\,mm & 0.22\% \\
+Table (long side) & 1.748 & 1.750 & $-2$\,mm & 0.11\% \\
+Wall & 2.792 & 2.800 & $-8$\,mm & 0.29\% \\
+Room length & 6.692 & 6.700 & $-8$\,mm & 0.12\% \\
+\midrule
+\textbf{Mean} & & & \textbf{4.8\,mm} & \textbf{0.19\%} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+In the worst case, the figure is 0.29\%, well below the accuracy goal of 5\%. The error does not grow with distance (-8\,mm at both 2.8\,m and 6.7\,m), so the ARCore-derived scale is sound. It is likely due to where the points are clicked in the viewer that there is a small negative offset. Above are four measurements taken in the same room; more rooms are to come in FYP-2.
+
+\section{Edge and Failure Cases}
+
+\begin{enumerate}
+    \item \textbf{Loss of tracking while recording}: ARCore gets confused in plain corridors or if it is moved quickly. Hence, the app shows a red notification ``Tracking Lost,'' and stops recording the quality data. The IMU fallback (\texttt{fallback.py}) bridges the gap. The positioning error was 3.8\,cm for the IMU fallback as opposed to 30.6\,cm for interpolation at 9s of simulated gap. The post-realignment error after relocalization is now down to only 8.2\,px compared to the original 49.7\,px (Table~\ref{tab:imufallback}). The image-based pipeline also registers most frames in the gap according to COLMAP (748 of 759 in the second room). Relocalization would fail if the user never returns to the area that has previously been recorded. Those will be tagged as unverified and hence not used in training. Solution: There is a Live IQA warning that advises the user to slow down, and the coverage overlay shows unscanned areas.
+
+    \item \textbf{White walls}: Rooms where bare walls have a large area have very few points in the SfM point cloud in these regions. The model will show some blurring or empty spaces. Solution: The IQA ``low texture'' warning suggests the user captures nearby textured objects.
+
+    \item \textbf{Mirrors and glass}: Very reflective materials lead to incorrect depth estimates and SfM outliers. \emph{Status}: Known limitation; documented for FYP-2 investigation.
+
+    \item \textbf{Network Failure during upload}: If the HTTP connection happens to be interrupted during the upload of the file, the \texttt{Processing\allowbreak{}Activity} displays an error stating that there has been a failure and provides a retry option. On the server, when an upload is missing a necessary file or has a faulty depth zip, the server cleanly rejects the upload (TC-8). \emph{Status}: Done partially; there has been no end to end testing of the interrupted upload.
+
+    \item \textbf{RunPod Pod Failure}: If in case the SSH does not come to readiness (pod crash, GPU unavailable), the give-up time set in \texttt{wait\_\allowbreak{}for\_\allowbreak{}ready} is 300s while polling every 10s, after which the pod is terminated in the \texttt{finally} block and the job is marked failed. \emph{Status}: Implemented; the timeout has been unit tested under faked API conditions (TC-7), while the termination path is yet to be exercised on a live pod.
+\end{enumerate}
+
+\section{Defects and Corrective Actions}
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{p{0.05\textwidth}p{0.26\textwidth}p{0.28\textwidth}p{0.28\textwidth}p{0.06\textwidth}}
+\toprule
+\textbf{ID} & \textbf{Defect} & \textbf{Root Cause} & \textbf{Corrective Action} & \textbf{Status} \\
+\midrule
+D-1 & Degenerate splats (zero thickness, half-transparent) & Flattening regularizer $\times$ Adam interaction; depth loss gradient conflicts & Switched to splatfacto; removed custom regularizers & Fixed \\
+D-2 & Blurry models: best held-out result only 22.67\,dB / 0.782 & ARCore poses used for training (2.32\,px raw reprojection error, silent re-anchor, no lens model) & Image-based COLMAP SfM poses with lens self-calibration (held-out SSIM 0.78 $\rightarrow$ 0.86) & Fixed \\
+D-3 & Ghosting artifacts near doorways & ARCore silent re-anchoring events creating pose discontinuities & Training poses from image-based COLMAP SfM; ARCore anchor logging added so re-anchors are detectable & Fixed \\
+D-4 & SfM failure on 30\,FPS input & Too many similar frames overwhelm COLMAP exhaustive matching & Keyframe selection: one sharp frame per window (\texttt{prepare.py}); gyro-aware selection (\texttt{select\_\allowbreak{}sharp.py}) for v4--v6 & Fixed \\
+D-5 & Barrel distortion visible at frame edges & ARCore intrinsics lack lens distortion coefficients & COLMAP self-calibration recovers $k_1$, $k_2$; undistort before training & Fixed \\
+D-6 & Rooms tilted by 9 and 12 degrees & Scale fit from camera centres only & Levelled with ARCore gravity first (D-071) & Fixed \\
+D-7 & Wall plan wrong on two models of the main room & Furniture in the room taken for a wall, hid the far wall & Surfaces with cameras on both sides and low tops are no walls (R-180) & Fixed \\
+D-8 & L-shaped room became a rectangle & Small patches on one line joined to one 8.16\,m wall & Broken, weak lines may not hide walls (R-159, R-184) & To confirm \\
+D-9 & Viewer froze while dragging & Ray test on every splat per mouse move & Ray test only when the mouse rests & Fixed \\
+D-10 & \texttt{.sog} drawn with needles & Library does not decode SOG~v3 & SOG~v2 written & Fixed \\
+D-11 & Key of the cloud provider in the repository & \texttt{.env} committed on 18~October & Untracked; key rotated & Fixed \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Current Validation Status}
+\begin{itemize}
+    \item \textbf{Reconstruction}: on the main room (automatic) 24.61\,dB and SSIM 0.822, aligned 25.33\,dB and 0.835: the PSNR target is met only with aligned test cameras, the SSIM target is not met, on
+          harder held-out frames than at the mid evaluation.
+    \item \textbf{Accuracy}: NFR6 met on one room (0.19\,\% v3, 1.86\,\% automatic); other rooms have no tape sheet yet.
+    \item \textbf{Layout}: right on the main room; wrong on the L-shaped room before the last correction, which still has to be run there.
+    \item \textbf{Labels}: scored on the room they were tuned on only.
+    \item \textbf{Time}: target not met; not measured on an RTX~4090.
+    \item \textbf{Viewer and compression}: tested on a desktop; not on a phone.
+    \item \textbf{Server}: unit and integration tests only; phone-to-viewer run on 2~December~2026.
+    \item \textbf{CI}: green on Python 3.10, 3.11 and 3.12.
+\end{itemize}

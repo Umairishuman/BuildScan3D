@@ -14,7 +14,7 @@ COLMAP places every frame from the images; ARCore poses only guide matching and 
 (sfm_colmap.py), so a frame does not need one. Those frames get "c2w": null and "arcore_pose": "lost" / "unsettled";
 their predicted blur uses the gyro only. Without the flag such frames are skipped (the original behaviour).
 """
-import os, sys, json, csv, argparse
+import os, sys, json, csv, argparse, subprocess
 import numpy as np, cv2
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -31,13 +31,19 @@ args = ap.parse_args()
 cap_info = Capture(args.dataset)
 os.makedirs(os.path.join(args.out, "images"), exist_ok=True)
 
-if not os.path.exists(os.path.join(args.dataset, "imu.npz")):     # fresh capture: extract the IMU from dataset.mp4
-    from imu import extract_imu
-    extract_imu(args.dataset)
-imu = np.load(os.path.join(args.dataset, "imu.npz"))
 with open(os.path.join(args.dataset, "poses.csv")) as f:
     r = csv.reader(f); next(r); t0 = float(next(r)[0])
-gt = (imu["gt"] - t0) / 1e9; w = np.linalg.norm(imu["g"], axis=1)
+try:
+    if not os.path.exists(os.path.join(args.dataset, "imu.npz")):     # fresh capture: extract the IMU from dataset.mp4
+        from imu import extract_imu
+        extract_imu(args.dataset)
+    imu = np.load(os.path.join(args.dataset, "imu.npz"))
+    gt = (imu["gt"] - t0) / 1e9; w = np.linalg.norm(imu["g"], axis=1)
+    if len(gt) < 2:
+        raise RuntimeError("empty IMU track")
+except (RuntimeError, KeyError, TypeError, subprocess.CalledProcessError) as e:   # no sensor tracks: sharpness decides
+    print(f"WARNING: no usable gyro data ({e}); keyframes are chosen without the rotation term")
+    gt, w = np.array([0.0, 1.0]), np.zeros(2)
 
 cap = cv2.VideoCapture(cap_info.video)
 N = min(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), len(cap_info.pts))
@@ -50,7 +56,7 @@ for k in range(N):
     sharp[k] = cv2.Laplacian(g, cv2.CV_64F).var()
 cap.release()
 pts = np.asarray(cap_info.pts[:N])
-wk = np.interp(pts, gt, np.convolve(w, np.ones(9) / 9, mode="same"))                # ~40 ms smoothed rad/s
+wk = np.interp(pts, gt, np.convolve(w, np.ones(9) / 9, mode="same")[:len(gt)])                # ~40 ms smoothed rad/s
 C = np.array([(cap_info.frame_pose(k) if cap_info.frame_pose(k) is not None else np.full((4, 4), np.nan))[:3, 3] for k in range(N)])
 if args.pose_free:     # no pose -> no translation term (gyro only); nan_to_num(C) would turn a gap edge into a 'jump'
     v = np.nan_to_num(np.linalg.norm(np.gradient(C, pts, axis=0), axis=1), nan=0.0)
@@ -78,6 +84,9 @@ for s in range(0, N, args.window):
     idx = np.array(idx)
     score = blur[idx] - 0.5 * (sharp[idx] / local_med[idx])                          # mostly gyro, Laplacian tie-break
     sel.append(int(idx[np.argmin(score)]))
+if len(sel) < 20:
+    sys.exit(f"only {len(sel)} usable keyframes (at least 20 are needed): recording too short, or ARCore lost tracking "
+             "almost everywhere" + ("" if args.pose_free else " (try --pose_free)"))
 print(f"selected {len(sel)} frames: predicted blur median {np.median(blur[sel]):.1f} px "
       f"(vs {np.median(blur):.1f} px over all frames)")
 pose_ok = {k: cap_info.frame_pose(k) is not None and cap_info.tracking_settled(pts[k], args.settle) for k in sel}

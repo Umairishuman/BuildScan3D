@@ -1,0 +1,194 @@
+\chapter{Additional Design Diagrams}
+\label{app:diagrams}
+
+The main diagrams are in the body of the report: use cases (Figure~\ref{fig:usecase}), architecture (Figure~\ref{fig:architecture}),
+job states (Figure~\ref{fig:jobstate}), data flow (Figure~\ref{fig:dataflow}), automatic pipeline (Figure~\ref{fig:autoflow}), sequence
+(Figure~\ref{fig:sequence}) and deployment (Figure~\ref{fig:deployment}). This appendix adds five more and screenshots of the running
+system. Each is drawn from the code it names, as of 1~December~2026.
+
+\section{Pipeline Stages and Their Time}
+Figure~\ref{fig:pipelinesteps} gives the measured time of each stage of the automatic run on the main test room (240\,s video, RTX~3070,
+R-136; \texttt{timing.json}, \texttt{stages.tsv}) and, for the \texttt{webc} stage, of R-185.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex, y=0.62cm,
+  st/.style={anchor=east, font=\scriptsize}, vl/.style={anchor=west, font=\scriptsize}]
+  \foreach \y/\n/\v in {0/select/2.14, -1/sfm/28.43, -2/analyze and densify/2.33, -3/export and prior/1.87, -4/init/17.53,
+                        -5/train and ply/33.65, -6/layout/4.2, -7/{sem2d, sem3d, verify}/14.0, -8/mesh and labels/1.8,
+                        -9/web and plan/0.1, -10/webc/0.6} {
+    \node[st] at (-0.1,\y) {\n};
+    \fill[black!45] (0,\y-0.28) rectangle (0.25*\v,\y+0.28);
+    \node[vl] at (0.25*\v+0.05,\y) {\v\ min};
+  }
+  \draw[->] (0,0.8) -- (0,-10.8);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Time per stage of the automatic pipeline (R-136: 86.0\,min to the model, 106.1\,min in all; \texttt{webc} from R-185).}
+\label{fig:pipelinesteps}
+\end{figure}
+
+\section{Android App Architecture}
+Figure~\ref{fig:androidarch} shows which class owns which output and how the screens hand over to one another. The classes are in
+\texttt{android/\allowbreak{}app/\allowbreak{}src/\allowbreak{}main/\allowbreak{}java/\allowbreak{}com/\allowbreak{}buildscan3d/\allowbreak{}app/\allowbreak{}} (v0.3.10).
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  cls/.style={draw, rectangle, rounded corners=2pt, align=center, text width=2.9cm, inner sep=3pt, minimum height=0.9cm, fill=white},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[cls, text width=4.4cm] (main) at (0,3.2) {\textbf{CaptureActivity}\\camera, recording, quality banner};
+  \node[cls] (sess) at (-5.6,1.4) {\textbf{ARCore Session}\\video and IMU tracks};
+  \node[cls] (log)  at (-1.9,1.4) {\textbf{CaptureLogger}\\background writer};
+  \node[cls] (qm)   at (1.9,1.4)  {\textbf{QualityMonitor}\\predicted blur, light, speed, texture};
+  \node[cls] (cov)  at (5.6,1.4)  {\textbf{CoverageMap}\\10\,cm voxels};
+  \node[cls, text width=3.4cm, font=\scriptsize] (ov)   at (5.6,-0.4) {\textbf{CoverageOverlayView}\\\textbf{FeatureMap}};
+  \node[draw, rectangle, align=left, text width=3.2cm, inner sep=3pt, font=\scriptsize] (files) at (-1.9,-0.8) {\texttt{dataset.mp4}, \texttt{poses}, \texttt{tracking}, \texttt{points}, \texttt{quality}, \texttt{camera}, \texttt{anchors}, lens files, \texttt{depth/}, \texttt{meta.json}};
+  \node[cls] (upd)  at (-5.6,-0.8) {\textbf{UpdateChecker}\\GitHub releases};
+  \node[cls, text width=9cm] (nav) at (0,-3.0) {\textbf{BottomNav}: Capture \quad Scans \quad Server};
+  \node[cls] (gal)  at (-5.0,-4.6) {\textbf{GalleryActivity}\\saved scans};
+  \node[cls] (det)  at (-1.5,-4.6) {\textbf{ScanDetailActivity}\\one scan};
+  \node[cls] (proc) at (2.0,-4.6) {\textbf{ProcessingActivity}\\upload, progress, stop};
+  \node[cls] (srv)  at (5.5,-4.6) {\textbf{ServerActivity}\\address, USB help};
+  \node[cls, text width=4.6cm] (lnk)  at (3.8,-6.5) {\textbf{ServerLink, ServerDiscovery}\\USB first, then Wi-Fi};
+  \draw[->] (main) -- (sess); \draw[->] (main) -- (log); \draw[->] (main) -- (qm); \draw[->] (main) -- (cov);
+  \draw[->] (cov) -- (ov); \draw[->] (log) -- (files);
+  \draw[->] (main.south) -- (nav.north);
+  \draw[->] (nav.south -| gal) -- (gal); \draw[->] (gal) -- (det); \draw[->] (det) -- (proc);
+  \draw[->] (nav.south -| srv) -- (srv);
+  \draw[->] (proc) -- (lnk); \draw[->] (srv) -- (lnk);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Android capture app.}
+\label{fig:androidarch}
+\end{figure}
+
+\section{Scale and Gravity Alignment}
+Figure~\ref{fig:sim3} shows how the reconstruction is brought to metres. Since D-071 the world is first levelled with ARCore's
+gravity, then scale, yaw and position are fitted; the earlier fit from camera centres alone left two rooms 9 and 12 degrees off level.
+\texttt{sfm\_colmap.py}, export step; the fit is unit-tested in \texttt{test\_\allowbreak{}relocalize\_\allowbreak{}and\_\allowbreak{}sfm.py}.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  box/.style={draw, rectangle, rounded corners=2pt, align=center, text width=4.4cm, inner sep=3pt, minimum height=0.9cm}]
+  \node[box] (colmap) at (-4.3,2.2) {\textbf{COLMAP cameras}\\arbitrary scale and frame};
+  \node[box] (arcore) at (4.3,2.2)  {\textbf{ARCore cameras}\\metres, gravity-aligned};
+  \node[box, text width=7cm] (level) at (0,0.5) {\textbf{Level}: ARCore's up direction from every frame, median, rotate the model upright};
+  \node[box, text width=7cm] (ransac) at (0,-1.0) {\textbf{RANSAC}: 2{,}000 samples, fit of scale, yaw and translation, inlier if residual $<$ 10\,cm};
+  \node[box, text width=7cm] (refit)  at (0,-2.5) {\textbf{Refit} on the largest inlier set; frames that jump from their neighbours are dropped};
+  \node[draw, very thick, rectangle, rounded corners=2pt, inner sep=4pt] (out) at (0,-3.9) {metric, level \texttt{frames.json}; report with inliers and tilt};
+  \draw[->] (colmap.south) -- (level.north west); \draw[->] (arcore.south) -- (level.north east);
+  \draw[->] (level) -- (ransac); \draw[->] (ransac) -- (refit); \draw[->] (refit) -- (out);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Scale and gravity alignment.}
+\label{fig:sim3}
+\end{figure}
+
+\section{Coverage Map}
+Figure~\ref{fig:coverage} shows how the live overlay decides a voxel's colour, which is the guidance the user acts on while walking the room.
+
+
+The overlay is produced by \texttt{Coverage\allowbreak{}Map.java} and \texttt{Coverage\allowbreak{}Overlay\allowbreak{}View.java}. ARCore raw depth (5\,Hz, confidence $\geq$128, up to 5\,m) is accumulated in 10\,cm voxels, and each voxel records from which of 16 directions it was seen. Visible voxels are drawn as dots coloured by direction count, with at most 5{,}000 voxels projected and 2{,}000 dots drawn, refreshed at 2\,Hz. The grid colouring below is illustrative.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex]
+  % voxel grid (illustrative colouring)
+  \node[font=\small\bfseries] at (-4.0,2.4) {Voxels (10\,cm)};
+  \begin{scope}[shift={(-6.0,-1.0)}]
+    \foreach \x/\y/\col in {0/0/red, 1/0/yellow, 2/0/green, 3/0/green,
+                            0/1/red, 1/1/red, 2/1/yellow, 3/1/green,
+                            1/2/red, 2/2/yellow, 3/2/yellow} {
+      \fill[\col!70] (0.9*\x,0.9*\y) rectangle ++(0.9,0.9);
+    }
+    \draw[step=0.9] (0,0) grid (3.6,2.7);
+  \end{scope}
+  % direction bins of one voxel
+  \node[font=\small\bfseries, align=center] at (2.6,2.4) {Direction bins of one voxel};
+  \node[font=\scriptsize] at (0.9,1.6) {upper elevation};
+  \node[font=\scriptsize] at (4.3,1.6) {lower elevation};
+  \foreach \a/\b in {0/45, 45/90, 90/135, 135/180, 180/225} {
+    \fill[green!60] (0.9,0) -- ++(\a:1.0) arc (\a:\b:1.0) -- cycle;
+  }
+  \foreach \a in {0,45,90,135,180,225,270,315} {
+    \draw (0.9,0) -- ++(\a:1.0);
+    \draw (4.3,0) -- ++(\a:1.0);
+  }
+  \draw (0.9,0) circle (1.0);
+  \draw (4.3,0) circle (1.0);
+  \node[font=\scriptsize, align=center, text width=6cm] at (2.6,-1.6) {5 of 16 bins observed (8 azimuth $\times$ 2 elevation) $\rightarrow$ green};
+  % legend
+  \fill[red!70] (-6.0,-2.6) rectangle ++(0.4,0.4);
+  \node[anchor=west, font=\scriptsize] at (-5.5,-2.4) {1 direction};
+  \fill[yellow!70] (-3.8,-2.6) rectangle ++(0.4,0.4);
+  \node[anchor=west, font=\scriptsize] at (-3.3,-2.4) {2--3 directions};
+  \fill[green!70] (-1.2,-2.6) rectangle ++(0.4,0.4);
+  \node[anchor=west, font=\scriptsize] at (-0.7,-2.4) {$\geq$4 directions};
+  \node[anchor=west, font=\scriptsize] at (1.8,-2.4) {unmapped: no dot};
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Live coverage map.}
+\label{fig:coverage}
+\end{figure}
+
+\section{Domain Model}
+Figure~\ref{fig:domainmodel} draws the entities of Section~\ref{sec:domain}; the attributes are the fields the code writes.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  ent/.style={draw, rectangle, rounded corners=2pt, align=left, text width=5.2cm, inner sep=4pt, fill=white},
+  rel/.style={font=\scriptsize, fill=white, inner sep=1.5pt}]
+  \node[ent] (scan) at (0,5.2) {\textbf{Scan}\\[1pt]\scriptsize number, device, start, duration};
+  \node[ent] (data) at (0,3.3) {\textbf{Dataset}\\[1pt]\scriptsize recording files, \texttt{meta.json}};
+  \node[ent] (job) at (0,1.2) {\textbf{Job}\\[1pt]\scriptsize id, status, stage, progress, recipe, tag, web bundle, publish state};
+  \node[ent] (model) at (0,-1.0) {\textbf{Model}\\[1pt]\scriptsize \texttt{splat.ply}, cameras, \texttt{auto.json}, times};
+  \node[ent] (lay) at (-4.4,-3.4) {\textbf{Layout}\\[1pt]\scriptsize walls, floor, ceiling, corners, dimensions, openings, warnings};
+  \node[ent] (fix) at (4.4,-3.4) {\textbf{Fixture}\\[1pt]\scriptsize class, position, wall, height above floor, size, views};
+  \node[ent] (mesh) at (-4.4,-5.5) {\textbf{Mesh and plan}\\[1pt]\scriptsize labelled \texttt{.glb}, \texttt{.svg}, \texttt{.dxf}};
+  \node[ent] (bun) at (4.4,-5.5) {\textbf{Web bundle}\\[1pt]\scriptsize \texttt{scan.json}, label groups, mesh};
+  \node[ent] (meas) at (4.4,-7.4) {\textbf{Measurement}\\[1pt]\scriptsize two points, distance, viewpoint};
+  \draw[->] (scan) -- node[rel,right] {1:1} (data);
+  \draw[->] (data) -- node[rel,right] {1:N (recipe, tag)} (job);
+  \draw[->] (job)  -- node[rel,right] {1:1 on success} (model);
+  \draw[->] (model) -- node[rel] {1:1} (lay); \draw[->] (model) -- node[rel] {1:N} (fix);
+  \draw[->] (lay) -- node[rel] {1:1} (mesh); \draw[->] (fix) -- node[rel] {N:1} (bun); \draw[->] (lay) -- (bun);
+  \draw[->] (bun) -- node[rel,right] {1:N} (meas);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Domain model.}
+\label{fig:domainmodel}
+\end{figure}
+
+\section{The System in Use}
+Figure~\ref{fig:appcapture} shows the app while recording, Figure~\ref{fig:viewermeasure} a measurement in the viewer and
+Figure~\ref{fig:siteprojects} the list of published scans on the site.
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.5\textheight]{ThesisFigs/app-capture}
+\caption{The capture app while recording (version of the mid evaluation; the current version has a bottom bar, see the poster,
+Figure~\ref{fig:poster}).}
+\label{fig:appcapture}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{ThesisFigs/viewer-measure}
+\caption{Measuring in the web viewer: main test room, automatic pipeline, \texttt{.sog} bundle (headless Chrome, 1~December~2026).}
+\label{fig:viewermeasure}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{ThesisFigs/site-projects}
+\caption{Published scans on the site, in deployed mode (1~December~2026).}
+\label{fig:siteprojects}
+\end{figure}

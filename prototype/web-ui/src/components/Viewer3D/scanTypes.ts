@@ -58,6 +58,11 @@ export interface ScanInfo {
   room_closed?: boolean | null;
   /** Layout warnings in plain words (e.g. "only 1 wall(s) found: not a closed room ..."). */
   warnings?: string[];
+  /** false: warning signs that the sizes are wrong (scan_quality.py); true: none found, which is no tape check;
+   *  null / absent (older bundles): not judged. */
+  scale_verified?: boolean | null;
+  /** Why scale_verified is false, in plain words. */
+  scale_reasons?: string[];
 }
 
 /** Marker / list colour per fixture class. */

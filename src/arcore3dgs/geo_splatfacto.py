@@ -444,7 +444,7 @@ def dash_schedule(data_json, res_steps, a=4.0, n_img=24):
     return sched
 
 
-def build_prior(data_json, out_file, names, down=4):
+def build_prior(data_json, out_file, names, down=4, prior_dir="mono_prior"):
     """pack mono_prior/<name>.npz into one file, in the given order (nerfstudio's TRAIN image order: the
     model looks priors up by the camera's cam_idx). The frame names are stored with it (checked on reuse)."""
     tj = json.load(open(data_json)); work = os.path.dirname(data_json)
@@ -452,7 +452,7 @@ def build_prior(data_json, out_file, names, down=4):
     D, N, V, PL = [], [], [], []
     has_pl = os.path.isdir(os.path.join(work, "planes"))
     for n in names:
-        z = np.load(os.path.join(work, "mono_prior", n + ".npz"))
+        z = np.load(os.path.join(work, prior_dir, n + ".npz"))
         D.append(z["depth"]); N.append(z["normal"]); V.append(z["valid"])
         if has_pl:
             pl = cv2.imread(os.path.join(work, "planes", n + ".png"), cv2.IMREAD_UNCHANGED)
@@ -481,6 +481,7 @@ if __name__ == "__main__":
     ap.add_argument("--dash_res_steps", type=int, default=0, help="> 0: DashGaussian resolution schedule reaching full res at this step")
     ap.add_argument("--no_prior", action="store_true", help="geometry losses off (speed-only experiments)")
     ap.add_argument("--no_eval", action="store_true", help="skip nerfstudio's in-training eval passes (~3 min per 30k run)")
+    ap.add_argument("--prior_dir", default="mono_prior", help="folder of per-frame priors next to --data (plane_consistency.py: mono_prior_planes)")
     ap.add_argument("--prior", default="", help="packed prior .npz to reuse (same train frames, e.g. a different init cloud)")
     ap.add_argument("--planar_lambda", type=float, default=0.0, help="> 0: flatten plane_seg.py regions (needs planes/)")
     ap.add_argument("--blur_exposure", type=float, default=0.0, help="> 0 (s): motion-blur model (needs blur_motion.json)")
@@ -531,7 +532,7 @@ if __name__ == "__main__":
         if packed != train_names:
             if os.path.exists(prior):
                 print(f"prior {prior}: {'no frame names' if packed is None else 'different frames / order'} -> rebuilt")
-            build_prior(args.data, prior, train_names)
+            build_prior(args.data, prior, train_names, prior_dir=args.prior_dir)
     sched = dash_schedule(args.data, args.dash_res_steps) if args.dash_res_steps > 0 else ""
     cfg = copy.deepcopy(method_configs["splatfacto"])
     base = cfg.pipeline.model

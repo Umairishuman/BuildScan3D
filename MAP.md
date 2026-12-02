@@ -28,7 +28,7 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | Tests | `tests/` | 11 |
 | CI/CD (GitHub Actions) and APK checks | `.github/` | 11 |
 | Project records (status, decisions, log, runs) | `docs/progress/` | 8 |
-| Reports for evaluations | `report/` | 1 |
+| Reports for evaluations | `docs/report/` | 1 |
 
 ## 1. Top level
 
@@ -53,8 +53,9 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `docker/Dockerfile.gpu` | GPU image for RunPod (`umairishuman/buildscan-gpu:latest`); **out of date** (STATUS §6) |
 | `.github/` | CI (`ci.yml`), CD (`cd.yml`), Docker build (`docker-gpu.yml`), APK checks (`android/`), PR template |
 | `docs/` | Records, guides, proposal, papers (section 8) |
-| `report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
-| `report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30) |
+| `docs/report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
+| `docs/report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30) |
+| `docs/final-submission/` | FYP-1 final report PDF and presentation (drafts, 2026-12-01); README inside |
 | `UI designs/` | Two design reference images for the web UI |
 | `scratch/` | One-off Python scripts that once patched web-UI files (dashboard, logo, login image). Not used; to be archived once the owner agrees (D-049) |
 | `envs/linux/` | Linux micromamba env files (`colmap.yml` → `bs-colmap`, `colmap2.yml` → `bs-colmap2` [exp, D-078: Ceres 2.3 cuDSS build env for `scripts/build_colmap_cudss.sh`], `nerfstudio.yml` → `bs-ns`, `system.yml` → `bs-system`) `requirements-nerfstudio.txt` (the Windows freeze minus Windows-only packages) and `bs-ns-activate.sh` (CUDA paths for gsplat's JIT build, copied into the env's `activate.d`). Used by this PC and, later, the Docker image (D-047, D-048) |
@@ -113,6 +114,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `toolpaths.py` | Where COLMAP and the nerfstudio env live on Windows (old layout) or Linux (micromamba envs); `BUILDSCAN_COLMAP` / `BUILDSCAN_NS_ENV` / `BUILDSCAN_MAMBA` override; `ns_cmd()` runs nerfstudio programs inside the activated `bs-ns` env on Linux (needed for gsplat); directory link helpers. Used by `run_v8.py`, `sfm_colmap.py`, `fast_mvs.py`, `mvs_init.py`, `colmap_mvs.py` | **[v9]** shared |
 | `common.py` | Loads a capture (video + poses + points), pose interpolation at frame time, intrinsics, OpenGL→OpenCV, tracking gaps | **[v9]** shared |
 | `check_capture.py` | Validates a recording before processing (files, sync, tracking, dropped frames, blur, exposure, re-anchors) | **[v9]** |
+| `capture_gate.py` | Seconds-long check at the start of `run_full.sh`: stops unusable recordings (no / cut-off / black / frozen video, no poses, full disk) with the reason, warns about the rest (dark, overexposed, light changes, lost tracking) | **[v9]** |
 | `select_sharp.py` | Gyro-aware keyframes: least predicted blur per window, uses `camera.csv` exposure | **[v9]** |
 | `prepare.py` | Laplacian keyframes + Metric3D depth cache, tracking-loss settle | [v3] [legacy] |
 | `filter_frames.py` | Drops post-tracking-loss frames from an existing work dir | [legacy] |
@@ -193,7 +195,13 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `direction_fill.py` | Places unplaced keyframes in path holes from image-pair directions with gyro rotations, checked by Sampson error (R-127: 29 placed, model −0.74 dB) | [exp] |
 | `densify_frames.py` | Adds video frames between placed keyframes in weak / featureless windows (gyro rotation, interpolated position) (R-128: +0.29 dB, +3.6 min, kept); the `densify` stage of `run_v8.py --auto` (D-099) | **[v9]** |
 | `sensor_path.py` | The scan_009 camera chain as one stage (gyro bias, gyro rotations, prior BA, video tracks, mid export, scale drift, loop closure; R-071 → R-096) for recordings normal SfM cannot place; `--track_dirs` adds R-079's track-direction rot_sfm (R-140); the `sensor` stage of `run_v8.py --auto` (D-099, R-135) | **[v9]** |
+| `vi_path.py` (+ `vi_ba.py`, `vi_init.py`, `vi_tracks.py`, `frame_times.py`) | Cameras by a visual-inertial bundle adjustment (gyro, accelerometer, rolling shutter, true frame times from the mp4) for recordings SfM cannot place; `run_v8.py --auto --vi_path` uses it on the sensor route, sensor_path.py as fallback (R-193, R-200) | [experiment] |
 | `sem2d_empty.py` | Stand-in for `semantic2d.py` when fixture detection is skipped (`run_full.sh` with `SEMANTICS=0`): an empty detections file, so `semantic3d.py` labels the structure only | **[v9]** |
+| `wall_refine.py` | Moves a finished layout's walls to the SfM points (R-195): dimensions, areas and plan; not called by `run_full.sh` yet | [experiment] |
+| `layout_clean.py` | Drops short wall remnants at corners and tiny steps from a layout.json, joins the neighbours (R-224); not called by layout.py yet | [experiment] |
+| `plane_consistency.py` | Puts the planar parts of the depth priors onto planes from the SfM points, before training (R-198); off by default, not called by the pipeline | [experiment] |
+| `semantic_fallback.py` | Stand-in for `semantic3d.py` when the layout or the labelling failed: everything "other", so the web bundle is still made | **[v9]** |
+| `scan_quality.py` | Can the sizes be trusted? ok / doubtful / unknown from the run's own files; collects the warnings of the capture check and the run; `export_web.py --quality` puts both into `scan.json` | **[v9]** |
 | `da3_loader.py` | Imports Depth Anything 3 from outside the repo with stand-ins for its unused export modules (D-097); numpy Umeyama in place of DA3's evo-based pose alignment | **[v9]** (`mono_prior.py --da3`) |
 | `prior_vs_model.py` | Depth-prior variants against a trained model's rendered depth, or (`--consistency`) neighbour agreement with our cameras (R-133) | [eval] |
 | `loop_match.py` | Second loop round: picks pairs that see the same surfaces at different times with the corrected cameras + depth priors, matches them (ALIKED + LightGlue, copy of the database), pair directions in the model's world (R-097) | [v9] experiment |
@@ -207,8 +215,12 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `fixture_checklist.py` | Fixture check sheet for one room from `semantic.json` (+ layout): every accepted fixture with height, size, wall, a real / wrong class / false column, a missed table and per-class summary; `--rejected` also lists the rule-rejected candidates (plan 4.2, E3) | [eval] current |
 | `make_split.py` | Writes the held-out list for `run_v8.py --split` / `eval_offpath.py`: 6 × 3 s stretches of the walk (D-070); `--add` merges another held-out list (still frames) | [eval] current |
 | `sfm_scale_check.py` | Finds parts of an SfM model rebuilt at the wrong scale ("mini room"): per-frame SfM depth / Metric3D depth from `mono_prior` (TRAINING R-066, R-067) | [eval] diagnostic |
+| `enhance.py` | Contrast-enhanced copies of the keyframes for feature extraction (`sfm_colmap.py --enhance`, R-186) | [experiment] |
+| `relight.py` | Copies of a keyframe folder under simulated light (dim, exposure jumps, colour cast, overexposed) for the lighting test (R-187) | [eval] |
+| `scale_check_metric.py` | Metric scale of a finished SfM model from six sources (Sim3, windows, ARCore stretches, points, depth, accelerometer) with an uncertainty; changes nothing (R-194) | [eval] |
 | `texture_probe.py` | Per keyframe: SIFT keypoints, LSD long lines, faint / strong gradient share; grouped by ARCore pose state and by whether a model kept the frame (FEATURELESS_TRACKING_PLAN §1.1) | [eval] diagnostic |
 | `gyro_check.py` | Gyro rotation check of an SfM model: IMU→camera rotation + time offset from the model, per-frame rotation disagreement with the gyroscope; `fill_rotations` gives rotations for frames SfM could not place. Used by `sfm_colmap.py --gyro_thr` (FEATURELESS_TRACKING_PLAN step 1, R-047) | **[v9]** option, default off |
+| `camera_check.py` | Are the camera rotations right over the whole walk: gravity per frame and the gyroscope over 5 / 15 s (gyro_check.py only looks 1 s ahead, R-191). Decides the `--weak_sift` retry, sends a "fully placed" but wrong SfM to the sensor path (`--auto`), feeds `scan_quality.py` | **[v9]** |
 | `known_rot_pnp.py` | Places a camera from >= 2 matched 3D points with its rotation fixed (gyro); cut-gap test vs PnP. Used by `sfm_colmap.py --place_unplaced` (R-049) | [experiment] option, default off |
 | `imu_scale.py` | Metric scale of an SfM model from the accelerometer (pre-integrated over keyframe triplets, VINS-style), gravity and bias; `--gyro_orient` | [eval] diagnostic |
 | `gyro_pairs.py` | Rejects image pairs whose matches contradict the gyro rotation; `Orientation` (gyro integrated once over a capture, bias removable) | [experiment] |
@@ -271,6 +283,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `run_times.py` | **Run times table**: `update` fills `docs/progress/runs.tsv` from each run's `timing.json` / `stages.tsv` / `global_mapper.log`; `check` tests it against the files and TRAINING.md (open runs, totals that do not add up, runs without a row, run folders without a row); `show <text>` prints a comparison; standard library only (D-090) |
 | `viewer_loadtime.mjs` | Cold-cache load time of one viewer page, repeated: load (pill gone = all splat meshes decoded), time of the last splat-file byte (also from Spark's download worker), time after it, bytes; screenshot at the default camera (compression test R-155, R-157) |
 | `throttle_proxy.mjs` | Rate-limiting reverse proxy (`node scripts/throttle_proxy.mjs <listen> <target> <mbit/s> [rtt ms]`): one shared slow link in front of a local viewer, for `viewer_loadtime.mjs` (Chrome's own throttling does not reach Spark's worker) |
+| `viewer_lod_quality.mjs`, `viewer_lod_compare.py`, `viewer_lod_measure.mjs` | Level of detail of the viewer (R-166): same-camera screenshots under several `?lod=` settings, their PSNR / SSIM against LoD off, and the distances the measuring tool reports for fixed point pairs |
 | `viewer_shots.mjs` | Same-camera PNG screenshots of viewer bundles (default camera and the "Top" view) to compare an original and its compressed versions by eye (R-155) |
 | `viewer_perf.mjs` | Web viewer load time and frame times through the Chrome DevTools protocol (headless Chrome on the GPU): load, idle, drag, hover; frame intervals, long tasks, context losses, a screenshot (viewer lag fix 2026-11-26, R-143) |
 | `publish_scan.py` | Puts a run's web bundle + plan.png on the online site: R2 bucket `scans/<owner>/<capture>_<tag>/` + that owner's `index.json`; `unpublish` archives in the bucket, `list`; Python + boto3 (Linux and Windows), keys from `.env`; `--target dir:` for tests (D-076). Linux: `scripts/buildscan publish / unpublish / published` |
@@ -341,7 +354,8 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `src/app/api/local/route.ts`, `src/lib/siteMode.ts` | `/api/local`: the local splat files (`public/splats/`) and whether demo cards show; `listLocal()` decides local PC vs deployed site (`VERCEL`, `SCANS_LOCAL`) for this route and `/api/scans` (2026-11-30) |
 | `src/components/ScanThumbnail.tsx` | Card picture with a plain placeholder when the image is missing (Projects and Dashboard cards, 2026-11-30) |
 | `src/lib/remoteBundles.ts` | Server side: scans published to the R2 bucket (`SCANS_BASE_URL`: `owners.json`, `scans/<owner>/index.json`) as project cards, id `run-<owner>-<folder>` (D-076) |
-| `src/components/Viewer3D/SplatCanvas.tsx` | **Real scan viewer** (Spark, `.spz`, label groups, mesh mode, measuring) |
+| `src/components/Viewer3D/SplatCanvas.tsx` | **Real scan viewer** (Spark, `.spz` / `.sog`, label groups, mesh mode, measuring; opt-in level of detail `?lod=`, `?stats=1`) |
+| `src/components/Viewer3D/lodConfig.ts`, `adaptiveBudget.ts` | Level-of-detail settings read from the page address (off by default) and the adaptive controller behind `?lod=auto`; `tests/adaptiveBudget.test.mjs` (`node --test`, 9 tests) (`feature/viewer-lod`, R-166, OD-22) |
 | `src/components/Viewer3D/Canvas3D.tsx`, `SceneBuilder.ts`, `MeasurementTool.ts` | Mock 3D scene (procedural room) and measuring for mock projects |
 | `src/components/ProjectDetail/ScanLayersPanel.tsx` | Scan Layers panel for real scans |
 | `src/components/ProjectDetail/ViewerChrome.tsx` | Floating controls of the full-window viewer (D10): title chip, icon buttons, toolbar, details card, Controls (keys and gestures) panel |
@@ -405,6 +419,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `tests/test_server_api.py`, `test_server_security.py`, `test_server_pipeline.py`, `test_runpod_client.py`, `test_scan_numbers.py` | Upload server, its security checks (token, `/config` from the PC only, dataset names, size limit; D-111), local runner, RunPod client, scan numbers |
 | `tests/test_apk_checks.py` | APK / manifest checker and signing keys |
 | `tests/test_openings.py`, `tests/test_plan_export.py` | Wall-gap openings and the floor-plan export on synthetic rooms (#9, #12) |
+| `tests/test_capture_gate.py`, `tests/test_robust_run.py`, `tests/test_relight.py`, `tests/test_camera_check.py`, `tests/test_scale_check_metric.py` | Damaged recordings; stages that fail on purpose in `run_full.sh`, `run_v8.py --auto` and the COLMAP matcher (real scripts, fake stages); scale verdict; simulated light |
 | `tests/test_publish_scan.py` | `publish_scan.py` against a folder bucket: index, owners, republish, unpublish to archive, refusals (D-076) |
 | `tests/test_splat_compress_v3.py` | `src/splat_compress/v3_gpu` on CPU torch with synthetic splats (skipped where torch / plyfile are missing, so CI without torch skips it) |
 | `tests/test_changelog.py` | App changelog tool (`.github/android/changelog.py`) and that `android/CHANGELOG.md` has the current version |
@@ -417,8 +432,8 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `.github/android/` | `check_apk.py` + `apk_expectations.json` (what a correct APK looks like), `debug.keystore` (CI builds only), `changelog.py` (CD: "Unreleased" in `android/CHANGELOG.md` → the new version's entry and the release notes) |
 | `envs/linux/` | Linux env files (section 1) |
 | `docker/` | `Dockerfile.gpu` (out of date, STATUS §6) |
-| `report/mid-eval/` | FYP-1 mid evaluation: LaTeX report, fix notes (frozen) |
-| `report/final-eval/` | FYP-1 final evaluation: LaTeX report draft (`BuildScan3D_Final_Report/`), not frozen until submitted |
+| `docs/report/mid-eval/` | FYP-1 mid evaluation: LaTeX report, fix notes (frozen) |
+| `docs/report/final-eval/` | FYP-1 final evaluation: LaTeX report draft (`BuildScan3D_Final_Report/`), not frozen until submitted |
 | `UI designs/`, `.vscode/`, `scratch/` | Design images, editor settings, old one-off scripts (section 1) |
 
 ## 10. Reorganisation plan (agreed 2026-11-06, DECISIONS D-049)

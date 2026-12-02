@@ -19,6 +19,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--ply", required=True); ap.add_argument("--semantic", required=True); ap.add_argument("--out", required=True)
 ap.add_argument("--glb", default="")
 ap.add_argument("--height_unknown", action="store_true", help="the room height is not trustworthy: leave it out (D-122)")
+ap.add_argument("--quality", default="", help="scan_quality.py's verdict: scale_verified and the warnings in scan.json")
 args = ap.parse_args()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 WEB = os.path.join(ROOT, "prototype", "web-ui")
@@ -59,6 +60,12 @@ scan = dict(floor_area=sem["floor_area"], ceiling_height=sem["ceiling_height"],
 if args.height_unknown:                                       # D-122: the viewer shows no ceiling / wall heights
     scan["ceiling_height"] = None
     scan["warnings"] = scan["warnings"] + [HEIGHT_NOTE]
+if args.quality:
+    q = json.load(open(args.quality))
+    # False = sizes must not be relied on; True = no warning sign found (not a tape check); None = nothing to judge from
+    scan["scale_verified"] = {"ok": True, "doubtful": False}.get(q["scale"])
+    scan["scale_reasons"] = q["reasons"]
+    scan["warnings"] = scan["warnings"] + [w for w in q["warnings"] if w not in scan["warnings"]]
 json.dump(scan, open(os.path.join(args.out, "scan.json"), "w"), indent=1)
 total = sum(os.path.getsize(os.path.join(args.out, f)) for f in os.listdir(args.out)) / 1e6
 print(f"-> {args.out} ({total:.1f} MB)")

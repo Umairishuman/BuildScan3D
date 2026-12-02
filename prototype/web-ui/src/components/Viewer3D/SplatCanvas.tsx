@@ -13,6 +13,8 @@ import * as THREE from "three";
 import { MeasurementManager, MeasurementRecord } from "./MeasurementTool";
 import type { Canvas3DHandle, InteractionMode, ViewMode } from "./Canvas3D";
 import { FIXTURE_COLORS, ScanInfo } from "./scanTypes";
+import { meshLod, parseLodConfig, rendererLodOptions } from "./lodConfig";
+import { BudgetController } from "./adaptiveBudget";
 
 /**
  * Real 3D Gaussian Splatting viewer for captured scans (Spark renderer, in-browser).
@@ -120,6 +122,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
     const [measureStep, setMeasureStep] = useState<1 | 2>(1);
     // The last finished measurement, shown in the prompt (the list may be closed, e.g. on a phone).
     const [lastResult, setLastResult] = useState<string | null>(null);
+    const [sizesUnverified, setSizesUnverified] = useState(false);
     // The controls hint shows until the visitor first drags / scrolls / presses a key in the view, then hides.
     const [hintVisible, setHintVisible] = useState(true);
     const coarsePointer = useSyncExternalStore(subscribeCoarse, isCoarse, () => false);
@@ -261,7 +264,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
       // Spark recommends antialias off (splats are already smooth) and handles sorting itself. Pixel ratio capped at
       // 1.5: splat cost grows with the pixel count (2x = 4x the pixels on high-DPI screens).
       const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.setPixelRatio(parseLodConfig(window.location.search).ratio ?? Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(container.clientWidth, container.clientHeight);
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
@@ -301,16 +304,50 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
         try {
           const spark = await import("@sparkjsdev/spark");
           if (disposed) return;
-          scene.add(new spark.SparkRenderer({ renderer }));
+          // Level of detail is opt-in (?lod=on, see lodConfig.ts) until its effect is measured; without it nothing changes.
+          const lodCfg = parseLodConfig(window.location.search);
+          const lodMeshOpts = lodCfg.mode === "off" ? {} : { lod: meshLod(lodCfg) };
+          // LoD costs load time (Spark builds the tree in the browser, R-166): auto uses it only on scans big enough to need it.
+          let lodActive = lodCfg.mode !== "off" && lodCfg.mode !== "auto";
+          // ?lod=auto: the level of detail follows the frame times of moving frames (adaptiveBudget.ts); phones start lower.
+          // Knob "scale" (default): the smallest splat size in pixels, level = 1 / size; knob "count": the splat budget.
+          const byScale = lodCfg.knob === "scale";
+          const timing = lodCfg.windowMs !== undefined ? { windowMs: lodCfg.windowMs } : {};   // ?lodWindowMs= (R-201)
+          const budget =
+            lodCfg.mode !== "auto"
+              ? null
+              : byScale
+                ? new BudgetController(isCoarse() ? 1 / 3 : 1 / 1.5, { min: 1 / 6, max: 1, ...timing })
+                : new BudgetController(lodCfg.count ?? (isCoarse() ? 500_000 : 1_500_000), timing);
+          // second knob of auto: the render resolution, lowered only when the splat detail is at its minimum (R-166: on a
+          // weak GPU the per-pixel cost dominates), restored before the detail grows again
+          const res = lodCfg.mode === "auto" && lodCfg.res ? new BudgetController(1, { min: 0.5, max: 1, grow: 1.1, ceilingFraction: 0.9, ...timing }) : null;
+          const basePixelRatio = renderer.getPixelRatio();
+          const sparkRenderer = new spark.SparkRenderer({
+            renderer,
+            ...rendererLodOptions(lodCfg),
+            ...(budget
+              ? byScale
+                ? { lodSplatCount: lodCfg.count ?? (isCoarse() ? 1_000_000 : 3_000_000), lodRenderScale: 1 / budget.count }
+                : { lodSplatCount: budget.count }
+              : {}),
+          });
+          scene.add(sparkRenderer);
           const pickTargets: THREE.Object3D[] = [];
           const ready: Promise<unknown>[] = [];
+          let totalSplats = 0;   // splats in the files (scan.json), for the ?stats=1 readout: with LoD a mesh reports only what it draws
           if (scanUrl) {
             const res = await fetch(`${scanUrl}scan.json`);
             if (!res.ok) throw new Error(`scan.json: HTTP ${res.status}`);
             const scan: ScanInfo = await res.json();
             if (disposed) return;
+            setSizesUnverified(scan.scale_verified === false);
+            totalSplats = scan.groups.reduce((n, g) => n + g.splats, 0);
+            if (lodCfg.mode === "auto") lodActive = totalSplats >= lodCfg.minSplats;
             for (const g of scan.groups) {
-              const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key) });
+              // a .rad file already holds the LoD tree (Spark's build-lod, R-202): nothing is built in the browser, so no `lod` flag
+              const prebuilt = /\.rad$/i.test(g.url);
+              const mesh = new spark.SplatMesh({ url: `${scanUrl}${g.url}`, raycastable: true, onProgress: onProgressOf(g.key), ...(lodActive && !prebuilt ? lodMeshOpts : {}) });
               scene.add(mesh);
               groups.set(g.key, { mesh, color: g.color });
               pickTargets.push(mesh);
@@ -330,7 +367,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             markersRef.current = markers;
             onScanLoadedRef.current?.(scan);
           } else if (splatUrl) {
-            const splat = new spark.SplatMesh({ url: splatUrl, raycastable: true, onProgress: onProgressOf("all") });
+            const splat = new spark.SplatMesh({ url: splatUrl, raycastable: true, onProgress: onProgressOf("all"), ...(lodActive ? lodMeshOpts : {}) });
             scene.add(splat);
             groups.set("all", { mesh: splat, color: "#ffffff" });
             pickTargets.push(splat);
@@ -457,11 +494,80 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           // otherwise every camera frame re-rendered the whole viewer page.
           const dir = new THREE.Vector3();
           let lastOrbit = 0, lastTheta = NaN, lastPhi = NaN;
+          const prevPos = new THREE.Vector3(), prevQuat = new THREE.Quaternion();
+          let prevT = performance.now();
+
+          // ?stats=1: frame time and splats drawn, as a small readout and as window.__bsStats() (for measuring, lodConfig.ts).
+          let frameStats: { frames: number[]; total: () => number; last: number } | null = null;
+          if (lodCfg.stats) {
+            const frames: number[] = [];
+            const total = () => {
+              let n = 0;
+              groups.forEach(({ mesh }) => (n += mesh.numSplats ?? 0));
+              return totalSplats || n;
+            };
+            frameStats = { frames, total, last: 0 };
+            const box = document.createElement("div");
+            box.setAttribute("aria-hidden", "true");
+            box.style.cssText = "position:absolute;left:8px;bottom:8px;z-index:40;padding:3px 8px;border-radius:8px;background:rgba(15,23,42,.8);color:#fff;font:11px/1.3 monospace;pointer-events:none;white-space:pre";
+            container.appendChild(box);
+            const snapshot = () => {
+              const recent = frames.slice(-120).sort((a, b) => a - b);
+              const med = recent.length ? recent[Math.floor(recent.length / 2)] : 0;
+              return { lod: lodCfg.mode + (lodCfg.mode === "auto" && !lodActive ? " (LoD off: small scan)" : ""), total: total(), resolution: res ? Number(res.count.toFixed(2)) : null, drawn: sparkRenderer.activeSplats, budget: budget ? (byScale ? Number((1 / budget.count).toFixed(2)) : Math.round(budget.count)) : null, medianMs: med, frames: frames.length };
+            };
+            (window as unknown as { __bsStats?: () => unknown; __bsFrames?: number[] }).__bsStats = snapshot;
+            (window as unknown as { __bsFrames?: number[] }).__bsFrames = frames;
+            // fixed camera poses for image comparisons (scripts/viewer_lod_quality.mjs)
+            const w = window as unknown as { __bsView?: unknown; __bsPose?: unknown };
+            w.__bsView = (a: number[], b: number[]) => {
+              camera.position.set(a[0], a[1], a[2]);
+              camera.lookAt(b[0], b[1], b[2]);
+            };
+            w.__bsPose = () => {
+              const d = new THREE.Vector3();
+              camera.getWorldDirection(d);
+              return { pos: camera.position.toArray(), dir: d.toArray() };
+            };
+            const timer = window.setInterval(() => {
+              const s = snapshot();
+              box.textContent = `LoD ${s.lod}${s.budget ? ` (${byScale ? "min splat px" : "budget"} ${s.budget.toLocaleString()})` : ""}\ndrawn ${s.drawn.toLocaleString()} of ${s.total.toLocaleString()}\nframe ${s.medianMs.toFixed(1)} ms`;
+            }, 500);
+            cleanups.push(() => {
+              window.clearInterval(timer);
+              box.remove();
+              delete (window as unknown as { __bsStats?: unknown }).__bsStats;
+              delete (window as unknown as { __bsFrames?: unknown }).__bsFrames;
+              delete (window as unknown as { __bsView?: unknown }).__bsView;
+              delete (window as unknown as { __bsPose?: unknown }).__bsPose;
+            });
+          }
           const animate = () => {
             frameId = requestAnimationFrame(animate);
             controls.update(camera);
             measurement.update();
             const now = performance.now();
+            const detail = budget && lodActive ? budget : null;
+            if (detail || res) {
+              // moving = the camera changed since the last frame; only those frames say how heavy the splat load is
+              const moved = camera.position.distanceToSquared(prevPos) > 1e-8 || 1 - Math.abs(camera.quaternion.dot(prevQuat)) > 1e-9;
+              prevPos.copy(camera.position);
+              prevQuat.copy(camera.quaternion);
+              const dt = now - prevT;
+              prevT = now;
+              // resolution is restored before the detail grows, and cut only when the detail is already at its minimum
+              const resReduced = res !== null && !res.atMax;
+              const next = detail && !resReduced ? detail.frame(dt, moved) : null;
+              const nextRes = res && (!detail || detail.atMin || resReduced) ? res.frame(dt, moved) : null;
+              if (nextRes !== null) {
+                renderer.setPixelRatio(basePixelRatio * nextRes);
+                renderer.setSize(container.clientWidth, container.clientHeight);
+              }
+              if (next !== null) {
+                if (byScale) sparkRenderer.lodRenderScale = 1 / next;
+                else sparkRenderer.lodSplatCount = Math.round(next);
+              }
+            }
             if (now - lastOrbit > 100) {
               camera.getWorldDirection(dir);
               const theta = Math.atan2(dir.x, dir.z), phi = Math.acos(THREE.MathUtils.clamp(-dir.y, -1, 1));
@@ -469,6 +575,11 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
                 lastTheta = theta; lastPhi = phi; lastOrbit = now;
                 onOrbitChangeRef.current?.(theta, phi);
               }
+            }
+            if (frameStats) {
+              if (frameStats.last) frameStats.frames.push(now - frameStats.last);
+              frameStats.last = now;
+              if (frameStats.frames.length > 4000) frameStats.frames.splice(0, 2000);
             }
             renderer.render(scene, camera);
           };
@@ -628,6 +739,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
               : lastResult
                 ? `${lastResult} · click a new first point`
                 : "Measuring: click the first point on the scan"}
+            {sizesUnverified && <span className="text-amber-200"> · sizes of this scan are not verified</span>}
             <span className="hidden sm:inline font-medium opacity-80"> · {measureStep === 2 ? "Esc drops the first point" : "Esc to stop"}</span>
           </div>
         )}

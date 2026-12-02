@@ -1,0 +1,375 @@
+\chapter{System Design}
+\label{ch:design}
+
+The mid-evaluation asked for updated design diagrams. The diagrams of this chapter and of Appendix~\ref{app:diagrams}
+were redrawn (the coverage diagram and the use case diagram of Chapter~4 were checked and kept) for the system as it is in the repository on 1~December~2026 (\texttt{master}, after the merge recorded as
+decision D-126). Each caption names the file the diagram is drawn from.
+
+\section{System Architecture}
+BuildScan~3D has four tiers: the phone, a processing server, a GPU machine that runs the pipeline, and the web viewer
+(Figure~\ref{fig:architecture}). The phone records and uploads; the server stores the recording, creates a job and starts
+the pipeline; the pipeline writes a model and a \emph{web bundle} (label groups, mesh and \texttt{scan.json}); the viewer
+opens bundles from the PC's disk or, once published, from object storage.
+
+The server runs the pipeline on the same PC as one process (\texttt{scripts/\allowbreak{}run\_\allowbreak{}full.sh}). The RunPod and remote-PC modes
+still exist but run the older six-step recipe of Iteration~1; they were not ported to the new pipeline (Section~\ref{sec:changes}).
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  comp/.style={draw, rectangle, rounded corners=2pt, fill=white, align=center, text width=3.1cm, inner sep=3pt, minimum height=0.85cm},
+  tier/.style={draw, dashed, rounded corners=4pt},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}]
+  \draw[tier] (-7.6,-4.4) rectangle (-4.1,3.9);
+  \draw[tier] (-3.6,-4.4) rectangle (-0.1,3.9);
+  \draw[tier] (0.4,-4.4) rectangle (3.9,3.9);
+  \draw[tier] (4.4,-4.4) rectangle (7.9,3.9);
+  \node[font=\small\bfseries] at (-5.85,3.6) {Phone};
+  \node[font=\small\bfseries] at (-1.85,3.6) {Server};
+  \node[font=\small\bfseries] at (2.15,3.6) {Pipeline (GPU)};
+  \node[font=\small\bfseries] at (6.15,3.6) {Web};
+  \node[comp] (cap) at (-5.85,2.7) {\textbf{CaptureActivity}\\ARCore session};
+  \node[comp] (log) at (-5.85,1.2) {\textbf{CaptureLogger}\\video, poses, IMU, depth};
+  \node[comp] (qm)  at (-5.85,-0.5) {\textbf{QualityMonitor}\\\textbf{CoverageMap}\\live guidance};
+  \node[comp] (pro) at (-5.85,-2.1) {\textbf{ProcessingActivity}\\upload, status};
+  \node[comp] (lnk) at (-5.85,-3.5) {\textbf{ServerLink}\\USB, Wi-Fi, search};
+  \node[comp] (api) at (-1.85,2.6) {\textbf{main.py}\\FastAPI, upload token};
+  \node[comp] (pip) at (-1.85,1.0) {\textbf{pipeline.py}\\Job, recipe, GPU lock};
+  \node[comp] (dat) at (-1.85,-0.6) {\textbf{dataset/scan\_<id>}\\recording, outputs};
+  \node[comp] (pub) at (-1.85,-2.4) {\textbf{publish\_scan.py}\\storage cap 9.5\,GB};
+  \node[comp] (rf)  at (2.15,2.6) {\textbf{run\_full.sh}\\all stages, stage times};
+  \node[comp] (v8)  at (2.15,1.0) {\textbf{run\_v8.py}\\cameras, priors, 3DGS};
+  \node[comp] (und) at (2.15,-0.6) {\textbf{layout, semantics, mesh, plan}};
+  \node[comp] (web) at (2.15,-2.4) {\textbf{export\_web, webc}\\label groups as \texttt{.sog}};
+  \node[comp] (site) at (6.15,2.6) {\textbf{Next.js site}\\projects, dashboard};
+  \node[comp] (view) at (6.15,1.0) {\textbf{SplatCanvas}\\Three.js, Spark};
+  \node[comp] (meas) at (6.15,-0.6) {\textbf{MeasurementTool}\\\textbf{ScanLayersPanel}};
+  \node[comp] (r2)  at (6.15,-2.4) {\textbf{Object storage}\\published bundles};
+  \draw[->] (cap) -- (log); \draw[->] (log) -- (qm);
+  \draw[->] (pro) -- (lnk);
+  \draw[->] (log.west) -- (-7.55,1.2) -- (-7.55,-2.1) -- (pro.west);
+  \draw[<->] (pro.east) -- node[lbl] {HTTP} (api.south west);
+  \draw[->] (api) -- (pip); \draw[<->] (pip) -- (dat);
+  \draw[->] (pip.east) -- node[lbl] {process} (rf.west);
+  \draw[->] (rf) -- (v8); \draw[->] (v8) -- (und); \draw[->] (und) -- (web);
+  \draw[->] (web.west) -- (pub.east);
+  \draw[->] (pub.south) -- (-1.85,-3.9) -- (6.15,-3.9) -- (r2.south);
+  \draw[->] (web.east) -- node[lbl, sloped] {local bundle} (view.south west);
+  \draw[->] (site) -- (view); \draw[->] (view) -- (meas);
+  \draw[->] (r2.east) -- (7.75,-2.4) -- (7.75,1.0) -- (view.east);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{System architecture. Drawn from \texttt{android/}, \texttt{server/}, \texttt{scripts/\allowbreak{}run\_\allowbreak{}full.sh},
+\texttt{src/arcore3dgs/} and \texttt{prototype/\allowbreak{}web-ui/\allowbreak{}}.}
+\label{fig:architecture}
+\end{figure}
+
+\section{Architectural Components}
+\label{sec:components}
+
+\paragraph{Capture app (\texttt{android/}, package \texttt{com.buildscan3d.app}).}
+\begin{itemize}
+    \item \texttt{CaptureActivity}: camera, recording, quality banner and coverage dots.
+    \item \texttt{CaptureLogger}: background writer of poses, tracking state, points, quality, depth, camera settings and anchors.
+    \item \texttt{QualityMonitor}: predicted motion blur, brightness, speed and texture of the camera image.
+    \item \texttt{CoverageMap}, \texttt{Coverage\allowbreak{}Overlay\allowbreak{}View}: 10\,cm voxels with 8 azimuth $\times$ 2 elevation directions, drawn as dots.
+    \item \texttt{ServerLink}, \texttt{ServerDiscovery}, \texttt{ServerActivity}: USB or Wi-Fi route to the server and its settings.
+    \item \texttt{ProcessingActivity} (upload and progress), \texttt{GalleryActivity} and \texttt{ScanDetailActivity}
+          (saved scans), \texttt{UpdateChecker} (app updates).
+\end{itemize}
+
+\paragraph{Processing server (\texttt{server/}).}
+\begin{itemize}
+    \item \texttt{main.py}: \texttt{/upload}, \texttt{/status}, \texttt{/jobs}, \texttt{/logs}, \texttt{/retry},
+          \texttt{/\allowbreak{}jobs/\allowbreak{}\{id\}/\allowbreak{}cancel}, \texttt{/download}, \texttt{/config}, \texttt{/gpus}, \texttt{/datasets}, \texttt{/reprocess},
+          \texttt{/run-on-pod}, \texttt{/health}; upload token, size limit and name check (D-111).
+    \item \texttt{pipeline.py}: the \texttt{Job}, the recipe (\texttt{v9} or \texttt{auto}), one GPU run at a time, stage tracking,
+          results and optional publishing (D-105).
+    \item \texttt{scan\_\allowbreak{}numbers.py}: numbers recordings in the order they arrive. \texttt{runpod\_\allowbreak{}client.py},
+          \texttt{remote\_gpu.py}: cloud and remote-PC modes (older recipe).
+\end{itemize}
+
+\paragraph{Pipeline (\texttt{src/arcore3dgs/}).} Section~\ref{sec:process} lists the stages. The main modules are
+\texttt{select\_\allowbreak{}sharp.py}, \texttt{sfm\_colmap.py}, \texttt{analyze\_\allowbreak{}recording.py}, \texttt{sensor\_path.py},
+\texttt{mono\_prior.py}, \texttt{fast\_mvs.py}, \texttt{geo\_\allowbreak{}splatfacto.py}, \texttt{layout.py}, \texttt{semantic2d.py},
+\texttt{semantic3d.py}, \texttt{verify\_\allowbreak{}fixtures.py}, \texttt{mesh.py}, \texttt{mesh\_labels.py}, \texttt{plan\_export.py} and
+\texttt{export\_web.py}; compression is \texttt{src/\allowbreak{}splat\_\allowbreak{}compress/\allowbreak{}v3\_\allowbreak{}gpu/\allowbreak{}}.
+
+\paragraph{Web (\texttt{prototype/\allowbreak{}web-ui/\allowbreak{}}).} \texttt{useAllProjects} lists local and published bundles;
+\texttt{SplatCanvas} renders the label groups with Spark; \texttt{MeasurementTool} draws measurements;
+\texttt{ScanLayersPanel} shows layers, walls and fixtures.
+
+\section{Interfaces and Dependencies}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Interfaces between components}
+\label{tab:interfaces}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{2.7cm}p{2.7cm}p{6.6cm}}
+\toprule
+\textbf{From} & \textbf{To} & \textbf{Interface} \\
+\midrule
+App & Server & HTTP multipart \texttt{POST /upload}; header \texttt{X-Build\allowbreak{}Scan-Token} when a token is set; USB (\texttt{adb reverse}) or Wi-Fi \\
+App & Server & \texttt{GET /\allowbreak{}status/\allowbreak{}\{id\}} every 3\,s \\
+Server & Pipeline & one process: \texttt{run\_full.sh <dataset> <tag> -{}- <arguments>}; stage lines on standard output; success only with \texttt{=== all done} \\
+Stage & next stage & files in \texttt{work\_\allowbreak{}<tag>\_\allowbreak{}sfm/\allowbreak{}} and \texttt{gs\_<tag>/} \\
+Pipeline & Viewer & web bundle: \texttt{scan.json}, one \texttt{.sog} (or \texttt{.spz}) per label group, \texttt{mesh.glb} \\
+Server & Storage & \texttt{publish\_\allowbreak{}scan.py} (S3 API), refuses above 9.5\,GB (D-077) \\
+Viewer & Storage & HTTPS; content security policy of the site \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+External components and their licences are listed in Table~\ref{tab:dependencies}.
+
+\section{Architecture Decisions and Rationale}
+\label{sec:adr}
+Every decision is recorded with evidence and rejected alternatives in \texttt{docs/\allowbreak{}progress/\allowbreak{}DECISIONS.md}. The ones that shaped
+the architecture are:
+\begin{enumerate}
+    \item \textbf{Cameras from images, scale from ARCore (D-014).} ARCore's path lies 0.14--0.25\,m (median) from the SfM cameras
+          on textured rooms and tracks 26\,\% of the featureless walk (R-141). \emph{Rejected:} training on ARCore poses; our own
+          bundle adjustment with ARCore priors (D-005).
+    \item \textbf{Sensors where images fail (R-071 to R-096, D-099).} A gyroscope, accelerometer and track chain replaces SfM when
+          the analyzer finds that SfM did not place the recording. \emph{Rejected:} VGGT and Depth Anything~3 cameras, which fail on
+          the blank wall (R-130).
+    \item \textbf{Splatfacto with added losses (D-010, D-011).} The trainer is nerfstudio's; every added term was kept only if it
+          won an ablation. \emph{Rejected:} our own trainer, MCMC densification (R-070).
+    \item \textbf{One automatic pipeline (D-099, D-120).} The choices a person made per recording are made by an analyzer that writes
+          its reasons to \texttt{auto.json}. \emph{Rejected:} a recipe per room.
+    \item \textbf{One process per job with stage lines (D-034, D-105).} \emph{Rejected:} the proposal's Redis queue and Node service
+          (Section~\ref{sec:changes}): one GPU runs one job at a time, so a queue service would add parts without adding throughput.
+    \item \textbf{Commercial-use models only (D-098).} Depth Anything~3 BASE replaced Metric3D; CLIP is kept for the demonstration
+          only (D-124).
+    \item \textbf{\texttt{.sog} web bundles (D-115).} Smaller and closer to the model than \texttt{.spz} and \texttt{.ksplat}
+          (Section~\ref{sec:eval-web}).
+\end{enumerate}
+
+\section{Design Evolution}
+\begin{enumerate}
+    \item \textbf{Proposal $\rightarrow$ mid evaluation.} Live quality and coverage guidance were added; training poses moved from
+          ARCore to SfM; splatfacto replaced the custom trainer; local and RunPod processing.
+    \item \textbf{Mid $\rightarrow$ final.} (a) The six-step pipeline became a staged pipeline that also produces layout, labels,
+          mesh, plan and web bundle. (b) The desktop viewer became a web viewer. (c) The recipe is chosen by the analyzer. (d) The
+          featureless-tracking fallback inside the app data (\texttt{fallback.py}) was followed by the sensor chain, which works on
+          the cameras of the whole recording. (e) The app moved to its own package, gained USB upload and a Server tab. (f) The
+          server became single-GPU safe and token-protected.
+\end{enumerate}
+
+\section{Domain Model}
+\label{sec:domain}
+A \textbf{Scan} is one recording; its files form a \textbf{Dataset}. A Dataset can be processed by several \textbf{Jobs}, each with
+its own recipe and tag, so that no run overwrites another. A completed Job produces one \textbf{Model}, one \textbf{Layout}, a
+set of \textbf{Fixtures}, a \textbf{Mesh} and one \textbf{Web bundle}; a \textbf{Measurement} is made in the viewer. The entities
+and their fields are drawn in Figure~\ref{fig:domainmodel}; Figure~\ref{fig:jobstate} shows the life of a Job.
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  state/.style={draw, rectangle, rounded corners=6pt, minimum width=2.3cm, minimum height=0.9cm, align=center},
+  lbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1pt}]
+  \fill (-6.8,0) circle (0.15);
+  \node[state] (queued) at (-3.8,0) {\textbf{queued}};
+  \node[state] (proc)   at (0.6,0)  {\textbf{processing}\\stage, progress};
+  \node[state] (done)   at (5.0,1.7) {\textbf{completed}};
+  \node[state] (failed) at (5.0,-1.7) {\textbf{failed}};
+  \draw (7.1,1.7) circle (0.2); \fill (7.1,1.7) circle (0.12);
+  \draw[->] (-6.65,0) -- node[lbl, above=2pt] {POST /upload\\token, size, names ok} (queued.west);
+  \draw[->] (queued.east) -- node[lbl, above=2pt] {GPU lock free} (proc.west);
+  \draw[->] (queued.north west) .. controls (-4.6,1.7) and (-3.0,1.7) .. node[lbl, above] {another GPU run: wait\\(\texttt{dry\_run}: stays queued)} (queued.north east);
+  \draw[->] (proc.north east) -- node[lbl, sloped, above] {exit 0 and ``all done''} (done.west);
+  \draw[->] (proc.south east) -- node[lbl, sloped, below, text width=3.4cm] {stage error, 6\,h limit, no ``all done'', or cancel} (failed.west);
+  \draw[->] (done.east) -- (6.9,1.7);
+  \draw[->] (done.north) .. controls (4.3,3.1) and (5.7,3.1) .. node[lbl, above] {publish (optional):\\published, refused or failed} (done.north east);
+  \draw[->] (failed.south) .. controls (5.0,-3.3) and (-3.8,-3.3) .. node[lbl, below] {POST /retry/\{job\_id\}} (queued.south);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Job state machine (\texttt{server/\allowbreak{}pipeline.py}).}
+\label{fig:jobstate}
+\end{figure}
+
+\section{Data Design}
+\label{sec:data}
+
+\paragraph{Recording (per scan).} \texttt{dataset.mp4} (1920$\times$1080 video with gyroscope and accelerometer tracks),
+\texttt{poses.csv}, \texttt{tracking.csv}, \texttt{points.csv}, \texttt{quality.csv}, \texttt{camera.csv} (exposure, gain, rolling
+shutter), \texttt{anchors.csv} (re-anchor detection), \texttt{depth/} (millimetre depth and confidence at 5\,Hz), the lens files
+and \texttt{meta.json}.
+
+\paragraph{Run (per dataset and tag).} \texttt{work\_<tag>/} (keyframes), \texttt{work\_\allowbreak{}<tag>\_\allowbreak{}sfm/\allowbreak{}} (COLMAP database, sparse model,
+undistorted images, \texttt{frames.json}, \texttt{transforms.json}, \texttt{analysis.json}, depth priors) and
+\texttt{gs\_<tag>/} inside it: \texttt{splat.ply}, \texttt{auto.json}, \texttt{layout/}, \texttt{semantic\_v10/}, \texttt{mesh/},
+\texttt{timing.json}, \texttt{stages.tsv}.
+
+\paragraph{Web bundle.} \texttt{scan.json}: walls (length, height, gross, opening and net area), floor area, ceiling height,
+openings, fixtures (class, position, height above floor, size), warnings; one file per label group; \texttt{mesh.glb}. When the
+room height is not trustworthy it is left out and the viewer shows ``height unknown'' (D-122).
+
+\begin{figure}[p]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  file/.style={draw, rectangle, align=center, text width=3.0cm, inner sep=3pt, minimum height=0.6cm},
+  pstep/.style={draw, rectangle, rounded corners=2pt, align=center, text width=4.2cm, inner sep=3pt, minimum height=0.8cm, fill=white},
+  lbl/.style={font=\scriptsize, anchor=west}]
+  \node[font=\small\bfseries] at (-5.6,1.0) {Recording};
+  \node[font=\small\bfseries] at (0.3,1.0) {Stages};
+  \node[font=\small\bfseries] at (6.0,1.0) {Outputs};
+  \node[file] (mp4)  at (-5.6,0)  {\texttt{dataset.mp4}\\video, IMU};
+  \node[file] (cam)  at (-5.6,-1.4)  {\texttt{camera.csv}, lens files};
+  \node[file] (pose) at (-5.6,-2.8)  {\texttt{poses.csv}, \texttt{tracking.csv}, \texttt{anchors.csv}};
+  \node[file, dashed] (un) at (-5.6,-5.0) {\texttt{depth/}, \texttt{quality.csv}, \texttt{points.csv}: stored, used by checks and older tools};
+  \node[pstep] (s1) at (0.3,0)    {\textbf{select}\\sharp keyframes};
+  \node[pstep] (s2) at (0.3,-1.4) {\textbf{sfm}\\cameras, lens, scale and gravity};
+  \node[pstep] (s3) at (0.3,-2.8) {\textbf{analyze} $\rightarrow$ \textbf{sensor}, \textbf{densify}\\route and weak windows};
+  \node[pstep] (s4) at (0.3,-4.2) {\textbf{export, prior, init}\\depth priors, dense points, planes};
+  \node[pstep] (s5) at (0.3,-5.6) {\textbf{train, ply}\\3D Gaussian Splatting};
+  \node[pstep] (s6) at (0.3,-7.0) {\textbf{layout}\\walls, floor, ceiling, openings};
+  \node[pstep] (s7) at (0.3,-8.4) {\textbf{sem2d, sem3d, verify, sem3d2}\\fixtures and labels};
+  \node[pstep] (s8) at (0.3,-9.8) {\textbf{mesh, meshlabels}};
+  \node[pstep] (s9) at (0.3,-11.2) {\textbf{web, plan, webc}};
+  \node[file] (o2) at (6.0,-1.4) {\texttt{frames.json}, sparse model};
+  \node[file] (o3) at (6.0,-2.8) {\texttt{analysis.json}, \texttt{auto.json}};
+  \node[file] (o5) at (6.0,-5.6) {\texttt{splat.ply} (metric)};
+  \node[file] (o6) at (6.0,-7.0) {\texttt{layout.json}};
+  \node[file] (o7) at (6.0,-8.4) {\texttt{semantic.json}, \texttt{labels.npy}};
+  \node[file] (o8) at (6.0,-9.8) {\texttt{mesh.ply}, \texttt{.glb}};
+  \node[file, very thick] (o9) at (6.0,-11.2) {web bundle; plan \texttt{.svg}, \texttt{.dxf}};
+  \draw[->] (mp4) -- (s1); \draw[->] (cam.east) -- (s1.west); \draw[->] (mp4.east) -- (s3.west);
+  \draw[->] (pose.east) -- (s2.west);
+  \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,s6/s7,s7/s8,s8/s9} {\draw[->] (\a) -- (\b);}
+  \foreach \a/\b in {s2/o2,s3/o3,s5/o5,s6/o6,s7/o7,s8/o8,s9/o9} {\draw[->] (\a) -- (\b);}
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Data flow from the recording to the web bundle (\texttt{scripts/\allowbreak{}run\_\allowbreak{}full.sh}, \texttt{run\_v8.py}).}
+\label{fig:dataflow}
+\end{figure}
+
+\section{Process / Behavior Design}
+\label{sec:process}
+
+The pipeline has twenty named stages. A default run executes seventeen; \texttt{-{}-auto} adds \texttt{analyze} and, where needed,
+\texttt{sensor} and \texttt{densify}. Each stage writes its time to \texttt{timing.json} or \texttt{stages.tsv}, and a run can be
+restarted from any stage (\texttt{-{}-from}). Figure~\ref{fig:autoflow} shows the decisions the analyzer takes,
+Figure~\ref{fig:pipelinesteps} the measured time per stage, and Figure~\ref{fig:sequence} the interaction from upload to viewing.
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  act/.style={draw, rectangle, rounded corners=6pt, align=center, text width=3.4cm, inner sep=3pt, minimum height=0.8cm},
+  dec/.style={draw, diamond, aspect=2.4, align=center, inner sep=1pt, font=\scriptsize},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \fill (0,0.9) circle (0.14);
+  \node[act] (a) at (0,0) {keyframes; SfM with retrieval pairs};
+  \node[act] (b) at (0,-1.4) {label every 5\,s window: textured, weak, featureless, hole};
+  \node[dec] (d1) at (0,-3.2) {$<$95\,\% placed or\\holes $\geq$5\,\% of time?};
+  \node[act] (s) at (5.2,-3.2) {sensor chain: gyro bias, rotations, prior BA, video tracks, scale, loops};
+  \node[dec] (d2) at (0,-5.4) {weak windows and\\frames left?};
+  \node[act] (f) at (5.2,-5.4) {add video frames between keyframes};
+  \node[act, text width=4.4cm] (p) at (0,-7.9) {depth priors (Depth Anything~3 with confidence cut-off), dense initialisation};
+  \node[act, text width=4.4cm] (t) at (0,-9.6) {train; layout; labels; mesh; plan; web bundle};
+  \node[act, text width=3.0cm, dashed] (o) at (-5.2,-5.4) {every choice and its reason in \texttt{auto.json}};
+  \draw (0,-10.9) circle (0.2); \fill (0,-10.9) circle (0.12);
+  \draw[->] (0,0.76) -- (a); \draw[->] (a) -- (b); \draw[->] (b) -- (d1);
+  \draw[->] (d1) -- node[lbl, above] {yes} (s); \draw[->] (d1) -- node[lbl, right] {no} (d2);
+  \draw[->] (s.south) |- (0,-4.35);
+  \draw[->] (d2) -- node[lbl, above] {yes} (f); \draw[->] (d2) -- node[lbl, right] {no} (p);
+  \draw[->] (f.south) |- (0,-6.75);
+  \draw[->] (p) -- (t); \draw[->] (t) -- (0,-10.7);
+  \draw[dashed,->] (d1.west) -| (o.north); \draw[dashed,->] (d2.west) -- (o.east);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Activity diagram of the automatic pipeline (\texttt{run\_v8.py -{}-auto}, \texttt{analyze\_\allowbreak{}recording.py}).}
+\label{fig:autoflow}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  head/.style={draw, rectangle, align=center, text width=2.0cm, inner sep=3pt, minimum height=0.8cm, fill=white},
+  msg/.style={font=\scriptsize, above, align=center},
+  frame/.style={draw, rectangle},
+  tab/.style={draw, fill=white, font=\scriptsize, anchor=north west, inner sep=2pt}]
+  \foreach \x/\lab in {-6.2/{App\\(Processing-\\Activity)}, -3.1/{Server\\(main.py)}, 0/{Job thread\\(pipeline.py)}, 3.1/{Pipeline\\(run\_full.sh)}, 6.2/{Web viewer}} {
+    \draw[dashed] (\x,-0.6) -- (\x,-14.6);
+    \node[head] at (\x,0) {\lab};
+  }
+  \draw[->] (-6.2,-1.4) -- node[msg] {GET /health} (-3.1,-1.4);
+  \draw[->] (-6.2,-2.2) -- node[msg] {POST /upload (token, files)} (-3.1,-2.2);
+  \node[font=\scriptsize, anchor=west, text width=2.6cm] at (-3.0,-2.7) {check token, size, names; save};
+  \draw[->, dashed] (-3.1,-3.3) -- node[msg] {job\_id, scan number} (-6.2,-3.3);
+  \draw[->] (-3.1,-3.9) -- node[msg] {start job} (0,-3.9);
+  \draw[frame] (-0.6,-4.2) rectangle (2.7,-5.2);
+  \node[tab] at (-0.6,-4.2) {loop [another GPU run]};
+  \node[font=\scriptsize] at (1.2,-4.95) {wait 60\,s (queued)};
+  \draw[->] (0,-5.8) -- node[msg] {run (dataset, tag, recipe)} (3.1,-5.8);
+  \draw[frame] (-0.6,-6.2) rectangle (4.0,-7.7);
+  \node[tab] at (-0.6,-6.2) {loop [stages]};
+  \draw[->, dashed] (3.1,-7.3) -- node[msg] {stage line} (0,-7.3);
+  \draw[frame] (-7.3,-6.2) rectangle (-2.4,-8.0);
+  \node[tab] at (-7.3,-6.2) {loop [every 3\,s]};
+  \draw[->] (-6.2,-7.0) -- node[msg] {GET /status/\{id\}} (-3.1,-7.0);
+  \draw[->, dashed] (-3.1,-7.7) -- node[msg] {stage, \%, time, logs} (-6.2,-7.7);
+  \draw[->, dashed] (3.1,-8.6) -- node[msg] {``=== all done'', exit 0} (0,-8.6);
+  \draw[->, dashed] (0,-9.3) -- node[msg] {completed, bundle} (-3.1,-9.3);
+  \draw[frame] (-0.9,-9.8) rectangle (6.9,-11.4);
+  \node[tab] at (-0.9,-9.8) {opt [auto-publish on]};
+  \draw[->] (0,-10.9) -- node[msg] {publish\_scan.py: bundle to object storage (refused above 9.5\,GB)} (6.2,-10.9);
+  \draw[->] (6.2,-12.2) -- node[msg] {GET /api/scans (list of bundles), scan.json, label groups} (3.3,-12.2);
+  \draw[->] (6.2,-13.0) -- (6.6,-13.0) -- (6.6,-13.6) -- (6.3,-13.6);
+  \node[font=\scriptsize, anchor=east] at (6.0,-13.3) {render, layers, measure};
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Sequence from upload to viewing (local mode). The path was tested per component; a single recorded run from phone to
+viewer is the team's end-to-end test of 2~December~2026 and is not part of this draft's evidence.}
+\label{fig:sequence}
+\end{figure}
+
+\section{User Interface Design}
+The app has three tabs (Capture, Scans, Server). The viewer fills the window; tools float at the top right, views at the bottom.
+Measuring is a mode with a prompt that screen readers announce, a live distance and a two-step Escape. Both were reviewed
+against Nielsen's heuristics, WCAG~2.2~AA and the Android touch-target rules (\texttt{docs/HCI.md}); Figure~\ref{fig:viewermeasure}
+shows the viewer and Figure~\ref{fig:appcapture} the app.
+
+\section{Security Design}
+\texttt{docs/\allowbreak{}SECURITY.md} holds the assets, trust boundaries, threats (STRIDE) and controls. Boundaries: phone to server (token,
+size limit, name check; USB preferred, as Wi-Fi is plain HTTP), server to GPU process (argument lists, no shell strings), PC to
+object storage (write token only on the PC), storage to browser (content security policy, no framing). Known gaps are in
+Section~\ref{sec:security}.
+
+\section{Deployment and Failure Handling}
+Figure~\ref{fig:deployment} shows where each part runs. A failed stage stops the run and names the stage; the model and earlier
+outputs stay and the run continues with \texttt{-{}-from}. A missing encoder or a failed compression keeps the \texttt{.spz}
+bundle. A GPU out-of-memory error in mapping repeats that step on the CPU (D-093). An upload that is interrupted can be repeated.
+A refused publication reports the reason and changes nothing. Rollback is described in Appendix~\ref{app:tdh}.
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  nodeb/.style={draw, rectangle, align=left, text width=4.3cm, inner sep=5pt, minimum height=1.9cm},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center}]
+  \node[nodeb] (ph) at (-5.2,0) {\textbf{Android phone}\\capture app (GitHub release, signed APK)};
+  \node[nodeb] (pc) at (0.6,0) {\textbf{GPU PC}\\Ubuntu (RTX 4000 Ada) or Windows (RTX 3070)\\server, pipeline, local web viewer};
+  \node[nodeb, text width=3.6cm] (r2) at (6.2,1.6) {\textbf{Cloudflare R2}\\published bundles};
+  \node[nodeb, text width=3.6cm] (vc) at (6.2,-1.6) {\textbf{Vercel}\\web site from \texttt{master}};
+  \node[nodeb] (gh) at (0.6,-3.4) {\textbf{GitHub}\\code, CI, CD, releases};
+  \node[nodeb, text width=3.6cm] (br) at (6.2,-4.6) {\textbf{Visitor's browser}};
+  \draw[->] (ph) -- node[lbl] {USB\\or Wi-Fi} (pc);
+  \draw[->] (pc.north east) -- node[lbl, sloped] {publish} (r2.west);
+  \draw[->] (gh) -- node[lbl, sloped] {deploy} (vc.west);
+  \draw[->] (gh.west) -| node[lbl, near start] {app updates} (ph.south);
+  \draw[->] (vc) -- (br);
+  \draw[->] (r2.east) -- (8.5,1.6) -- (8.5,-4.6) -- (br.east);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Deployment.}
+\label{fig:deployment}
+\end{figure}

@@ -1,0 +1,70 @@
+\chapter{Remaining FYP Plan}
+\label{ch:plan}
+% DRAFT 2026-11-30 (Tayyab's agent), replaces the mid report's plan, most of which is built. TODO(team): confirm
+% scope, owners and weeks; the order is a proposal, not a team decision. The mid version is in git and docs/report/mid-eval.
+
+\section{Remaining Scope}
+The mid report planned the structural layer, the mesh, the web viewer with measurement and a faster pipeline for FYP-2.
+The first three and an automatic pipeline were built during FYP-1 (Chapter~\ref{ch:iteration2}). What remains is to make
+them reliable on rooms the team did not tune on, to run them from the phone without the command line, and to meet the
+targets that are not met, processing time first.
+
+\section{Remaining Modules and Features}
+\begin{enumerate}
+    \item \textbf{Phone to viewer}: the upload server runs the automatic pipeline and the result opens in the viewer.
+    \item \textbf{Processing time}: 72 to 106 minutes on an RTX~3070 against NFR3 (15 minutes for a 60-second video on an
+          RTX~4090). The largest stages are training, SfM and the initialisation.
+    \item \textbf{Semantics on new rooms}: precision and recall on rooms the rules were not tuned on, and a replacement
+          for CLIP, whose model card excludes deployed use.
+    \item \textbf{Room layout}: height where no floor is reconstructed (scan\_009), slanted wall pieces near corners.
+    \item \textbf{Metric scale}: the main room is 1.2 to 2.2\,\% short since the v9 recipe; find the cause.
+    \item \textbf{Capture}: 30\,FPS (NFR1; 28.9 measured), quality-check time on a phone (NFR2), a first-run walkthrough.
+    \item \textbf{Viewer}: frame rate on a mid-range phone (NFR5), measurement undo and labels.
+    \item \textbf{Security}: the upload token required instead of optional, limits on unpacked archives, encrypted transport.
+\end{enumerate}
+
+\section{Remaining Iterations}
+\begin{itemize}
+    \item \textbf{Iteration~3a} (Weeks 1--4): phone to viewer, server security, unmeasured requirements.
+    \item \textbf{Iteration~3b} (Weeks 5--8): new rooms, semantics, layout, scale and processing time.
+    \item \textbf{Iteration~3c} (Weeks 9--12): user testing, deployment and final validation.
+\end{itemize}
+
+\section{Testing and Validation Plan}
+\begin{itemize}
+    \item \textbf{Accuracy}: tape sheets for at least five rooms (NFR6: $\leq$\,5\,\%).
+    \item \textbf{Semantics}: a hand-checked fixture sheet per room; precision and recall.
+    \item \textbf{Layout}: wall lengths and openings against the tape and a manual count.
+    \item \textbf{Usability}: five or more users outside the team; task completion rate $\geq$\,90\,\%.
+    \item \textbf{Time}: NFR3 on an RTX~4090, not only on the development PC.
+\end{itemize}
+
+\section{Tentative Timeline}
+\begin{table}[!htb]
+\centering
+\small
+\caption{FYP-2 tentative timeline (proposal)}
+\label{tab:fyp2timeline}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{2.0cm}p{6.5cm}p{4.5cm}}
+\toprule
+\textbf{Week} & \textbf{Task} & \textbf{Deliverable} \\
+\midrule
+1--2 & Server runs the automatic pipeline; token required & Phone-to-viewer run \\
+3--4 & NFR1, NFR2, NFR5 on phones; NFR3 on an RTX~4090 & Complete requirement table \\
+5--6 & New rooms with tape and fixture sheets; scale and layout & Accuracy report \\
+7--8 & Processing time; CLIP replacement & Faster, deployable pipeline \\
+9--10 & User testing & Usability report \\
+11--12 & Final validation, documentation, report & Complete system \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Expected Final Deliverables}
+\begin{enumerate}
+    \item Android APK, processing server and web viewer, with the phone-to-viewer path working.
+    \item Validation report over at least five rooms: accuracy, layout, semantics and time.
+    \item User, deployment and API documentation.
+    \item Repository with CI, and the FYP-2 report.
+\end{enumerate}

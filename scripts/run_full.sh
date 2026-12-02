@@ -24,6 +24,10 @@
 #                                            with WEBC=0, or with a warning when tools/splat-transform is not installed
 #                                            (scripts/setup_linux.sh step 9); a failure keeps the .spz bundle and goes on (no stages.tsv row then).
 # SEMANTICS=0 skips the fixture detection (sem2d / verify / sem3d2); walls / floor / ceiling are still labelled.
+# Before anything else capture_gate.py looks at the recording (seconds): unusable ones stop with exit code 3 and the reason
+# (CAPTURE_CHECK=0 skips it). After the model exists, a failed stage no longer ends the run: layout / sem2d / sem3d / verify /
+# mesh / plan fall back to something simpler, the web bundle is always made, and each failure is a line in
+# gs_<tag>/run_warnings.txt, at the end of the log and in the scan's warnings. Only select ... ply and web are fatal.
 # Every GPU_EVERY seconds (default 30) a status line shows GPU use, memory, temperature, power and, while training,
 # the step and time left (training itself writes only to train.log); also saved to gpu.csv. GPU_EVERY=0 turns it off.
 # A run that dies in training continues with: --from train (geo_splatfacto checkpoints every 2500 steps; see R-023
@@ -98,8 +102,8 @@ if [[ "${GPU_EVERY:-30}" != 0 ]]; then
   # the trap's status is the script's exit status at a normal end: a monitor that had already stopped made a
   # finished run exit 1 (R-136, R-140); keep the real status
   trap 'rc=$?; kill $MON 2>/dev/null; exit $rc' EXIT
-  trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP   # without these a killed run could end with status 0 (R-181)
 fi
+trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP   # without these a killed run could end with status 0 (R-181)
 
 stage() {   # stage <name> <command...>: skipped before --from, timed, recorded in stages.tsv
   local name=$1; shift
@@ -112,6 +116,32 @@ stage() {   # stage <name> <command...>: skipped before --from, timed, recorded 
   echo "=== [$(date '+%T')] $name done in $((dt / 60)) min $((dt % 60)) s"
 }
 
+WARNED=0
+warn_run() { echo "WARNING $*"; echo "$*" >> "$M/run_warnings.txt"; WARNED=$((WARNED + 1)); }
+
+try_stage() {   # like stage, but a failure returns its status instead of ending the run (a killed stage still ends it)
+  local name=$1; shift
+  [[ $(idx "$name") -lt $FROM_I ]] && return 0
+  echo; echo "=== [$(date '+%T')] $name"
+  local t0=$SECONDS rc=0
+  "$@" || rc=$?
+  local dt=$((SECONDS - t0))
+  if [[ $rc -eq 130 || $rc -eq 143 ]]; then echo "stage $name was stopped ($rc)"; exit $rc; fi
+  if [[ $rc -ne 0 ]]; then echo "=== [$(date '+%T')] $name FAILED (exit $rc) after $((dt / 60)) min $((dt % 60)) s"; return $rc; fi
+  awk -v d="$(date '+%F %T')" -v n="$name" -v t="$dt" 'BEGIN{printf "%s\t%s\t%.1f min\n", d, n, t/60}' >> "$M/stages.tsv"
+  echo "=== [$(date '+%T')] $name done in $((dt / 60)) min $((dt % 60)) s"
+}
+
+# 0. is the recording usable at all?
+if [[ "$FROM" == select ]]; then
+  if [[ -s "$M/run_warnings.txt" ]]; then mv -f "$M/run_warnings.txt" "$M/run_warnings_previous.txt"; fi
+  if [[ "${CAPTURE_CHECK:-1}" != 0 ]]; then
+    rc=0; sys "$HERE/capture_gate.py" "$D" --json "$M/capture_check.json" || rc=$?
+    if [[ $rc -eq 3 ]]; then echo "run stopped: this recording cannot be processed (reasons above)"; exit 3; fi
+    if [[ $rc -ne 0 ]]; then warn_run "the capture check itself failed (exit $rc); going on without it"; fi
+  fi
+fi
+
 # 1. capture -> 3DGS (run_v8.py runs its own stages and resumes with --from_stage)
 if [[ $FROM_I -le $(idx ply) ]]; then
   echo; echo "=== [$(date '+%T')] run_v8.py: $FROM -> ply (its own stage times: $M/timing.json)"
@@ -123,7 +153,14 @@ fi
 
 # 2. room layout, 3. semantics, 4. mesh + web bundle (STATUS §5). Step 4 options on by default since 2026-11-19 (D-075):
 #    --raised_max 1.5 --infer_gap 6 (layout), --floor_win 0.06 (sem3d), --clean_ceiling 0.04 (mesh), --square (plan)
-stage layout     ns  "$HERE/layout.py" --ply "$M/splat.ply" --work "$S" --out "$M/layout" --raised_max 1.5 --infer_gap 6
+# Every stage from here on works on a finished model: failures are reported and worked around, not fatal.
+LAYOUT_OK=1; SEM="$M/semantic_v10"; GLB=""
+# resumed after the labels: an earlier part of this run fell back to "no labels" and nothing has replaced that since
+if [[ $FROM_I -gt $(idx sem3d) && -f "$M/semantic_fallback/semantic.json" &&
+      ! "$M/semantic_v10/semantic.json" -nt "$M/semantic_fallback/semantic.json" ]]; then LAYOUT_OK=0; fi
+if ! try_stage layout ns "$HERE/layout.py" --ply "$M/splat.ply" --work "$S" --out "$M/layout" --raised_max 1.5 --infer_gap 6; then
+  LAYOUT_OK=0; warn_run "the room layout could not be computed: no walls, areas, labels or floor plan"
+fi
 # every 2nd frame, but at most ~300 frames (R-069: ~12 s per frame on the RTX 3070, 500 frames ~100 min)
 SEM_EVERY=2
 if [[ -f "$S/frames.json" ]]; then
@@ -132,24 +169,70 @@ if [[ -f "$S/frames.json" ]]; then
 fi
 # SEMANTICS=0 (Tayyab, 2026-11-28): no fixture detection. sem2d writes an empty detections file instead (sem2d_empty.py),
 # sem3d labels walls / floor / ceiling / openings from the layout only, verify and sem3d2 are skipped (~15 min saved);
-# mesh labels, the web bundle and the plan still run.
-SEM2D=semantic2d_v10
-if [[ "${SEMANTICS:-1}" == 0 ]]; then
-  SEM2D=semantic2d_none
-  stage sem2d    sys "$HERE/sem2d_empty.py" --work "$S" --out "$SEM2D"
-else
-  stage sem2d    sem "$HERE/semantic2d.py" --work "$S" --every "$SEM_EVERY" --box_thr 0.28 --tiles 640 --out "$SEM2D"
+# mesh labels, the web bundle and the plan still run. The same happens when the detector fails.
+SEM2D=semantic2d_v10; FIXTURES=1
+[[ "${SEMANTICS:-1}" == 0 ]] && FIXTURES=0
+if [[ $LAYOUT_OK -eq 1 ]]; then
+  if [[ $FIXTURES -eq 1 ]]; then
+    if ! try_stage sem2d sem "$HERE/semantic2d.py" --work "$S" --every "$SEM_EVERY" --box_thr 0.28 --tiles 640 --out "$SEM2D"; then
+      FIXTURES=0; warn_run "the fixture detection failed: no doors, windows, switches, sockets or lights"
+    fi
+  fi
+  if [[ $FIXTURES -eq 0 ]]; then
+    SEM2D=semantic2d_none
+    try_stage sem2d sys "$HERE/sem2d_empty.py" --work "$S" --out "$SEM2D" || true   # sem3d fails without it and falls back
+  fi
+  sem3d_run() { ns "$HERE/semantic3d.py" --ply "$M/splat.ply" --work "$S" --layout "$M/layout/layout.json" --out "$M/semantic_v10" --sem2d "$SEM2D" "$@" --floor_win 0.06; }
+  if ! try_stage sem3d sem3d_run; then
+    LAYOUT_OK=0; warn_run "the labelling failed: the scan has no labels"
+  elif [[ $FIXTURES -eq 1 ]]; then
+    if ! try_stage verify sem "$HERE/verify_fixtures.py" --work "$S" --sem2d "$SEM2D" --semantic "$M/semantic_v10"; then
+      warn_run "the fixture check failed: the detected switches and sockets are unchecked"
+    elif ! try_stage sem3d2 sem3d_run --verdicts "$M/semantic_v10/verdicts.json"; then
+      warn_run "the second labelling pass failed: the detected switches and sockets are unchecked"
+      # it may have stopped half way through its output files: write the first pass again
+      if ! sem3d_run; then LAYOUT_OK=0; warn_run "the labelling failed: the scan has no labels"; fi
+    fi
+  fi
 fi
-stage sem3d      ns  "$HERE/semantic3d.py" --ply "$M/splat.ply" --work "$S" --layout "$M/layout/layout.json" --out "$M/semantic_v10" --sem2d "$SEM2D" --floor_win 0.06
-if [[ "${SEMANTICS:-1}" != 0 ]]; then
-  stage verify   sem "$HERE/verify_fixtures.py" --work "$S" --sem2d "$SEM2D" --semantic "$M/semantic_v10"
-  stage sem3d2   ns  "$HERE/semantic3d.py" --ply "$M/splat.ply" --work "$S" --layout "$M/layout/layout.json" --out "$M/semantic_v10" --sem2d "$SEM2D" --verdicts "$M/semantic_v10/verdicts.json" --floor_win 0.06
+if [[ $LAYOUT_OK -eq 0 ]]; then
+  SEM="$M/semantic_fallback"     # its own folder: an earlier run's labels are not overwritten
+  sys "$HERE/semantic_fallback.py" --ply "$M/splat.ply" --out "$SEM" --reason "room layout and labels are not available for this scan"
 fi
 DEPTH=(); [[ " ${V8_ARGS[*]} " == *" --pgsr "* || " ${V8_ARGS[*]} " == *" --auto "* ]] && DEPTH=(--depth unbiased)   # --auto implies --pgsr
-stage mesh       ns  "$HERE/mesh.py" --ply "$M/splat.ply" --work "$S" --out "$M/mesh" "${DEPTH[@]}"
-stage meshlabels ns  "$HERE/mesh_labels.py" --mesh "$M/mesh/mesh.ply" --ply "$M/splat.ply" --semantic "$M/semantic_v10" --layout "$M/layout/layout.json" --clean 0.01 --clean_ceiling 0.04 --glb 400000
-stage web        ns  "$HERE/export_web.py" --ply "$M/splat.ply" --semantic "$M/semantic_v10" --glb "$M/mesh/mesh_web.glb" --out "$WEB_OUT"
-stage plan       ns  "$HERE/plan_export.py" --layout "$M/layout/layout.json" --semantic "$M/semantic_v10/semantic.json" --out "$M/layout" --title "$(basename "$D") $TAG" --square
+if ! try_stage mesh ns "$HERE/mesh.py" --ply "$M/splat.ply" --work "$S" --out "$M/mesh" "${DEPTH[@]}"; then
+  warn_run "the surface mesh could not be made"
+elif [[ $LAYOUT_OK -eq 1 ]]; then
+  if try_stage meshlabels ns "$HERE/mesh_labels.py" --mesh "$M/mesh/mesh.ply" --ply "$M/splat.ply" --semantic "$M/semantic_v10" --layout "$M/layout/layout.json" --clean 0.01 --clean_ceiling 0.04 --glb 400000; then
+    [[ -f "$M/mesh/mesh_web.glb" ]] && GLB="$M/mesh/mesh_web.glb"
+  else
+    warn_run "the surface mesh could not be labelled: the viewer has no mesh"
+  fi
+fi
+# WALL_REFINE=1 (R-195, off by default: one taped room so far): walls moved onto the SfM points, for the numbers only (dimensions, areas,
+# plan); labels and mesh keep the original layout. Its own folders, never overwriting; a failure keeps the original numbers.
+LAYOUT_NUM="$M/layout/layout.json"; SEM_NUM="$M/semantic_v10/semantic.json"
+if [[ "${WALL_REFINE:-0}" == 1 && $LAYOUT_OK -eq 1 ]]; then
+  rm -rf "$M/semantic_refined"; mkdir -p "$M/layout_refined"; cp -r "$M/semantic_v10" "$M/semantic_refined"
+  echo; echo "=== [$(date '+%T')] layout: wall_refine (WALL_REFINE=1)"; rc=0
+  ns "$HERE/wall_refine.py" --layout "$M/layout/layout.json" --ply "$M/splat.ply" --work "$S" \
+       --out "$M/layout_refined/layout.json" --semantic "$M/semantic_v10/semantic.json" --semantic_out "$M/semantic_refined/semantic.json" || rc=$?
+  if [[ $rc -eq 130 || $rc -eq 143 ]]; then exit $rc; fi
+  if [[ $rc -eq 0 ]]; then
+    LAYOUT_NUM="$M/layout_refined/layout.json"; SEM_NUM="$M/semantic_refined/semantic.json"; SEM="$M/semantic_refined"
+  else
+    warn_run "the wall positions could not be refined: the original room dimensions are used"
+  fi
+fi
+QFAIL=(); [[ $LAYOUT_OK -eq 0 ]] && QFAIL=(--layout_failed)
+QUALITY=()
+if sys "$HERE/scan_quality.py" --work "$S" --model "$M" --out "$M/quality.json" "${QFAIL[@]}"; then QUALITY=(--quality "$M/quality.json"); fi
+web_run() { ns "$HERE/export_web.py" --ply "$M/splat.ply" --semantic "$SEM" --glb "$GLB" --out "$WEB_OUT" "${QUALITY[@]}"; }
+stage web        web_run
+if [[ $LAYOUT_OK -eq 1 ]]; then
+  try_stage plan ns "$HERE/plan_export.py" --layout "$LAYOUT_NUM" --semantic "$SEM_NUM" --out "$(dirname "$LAYOUT_NUM")" --title "$(basename "$D") $TAG" --square \
+    || warn_run "the floor plan could not be made"
+fi
 
 # webc (Zaid, D-115): the bundle's groups as .sog v2 (src/splat_compress/v3_gpu/config.web.json: palette error 3, no pruning
 # beyond splats no training view sees), rewritten in place from the bundle `web` just made (scan.json urls, mesh.glb kept).
@@ -161,7 +244,7 @@ webc_run() {   # 0 = bundle rewritten, 1 = skipped or failed (.spz bundle untouc
   if [[ ! -e "$tool" && ! -e "$tool.cmd" ]]; then
     echo "WARNING webc skipped: $tool is not installed (scripts/setup_linux.sh, step 9); the web bundle keeps its .spz files"; return 1
   fi
-  if ! PYTHONPATH="$ROOT/src" ns -m splat_compress.v3_gpu.bundle "$M/splat.ply" "$M/semantic_v10" "$WEB_OUT"          --frames-json "$S/frames.json" --config "$ROOT/src/splat_compress/v3_gpu/config.web.json" --device cuda          --set bundle.template="$WEB_OUT"; then
+  if ! PYTHONPATH="$ROOT/src" ns -m splat_compress.v3_gpu.bundle "$M/splat.ply" "$SEM" "$WEB_OUT"          --frames-json "$S/frames.json" --config "$ROOT/src/splat_compress/v3_gpu/config.web.json" --device cuda          --set bundle.template="$WEB_OUT"; then
     rm -f "$WEB_OUT"/_*.ply      # the engine's temporary files: up to the model's size, in a folder that gets published (R-185)
     echo "WARNING webc failed (see above): the web bundle keeps its .spz files"; return 1
   fi
@@ -183,5 +266,6 @@ if [[ $(idx webc) -ge $FROM_I ]]; then
   fi
 fi
 
+if [[ $WARNED -gt 0 ]]; then echo; echo "$WARNED problem(s) in this run (also in $M/run_warnings.txt):"; tail -n "$WARNED" "$M/run_warnings.txt" | sed 's/^/  - /'; fi
 echo; echo "=== all done $(date '+%F %T'): model $M, web bundle $WEB_OUT"
 cat "$M/stages.tsv" 2>/dev/null || true   # absent when only a skipped / failed webc ran (--from webc)

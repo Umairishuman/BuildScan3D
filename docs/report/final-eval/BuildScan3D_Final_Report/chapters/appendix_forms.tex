@@ -1,0 +1,55 @@
+\chapter{Evaluation Forms and Poster}
+\label{app:forms}
+
+\section{Form 10: Panel Action Register}
+The panel action register consists of the proposal register (Table~\ref{tab:actionregister}) and the mid-evaluation register
+(Table~\ref{tab:midregister}). The signed form is to be inserted here.
+
+\begin{center}\fbox{\parbox{0.9\textwidth}{\centering\vspace{1cm}\textbf{[Team: insert the signed Form 10]}\vspace{1cm}}}\end{center}
+
+\section{Form 13}
+\begin{center}\fbox{\parbox{0.9\textwidth}{\centering\vspace{1cm}\textbf{[Team: insert Form 13 of the FYP handbook]}\vspace{1cm}}}\end{center}
+
+\section{External Assistance and Dependency Disclosure}
+\label{sec:disclosure}
+The FYP selection guide asks every dependency to be placed in one of three categories: support, core-assist or core-replacement.
+Table~\ref{tab:disclosure} does so. No component is claimed as core-replacement: each supplies a part, and the project's contribution
+is the way phone data, cameras, priors, labels and the viewer are combined and checked.
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{p{0.19\textwidth}p{0.10\textwidth}p{0.29\textwidth}p{0.34\textwidth}}
+\caption{Dependency disclosure}\label{tab:disclosure}\\
+\toprule
+\textbf{Component} & \textbf{Category} & \textbf{What it supplies} & \textbf{What the team did, how it is checked, fallback} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Component} & \textbf{Category} & \textbf{What it supplies} & \textbf{What the team did, how it is checked, fallback} \\
+\midrule
+\endhead
+ARCore & Core-assist & Phone poses, depth, scale & Measured against SfM (R-141); used for scale and gravity only. Fallback: none \\
+COLMAP & Core-assist & Matching, mapping, lens & Guided pairs, gravity, scale fit, checks, gyro placement. Fallback: sensor chain \\
+nerfstudio, gsplat & Core-assist & Gaussian training and rasteriser & Added losses and schedule, each ablated (R-062 ff.) \\
+Depth Anything 3 & Core-assist & Monocular depth & Aligned to SfM points, confidence cut-off (R-133). Fallback: Metric3D (non-commercial) \\
+Grounding DINO, SAM & Core-assist & 2D boxes and masks & 3D voting, geometry rules, decoys. Checked by hand on one room \\
+CLIP & Core-assist & Image-text similarity & Check of small fixtures; demonstration only (D-124) \\
+ALIKED, LightGlue & Core-assist & Learned features and matching & Option for walls without texture; off until the licence of the weights is settled \\
+Spark, Three.js & Core-assist & Splat rendering & Label groups, measuring, lag fix. Spark draws SOG~v3 wrongly: v2 is written \\
+splat-transform & Core-assist & \texttt{.sog} encoder & Significance scoring, per-group bundles, loss measured per bundle. Fallback: \texttt{.spz} \\
+FastAPI, OkHttp, Next.js, React, Open3D & Support & Frameworks & -- \\
+Vercel, Cloudflare R2, RunPod, GitHub Actions & Support & Hosting, storage, GPU rental, CI & -- \\
+Claude Code, Copilot, ChatGPT & Core-assist & Code, analysis and text assistance & Disclosed in Table~\ref{tab:aitools}; decisions are the members' \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Project Poster}
+Figure~\ref{fig:poster} is the poster as submitted in November~2026. Its numbers are those of that time (hand-set recipe, one room);
+Metric3D has since been replaced by Depth Anything~3 in the pipeline.
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.75\textheight]{ThesisFigs/poster}
+\caption{Project poster (F26-115-BuildScan3D).}
+\label{fig:poster}
+\end{figure}

@@ -1,0 +1,137 @@
+\chapter{Reproducing the Implementation}
+\label{app:repro}
+
+The mid-evaluation asked for a reproducible implementation. This appendix gives the exact steps, what they should produce, and
+what is known to vary. All commands are run from the root of the repository. The code state of this report is \texttt{master} of
+1~December~2026.
+
+\section{Machines}
+\begin{table}[htbp]
+\centering\small
+\caption{Machines on which the pipeline has run}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{4.0cm}p{4.6cm}p{4.2cm}}
+\toprule
+\textbf{Machine} & \textbf{Hardware} & \textbf{Evidence} \\
+\midrule
+Ubuntu 26.04 & RTX 4000 Ada (20\,GB), 30\,GB RAM & R-030, R-031, R-158, R-165 \\
+Windows 11 & RTX 3070 (8\,GB), 16\,GB RAM & R-134, R-135, R-136, R-145 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Set-up (Linux, once per machine)}
+\begin{verbatim}
+git clone https://github.com/Umairishuman/BuildScan3D
+cd BuildScan3D
+scripts/setup_linux.sh            # about 25 GB, no sudo; safe to repeat
+scripts/setup_linux.sh --check    # must end with "All checks passed"
+\end{verbatim}
+Needed beforehand: an NVIDIA driver, \texttt{curl} and Python~3. The script installs the pinned versions of
+Table~\ref{tab:reprover}. For the depth priors of the automatic pipeline the Depth Anything~3 BASE weights are placed in
+\texttt{\textasciitilde/.cache/buildscan/da3\_weights/DA3-BASE}; without them the pipeline falls back to Metric3D, whose licence is non-commercial.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Pinned versions}
+\label{tab:reprover}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{5.0cm}p{7.6cm}}
+\toprule
+\textbf{Part} & \textbf{Version} \\
+\midrule
+COLMAP & 4.2.0 with CUDA (\texttt{envs/\allowbreak{}linux/\allowbreak{}colmap.yml}) \\
+nerfstudio, gsplat, PyTorch & 1.1.5, 1.4.0, 2.1.2 with CUDA 12.1 \\
+transformers (labels) & 4.46.3 (\texttt{requirements-semantic.txt}) \\
+Vocabulary tree & \texttt{flickr100K\_\allowbreak{}words32K}, size checked by the script \\
+Web & Next.js 16.3.4, React 19.2.8, Spark 2.3.1 (\texttt{package-lock.json}) \\
+\texttt{.sog} encoder & splat-transform 3.12.0, SOG version 2 \\
+Android & JDK 17, Gradle wrapper in the repository \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{Process a Recording}
+\begin{verbatim}
+scripts/run_full.sh dataset/<recording> <tag>   # automatic
+scripts/run_full.sh dataset/<recording> <tag> --from layout # restart
+\end{verbatim}
+The recording folder holds at least \texttt{dataset.mp4}, \texttt{poses.csv}, \texttt{tracking.csv}, \texttt{points.csv} and \texttt{meta.json}, as the app uploads them. The result is in
+\texttt{work\_\allowbreak{}<tag>\_\allowbreak{}sfm/\allowbreak{}gs\_\allowbreak{}<tag>/\allowbreak{}} and, for the viewer, in \texttt{prototype/\allowbreak{}web-ui/\allowbreak{}public/\allowbreak{}scans/\allowbreak{}<recording>\_\allowbreak{}<tag>/\allowbreak{}}. Every choice is
+in \texttt{auto.json}, every time in \texttt{timing.json} and \texttt{stages.tsv}.
+
+\section{View the Result}
+\begin{verbatim}
+cd prototype/web-ui && npm ci && npm run build
+npm run start -- -H 127.0.0.1 -p 3000
+\end{verbatim}
+
+\section{Upload Server and App}
+\begin{verbatim}
+# .env: PROCESSING_MODE=local, BUILDSCAN_RECIPE=v9 (or auto),
+#       BUILDSCAN_UPLOAD_TOKEN=<your token>
+scripts/start_server.sh                       # Linux
+cd android && ./gradlew assembleDebug         # the app, JDK 17
+\end{verbatim}
+
+\section{Tests}
+\begin{verbatim}
+pip install -r tests/requirements.txt && python -m pytest tests
+ruff check src server scripts tests
+\end{verbatim}
+
+\section{Expected Results}
+\begin{table}[htbp]
+\centering\small
+\caption{Reference results to compare a repeated run with}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{4.3cm}p{5.0cm}p{3.4cm}}
+\toprule
+\textbf{Recording, command} & \textbf{Result} & \textbf{Run} \\
+\midrule
+Main test room, automatic & 1001 of 1005 keyframes placed; room 6.575 $\times$ 4.380\,m; 25.33\,dB aligned on 62 held-out frames; 106\,min & R-136, RTX 3070 \\
+Bedroom, automatic & 97\,\% placed; 1.43\,M Gaussians; 104\,min & R-134, RTX 3070 \\
+L-shaped room, automatic & 1013 of 1013 placed; height 3.042\,m; 99\,min & R-158, RTX 4000 Ada \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{A Repeated Run}
+The computer lab (scan~002) was processed twice from the same raw recording with the same recipe, on the same PC, 25~days apart
+(R-030 on 6~November, R-165 by Zaid on 1~December; different commits). Table~\ref{tab:repeat} compares them: the process repeats, the metric scale does not.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The same recording and recipe run twice}
+\label{tab:repeat}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{p{4.6cm}p{3.6cm}p{3.6cm}}
+\toprule
+ & \textbf{R-030} & \textbf{R-165} \\
+\midrule
+Total time & 50.2\,min & 42.2\,min \\
+Frames registered & 482 & 482 \\
+Scale factor to metres & 0.0937 & 0.0825 ($-12$\,\%) \\
+Model file & 162\,MB & 167\,MB \\
+Fixtures & 8 & 8 \\
+Walls in the layout & 2 & 4 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\section{What Is Known to Vary}
+\begin{itemize}
+    \item \textbf{Metric scale}: the scale of SfM solutions changes between runs. On scan~002 by 12\,\% (cause not found);
+          that room's layout is wrong in both runs. On the main test room four models lie between 6.553 and 6.617\,m (tape 6.700\,m).
+    \item \textbf{Training} is not bit-identical on a GPU; differences between repeated evaluations were not studied systematically.
+    \item \textbf{Time} depends on the machine and on what else runs on it.
+    \item \textbf{Model weights and the ALIKED files} are downloaded from third parties; their licences are in
+          Table~\ref{tab:dependencies}.
+    \item \textbf{Recordings} are not in the repository (size and privacy). An outside reader can reproduce the process, not these numbers,
+          without asking the team for a recording.
+\end{itemize}
+Nobody outside the team has followed these steps yet.

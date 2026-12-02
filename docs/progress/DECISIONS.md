@@ -279,7 +279,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   the structural layer**; **X-ray dropped**; 3D mesh creation in scope; Iteration 1 = "core pipeline complete, refinement
   ongoing"; exactly two supervisor meetings, no claimed approvals; tests reported only as executed; commit counts reflect
   commit granularity, not effort; never invent a number.
-- **Source:** [report/mid-eval/report-fix-notes/REPORT_FIX_BRIEF.md](../../report/mid-eval/report-fix-notes/REPORT_FIX_BRIEF.md). **By:** team.
+- **Source:** [report/mid-eval/report-fix-notes/REPORT_FIX_BRIEF.md](../report/mid-eval/report-fix-notes/REPORT_FIX_BRIEF.md). **By:** team.
 
 ## D-034 · 2026-10-12 → 10-18 · Processing server design
 - **Decision:** FastAPI server (`server/main.py`) runs pipeline steps as subprocesses with per-step timeouts; modes
@@ -1257,6 +1257,41 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   layout is better was the agent's reading of R-183 / R-184; holding the app was the agent's, as a precaution, told to Tayyab
   before the merge. Umair and Zaid were not asked by the agent. **Status:** Active.
 
+## D-127 · 2026-12-01 · `report/` moved to `docs/report/`
+
+- **Decision:** the evaluation material (`mid-eval/`, `final-eval/`) is under `docs/report/`; no `report/` folder at the repository
+  root. The PDF and slides to hand in stay in `docs/final-submission/`. Changes the folder named in D-044 and CLAUDE.md section 3.
+- **Why:** report material was in two places (root and `docs/`).
+- **Evidence:** none needed; only moved with `git mv`, the contents of the frozen `mid-eval/` are unchanged. Older records and the mid
+  report's files still say `report/...` (and `docs/report/` for the fix notes before 2026-11-06).
+- **By:** Muhammad Tayyab ("move redundant report stuff into docs", 2026-12-01). The path in the shared part of CLAUDE.md was updated
+  with it; Umair and Zaid have not confirmed that line yet. **Status:** Active.
+
+## D-128 · 2026-12-01 · Robustness work before the freeze: edge cases, lighting, low texture (items 1 - 8)
+
+- **Decision:** on `feature/robust-capture`: (1) check the recording before the run and stop only unusable ones, (2) a failed
+  stage after the model no longer ends the run and the sensor path falls back to SfM, (3) tests with damaged recordings, (4) sizes
+  marked unverified when the scale is doubtful, (5) low texture without ALIKED, (6) lighting test under simulated light,
+  (7) recorded exposure in the blur model, (8) a full run of newRoomAttemptSadness. What has not passed by the freeze of
+  2026-12-03 stays off by default (`--weak_sift`, `--enhance`, `--recorded_exposure` are off).
+- **Why:** Tayyab: "we need to work on functional requirements so they are all met, lighting variation, low texture surfaces, and
+  edge cases must be dealt with immediately".
+- **Evidence:** TRAINING R-186 - R-190 (running on 2026-12-01). Item 5 is judged by the frames the gyroscope confirms, not by placed
+  frames as first proposed: ALIKED on scan_009 places 85.1 % and 52.8 % are confirmed. (2026-12-01 22:05: this 1 s test is not
+  enough either, R-191: a model can pass it with parts upside down.)
+- **Not decided here:** ALIKED's licence (OD-17), the server's recipe (OD-16), whether the new options become defaults.
+- **By:** Muhammad Tayyab ("start 1-8", 2026-12-01, on the agent's list). **Status:** Active.
+## D-129 · 2026-12-02 · The viewer's level of detail stays opt-in (OD-22)
+
+- **Decision:** `?lod=` stays off by default for everyone; the viewer behaves as before unless the page address asks for level
+  of detail. A default that depends on the device is not built for now.
+- **Why:** measuring under level of detail is less exact (R-166) and it has not been tried on a phone.
+- **Evidence:** TRAINING R-166.
+- **Rejected alternatives:** on for everyone; on by default only for phones and weak devices (needs a phone test and a way to
+  recognise the device first).
+- **By:** Zaid Fareed (2026-12-02).
+- **Status:** Active; can be reopened after a phone test.
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
@@ -1280,5 +1315,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-16 | **Two answers, to be settled by Tayyab and Umair:** D-120 (Tayyab: `--auto` is the default of `run_full.sh`) and D-105 (Umair: the server uses `--auto` only if the scan #6 run passes by 2026-12-02 12:00, otherwise v9; R-158 was inconclusive). Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)? | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
 | OD-17 | **Scope decided 2026-11-30: D-121 (weak-texture only). Still open: is the licence of the ALIKED weights clear enough (D-098) to switch `--weak_aliked` on by default?** ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (extraction 25.2 vs 0.6, matching 18.4 vs 1.0, mapper 5.8 vs 21.4 min). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). **Licences read 2026-11-30:** LightGlue code and weights Apache-2.0; ALIKED repository BSD-3-Clause, no separate statement on its weights; the exact ONNX files COLMAP downloads were not traced. Enough for D-098? Tayyab's call |
 | OD-21 | **Decided 2026-11-30: D-124.** CLIP (`openai/clip-vit-base-patch16`, fixture check; D-098): keep, replace or drop? | Model card read 2026-11-30: "Any deployed use case of the model - whether commercial or not - is currently out of scope"; no licence field on the page. Grounding DINO tiny and SAM ViT-B: Apache-2.0 on their cards. Agent's recommendation: keep for the FYP demo and state it as a limit; replace before any deployment |
+| OD-23 | **New 2026-12-02.** Should `--auto` train without camera refinement (`--pose_opt`) when normal SfM placed the recording? | R-196: +0.81 dB raw, +0.11 aligned, SSIM 0.834 vs 0.817 on newRoom (one run, one room); R-120 chose it on scan_009 with the sensor chain. Agent's recommendation: yes for the normal route, keep it for the sensor route; confirm on the bedroom first |
 | OD-18 | **Decided 2026-11-30: D-122.** Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
 | OD-19 | **Decided 2026-11-30: D-123.** Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
+| OD-22 | **Decided 2026-12-02: D-129 (stays opt-in).** Viewer level of detail (FR9 / NFR5), measured in R-166 on `feature/viewer-lod` (not merged): should `?lod=auto` become the viewer's default? (a) keep it off for everyone, the viewer is unchanged; (b) on only for phones and other weak devices (it needs a way to know: coarse pointer / device memory / a first-seconds frame test), off on desktops, with a switch in the Controls panel; (c) on for everyone. | On an Intel Iris Xe GPU the 2.5 M and 1.8 M-splat scans drag at 33 ms without it and at 16.7 ms with it (p95 67 - 83 → 33 ms), at 34 - 36 dB against the full model; load grows from 2 s to 9 s on those scans; scans under 1 M splats run at 60 FPS without it and are left alone. Measuring under it is slightly less exact (0 - 9 cm on 10 of 12 pairs, 2 pairs missed) and Spark 2.3.1 cannot draw full detail on demand. Not tested on a phone. Recommended: (b), after one phone test (the 2 December test day). Zaid and Tayyab to decide |
