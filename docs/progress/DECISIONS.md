@@ -1257,6 +1257,17 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   layout is better was the agent's reading of R-183 / R-184; holding the app was the agent's, as a precaution, told to Tayyab
   before the merge. Umair and Zaid were not asked by the agent. **Status:** Active.
 
+## D-129 · 2026-12-02 · The viewer's level of detail stays opt-in (OD-22)
+
+- **Decision:** `?lod=` stays off by default for everyone; the viewer behaves as before unless the page address asks for level
+  of detail. A default that depends on the device is not built for now.
+- **Why:** measuring under level of detail is less exact (R-166) and it has not been tried on a phone.
+- **Evidence:** TRAINING R-166.
+- **Rejected alternatives:** on for everyone; on by default only for phones and weak devices (needs a phone test and a way to
+  recognise the device first).
+- **By:** Zaid Fareed (2026-12-02).
+- **Status:** Active; can be reopened after a phone test.
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |
@@ -1282,4 +1293,4 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-21 | **Decided 2026-11-30: D-124.** CLIP (`openai/clip-vit-base-patch16`, fixture check; D-098): keep, replace or drop? | Model card read 2026-11-30: "Any deployed use case of the model - whether commercial or not - is currently out of scope"; no licence field on the page. Grounding DINO tiny and SAM ViT-B: Apache-2.0 on their cards. Agent's recommendation: keep for the FYP demo and state it as a limit; replace before any deployment |
 | OD-18 | **Decided 2026-11-30: D-122.** Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
 | OD-19 | **Decided 2026-11-30: D-123.** Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
-| OD-22 | Viewer level of detail (FR9 / NFR5), measured in R-166 on `feature/viewer-lod` (not merged): should `?lod=auto` become the viewer's default? (a) keep it off for everyone, the viewer is unchanged; (b) on only for phones and other weak devices (it needs a way to know: coarse pointer / device memory / a first-seconds frame test), off on desktops, with a switch in the Controls panel; (c) on for everyone. | On an Intel Iris Xe GPU the 2.5 M and 1.8 M-splat scans drag at 33 ms without it and at 16.7 ms with it (p95 67 - 83 → 33 ms), at 34 - 36 dB against the full model; load grows from 2 s to 9 s on those scans; scans under 1 M splats run at 60 FPS without it and are left alone. Measuring under it is slightly less exact (0 - 9 cm on 10 of 12 pairs, 2 pairs missed) and Spark 2.3.1 cannot draw full detail on demand. Not tested on a phone. Recommended: (b), after one phone test (the 2 December test day). Zaid and Tayyab to decide |
+| OD-22 | **Decided 2026-12-02: D-129 (stays opt-in).** Viewer level of detail (FR9 / NFR5), measured in R-166 on `feature/viewer-lod` (not merged): should `?lod=auto` become the viewer's default? (a) keep it off for everyone, the viewer is unchanged; (b) on only for phones and other weak devices (it needs a way to know: coarse pointer / device memory / a first-seconds frame test), off on desktops, with a switch in the Controls panel; (c) on for everyone. | On an Intel Iris Xe GPU the 2.5 M and 1.8 M-splat scans drag at 33 ms without it and at 16.7 ms with it (p95 67 - 83 → 33 ms), at 34 - 36 dB against the full model; load grows from 2 s to 9 s on those scans; scans under 1 M splats run at 60 FPS without it and are left alone. Measuring under it is slightly less exact (0 - 9 cm on 10 of 12 pairs, 2 pairs missed) and Spark 2.3.1 cannot draw full detail on demand. Not tested on a phone. Recommended: (b), after one phone test (the 2 December test day). Zaid and Tayyab to decide |
