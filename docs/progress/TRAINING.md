@@ -244,10 +244,11 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-195 | 2026-12-02 | Wall positions from SfM points (`wall_refine.py`, CPU, agent) | 3070 | about 01:25 → 01:58 (33 min) | newRoom, 8 layouts: length spread 0.56 → 0.20 %, width 0.57 → 0.16 %; against the tape -1.49 → -0.06 % on average (-0.40 ... +0.25); nothing moved on scan_3028 / scan_009 | Kept (off by default, one taped room) |
 | R-196 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras trained without camera refinement | 3070 | 03:42:19 → 04:13:34 (31.3 min; eval + layout to 04:26) | raw 25.36 vs R-188 24.55 dB on the same 62 frames (54 of 62 better), aligned 25.55 vs 25.44, SSIM raw 0.834 vs 0.817; layout 6.577 x 4.377 m | Kept: camera refinement in training costs 0.8 dB raw on a room with good SfM cameras |
 | R-197 | 2026-12-02 | newRoomAttemptSadness: R-188's cameras, blur velocities read at ARCore's clock (+64 ms) | 3070 | 04:26:28 → 04:58:35 (32.1 min; eval + layout to 05:10:52) | clock offset 64 ms; raw 24.53 vs 24.55, aligned 25.41 vs 25.44 (24 of 62 frames better) | Rejected: no measurable effect |
-| R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | (running) | | |
+| R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | 02:00 → 05:15 (cut off by the usage limit), resumed 20:30 → 20:33 | priors 5 - 17 cm off on plain walls, same sign as the trained bulge; corrected: held-out SfM points 1.7 - 11.8 → 0.6 - 1.5 cm on changed pixels, harm > 3 cm on 0.2 - 0.4 %; training not yet run | Kept (CPU part); training queued |
 | R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | (running) | | |
 | R-201 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-22) | 3070 | (running) | | |
+| R-202 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-201) | | |
 
 ## Runs
 
@@ -5674,10 +5675,20 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
 - **Branch / commit:** `feature/robust-capture`, `src/arcore3dgs/plane_consistency.py` (new), `dataset/r198_*.py`
 - **Goal:** verify the cause of R-195's bulge; correct the priors only where SfM supports a plane; judged on held-out SfM points and by eye
-- **Start → end:** 2026-12-02 about 02:00 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 about 02:00 → 05:15 (stopped by the usage limit), resumed 20:30 → 20:33
+- **Errors during the run:** 05:15 the subagent stopped on the usage limit ("monthly spend limit"); resumed at 20:30, no work lost
+- **Result:** subagent's measurements; the coordinating agent ran the 16 tests (pass) and read `dataset/r198_train.py`.
+  - **Cause:** the per-frame DA3 priors are 5 - 17 cm off the SfM wall planes on plain walls; far from texture (0.8 - 1.5 m) the rendered surface and the
+    fused prior are off in the same direction on 5 of 5 walls (newRoom wall 1: per cell |render - prior| median 1.4 cm). Near texture the photometric
+    loss wins. Frames disagree: per-cell spread 3 - 17 cm. Verified as a contributor; its share of the bulge needs the training.
+  - **`plane_consistency.py`:** planes from SfM points only (floor / ceiling levels, walls in three passes, gravity prior, uncertainty); per-cell and
+    per-pixel gates (relief, points in front / behind, rays through doorways, connectivity, >= 2.2 m2, view angle, trend); untouched pixels bit-identical.
+  - **Held-out SfM points (30 %, fixed first), changed pixels, median old → new cm:** newRoom walls 3.0 / 11.3 / 11.8 → 0.6 / 1.5 / 1.4 (near / mid / far
+    from texture; 257 / 24 / 9 points), floor 1.7 → 0.6; bedroom wall 1.0 → 0.3, floor 1.8 → 1.1. Worse by > 3 cm: 0.4 / 0.2 % of changed pixels.
+    Changed: 26.7 % (newRoom), 15.0 % (bedroom), 0 % (scan_009). Ceiling never supported, never changed.
+  - **Risks:** a step at the border of corrected pieces (median 7.8 cm on newRoom); framed pictures flattened 2 - 4 cm (about 20 % of checked pieces);
+    0 of 40 checked pieces on a wrong surface. Rules were added after looking at the same recordings' sheets, not at the reported numbers or the tape.
+- **Verdict:** kept as a module, off by default; training R-202.
 
 ### R-199 · 2026-12-02 · scan_009: training on R-193's cameras (`auto10`)
 
@@ -5713,6 +5724,17 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Command(s):** `r201_train.py nopose`, `r201_train.py pose` (only `--pose_opt` differs), then `eval_align.py` on both
 - **Goal:** does R-196's +0.8 dB raw without `--pose_opt` hold on another room? One run per arm.
 - **Start → end:** 2026-12-02 about 20:33 → (running)
+- **Errors during the run:**
+- **Result:**
+- **Verdict:**
+
+### R-202 · 2026-12-02 · newRoomAttemptSadness: R-196's recipe (no `--pose_opt`) with R-198's plane-corrected priors (`planes_nopose`)
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture`; `dataset/r198_train.py planes_nopose`, `dataset/night_r198t.sh`
+- **Dataset:** R-188's cameras, start cloud, split; priors `dataset/plane_r198/auto7_all/priors` (all SfM points)
+- **Goal:** against R-196 (raw 25.36): flatter walls (rendered offset far from texture, R-188 +6.4 cm), raw PSNR not worse by more than ~0.3 dB, seams?
+- **Start → end:** (queued)
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
