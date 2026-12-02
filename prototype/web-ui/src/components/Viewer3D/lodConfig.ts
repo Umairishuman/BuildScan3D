@@ -16,6 +16,7 @@
  *   &pixelRatio=0.75            render resolution (default: the screen's, at most 1.5); lower = faster on a weak GPU
  *   &lodMin=1000000             ?lod=auto uses LoD only on scans with at least this many splats (it costs load time)
  *   &lodRes=off                 ?lod=auto also lowers the render resolution when the splat detail is at its minimum (default on)
+ *   &lodWindowMs=600            ?lod=auto decides after this many ms of moving frames even if fewer than 12 came (default 600; 0 = count frames only)
  *   &stats=1                    small readout of frame time and splats drawn (also window.__bsStats())
  */
 export type LodMode = "off" | "on" | "quality" | "auto";
@@ -33,6 +34,8 @@ export interface LodConfig {
   ratio?: number;
   minSplats: number;
   res: boolean;
+  /** ?lod=auto: a decision window also closes after this many ms of moving frames; undefined = the controller's default, 0 = frames only. */
+  windowMs?: number;
   stats: boolean;
 }
 
@@ -58,6 +61,7 @@ export function parseLodConfig(search: string): LodConfig {
     ratio: num(q.get("pixelRatio"), 0.25, 2),
     minSplats: num(q.get("lodMin"), 0, 1e9) ?? 1_000_000,
     res: q.get("lodRes") !== "off",
+    windowMs: num(q.get("lodWindowMs"), 0, 5000),
     stats: q.get("stats") === "1",
   };
 }

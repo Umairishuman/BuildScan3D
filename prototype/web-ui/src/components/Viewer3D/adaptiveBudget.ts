@@ -26,6 +26,12 @@ export interface BudgetOptions {
   targetMs: number;
   /** Moving frames per decision. */
   window: number;
+  /**
+   * A decision also closes once the moving frames add up to this many ms (and there are at least `minSamples`), so very slow
+   * frames are not waited for: 12 frames at 150 ms would be 1.8 s per decision. 0 = count frames only (the first version).
+   */
+  windowMs: number;
+  minSamples: number;
   /** Windows in a row at or below `fastMs` before growing. */
   streak: number;
   /** Smallest and largest factor of one cut (0.5 = halve). */
@@ -42,6 +48,8 @@ export const DEFAULT_BUDGET: BudgetOptions = {
   fastMs: 18.5,
   targetMs: 20,
   window: 12,
+  windowMs: 600,
+  minSamples: 3,
   streak: 3,
   minCut: 0.5,
   maxCut: 0.9,
@@ -53,6 +61,7 @@ export class BudgetController {
   count: number;
   private readonly o: BudgetOptions;
   private samples: number[] = [];
+  private sampleMs = 0;
   private good = 0;
   /** Lowest level at which the frames were too slow (Infinity: none seen). */
   private tooSlowAt = Infinity;
@@ -74,10 +83,14 @@ export class BudgetController {
   frame(dtMs: number, moving: boolean): number | null {
     if (!moving || !(dtMs > 0) || dtMs > 250) return null;   // rest, or a hidden tab / stall: not a measure of the load
     this.samples.push(dtMs);
-    if (this.samples.length < this.o.window) return null;
+    this.sampleMs += dtMs;
+    const n = this.samples.length;
+    const timeUp = this.o.windowMs > 0 && n >= this.o.minSamples && this.sampleMs >= this.o.windowMs;
+    if (n < this.o.window && !timeUp) return null;
     const s = this.samples.sort((a, b) => a - b);
     const median = s[Math.floor(s.length / 2)];
     this.samples = [];
+    this.sampleMs = 0;
     const before = this.count;
     if (median > this.o.slowMs) {
       this.tooSlowAt = Math.min(this.tooSlowAt, this.count);

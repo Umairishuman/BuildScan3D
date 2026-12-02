@@ -1024,6 +1024,10 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 
 ## 8. Changelog
 
+- **2026-12-02** — The scan viewer accepts pre-built level-of-detail files: a group url ending in `.rad` (Spark's `build-lod`) is loaded without a `lod` flag (`SplatCanvas.tsx`, repo R-202). Nothing in the pipeline produces them: they are 2.2 - 4.0 x the bytes of the `.sog` bundle, which only pays on a fast link (load 9.3 → 2.7 s locally, but 16.1 → 13.7 s at 50 Mbit/s and 37.9 → 58.8 s at 10 Mbit/s). `tsc` silent; not checked: a phone, measuring on a `.rad`.
+
+- **2026-12-02** — `?lod=auto` reacts sooner when frames are slow: a decision window also closes after 600 ms of moving frames (`?lodWindowMs=`, 0 = old; `adaptiveBudget.ts`, `lodConfig.ts`, `SplatCanvas.tsx`, branch `feature/lod-startup`, repo R-201). Stress window, 2.5 M scan: 149 / 159 frames in a 6 s drag against 107 / 111, frames over 50 ms 27 against 36 - 39; normal window unchanged; the stutter is shorter, not gone. `tsc` silent, eslint 0 problems on the three files, `next build` ok, `node --test` 13 pass; not checked: the picture (no image comparison), a phone.
+
 - **2026-12-02** — Level of detail stays opt-in (repo D-129, OD-22 closed); no code change. A phone test is still open.
 
 - **2026-12-01** — Level of detail and an adaptive splat budget in the scan viewer (`?lod=`, `?stats=1`, opt-in, `feature/viewer-lod`, R-166): the 2.5 M-splat scan drags at 16.7 ms instead of 33 ms on an Intel Iris Xe with `?lod=auto`; measuring under LoD is not exact; not tested on a phone.

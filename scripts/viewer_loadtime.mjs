@@ -2,7 +2,7 @@
 //   node scripts/viewer_loadtime.mjs <url> <label> [--reps 3] [--net "label"] [--timeout 240] [--shot out.jpg]
 // Every repetition starts a new headless Chrome with an empty profile (cold HTTP cache). Per repetition it prints:
 //   load      seconds from navigation until the "Loading Gaussian splat scan" pill is gone and a canvas exists
-//   net       seconds from navigation until the last splat file (.spz / .sog / .ply / .ksplat) finished downloading
+//   net       seconds from navigation until the last splat file (.spz / .sog / .ply / .ksplat / .rad) finished downloading
 //   after-last-byte   load - net: what the browser still needed after the last byte arrived (decode, upload, first frame)
 //   bytes     compressed bytes received for those splat files
 // For a slower link run scripts/throttle_proxy.mjs in front of the viewer and open the proxy's port; pass --net "<text>"
@@ -19,7 +19,7 @@ const [url, label = "run"] = args;
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt; };
 const reps = +opt("reps", 3), net_label = opt("net", "unthrottled"), timeout = +opt("timeout", 240), shot = opt("shot", "");
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const SPLAT = /\.(spz|sog|ply|ksplat|splat)(\?|$)/i;
+const SPLAT = /\.(spz|sog|ply|ksplat|splat|rad|radc)(\?|$)/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function once(rep) {
