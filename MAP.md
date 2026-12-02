@@ -198,6 +198,7 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | `vi_path.py` (+ `vi_ba.py`, `vi_init.py`, `vi_tracks.py`, `frame_times.py`) | Cameras by a visual-inertial bundle adjustment (gyro, accelerometer, rolling shutter, true frame times from the mp4) for recordings SfM cannot place; `run_v8.py --auto --vi_path` uses it on the sensor route, sensor_path.py as fallback (R-193, R-200) | [experiment] |
 | `sem2d_empty.py` | Stand-in for `semantic2d.py` when fixture detection is skipped (`run_full.sh` with `SEMANTICS=0`): an empty detections file, so `semantic3d.py` labels the structure only | **[v9]** |
 | `wall_refine.py` | Moves a finished layout's walls to the SfM points (R-195): dimensions, areas and plan; not called by `run_full.sh` yet | [experiment] |
+| `layout_clean.py` | Drops short wall remnants at corners and tiny steps from a layout.json, joins the neighbours (R-224); not called by layout.py yet | [experiment] |
 | `plane_consistency.py` | Puts the planar parts of the depth priors onto planes from the SfM points, before training (R-198); off by default, not called by the pipeline | [experiment] |
 | `semantic_fallback.py` | Stand-in for `semantic3d.py` when the layout or the labelling failed: everything "other", so the web bundle is still made | **[v9]** |
 | `scan_quality.py` | Can the sizes be trusted? ok / doubtful / unknown from the run's own files; collects the warnings of the capture check and the run; `export_web.py --quality` puts both into `scan.json` | **[v9]** |

@@ -251,7 +251,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-220) | | |
 | R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
 | R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | (running) | | |
-| R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | (running) | | |
+| R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 
 ## Runs
@@ -5835,7 +5835,14 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 
 - **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
 - **Goal:** R-188's 4 cm wall blocked `wall_refine.py` (-0.79 % instead of about -0.1 %); a general cleaning rule, measured on all layouts
-- **Start → end:** 2026-12-02 about 22:10 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 about 22:10 → 22:20 (CPU, 2 threads)
+- **Errors during the run:** none reported
+- **Result:** subagent's measurements; the coordinator ran the tests (13 + wall_refine's 29, pass). Cause (R-146's `--debug` log): a 0.57 m
+  candidate surface at newRoom's corner near (-3.9, -2.2) passes every wall rule and, in the angular order, sits between the two real walls,
+  which then meet it instead of each other; its trim makes it 1.6 - 25 cm long. `layout_clean.py` drops a wall < 0.30 m and < 0.1 x its neighbours
+  whose ends are both measured corners (no openings) and joins the neighbours (move <= 0.30 m), or drops a step < 0.08 m between parallel walls.
+  60 layouts: 8 change. R-188 (never used to choose rules): wall_refine moves 4 of 4 walls instead of 2 of 5; length 6.576 → 6.685 m (tape -0.22 %,
+  without cleaning -0.79 %), width 4.371 → 4.440. v9planar: corner moved 20.8 cm, length unchanged after refine. scan_009 auto10: a 1.1 cm step and a
+  made-up 1.086 m dimension removed. Not changed (on purpose): longer slanted pieces with a free end at the same corner (R-136 / R-144 / auto1,
+  gs_clock, gs_nopose): these need area and height, which layout.json does not keep.
+- **Verdict:** kept; to be called in layout.py before `json.dump`, behind a switch (Tayyab decides the default).

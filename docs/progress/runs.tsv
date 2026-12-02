@@ -200,4 +200,4 @@ R-220	roomAttemptSadness2		2026-12-02	Tayyab (agent)	RTX 3070 PC	running		2026-1
 R-221	newRoomAttemptSadness	planes_nopose	2026-12-02	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued after R-220
 R-222	scan_009_057ed3beb4fc	auto11	2026-12-02	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued after R-221
 R-223	roomAttemptSadness2		2026-12-02	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	CPU agent
-R-224	newRoomAttemptSadness		2026-12-02	Tayyab (agent)	RTX 3070 PC	running																											TRAINING	CPU agent
+R-224	newRoomAttemptSadness		2026-12-02	Tayyab (agent)	RTX 3070 PC	done		2026-12-02 22:10	2026-12-02 22:20	10																							TRAINING	CPU agent: layout_clean.py
