@@ -311,15 +311,16 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           // ?lod=auto: the level of detail follows the frame times of moving frames (adaptiveBudget.ts); phones start lower.
           // Knob "scale" (default): the smallest splat size in pixels, level = 1 / size; knob "count": the splat budget.
           const byScale = lodCfg.knob === "scale";
+          const timing = lodCfg.windowMs !== undefined ? { windowMs: lodCfg.windowMs } : {};   // ?lodWindowMs= (R-201)
           const budget =
             lodCfg.mode !== "auto"
               ? null
               : byScale
-                ? new BudgetController(isCoarse() ? 1 / 3 : 1 / 1.5, { min: 1 / 6, max: 1 })
-                : new BudgetController(lodCfg.count ?? (isCoarse() ? 500_000 : 1_500_000));
+                ? new BudgetController(isCoarse() ? 1 / 3 : 1 / 1.5, { min: 1 / 6, max: 1, ...timing })
+                : new BudgetController(lodCfg.count ?? (isCoarse() ? 500_000 : 1_500_000), timing);
           // second knob of auto: the render resolution, lowered only when the splat detail is at its minimum (R-166: on a
           // weak GPU the per-pixel cost dominates), restored before the detail grows again
-          const res = lodCfg.mode === "auto" && lodCfg.res ? new BudgetController(1, { min: 0.5, max: 1, grow: 1.1, ceilingFraction: 0.9 }) : null;
+          const res = lodCfg.mode === "auto" && lodCfg.res ? new BudgetController(1, { min: 0.5, max: 1, grow: 1.1, ceilingFraction: 0.9, ...timing }) : null;
           const basePixelRatio = renderer.getPixelRatio();
           const sparkRenderer = new spark.SparkRenderer({
             renderer,
