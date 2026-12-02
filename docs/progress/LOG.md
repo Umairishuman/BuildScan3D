@@ -1592,7 +1592,7 @@ plan updated (detect path holes; hole-aware loop checks).
 - Report: raw scores next to the aligned ones (the 25 dB target is met only aligned; scan_009's "ALIKED gain" was alignment); R-141 / R-142 measuring
   errors corrected (0.245 m → 3.8 cm, 0.23 m → 0.6 cm); scan_009 paragraph from R-193 / R-199; R-196 row.
 - Both agents stopped 05:15 - 20:30 on the usage limit; the hourly check-in died with the session. Resumed 20:30 ("ok resume").
-- Evening: R-201 (bedroom, OD-23) running; R-202, R-187, R-190 queued. Open for Tayyab: OD-23 (OD-22 is Zaid's, viewer LoD), the freeze on 2026-12-03, what to merge.
+- Evening: R-220 (bedroom, OD-23) running; R-221, R-187, R-190 queued. Open for Tayyab: OD-23 (OD-22 is Zaid's, viewer LoD), the freeze on 2026-12-03, what to merge.
 
 ## 2026-12-01 (night) · Zaid (agent, `feature/viewer-lod` from `origin/master`)
 

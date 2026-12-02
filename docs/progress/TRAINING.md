@@ -247,11 +247,11 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | 02:00 → 05:15 (cut off by the usage limit), resumed 20:30 → 20:33 | priors 5 - 17 cm off on plain walls, same sign as the trained bulge; corrected: held-out SfM points 1.7 - 11.8 → 0.6 - 1.5 cm on changed pixels, harm > 3 cm on 0.2 - 0.4 %; training not yet run | Kept (CPU part); training queued |
 | R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | 02:35 → 05:15 (usage limit), 20:30 → about 21:40 | unattended, same settings: scan_009 796 placed, 794 confirmed (checked by the coordinator), 2.6 cm from R-193; newRoom within 1.0 cm of SfM, scale 0.9 % off; with 85 s of matches removed 1.3 % | Kept (`run_v8.py --vi_path`, off by default) |
-| R-201 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | (running) | | |
-| R-202 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-201) | | |
-| R-203 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-202) | | |
-| R-204 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | (running) | | |
-| R-205 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | (running) | | |
+| R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | (running) | | |
+| R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-220) | | |
+| R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
+| R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | (running) | | |
+| R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | (running) | | |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 
 ## Runs
@@ -5256,6 +5256,10 @@ D-114; R-148 and D-101 already on `master`) and Zaid (R-149 – R-157) used them
 R-149 → R-181, D-101 – D-106 → D-120 – D-125** (same order). Commits e2198b7, c071bcc, 9649875, 8f346ac and 9c057b1 and the
 file names `*r148*` / `*r149*` in `dataset/` keep the old numbers. Next free: see below.
 
+**Renumbered (2026-12-02, evening).** Zaid pushed his own R-201 / R-202 (viewer) two minutes before Tayyab's; Tayyab's R-201 - R-205 are
+R-220 - R-224 (scripts and status files in `dataset/` keep the old names: `night_r201.sh` = R-220, `night_r198t.sh` = R-221, `night_r203.sh` = R-222). Tayyab's side
+continues at R-225; R-203 - R-219 are left to Zaid and Umair.
+
 **Renumbered again (2026-12-01, evening).** Zaid's push of 17:54 uses R-161 - R-164. Our three were first moved to
 R-161 / R-162 / R-163 the same afternoon (commits 03c23b8, 6437e30, e16192e); they are now **R-180 / R-181 / R-182** (the
 line above already shows the final numbers). Tayyab's side continues at R-186, D-127; R-166 - R-179 are left to Zaid and Umair.
@@ -5692,7 +5696,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
     Changed: 26.7 % (newRoom), 15.0 % (bedroom), 0 % (scan_009). Ceiling never supported, never changed.
   - **Risks:** a step at the border of corrected pieces (median 7.8 cm on newRoom); framed pictures flattened 2 - 4 cm (about 20 % of checked pieces);
     0 of 40 checked pieces on a wrong surface. Rules were added after looking at the same recordings' sheets, not at the reported numbers or the tape.
-- **Verdict:** kept as a module, off by default; training R-202.
+- **Verdict:** kept as a module, off by default; training R-221.
 
 ### R-199 · 2026-12-02 · scan_009: training on R-193's cameras (`auto10`)
 
@@ -5725,9 +5729,9 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   (claimed 0.8 %). IMU alone over a gap: ~3 cm at 10 s, 13.5 cm median at 25 s, 82 cm at 50 s; frames > 2 s from image support are left out.
   sensor_path.py's scan_009 cameras are 0.69 m (median) from R-193. Frame times: pts are 45 - 86 ms early on all four recordings; rolling shutter along
   rows, ~19.3 ms, on scan_009 and newRoom. Not run: bedroom, scan_009 from the plain SIFT database; scan_3028 has no database.
-- **Verdict:** kept; wired into `run_v8.py` as `--vi_path` (sensor route only, sensor_path.py as fallback), off by default; end to end: R-203.
+- **Verdict:** kept; wired into `run_v8.py` as `--vi_path` (sensor route only, sensor_path.py as fallback), off by default; end to end: R-222.
 
-### R-201 · 2026-12-02 · roomAttemptSadness2: camera refinement in training or not, second room for OD-23
+### R-220 · 2026-12-02 · roomAttemptSadness2: camera refinement in training or not, second room for OD-23
 
 - **Who / machine:** Tayyab (agent; "ok resume", 2026-12-02 20:29) · RTX 3070 PC
 - **Branch / commit:** `feature/robust-capture` @ 8e2efbd; `dataset/r201_train.py`, `dataset/night_r201.sh`
@@ -5739,7 +5743,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Result:**
 - **Verdict:**
 
-### R-202 · 2026-12-02 · newRoomAttemptSadness: R-196's recipe (no `--pose_opt`) with R-198's plane-corrected priors (`planes_nopose`)
+### R-221 · 2026-12-02 · newRoomAttemptSadness: R-196's recipe (no `--pose_opt`) with R-198's plane-corrected priors (`planes_nopose`)
 
 - **Who / machine:** Tayyab (agent) · RTX 3070 PC
 - **Branch / commit:** `feature/robust-capture`; `dataset/r198_train.py planes_nopose`, `dataset/night_r198t.sh`
@@ -5807,7 +5811,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   **(h) Not covered:** a phone or any real mid-range Android GPU (the only weak-GPU evidence is (f)), GPU memory, battery, a second room for the image differences, the hover readout and picking time under LoD, `.rad` files built in advance (Spark's streaming format; `build-lod` is a Rust tool from the Spark repository, not in the npm package, not tried), headed Chrome, a 120 Hz screen, a view that never settles.
 - **Verdict:** kept as an opt-in feature on `feature/viewer-lod` (default **off**, nothing changes for normal use; not merged, not pushed). Findings: (1) on this GPU LoD only pays off with the **dynamic tree walk** and a budget of about 0.75 M splats or a 3 px limit: then the 2.5 M and 1.8 M scans drag at 16.7 ms instead of 33 ms (p95 33 against 67 - 83 ms) at 34 - 36 dB against LoD off; (2) it costs 6 - 8 s of load on the big scans and nothing on small ones, so `auto` leaves scans under 1 M splats alone; (3) offline pruning to the same splat count is far worse (22 dB against 37 dB); (4) at high resolution the resolution is the second limit; (5) measuring under LoD is not exact (up to 9 cm, two misses in 12). Whether LoD (auto) becomes the default, for which devices (for example only phones), and whether measuring switches it off, is **not decided**: OD-22 in DECISIONS.md.
 
-### R-203 · 2026-12-02 · scan_009 from the raw video, pipeline only (`--auto --weak_sift --vi_path`, `auto11`)
+### R-222 · 2026-12-02 · scan_009 from the raw video, pipeline only (`--auto --weak_sift --vi_path`, `auto11`)
 
 - **Who / machine:** Tayyab (agent; Tayyab asked whether R-199 was hand-made or pipeline) · RTX 3070 PC
 - **Branch / commit:** `feature/robust-capture` (with `--vi_path`); `dataset/night_r203.sh`
@@ -5818,7 +5822,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Result:**
 - **Verdict:**
 
-### R-204 · 2026-12-02 · `vi_path.py` unattended on the recordings R-200 did not reach (CPU)
+### R-223 · 2026-12-02 · `vi_path.py` unattended on the recordings R-200 did not reach (CPU)
 
 - **Who / machine:** Tayyab (subagent; "add more agents as needed") · RTX 3070 PC, CPU, 2 threads
 - **Goal:** bedroom against its SfM and scale; scan_009 from the plain SIFT database; newRoom with a second set of blind stretches. Settings as committed.
@@ -5827,7 +5831,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Result:**
 - **Verdict:**
 
-### R-205 · 2026-12-02 · Layout: wall remnants at corners (`layout_clean.py`) and their effect on `wall_refine.py` (CPU)
+### R-224 · 2026-12-02 · Layout: wall remnants at corners (`layout_clean.py`) and their effect on `wall_refine.py` (CPU)
 
 - **Who / machine:** Tayyab (subagent) · RTX 3070 PC, CPU, 2 threads
 - **Goal:** R-188's 4 cm wall blocked `wall_refine.py` (-0.79 % instead of about -0.1 %); a general cleaning rule, measured on all layouts
