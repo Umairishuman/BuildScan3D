@@ -1,6 +1,8 @@
 # BuildScan 3D — Build Status & Handoff
 
 **Single source of truth for what is built, what is next, and what has already been decided.**
+Last updated: 2026-12-03 (real sign-in / sign-out, roles and route authorization, Tier 1; branch `feature/web-auth`, not pushed, not merged; repo docs/SECURITY.md §8); before that 2026-12-02 (see the lines below)
+
 Last updated: 2026-12-01 night (level of detail and an adaptive splat budget in the scan viewer, opt-in `?lod=`, branch `feature/viewer-lod`, R-166, not merged); before that 2026-11-28 (usability and security pass on the viewer, branch `feature/ux-security`: load progress, recoverable errors, keyboard shortcuts and Controls panel, phone layout, accessibility, security headers, honest sign-in; repo docs/HCI.md, docs/SECURITY.md); before that 2026-11-26 (viewer lag on heavy scans fixed, branch `fix/viewer-perf`); before that 2026-11-25 (full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
 
 Last updated: 2026-11-30 night (Dashboard demo panels replaced by real scan data on the deployed site, D-110, PR #47 `fix/dashboard-real-data`, not merged); before that 2026-11-25 (`scan-009-dense` R-128 and three more scan_009 models added to the project list; same day: full-window 3D viewer with floating controls, D10; placeholders removed from real scans) on `feature/viewer-ui`; before that 2026-11-23 (`scan-009-poseopt`: R-122, loop-closed cameras refined during training, all frames, added to the project list); before that 2026-11-22 (`scan-009-loops`: R-099, scan_009 with the camera-path loops closed, trained on all frames, added to the project list); before that 2026-11-21 (`scan-009-depthfill`: R-092, scan_009 with filled depth priors and path pruning, added to the project list); before that 2026-11-20 (`scan-009-tracks`: R-081, scan_009 with the track-corrected camera path, added to the project list); before that 2026-11-19 (`scan-009-loop`: R-071, the loop-closed scan_009 model, added to the project list) Merged with `master` the same day; before that: 2026-11-19 (published scans from the R2 bucket listed for the Vercel site, D-076; earlier: wall-gap openings and no-roof / open-outline flags shown; earlier the same day: every scan bundle listed in the Projects tab); merged with `master`: 2026-11-15 (real models in the project list: bedroom, lecture hall, scan 009 + its pose-free model, newRoom v9e2e / v6 / v3; local-only files)
@@ -137,6 +139,27 @@ real path.** Currently only `/dashboard` has a href.
 ---
 
 ## 4. Completed
+
+### Sign-in, sign-out, roles and route authorization ✅ (2026-12-03, Zaid's ask, branch `feature/web-auth` from `master` c725b81, **not pushed, not merged**)
+- **Why:** the sign-in page was fake (prefilled account, any details continued to the dashboard) and nothing was protected: no session, no roles,
+  every page, API route and scan file open. Tier 1 = the website only; the R2 bucket and the upload server are not touched (docs/SECURITY.md §8.9).
+- **New:** `src/proxy.ts` (Next 16 proxy, Node runtime: CSRF origin check, rule lookup, session check; pages redirect to `/?next=`, others 401, wrong role 403),
+  `src/lib/auth/` (`policy.ts` rule table with default deny, `session.ts` HMAC cookie, `password.ts` scrypt, `users.ts` accounts from `AUTH_USERS`,
+  `csrf.ts`, `redirect.ts`, `rateLimit.ts`, `server.ts` environment + cookie + revocation glue, `types.ts`), `src/app/api/auth/{login,logout,session}/route.ts`,
+  `src/lib/useSession.ts`, `src/components/UserBadge.tsx`, `scripts/hash-password.mjs`, `.env.example`, `tests/auth.test.mjs`, `tests/auth_attack.mjs`.
+  **Modified:** `src/app/page.tsx` (real form, errors, `?next=`, no prefilled credentials, new note), `Navbar.tsx`, `DashboardHome/TopBar.tsx` (account + Sign out),
+  `Sidebar.tsx` (account + Sign out; it is the menu of the full-window viewer), `projects/page.tsx` (New Project only for admins), `ScanThumbnail.tsx`
+  (pictures that are not `/images/*` skip Next's optimiser, which fetches without the cookie), `.gitignore` (`!.env.example`).
+- **Rules:** public: `/`, `POST /api/auth/login`, `POST /api/auth/logout`, `/images/*`, `/favicon.ico`; admin: `/projects/new`; everything else any signed-in user
+  (default deny). Full table: docs/SECURITY.md §8.3. Accounts / roles (`admin`, `viewer`) come from `AUTH_USERS` (scrypt hashes from `node scripts/hash-password.mjs`);
+  without `AUTH_SESSION_SECRET` and a valid account every protected route answers 503. Set-up: `.env.example`, docs/SECURITY.md §8.1.
+- **Verification:** `npx tsc --noEmit` silent; `npx next build` ok; `npx eslint src --max-warnings=0` 0 errors, 1 warning that is also on `master`
+  (ExportModal.tsx:29); `node --test tests/auth.test.mjs tests/adaptiveBudget.test.mjs` 37 pass; `tests/auth_attack.mjs` 175 / 175 on `next dev` and 171 / 171 on the
+  production build; headless Chrome on the production build, 22 checks (sign in with `?next=`, viewer renders the whole `newroom` scan with the cookie and no failed request,
+  scan list of 9, admin New Project and dropzone, sign out, viewer role gets the 403 page and no New Project button).
+  **Not checked:** Vercel, a real phone, Firefox / Safari, plan-image thumbnails in a browser (no `plan.png` on this PC; the plan route answers 200 with the cookie only if
+  a bundle has one), the bucket (still public).
+
 
 ### Level of detail and adaptive splat budget in the scan viewer ✅ (2026-12-01, Zaid's feature, branch `feature/viewer-lod` from `master`, FR9 / NFR5, repo R-166 / OD-22; **opt-in, off by default (repo D-129), not merged; branch on origin**)
 - **Why / what:** the proposal asks for an adaptive splat budget and viewer FPS on a mid-range device; Spark 2.3.1 can build a level-of-detail (LoD) tree at load (`SplatMesh({lod})`) and draw a budgeted subset per frame. Nothing here was tried before. Everything is switched by the page address, so one build can be measured with LoD off and on: `?lod=off|on|quality|auto`, `lodCount`, `lodScale`, `lodRender`, `lodTraverse` (default dynamic), `lodKnob` (scale | count), `lodMin`, `lodRes`, `pixelRatio`, `stats=1` (small readout of splats drawn, budget and frame time; `window.__bsStats()`, `__bsView()`, `__bsPose()` for the scripts). Without `?lod=` nothing changes.
@@ -1001,6 +1024,8 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 | Small fixture markers | `Viewer3D/SplatCanvas.tsx` | Markers are 4.5 cm spheres, so clicking one in 3D needs a close view; the list in Scan Layers is the reliable way. |
 | Scan #8 bundle exists only on the Ubuntu PC | `mockData.ts` (`scan-008`) | `public/scans/scan_008_7b486c855ed6_r1116w9/` is gitignored (D-061), so on any other machine `/viewer/scan-008` cannot load the scan. The scan #8 layout also covers two small rooms next to the main one (see `plan.png`). |
 | Auto-listed scans need a Node server | `src/lib/scanBundles.ts`, `src/app/api/scans/` | The list is read from disk on each request, so it works with `next dev` / `next start`, not a static export. Each machine lists only its own bundles (gitignored, D-061). Cards say "Scan #N · tag" because room names are not recorded anywhere yet. `/viewer/run-<unknown>` answers 200 first and then shows the not-found page on the client. |
+| Sign-in limits | docs/SECURITY.md §8.7 | Revocation (logout) and the login rate limit are in memory, per server process (not tested on Vercel); without a proxy header all clients share one rate-limit bucket; the bucket stays public (Tier 2); a Secure cookie is not stored over plain http on a LAN address (`AUTH_COOKIE_SECURE=0` for that test); Vercel needs `AUTH_SESSION_SECRET` / `AUTH_USERS` or every protected page answers 503. |
+| Card pictures are not optimised | `ScanThumbnail.tsx` | Since 2026-12-03 only `/images/*` go through Next's image optimiser; plan / thumbnail pictures are sent as they are (small PNG / JPG), because the optimiser fetches without the session cookie. |
 | Missing project thumbnails | `public/thumbnails/` | All pre-existing fixtures point at `/thumbnails/card*.jpg`, which do not exist. `newroom_v6.jpg` (the Living Room card) is not on the Ubuntu PC either (2026-11-19: only `scan_008_plan.png` is there). |
 
 ---
@@ -1023,6 +1048,8 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 ---
 
 ## 8. Changelog
+
+- **2026-12-03** — Sign-in and route authorization (Tier 1, `feature/web-auth`, not merged): signed httpOnly session cookie, scrypt accounts and `admin` / `viewer` roles from `AUTH_USERS`, `src/proxy.ts` with a rule for every route (default deny), CSRF origin check, login rate limit, safe `?next=`, Sign out in the menu and top bars, no prefilled credentials; tests and attack pass in docs/SECURITY.md §8.
 
 - **2026-12-02** — The scan viewer accepts pre-built level-of-detail files: a group url ending in `.rad` (Spark's `build-lod`) is loaded without a `lod` flag (`SplatCanvas.tsx`, repo R-202). Nothing in the pipeline produces them: they are 2.2 - 4.0 x the bytes of the `.sog` bundle, which only pays on a fast link (load 9.3 → 2.7 s locally, but 16.1 → 13.7 s at 50 Mbit/s and 37.9 → 58.8 s at 10 Mbit/s). `tsc` silent; not checked: a phone, measuring on a `.rad`.
 

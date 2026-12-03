@@ -1634,3 +1634,25 @@ plan updated (detect path holes; hole-aware loop checks).
   The two test bundles on Zaid's PC (`public/scans/r202_b008_rad{q,c}`, gitignored) can be fetched again from the lab PC.
 - Not pushed: `feature/lod-startup` (Zaid: "not yet").
 - Next: phone test, `paged: true` streaming (first picture early) if wanted, then the merge into `master` through a PR.
+
+## 2026-12-03 · Zaid (agent, `feature/web-auth`)
+
+- Did: web sign-in and route authorization, Tier 1 (new branch from `origin/master` c725b81; nothing pushed or merged; no R-NNN: not a pipeline run).
+  `prototype/web-ui`: `src/proxy.ts` (gate on every request), `src/lib/auth/*` (scrypt passwords, signed session cookie, account table from
+  `AUTH_USERS`, route rule table, origin check, safe redirect, login limiter), `src/app/api/auth/login | logout | session`, real sign-in form
+  (no prefilled credentials), `UserBadge` / `useSession` (account and Sign out in the menu and top bars, New Project for admins only),
+  `scripts/hash-password.mjs`, `.env.example`, `tests/auth.test.mjs` (24 unit tests), `tests/auth_attack.mjs` (scripted attack pass).
+  Records: docs/SECURITY.md §8 (rule table, flow, controls W7 - W15, tests, limits, choices), STATUS (summary line, §7.10, §8), web-ui STATUS, MAP.
+- Measured: `node --test` 37 pass; attack pass 175 / 175 on `next dev` and 171 / 171 on `next build` + `next start`; 22 browser checks on the
+  production build (headless Chrome, viewer renders the whole scan with the cookie, no failed request); `tsc` silent; `next build` ok; eslint 0 errors,
+  1 old warning (ExportModal.tsx:29).
+- Found and fixed: `?next=` took encoded control characters and `%2F%2F`; `X-Forwarded-Host` was believed without a trusted proxy; card pictures
+  through Next's image optimiser broke for signed-in users (it fetches the file without the cookie). Also written down, not fixed: in-memory revocation
+  and rate limits (per process), one shared client bucket without a proxy header, account lock-out as denial of service, bucket still public (Tier 2).
+- Decisions: none recorded (Zaid decides): cookie library vs own code, roles, session lifetime, where accounts live, limits, revocation store
+  (options and a recommendation in SECURITY §8.8). The agent used its recommended defaults meanwhile.
+- Problems: Node's type stripping cannot load TypeScript parameter properties (the limiter was rewritten); `tsc` and `next build` rewrite the tracked
+  `tsconfig.tsbuildinfo` (restored, not committed); my first attack runs tripped the limiter I had just built (shared bucket), so the script now sends a
+  client address per phase (needs `AUTH_TRUST_PROXY=1`).
+- Next: Zaid decides §8.8 and records it; set `AUTH_SESSION_SECRET` / `AUTH_USERS` on Vercel and look at a preview; then merge through a PR. Tier 2 (private bucket,
+  signed URLs, per-owner scans) and Tier 3 only when Zaid says so.

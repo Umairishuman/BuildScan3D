@@ -2,6 +2,8 @@
 
 **Everything was merged into `master` on 2026-12-01: read [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md) first.**
 
+Last updated: 2026-12-03 by Zaid (agent, `feature/web-auth` from `origin/master` c725b81, nothing pushed, not merged): real sign-in and sign-out on the web UI (Tier 1): signed httpOnly session cookie, scrypt passwords and two roles from environment variables, a rule for every route with default deny, CSRF origin check, login rate limit, safe redirect; 24 unit tests + a scripted attack pass (175 / 171 checks) + a browser pass; docs/SECURITY.md §8. Not deployed: Vercel needs the `AUTH_*` variables first (STATUS §7.10).
+
 Last updated: 2026-12-02 evening by Tayyab (agent, `feature/robust-capture`, nothing pushed): night and evening of 2026-12-01 / 02, R-186 - R-221. Scale right and repeatable (R-194); room length error comes from the layout (`wall_refine.py`, R-195); camera check (gravity + gyro 15 s, `camera_check.py`); scan_009 on visual-inertial cameras by hand, best model so far (R-193, R-199); training without `--pose_opt` +0.8 dB raw on newRoom (R-196, OD-23); plain-wall bulge traced to the depth priors (`plane_consistency.py`, R-198); report shows raw next to aligned scores.
 
 Last updated: 2026-12-02 by Zaid (agent, `feature/viewer-lod`: OD-22 closed, D-129, the viewer's level of detail stays opt-in; then `feature/lod-startup`: R-201, shorter stutter at the start of a drag with `?lod=auto`; R-202, pre-built `.rad` level-of-detail files measured on the lab PC and in the browser); before that: 2026-12-01 (night) by Zaid (agent, `feature/viewer-lod` from `origin/master`, now on origin: viewer level of detail, adaptive `?lod=auto`, R-166, OD-22); before that: 2026-12-01 by Zaid (agent, `feature/webc-stage` from `feat/splat-compress`: D-115 (Zaid chose `.sog` v2, palette error 3, no pruning), `webc` stage of `run_full.sh` written and run end to end, R-161; worst-view depth cause found, R-162; R-163 (matrix on scans 001 / 002 / newRoom); R-164 (`.ksplat` measured); R-165 (full pipeline with `webc`); nothing pushed, not merged). Before that, 2026-11-30 (evening) by Zaid (agent, `feat/splat-compress`: R-149 – R-157, v3 GPU compression measured on four big scans, `.sog` against `.spz` in the real viewer with load times, found that Spark 2.3.1 renders SOG v3 wrongly so SOG v2 is written; STATUS 7.10; nothing pushed; merged `origin/master` earlier the same day). Before that, on `master`: 2026-11-30 by Umair (agent; plan for the last week: WEEK_PLAN_2026-11-30.md). Before that: 2026-11-23 by Umair (speed session: R-101 closed, 148 vs 184 min; T1 – T8 + checks R-105 – R-116 run and closed; D-092 under review, D-093 GPU-memory fallback on `feature/gpu-oom-fallback`; D-082 open. Earlier: R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
@@ -1182,6 +1184,19 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 - [ ] Web-UI step 8 (S9 empty and error states) and the known issues in `prototype/web-ui/STATUS.md` §6 (list view toggle,
       `globals.css` conflicts, stub buttons, every floor-plan room opens the same model, inert measurement types, missing thumbnails).
 
+- [ ] **[new 2026-12-03] Web sign-in: decide, set up, merge** (Zaid, `feature/web-auth`, docs/SECURITY.md §8). (a) The team decides and
+      records in DECISIONS.md the choices of §8.8 (own cookie code vs a library, admin / viewer roles, 8 h session, accounts in
+      environment variables, limits). (b) Before the branch reaches the deployed site: set `AUTH_SESSION_SECRET` and `AUTH_USERS` in the
+      Vercel project (without them every protected page answers 503) and look at the sign-in on the preview deployment; the hash tool is
+      `node scripts/hash-password.mjs`. (c) Not checked: Vercel (several instances: logout revocation and the rate limit are per
+      process), a real phone, Firefox / Safari. (d) Merge through a PR with `CI passed`.
+- [ ] **[new 2026-12-03] Tier 2: private R2 bucket + short-lived signed URLs, scans limited per owner (`scans/<owner>/`).** Until then the
+      bucket is public-read and the sign-in protects only the website (docs/SECURITY.md §8.7). Starts only when Zaid says so; needs an owner field per account.
+- [ ] **[new 2026-12-03] Tier 3 (not started, other owners' files):** make `BUILDSCAN_UPLOAD_TOKEN` mandatory on `server/main.py`, protect its read
+      endpoints and rate-limit it (Umair's area); a token field in the Android app (no Android SDK on this PC).
+- [ ] **[new 2026-12-03] Web sign-in extras, not built:** change / reset password, MFA, a shared session store for revocation, an audit log,
+      CI check of `npm audit` (SECURITY C3).
+
 ### 7.11 Reports and evaluation with users
 
 - [ ] **Final report (due 2026-12-06, Tayyab)**: draft started 2026-11-28 in `docs/report/final-eval/BuildScan3D_Final_Report/`
@@ -1288,6 +1303,15 @@ Dated milestones; details in [LOG.md](LOG.md), reasons in [DECISIONS.md](DECISIO
 
 - **2026-11-30: compression v3 on the lab GPU (Zaid, `feat/splat-compress`, not pushed).** R-149 – R-157: render-based significance pruning, `.sog` writer, sweep and bundle tools, four big scans (up to 621 MB), `.sog` against `.spz` and the PLY in the real viewer with load times at three link speeds; Spark 2.3.1 cannot display SOG v3 (v2 written). Details: item in 7.10, TRAINING R-153 – R-157, PLAN.md.
 - **2026-12-01: web bundle compression chosen and wired in** (Zaid, D-115, R-161): `.sog` v2 per label group, palette error 3, no pruning beyond invisible splats; `webc` stage of `run_full.sh` on `feature/webc-stage` (not merged); 17 % / 27 % smaller than the `.spz` bundles on scans 003 / 008, picture-equal in the viewer (one scan looked at).
+- **2026-12-03: web sign-in and route authorization, Tier 1** (Zaid, agent, branch `feature/web-auth`, not pushed, not merged). Replaced the fake sign-in
+  (any details opened the dashboard) by: `src/proxy.ts` (every request: same-origin check for state-changing methods, route rule table with default
+  deny, session check; 401 / redirect to `/?next=`, 403 for a viewer on admin pages); signed `httpOnly` / `Secure` / `SameSite=Lax` / `__Host-` cookie
+  (HMAC-SHA256, 8 h, role re-read from the account table); accounts and roles (`admin`, `viewer`) from `AUTH_USERS`, scrypt hashes made by
+  `prototype/web-ui/scripts/hash-password.mjs`; `/api/auth/login | logout | session`; login rate limit (5 per account, 10 per client / 15 min); safe `?next=`;
+  Sign out in the menu and top bars; New Project only for admins; no prefilled credentials. Tests: `node --test` 37 pass (24 new), attack pass 175 / 175 on
+  `next dev` and 171 / 171 on the production build, 22 browser checks (headless Chrome); `tsc` silent, `next build` ok, eslint 0 errors (1 old warning).
+  Found and fixed on the way: encoded control characters in `?next=`, `X-Forwarded-Host` believed without a proxy, card pictures broken through the image
+  optimiser. Limits (bucket still public, in-memory revocation and limits, account lock-out DoS, env-held hashes): docs/SECURITY.md §8.7. Choices for the team: §8.8.
 
 ## 9. Known limits
 
