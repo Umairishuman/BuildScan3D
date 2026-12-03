@@ -11,6 +11,7 @@ import { ProjectsBackdrop } from "@/components/ProjectsBackdrop";
 import Link from "next/link";
 import { BuildingPlan, Project } from "@/lib/mockData";
 import { useAllProjects } from "@/lib/useAllProjects";
+import { useSession } from "@/lib/useSession";
 import { deleteUserPlan, loadUserPlans } from "@/lib/userPlans";
 import {
   Plus,
@@ -45,6 +46,7 @@ const FILTERS: { id: StatusFilter; label: string }[] = [
 ];
 
 export default function ProjectsPage() {
+  const { session } = useSession();
   const router = useRouter();
   // Hand-written projects + every processed scan bundle in public/scans/ (COMPLETION_PLAN 5.3)
   const { projects } = useAllProjects();
@@ -164,13 +166,16 @@ export default function ProjectsPage() {
                 </button>
               </div>
 
-              <Link
-                href="/projects/new"
-                className="px-3.5 py-2 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-              >
-                <UploadCloud className="w-4 h-4" />
-                <span>New Project</span>
-              </Link>
+              {/* creating a project is for admins (the server refuses /projects/new for viewers, lib/auth/policy.ts) */}
+              {session?.role === "admin" && (
+                <Link
+                  href="/projects/new"
+                  className="px-3.5 py-2 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <UploadCloud className="w-4 h-4" />
+                  <span>New Project</span>
+                </Link>
+              )}
 
               <div className="relative group">
                 <button
