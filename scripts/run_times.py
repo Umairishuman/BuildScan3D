@@ -191,7 +191,14 @@ def check(rows, training, root=ROOT):
                     order = ["select", "sfm", "analyze", "sensor", "densify", "export", "prior", "init", "train", "ply"]
                     skipped = order[:order.index(m_.group(1))] if m_ and m_.group(1) in order else []
                     want = t["total"] - sum(t.get(k, 0) for k in skipped) if len(v8) == 1 else t["total"]
-                    if v8 and abs(v8[-1] - want) > tol:
+                    # D-128: run_v8 --auto runs camera_check.py after the analysis and after densify, outside the stage
+                    # timers (R-230: 1.2 min); auto.json records it as sfm_confirmed / cameras_confirmed
+                    aj = os.path.join(d, "auto.json")
+                    cc = os.path.exists(aj) and any(k in json.load(open(aj)) for k in ("sfm_confirmed", "cameras_confirmed"))
+                    if v8 and cc and tol < abs(v8[-1] - want) <= tol + 2.0:
+                        warns.append(f"{key}: stages.tsv run_v8 {v8[-1]} min vs timing.json total {t['total']}: "
+                                     "camera_check is not in the stage timers (D-128)")
+                    elif v8 and abs(v8[-1] - want) > tol:
                         fails.append(f"{key}: stages.tsv run_v8 {v8[-1]} min vs timing.json total {t['total']}"
                                      + (f" minus {'+'.join(skipped)}" if skipped else ""))
         finished = os.path.exists(st) and any(n in ("web", "plan") for _, n, _ in read_stages(st))

@@ -6027,6 +6027,8 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   - Layout: 6 walls 9.12 / 4.97 / 5.41 / 7.87 / 0.70 / 3.05 m, 3 corners, outline not closed (no floor area), height 2.63 m (ceiling: "the strongest one is taken",
     possible floaters); wall_refine moved 1 of 6 walls (4.97 → 4.96, 7.87 → 7.89 m). Semantics: 1 window, 2 sockets, 3 ceiling lights, 1 ceiling fan.
   - Web bundle `prototype/web-ui/public/scans/scan_3028a4de8fa0_q3`. No held-out split, so no PSNR.
+  - Timing: run_v8's line (59.8 min) is 1.2 min more than its stage timers (58.6): camera_check.py runs twice (after the analysis and after densify)
+    outside them (D-128). `run_times.py check` failed on it; it now reports this as a WARN when auto.json shows camera_check ran.
   - Verdict: kept as the lecture hall's production model; its sizes are not verified (the room is larger than the walk, ARCore drifts).
 - **Result:**
 - **Verdict:**
