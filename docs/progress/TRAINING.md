@@ -249,7 +249,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | 02:35 → 05:15 (usage limit), 20:30 → about 21:40 | unattended, same settings: scan_009 796 placed, 794 confirmed (checked by the coordinator), 2.6 cm from R-193; newRoom within 1.0 cm of SfM, scale 0.9 % off; with 85 s of matches removed 1.3 % | Kept (`run_v8.py --vi_path`, off by default) |
 | R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | 20:30:12 → 23:51:10 (nopose 71 min, pose 100 min: GPU shared with a game; eval 30 min) | 68 held-out frames: raw 23.23 without / 21.80 with `--pose_opt` (56 of 68 better), aligned 23.36 / 23.39, SSIM raw 0.922 / 0.882 | Kept: the bedroom confirms R-196 (OD-23) |
 | R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | 2026-12-02 23:51:38 → 2026-12-03 00:34:00 (42.4 min; eval + layout to 00:55) | raw 25.41 vs R-196 25.36 (36 of 62 better), aligned 25.60 vs 25.55, SSIM 0.834 / 0.836 (equal); layout 6.582 x 4.388 m; wall flatness: measured in R-225 | Inconclusive until the flatness is measured: no cost in PSNR |
-| R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | first try 02:59:23 → 03:47:24 (48.0 min) failed in training; second try `R-222b` queued after R-230 | route: sensor path (SfM 794 / 894 placed); vi_path, densify, prior, init ran; training stopped: images 1836 x 1042, cameras 1904 x 1064 (stale images after vi_path refined the lens, fixed in b485c35) | Failed (pipeline bug, fixed); retried as R-222b |
+| R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | first try 02:59:23 → 03:47:24 (48.0 min, failed in training: stale images); R-222b 05:07:17 → 06:00:30 (53.2 min, from export) | 63 held-out frames raw 23.76 / aligned 25.76, SSIM raw 0.889; on the 57 frames shared with R-199 (hand-made cameras): raw 23.49 vs 22.99 (40 of 57 better), aligned 25.51 vs 25.72; camera_check 1000 of 1004; height 2.88 m (R-199 2.73); scale unsure (+4.9 % ± 7.3 %) | Kept: the pipeline alone matches the hand-made R-199 (raw +0.50, aligned -0.21 dB); its scale may be about 5 % large |
 | R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | 22:13 → 23:08 (55 min, CPU) | bedroom passed (0.6 cm from SfM, scale 0.06 % off); newRoom second blind set passed (scale 0.76 %); scan_009 from plain SIFT FAILED SILENTLY (pieces 20 % apart in scale, "ok") | Kept; gate added to vi_path.py (accelerometer factor > 5 % off = failure) |
 | R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
 | R-225 | 2026-12-03 | Why the automatic models look messier than the old hand-tuned ones (floaters, clouds, strings): measure, causes, fix (agent) | 3070 | 2026-12-03 about 00:20 → 02:23 | confirmed against v9_e2e: needles / clouds / strings from PGSR-lite (`--pgsr`, always on in --auto), floaters also from camera refinement; fix tested (R-231): without PGSR the mess returns to v9_e2e level, -0.18 dB raw | Kept: `--no_pgsr` switch (off by default); the default is Tayyab's decision (OD-24) |
@@ -5846,7 +5846,21 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
     (`dataset/night_r222b.sh`): undistort + export again with the fix, then `run_full.sh --from export`, eval, camera_check, scale_check_metric.
 - **Result:** route sensor path: SfM placed 794 of 894 keyframes (89 %), windows textured 14 / weak 15 / featureless 5 / hole 4; vi_path ran (its
   accelerometer gate passed); 206 frames densified. No model in the first try.
-- **Verdict:** first try failed on a pipeline bug (fixed); result in R-222b.
+- **R-222b (second try):** 2026-12-03 05:07:17 → 06:00:30 (53.2 min; `dataset/night_r222b.sh`, log `dataset/scan_009_057ed3beb4fc/r222b.log`, commit c983499).
+  Undistort + export again with the fix: one camera PINHOLE 1904 x 1064, all images 1904 x 1064. Then `run_full.sh --from export`: run_v8 export → ply 31.6 min
+  (prior 1.6, init 5.5, train 24.0, ply 0.5; camera refinement on, sensor route, D-130), layout 2.8, sem2d 11.5, sem3d / verify / sem3d2 0.5, mesh 0.3,
+  meshlabels 0.5, web 0.1, webc 0.4 (bundle 5.0 MB, 44.35 dB against the splat). timing.json (both tries' stages): SfM 21.7, sensor 15.3, densify 1.0.
+  No stage failed. WALL_REFINE was not set for this run.
+- **Result:**
+  - Held-out (R-128's split, 63 frames placed): raw 23.76 / aligned 25.76 dB, SSIM 0.889 → 0.916, correction median 0.66 deg.
+  - Against R-199 (hand-made cameras, R-193) on the 57 frames both have: raw 23.49 vs 22.99 (40 of 57 better), aligned 25.51 vs 25.72.
+  - camera_check: 1000 of 1004 frames confirmed (tilt median 0.93 deg, p90 2.25; 5 / 15 s median 0.41 deg).
+  - Scale: `quality.json` "doubtful" (14 % of the cameras agree with ARCore; ARCore lost tracking for 64 % of the recording); `scale_check_metric`:
+    imu 1.034, combined 1.049, "unsure: +4.94 %, 2 sigma 7.31 %". Room height 2.88 m against R-199's 2.73 m (+5.2 %): consistent with a model about 5 % large.
+  - Layout: 9 walls, not closed; height 2.877 m.
+- **Verdict:** kept. The pipeline alone (`--auto --weak_sift --vi_path`) now gives scan_009 a model as good as the hand-made R-199 (raw +0.50, aligned -0.21 dB);
+  its scale is probably about 5 % large (height and the scale check agree; not measured with a tape). The answer to Tayyab's question "is this after manual
+  hardcoding or through pipeline": R-199 was hand-made, R-222b is the pipeline.
 
 ### R-223 · 2026-12-02 · `vi_path.py` unattended on the recordings R-200 did not reach (CPU)
 
