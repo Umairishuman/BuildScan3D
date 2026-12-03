@@ -1,23 +1,43 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Mail, Lock, Eye, EyeOff, ShieldCheck } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("pm.jenkins@buildscan3d.ai");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
-    setTimeout(() => {
-      router.push("/dashboard");
-    }, 400);
+    setError(null);
+    try {
+      // `?next=` is only a hint: the server checks it again and only ever answers with a path on this site
+      const next = new URLSearchParams(window.location.search).get("next");
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, next }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { redirect?: string; error?: string };
+      if (res.ok && typeof data.redirect === "string") {
+        window.location.assign(data.redirect); // full load: the new cookie goes with the request
+        return;
+      }
+      setPassword("");
+      setError(
+        data.error ??
+          (res.status === 429 ? "Too many failed attempts. Try again later." : "Sign-in failed. Try again."),
+      );
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    }
+    setIsLoading(false);
   };
 
   return (
@@ -93,6 +113,8 @@ export default function LoginPage() {
               <Mail className="w-4 h-4 text-[#64748b] mr-3 shrink-0" />
               <input
                 type="email"
+                autoComplete="username"
+                autoFocus
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
@@ -106,6 +128,7 @@ export default function LoginPage() {
               <Lock className="w-4 h-4 text-[#64748b] mr-3 shrink-0" />
               <input
                 type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
@@ -126,6 +149,12 @@ export default function LoginPage() {
               </button>
             </div>
 
+            {error && (
+              <div role="alert" className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                {error}
+              </div>
+            )}
+
             {/* Submit Button */}
             <button
               type="submit"
@@ -143,7 +172,7 @@ export default function LoginPage() {
             <div className="text-center pt-1">
               <button
                 type="button"
-                onClick={() => alert("This prototype has no user accounts yet, so there is no password to reset: any details sign in.")}
+                onClick={() => alert("Accounts are issued by the project team. Ask them to reset your password.")}
                 className="text-xs text-[#2563eb] hover:text-[#1d4ed8] hover:underline font-medium transition-colors cursor-pointer"
               >
                 Forgot password?
@@ -159,8 +188,8 @@ export default function LoginPage() {
             >
               <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#64748b]" />
               <span>
-                Prototype sign-in: there are no user accounts yet, so any details continue to the dashboard. Published
-                scans can be opened by anyone with the link.
+                Accounts are issued by the project team. Scan files published to the online storage can still be
+                opened by anyone who has a file&apos;s exact address.
               </span>
             </div>
           </div>
