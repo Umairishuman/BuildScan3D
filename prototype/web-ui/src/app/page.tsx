@@ -5,8 +5,10 @@ import Image from "next/image";
 import { Mail, Lock, Eye, EyeOff, ShieldCheck } from "lucide-react";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  // Testing convenience: NEXT_PUBLIC_LOGIN_PREFILL_EMAIL / _PASSWORD (from .env.local, never from the repo) fill the form.
+  // They are public build-time values: leave them unset on any deployed site. Unset = empty form.
+  const [email, setEmail] = useState(process.env.NEXT_PUBLIC_LOGIN_PREFILL_EMAIL ?? "");
+  const [password, setPassword] = useState(process.env.NEXT_PUBLIC_LOGIN_PREFILL_PASSWORD ?? "");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
