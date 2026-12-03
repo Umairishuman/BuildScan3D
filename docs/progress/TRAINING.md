@@ -257,7 +257,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-227 | 2026-12-03 | scan #8: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:47 - 03:49 failed within 1 s (broken dataset link); second try `R-227b` queued after R-222b |  | Failed (set-up), retried |
 | R-228 | 2026-12-03 | scan #6 (L-shaped room): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:47 - 03:49 failed within 1 s (broken dataset link); second try `R-228b` queued after R-222b |  | Failed (set-up), retried |
 | R-229 | 2026-12-03 | scan #5 (never processed): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:47 - 03:49 failed within 1 s (broken dataset link); second try `R-229b` queued after R-222b |  | Failed (set-up), retried |
-| R-230 | 2026-12-03 | lecture hall scan_3028a4de8fa0: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | started 03:49:06 (running) |  |  |
+| R-230 | 2026-12-03 | lecture hall scan_3028a4de8fa0: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | 03:49:06 → 05:07:17 (78.2 min; model 59.8 min, train 31.6) | route normal SfM (96 % placed); camera_check 1045 of 1092 confirmed; scale "doubtful" (11 % of cameras agree with ARCore; scale_check_metric unsure, -16 % ± 17 %); layout not closed (6 walls, 3 corners), height 2.63 m; web bundle `scan_3028a4de8fa0_q3` | Kept as the production model; sizes not verified |
 | R-231 | 2026-12-03 | newRoom: R-196 without `--pgsr` (R-225 ablation `nopgsr`) | 3070 | about 00:57 → 01:28 (31.4 min) | raw 25.17 / aligned 25.41 (R-196 25.36 / 25.55), SSIM equal; needles gone, cloud / strings at v9_e2e level, opaque floaters -13 % | Kept as evidence |
 | R-232 | 2026-12-03 | newRoom: R-221 without `--pgsr` (`planes_nopgsr`) | 3070 | about 01:48 → 02:15 (27.2 min) | raw 25.01 / aligned 25.28 (R-221 25.41 / 25.60); flattest walls (+3.1 / +7.0 cm far from texture) | Inconclusive (-0.40 dB) |
 | R-233 | 2026-12-03 | Bedroom: R-220's no-refinement arm without `--pgsr` (second room for the fix) | 3070 | 02:26:25 → 02:59:22 (32.9 min, training + eval) | 68 held-out frames: raw 23.28 / aligned 23.39 (R-220 nopose with PGSR 23.23 / 23.36) | Kept: no PSNR cost on the bedroom either (+0.05 dB raw); floaters not measured |
@@ -6018,5 +6018,15 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
     `G:/Software/FYPDataset/dataset$s` (a quoting mistake by the coordinator), so the folders were empty. Fix 04:09: Windows junctions to
     `G:\Software\FYPDataset\dataset\<scan>` (`toolpaths.link_dir`; a first `ln -s` in Git Bash copied the folders instead, 5.6 GB, removed at once,
     originals on G: untouched). Requeued as R-226b - R-229b after R-222b.
+- **R-230 (lecture hall) result:** 2026-12-03 03:49:06 → 05:07:17 (78.2 min; `stages.tsv`: run_v8 select → ply 59.8 min = select 1.4, SfM 8.3, densify 2.0,
+  prior 1.9, init 12.6, train 31.6, ply 0.8; layout 0.6, sem2d 12.4, sem3d / verify / sem3d2 0.4, mesh 0.8, meshlabels 2.5, web 0.1, webc 0.6). Exit 0, no stage failed.
+  - Route normal SfM, 96 % of keyframes placed; densify on 13 weak / featureless windows of 36; camera refinement off (D-130).
+  - camera_check: 1045 of 1092 frames confirmed (tilt median 1.8 deg, p90 3.6; 5 / 15 s median 0.8 deg).
+  - Scale: `quality.json` "doubtful" (only 11 % of the cameras agree with ARCore's positions); Sim3 scale 0.950; `scale_check_metric`: "unsure: the scale is
+    not known to 5 % (-16.02 %, 2 sigma 17.16 %)". The viewer shows "Sizes not verified".
+  - Layout: 6 walls 9.12 / 4.97 / 5.41 / 7.87 / 0.70 / 3.05 m, 3 corners, outline not closed (no floor area), height 2.63 m (ceiling: "the strongest one is taken",
+    possible floaters); wall_refine moved 1 of 6 walls (4.97 → 4.96, 7.87 → 7.89 m). Semantics: 1 window, 2 sockets, 3 ceiling lights, 1 ceiling fan.
+  - Web bundle `prototype/web-ui/public/scans/scan_3028a4de8fa0_q3`. No held-out split, so no PSNR.
+  - Verdict: kept as the lecture hall's production model; its sizes are not verified (the room is larger than the walk, ARCore drifts).
 - **Result:**
 - **Verdict:**
