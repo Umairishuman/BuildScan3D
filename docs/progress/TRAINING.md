@@ -539,10 +539,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   second room and a second phone. Not comparable with R-020 / R-023 (other room); the machine-agreement check on
   newRoomAttemptSadness stays open.
 - **Errors during the run:**
-  1. 17:53 check_capture — `FileNotFoundError: 'ffprobe'` when run with the env's python directly: ffmpeg is in the
+  1. check_capture — `FileNotFoundError: 'ffprobe'` when run with the env's python directly: ffmpeg is in the
      env but only on `PATH` when the env is activated → run through `micromamba run -n bs-system` (resolved: yes;
      `run_full.sh` always uses `micromamba run`).
-  2. 17:53 select — `FileNotFoundError: .../scan_056fe94d3399/imu.npz`: `select_sharp.py` loads the IMU cache but nothing
+  2. select — `FileNotFoundError: .../scan_056fe94d3399/imu.npz`: `select_sharp.py` loads the IMU cache but nothing
      in `run_v8.py` creates it (on Windows an earlier script had made it for every capture) → `select_sharp.py` now
      calls `imu.extract_imu()` when the cache is missing; restarted from `select` at 17:54 (resolved: yes, select wrote 207 frames).
 - **Start → end:** 17:54 → 18:00, **stopped by Umair** during the dense init (fast_mvs / PatchMatch): he wants to run
@@ -733,7 +733,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   from the source and the levelled model (levelled cameras) and must give the same images.
 - **Start → end:** first attempt ended 18:24; second attempt ended before 18:26 (R-035 start); seconds per model
 - **Errors during the run:**
-  1. 18:24 colour check — first attempt rendered source vs levelled at only 35.9–44.6 dB → cause: the SH rotation
+  1. colour check — first attempt rendered source vs levelled at only 35.9–44.6 dB → cause: the SH rotation
      matrix was applied transposed (`c'_j = Σ M[k, j] c_k` instead of `Σ M[j, k] c_k`); found by rendering at SH
      degree 0 (geometry exact, 88–96 dB) vs degree 3 (35–40 dB) → fix in `level_model.py`; the faulty outputs were
      moved out of `dataset/` into the agent's scratchpad (not used) and the script re-run (resolved: yes).
@@ -1633,7 +1633,7 @@ renumbered on 2026-11-13 when `origin/master` (which already had R-029 – R-031
   `ba_num_iterations 1`: 14.2 min (no faster under CPU load), 51 cameras > 10 cm — rejected.
 - **Start → end:** 17:28 → 18:31 (total 61.6 min: select 1.77, SfM 17.58, export 0.01, prior 6.80, init 8.08, CPU wait 0.0, train 26.66, export 0.66)
 - **Errors during the run:**
-  1. 17:26 start — `run_v8.py: error: argument --init_args: expected one argument`: argparse takes a value that starts
+  1. start — `run_v8.py: error: argument --init_args: expected one argument`: argparse takes a value that starts
      with `--` and has no space for an option → `--init_args=--photometric`. Resolved (restarted 17:28).
 - **Result:** `work_v10fast_sfm/gs_v10fast/` (eval sheets in `eval/`). SfM registered 1157/1166 (9 frames dropped as
   jumps > 30 cm, R-020: 1); all 79 held-out frames present; ARCore alignment median 3.16 cm (R-020 3.11); Sim3 scale
@@ -1664,7 +1664,7 @@ renumbered on 2026-11-13 when `origin/master` (which already had R-029 – R-031
 - **Goal:** end-to-end time of the proposed recipe on a second room (expected ~67 min); a usable model of the new room.
 - **Start → end:** 18:47 failed at once; restarted 18:52 → 19:37 (total **48.8 min**: select 1.55, SfM 8.67, export 0.01, prior 4.73, init 4.65, CPU wait 0.33, train 28.27, export 0.59)
 - **Errors during the run:**
-  1. 18:47 select — `FileNotFoundError: ...scan_3028a4de8fa0\imu.npz` in `select_sharp.py:28`. Cause: `select_sharp.py`
+  1. select — `FileNotFoundError: ...scan_3028a4de8fa0\imu.npz` in `select_sharp.py:28`. Cause: `select_sharp.py`
      loaded the gyro cache `imu.npz` directly; it only existed for older datasets because `fallback.py` had made it. A
      fresh capture (and the raw-capture zip shared on 2026-11-12) has none. → `select_sharp.py` now calls
      `imu.extract_imu()` (reads the IMU tracks of `dataset.mp4`, caches `imu.npz`): 35,858 gyro samples over 178.2 s.
@@ -4561,7 +4561,7 @@ igs.txt`):
 - **Start → end:** 2026-11-23 16:56:15 → 18:06:15 = **70.0 min** (map stage wall 1:09:12, peak RSS 27.46 GB). Free RAM
   26 GB at start.
 - **Errors during the run:**
-  1. 17:44 (found while checking) map stage — `GLOG_v=2` had no effect: `global_mapper.log` has 39 lines (4 KB) and
+  1. (found while checking) map stage — `GLOG_v=2` had no effect: `global_mapper.log` has 39 lines (4 KB) and
      only Ceres's one-line summary (`Ceres Solver Report: Iterations: 48, ... Termination: CONVERGENCE`), no full
      report (linear solver, threads, time per part). → cause: COLMAP 4.2 / Ceres 2.3 log through absl
      (`All log messages before absl::InitializeLog() is called are written to STDERR` in R-109's log), which ignores
@@ -5134,7 +5134,7 @@ igs.txt`):
 - **Goal:** R-154 / R-157 found a worst-view p95 depth difference of 35 - 70 mm on scans 006 / 007 for every encoder (already for today's `.spz`) while the median is sub-millimetre; say what those pixels are (far surfaces, edges, thin or transparent splats, one bad view) before deciding whether it matters for measuring.
 - **Start → end:** 2026-12-01 about 17:10 → 17:14 (lab clock; probe 1 - 2 min per scan, cap runs about 15 s per row)
 - **Errors during the run:**
-  1. 17:12 cap runs — all twelve `evaluate.py` calls failed with `FileNotFoundError: .../scan_00x_.../frames.json` → cause: my loop looked for `frames.json` in the scan folder, it lives in `work_*_sfm/` → fix: path corrected, rerun (resolved: yes; nothing was measured by the failed calls)
+  1. cap runs — all twelve `evaluate.py` calls failed with `FileNotFoundError: .../scan_00x_.../frames.json` → cause: my loop looked for `frames.json` in the scan folder, it lives in `work_*_sfm/` → fix: path corrected, rerun (resolved: yes; nothing was measured by the failed calls)
 - **Result:** (20 held-out views per scan, 947 x 530 render; the original splat against its `.spz` (Spark encoder) and against its `.sog` SOG v2 palette error 3 (= preset A of D-115), both decoded with splat-transform; lab GPU; depth difference only where both renders are solid (alpha > 0.5))
 
   **(a) The error grows with distance.** p95 difference in mm by the ORIGINAL depth of the pixel (all 20 views together):
@@ -5223,7 +5223,7 @@ igs.txt`):
 - **Goal:** (1) the whole pipeline raw recording -> web bundle runs on this branch with the new last stage `webc`, which turns the `.spz` bundle into `.sog` in place; (2) the stage times and results against R-030 (same room and recipe on the earlier commit `718f884`: 50.2 min, run_v8 41.7 min, model 162 MB, 482 frames, layout height 1.50 m, 8 fixtures, bundle 20.4 MB); (3) the bundle opens in the real viewer.
 - **Start → end:** 2026-12-01 18:05:58 → 18:48:08 (**42.2 min**, lab clock). Stage times (min): select 0.22, SfM 5.57, export 0.01, prior 1.71, init 6.14, train 19.63, ply 0.30 (run_v8 total 33.6), layout 0.1, sem2d 7.7, sem3d 0.1, verify 0.2, sem3d2 0.1, mesh 0.1, meshlabels 0.0, web 0.1, plan 0.0, **webc 0.2 (14 s)**. COLMAP map phases (s): global positioning 54.1, bundle adjustment 91.8, retriangulation 84.0, total 232.1. GPU during training 94 - 100 %, 2.0 - 3.7 GB of 20.5 GB, 72 - 75 °C.
 - **Errors during the run:**
-  1. 18:04 set-up (my copy, not the pipeline) — `bash -n scripts/run_full.sh` failed on the lab PC with `syntax error near unexpected token else` at line 65 although the file passes on Zaid's PC and the committed blob has no carriage returns → cause: `git archive` on Windows (`core.autocrlf=true`) wrote the files with CRLF into the tar → fix: carriage returns removed with sed over `src scripts server envs` on the lab PC before starting (resolved: yes; a note for anyone who ships the repo to Linux this way)
+  1. set-up (my copy, not the pipeline) — `bash -n scripts/run_full.sh` failed on the lab PC with `syntax error near unexpected token else` at line 65 although the file passes on Zaid's PC and the committed blob has no carriage returns → cause: `git archive` on Windows (`core.autocrlf=true`) wrote the files with CRLF into the tar → fix: carriage returns removed with sed over `src scripts server envs` on the lab PC before starting (resolved: yes; a note for anyone who ships the repo to Linux this way)
   2. the run itself (all 17 stages) and the three restarts below: no error, no warning of ours; the log has only the usual library warnings (a search for traceback / error: / failed finds 0 lines)
 - **Result:** `~/zaid_compress/full/dataset/scan_002_646070948603/work_webc1_sfm/gs_webc1/` (model, layout, semantics, mesh, `webc_report.json`, `web_spz/`) and the bundle `~/zaid_compress/full/prototype/web-ui/public/scans/scan_002_646070948603_webc1/`; logs `~/zaid_compress/logs/r165_*.log`; 2.6 GB on the lab PC (kept for now). No human check of fixtures, layout or model quality (no held-out split, no tape): the numbers below are what the pipeline reports.
 
@@ -5905,6 +5905,11 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Command(s):** `next build` then `next start -p 4173`; `node scripts/viewer_lod_measure.mjs "off=lod=off" "off2=lod=off" "auto=lod=auto"` (BUNDLE env for the scan); `scripts/viewer_perf.mjs` for the frame time
 - **Goal:** R-166 (g): under LoD, 10 of 12 test pairs were within 0 - 9 cm of LoD off (worst 1.82 m against 1.91 m = 5 %) and 2 of 12 hit nothing. Target: the same distance as LoD off (0 - 1 cm, 0 misses on the 12 pairs; otherwise report what is reachable) with `?lod=auto`, `on` and `quality`, without losing the frame-time gain while not measuring
 - **Start → end:** 2026-12-03 16:52 → (running)
-- **Errors during the run:**
+- **Errors during the run** (in the order they happened; the times were not written down):
+  1. baseline, c725b81 unchanged, b008: LoD off twice identical; `auto` 2 of 12 pairs hit nothing, one pair 3 cm off (differs from R-166's 0 - 9 cm: other run, same behaviour) (not an error, the starting numbers)
+  2. probe: set `context.enableLod = false` for the click only (R-166's idea 5, "no pair registered") -> every pair missed, `mesh.packedSplats.getNumSplats()` was 0 under LoD -> cause: Spark drops the full-detail splats once the LoD tree is built (R-166's guess was right) -> fix: mesh option `nonLod: true` keeps them (Spark's loader: `if (nonLod) result = to_packedsplats()`); with it the six b008 meshes held 2,505,576 splats together (resolved: yes)
+  3. `taskkill` of a stale server PID while rebuilding: the old `next start` kept running on the rebuilt `.next` and the probe script hung (300 s tool timeout) -> cause: I killed the PID of an earlier server, not the one listening -> fix: check `netstat -ano` for the PID that listens on the port before each kill, kill that one only; my own probe Chrome processes were checked by command line (none left) (resolved: yes)
+  4. `viewer_lod_measure.mjs` read the distance from the 0.01 m text, and the record's `distanceMeters` is itself rounded to 1 cm (`MeasurementTool.ts`), so "0.0 cm" would have hidden up to 0.5 cm -> fix: `window.__bsDistances()` returns the unrounded start-to-end distance (commit 6bb28f6) (resolved: yes)
+  5. script edit: a backslash-n in a generated string literal lost its backslash, `node --check` failed (known issue, memory note) -> fix: no newline inside the literal, `node --check` before running (resolved: yes)
 - **Result:**
 - **Verdict:**
