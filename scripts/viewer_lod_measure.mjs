@@ -4,6 +4,11 @@
 // degrees, switch measuring on (key M), click six fixed pairs of screen points and read the distance the viewer reports
 // ("<name>: 1.23 m"). The same pairs under LoD off and under LoD settings are then compared in the printed table (cm).
 // A viewer server must run on 127.0.0.1:4173 (VIEWER=... to change). Window 1600 x 900.
+// Distances come from the viewer's own list of finished measurements (window.__bsDistances, ?stats=1), in metres to the
+// millimetre, not from the 0.01 m text on screen. Also printed: ms per click raycast (window.__bsPickMs).
+//   AFTER_MOVE_MS=150   picking right after a camera move (R-203): instead of settling, before every pair the camera jumps to
+//                       another pose, waits this long, jumps back to the measuring pose, waits this long and clicks; the LoD
+//                       tree has not caught up yet. Default 0 = settle before each pose, as in R-166.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,6 +18,7 @@ const settings = process.argv.slice(2);
 const bundle = process.env.BUNDLE || "b008_v2_sog_f00";
 const BASE = process.env.VIEWER || "http://127.0.0.1:4173";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const AFTER_MOVE_MS = Number(process.env.AFTER_MOVE_MS || 0);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PAIRS = [[[500, 400], [900, 400]], [[600, 300], [1000, 500]], [[700, 350], [700, 550]], [[450, 450], [1100, 450]], [[800, 300], [800, 600]], [[550, 350], [950, 350]]];
 
@@ -61,24 +67,31 @@ async function one(label, query) {
     for (const yaw of [0, 180]) {
       const a = (yaw * Math.PI) / 180;
       const d = [dx * Math.cos(a) + dz * Math.sin(a), dy, -dx * Math.sin(a) + dz * Math.cos(a)];
-      await evalJs(`window.__bsView(${JSON.stringify([px, py, pz])}, ${JSON.stringify([px + d[0], py + d[1], pz + d[2]])})`);
+      const view = (pos, dir) => evalJs(`window.__bsView(${JSON.stringify(pos)}, ${JSON.stringify([pos[0] + dir[0], pos[1] + dir[1], pos[2] + dir[2]])})`);
+      await view([px, py, pz], d);
       await settle();
       await key("m");
       await sleep(400);
       for (const [p1, p2] of PAIRS) {
-        await click(p1); await sleep(900);
-        await click(p2); await sleep(900);
+        if (AFTER_MOVE_MS > 0) {                  // the camera has just moved: away, back, and straight on to the clicks
+          await view([px + 1.5 * d[2], py, pz - 1.5 * d[0]], [-d[2], d[1], d[0]]);
+          await sleep(AFTER_MOVE_MS);
+          await view([px, py, pz], d);
+          await sleep(AFTER_MOVE_MS);
+        }
+        await click(p1); await sleep(AFTER_MOVE_MS > 0 ? 150 : 900);
+        await click(p2); await sleep(AFTER_MOVE_MS > 0 ? 150 : 900);
+        const dists = (await evalJs(`window.__bsDistances()`)) || [];
+        out.push(dists.length > lastN ? dists[dists.length - 1] : null);      // a pair that hit nothing adds no measurement
+        lastN = dists.length;
         const txt = (await evalJs(`document.body.innerText`)) || "";
-        const m = /Dimension #(\d+): (\d+\.\d\d) m · click a new first point/.exec(txt);
-        const n = m ? Number(m[1]) : 0;
-        out.push(m && n > lastN ? Number(m[2]) : null);      // a pair that hit nothing leaves the previous result on screen
-        if (m && n > lastN) lastN = n;
         if (/Now click the second point/.test(txt)) { await key("Escape"); await sleep(300); }   // drop a stray first point
       }
       await key("m");                       // measuring off before the next pose
       await sleep(400);
     }
-    return { label, distances: out };
+    const pickMs = (await evalJs(`window.__bsPickMs()`)) || [];
+    return { label, distances: out, pickMs };
   } finally { try { ws?.close(); } catch {} chrome.kill(); await sleep(500); try { rmSync(prof, { recursive: true, force: true }); } catch {} }
 }
 
@@ -88,9 +101,21 @@ for (const s of settings) {
   try { results.push(await one(s.slice(0, i), s.slice(i + 1))); } catch (e) { results.push({ label: s, error: e.message }); }
 }
 const ref = results[0]?.distances;
-console.log("setting".padEnd(14), "distances in m (12 pairs: 6 at yaw 0, 6 at yaw 180)", ref ? "   max |diff| to the first setting, cm" : "");
+const med = (a) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : NaN);
+console.log("setting".padEnd(14), "distances in m (12 pairs: 6 at yaw 0, 6 at yaw 180)");
 for (const r of results) {
   if (r.error) { console.log(r.label.padEnd(14), r.error); continue; }
-  const diff = ref && r !== results[0] ? Math.max(...r.distances.map((d, i) => (d == null || ref[i] == null ? 0 : Math.abs(d - ref[i]) * 100))).toFixed(1) : "";
-  console.log(r.label.padEnd(14), r.distances.map((d) => (d == null ? "  -  " : d.toFixed(2))).join(" "), "  ", diff);
+  console.log(r.label.padEnd(14), r.distances.map((d) => (d == null ? "   -  " : d.toFixed(3))).join(" "));
+}
+if (ref) {
+  console.log("");
+  console.log("against the first setting (" + results[0].label + "): per-pair difference in cm, misses (pair measured by the first setting only), max |diff|, click raycast ms median / max");
+  for (const r of results.slice(1)) {
+    if (r.error) continue;
+    const diffs = r.distances.map((d, i) => (d == null || ref[i] == null ? null : (d - ref[i]) * 100));
+    const misses = r.distances.filter((d, i) => d == null && ref[i] != null).length;
+    const max = Math.max(0, ...diffs.filter((x) => x != null).map(Math.abs));
+    console.log(r.label.padEnd(14), diffs.map((x) => (x == null ? "  -  " : x.toFixed(1).padStart(5))).join(" "), "  misses " + misses, "  max " + max.toFixed(1) + " cm", "  pick ms " + med(r.pickMs).toFixed(0) + " / " + Math.max(...r.pickMs).toFixed(0));
+  }
+  console.log("(" + results[0].label + ") click raycast ms median / max: " + med(results[0].pickMs).toFixed(0) + " / " + Math.max(...results[0].pickMs).toFixed(0));
 }
