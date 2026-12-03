@@ -82,10 +82,10 @@ S = spoofing, T = tampering, R = repudiation, I = information disclosure, D = de
 | W1 | Content-Security-Policy: scripts only from the site (+ inline hydration, WebAssembly and blob/data workers that Spark needs), fetches only to the site and https hosts, no plugins, `base-uri` and `form-action` self (`next.config.ts`) | **added 2026-11-28**; checked: sign-in, demo scene and a published scan load with the policy enforced, no violations (headless Chrome) |
 | W2 | No framing by other sites: `frame-ancestors 'none'` + `X-Frame-Options: DENY` (clickjacking) | **added 2026-11-28** |
 | W3 | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` denying camera / microphone / location / payment / USB, `X-Powered-By` off | **added 2026-11-28** |
-| W4 | Honest sign-in page: no fake compliance badges; says there are no accounts and that published scans are public | **added 2026-11-28** |
+| W4 | Honest sign-in page: no fake compliance badges. 2026-12-03: the page now says accounts are issued by the project team and that files in the online storage can still be opened by anyone with their exact address | **added 2026-11-28**, text updated 2026-12-03 |
 | W5 | The plan-image API never builds a path from the URL: only folders that are listed bundles are served (`api/scans/[folder]/plan/route.ts`) | in place (2026-11-19) |
 | W6 | The bucket address (`SCANS_BASE_URL`) and local folder listing stay on the server (`remoteBundles.ts`, `scanBundles.ts` are server-only); no secret reaches the browser | in place |
-| W7 | Real user accounts (sign-in, per-project access) | **proposed**, not in scope for the FYP prototype (OD-20) |
+| W7 | Real user accounts (sign-in, roles, protected pages and API routes): signed httpOnly session cookie, scrypt passwords from the environment, rule table with default deny (§8). Per-project / per-owner access is **not** built (Tier 2) | **added 2026-12-03** (`feature/web-auth`, not merged; Tier 1); per-owner access proposed |
 
 ### Phone app (`android/`)
 
@@ -162,5 +162,173 @@ unpacked size or file count (the zip-bomb part of S4). The app side (A8) is on `
 | 2026-11-28 | Fake "256-bit encrypted" / "SOC 2 compliant" badges on the sign-in page | `src/app/page.tsx` | fixed (W4) |
 | 2026-11-28 | No security headers on the web app | `next.config.ts` | fixed (W1 – W3) |
 | 2026-11-28 | App allowed plain HTTP to every host, including the update download | `AndroidManifest.xml` | fixed (A2) |
-| 2026-11-28 | Server has no authentication; `/config` and `/reprocess` exposed on the LAN | `server/main.py` | open: S1 – S4 for Umair (OD-20) |
+| 2026-11-28 | Server has no authentication; `/config` and `/reprocess` exposed on the LAN | `server/main.py` | S1 – S4 implemented by Umair (D-111); the token is still optional, see Tier 3 in §8.9 |
 | 2026-11-28 | `torch.load` without `weights_only` | `vggt_poses.py:84` | fixed (P3), not re-run |
+| 2026-12-03 | Website sign-in was fake: any details opened the dashboard, no session, no roles, every page / API route / scan file open | `src/app/page.tsx`, no proxy | fixed for the web UI (W7, §8); the bucket stays public (Tier 2), the upload server is Tier 3 |
+| 2026-12-03 | `?next=` accepted encoded control characters and `%2F%2F` (a harmless on-site path, not an off-site redirect) | `src/lib/auth/redirect.ts` | fixed, unit-tested |
+| 2026-12-03 | `X-Forwarded-Host` was believed without a trusted proxy: a non-browser client could pair a forged `Origin` with a forged `X-Forwarded-Host` and pass the origin check (a CSRF victim's browser cannot set that header) | `src/lib/auth/server.ts` | fixed (believed only with `AUTH_TRUST_PROXY=1` / on Vercel), checked by the attack pass |
+| 2026-12-03 | Next's image optimiser fetches the source file itself, without the session cookie: card pictures from `/api/scans/<f>/plan` and `/thumbnails/*` answered 400 for signed-in users (not a leak: signed out they are 401) | `src/components/ScanThumbnail.tsx` | fixed (those pictures load directly, not through the optimiser) |
+
+## 8. Web sign-in and route authorization (Tier 1)
+
+2026-12-03 · Zaid's agent, branch `feature/web-auth` (from `origin/master` c725b81), **not merged, not pushed, not deployed**.
+Scope: `prototype/web-ui` only. The bucket and the upload server are not touched (§8.9). The choices below (own code,
+two roles, 8 hours, accounts in the environment) are the agent's defaults while the team decides; they are listed in
+§8.8 and none is recorded in DECISIONS.md yet.
+
+### 8.1 Set-up (nobody can sign in until this is done: fail closed)
+
+1. `node scripts/hash-password.mjs --secret` prints a session secret (48 random bytes). Put it in `AUTH_SESSION_SECRET`.
+2. `node scripts/hash-password.mjs --entry someone@example.com admin` asks for the password (hidden, 12 - 256 characters;
+   never on the command line) and prints `e-mail:role:hash`. Join entries with `;` into `AUTH_USERS`.
+3. Put both in `prototype/web-ui/.env.local` (gitignored; template with placeholders: `.env.example`) or, on Vercel, in
+   the project's environment variables. Restart the server.
+4. Without a secret of at least 32 characters or without a valid account, every protected route answers 503 and sign-in is
+   refused; there is no built-in or default login. A malformed `AUTH_USERS` entry is skipped and named in the server log.
+
+Optional: `AUTH_SESSION_HOURS` (1 - 72, default 8), `AUTH_SESSION_EPOCH` (raise it to sign everybody out),
+`AUTH_TRUST_PROXY=1` (behind your own reverse proxy: believe `X-Forwarded-For` / `-Host`; Vercel counts as trusted),
+`AUTH_COOKIE_SECURE=0` (only to test a production build over plain http on a LAN: browsers do not store a Secure cookie
+from `http://<LAN address>`; ignored on Vercel).
+
+### 8.2 Authentication flow
+
+```
+ browser                         proxy.ts (every request)                    route handlers
+ GET /viewer/x ──────────────▶  rule = user; no valid cookie ──▶ 307 /?next=/viewer/x
+ sign-in form: POST /api/auth/login {email, password, next}
+        (JSON, Origin must be this site) ───────────────────────▶ rate limit (client + account), scrypt check
+                                                                   (always runs scrypt, dummy hash for unknown accounts)
+        ◀── 200 {redirect: safeNext(next)} + Set-Cookie: __Host-bs_session=v1.<payload>.<HMAC>; HttpOnly; Secure; SameSite=Lax
+ GET /viewer/x (cookie) ─────▶  HMAC ok, not expired, not revoked, epoch ok, account still in AUTH_USERS,
+                                role taken from the account table, rule allows it ──▶ page / API / file
+ POST /api/auth/logout ──────▶  same-origin check; session id revoked; cookie cleared (Max-Age=0)
+```
+
+Cookie: name `__Host-bs_session` in production (browser-enforced Secure, `Path=/`, no `Domain`), `bs_session` under
+`next dev`; `HttpOnly`; `Secure` in production; `SameSite=Lax` (Strict would drop the session on a link from another
+site); lifetime 8 h absolute, no sliding renewal. Value: `v1.<base64url JSON>.<base64url HMAC-SHA256>` over
+`v1|<payload>` with `AUTH_SESSION_SECRET`; the JSON holds account, role, issued / expires times, a random session id
+and the epoch. Signed, not encrypted (nothing secret in it). The role in the cookie is **not trusted**: it is read
+again from `AUTH_USERS` on every request, so a changed role or a removed account applies at once.
+Passwords: Node `crypto.scrypt`, N = 2^15, r = 8, p = 1, 16-byte random salt per password, Unicode NFKC, 256-character
+limit; stored as `scrypt.15.8.1.<salt>.<hash>`; compared with `timingSafeEqual`.
+
+### 8.3 Authorization: the rule for every route
+
+Source of truth: `src/lib/auth/policy.ts` (`RULES`, first match wins, **anything not listed needs a signed-in user**).
+Paths are normalised before matching (percent-decoding twice, `//`, `.` / `..`, trailing slash), public rules match the
+exact text, the others ignore case. `proxy.ts` runs on every request except `/_next/static/*` (built JS / CSS) and the dev
+hot-reload socket. API routes under `/api/auth/*` check again themselves; pages rely on the proxy and load their data
+through API routes that the proxy also guards.
+
+| Route | Rule | Notes |
+|---|---|---|
+| `/` (sign-in page) | public | A signed-in user is redirected on to `?next=` or `/dashboard` |
+| `POST /api/auth/login` | public | Same-origin, JSON only, 4 KB, rate-limited; GET gives 405 |
+| `POST /api/auth/logout` | public | Idempotent: clears whatever cookie it is sent and revokes that session; same-origin |
+| `GET /api/auth/session` | any signed-in user | Account, role, expiry (the screen uses it to hide buttons) |
+| `/images/*`, `/favicon.ico` | public | Logo and sign-in picture, needed before sign-in |
+| `/_next/image?url=/images/…` | public | Image optimiser, only for those brand images |
+| `/_next/image` with any other `url` | any signed-in user | (the optimiser cannot fetch protected files itself, see §7 findings) |
+| `/_next/static/*` | public (outside the proxy) | Built JS / CSS; contains the demo data of `mockData.ts`, no scan data |
+| `/__nextjs*`, `/_next/webpack-hmr` | public **in `next dev` only** | Dev error overlay; absent in a production build |
+| `/projects/new` (and below) | **admin** | Create a project / upload plans |
+| `/dashboard`, `/projects`, `/viewer/*`, `/floorplan/*`, `/workspace/*` | any signed-in user | Pages |
+| `/api/scans`, `/api/scans/<folder>/plan`, `/api/local` | any signed-in user | Scan list, plan images, local file list |
+| `/scans/*`, `/splats/*`, `/thumbnails/*`, `/floorplans/*` | any signed-in user | Scan bundles and pictures served from `public/` (local PC / `next start`) |
+| everything else (`/file.svg`, unknown API routes, …) | any signed-in user | Default deny |
+
+Roles: **admin** = everything a viewer can, plus `/projects/new` (the "New Project" button is hidden for viewers; the
+server refuses the page with 403). **viewer** = read-only. Answers: no session → pages redirect to `/?next=<path>`,
+everything else 401 JSON; wrong role → 403.
+
+### 8.4 Controls added (W7 and below)
+
+| ID | Control | Where |
+|---|---|---|
+| W8 | Signed, `httpOnly`, `Secure`, `SameSite=Lax`, `__Host-` session cookie; 8 h; role re-read from the account table; epoch for sign-out-all | `lib/auth/session.ts`, `server.ts` |
+| W9 | scrypt password hashes in the environment, constant-time comparison, same work for unknown accounts, hidden-input hashing CLI, no password in argv / logs / responses | `lib/auth/password.ts`, `scripts/hash-password.mjs`, `api/auth/login` |
+| W10 | Gate on every request with a rule table and default deny; encoding / case / dot-segment tricks normalised | `proxy.ts`, `lib/auth/policy.ts` |
+| W11 | CSRF: every state-changing request needs a same-origin `Origin` (else `Referer` / `Sec-Fetch-Site`), JSON bodies on the auth routes, `SameSite=Lax`; forwarded host believed only behind a trusted proxy | `proxy.ts`, `lib/auth/csrf.ts`, `server.ts` |
+| W12 | Login rate limit: 5 failures per account name and 10 per client address in 15 minutes, then 429 with `Retry-After`; a right password does not unlock a limited key; failures are counted for unknown names too | `lib/auth/rateLimit.ts`, `api/auth/login` |
+| W13 | Safe redirect after sign-in: only an on-site path, never `//`, `\`, a scheme, a control character, `/api/*`, `/_next*` or the sign-in page | `lib/auth/redirect.ts` |
+| W14 | Logout clears the cookie and revokes the session id (per server process, see limits) | `api/auth/logout`, `server.ts` |
+| W15 | Fail closed: no secret / no valid account → 503, never a default login; no credentials in the page (the prefilled demo account is gone) | `server.ts`, `proxy.ts`, `src/app/page.tsx` |
+
+### 8.5 Tests run (2026-12-03, this PC, Windows, Node 25.8.0, Next 16.3.4)
+
+| Test | Result |
+|---|---|
+| `node --test tests/auth.test.mjs tests/adaptiveBudget.test.mjs` | 37 pass, 0 fail (24 are the new auth unit tests: passwords, cookie tampering / expiry / wrong types, account parsing, redirect list, CSRF matrix, limiter, route-rule matrix incl. encoding tricks) |
+| `tests/auth_attack.mjs` against `next dev` (client address per phase via `AUTH_TRUST_PROXY=1`, brute-force phase on) | 175 passed, 0 failed |
+| the same against `next build` + `next start` (cookie flags `Secure` + `__Host-`, no trusted proxy, no brute-force phase) | 171 passed, 0 failed |
+| headless Chrome, production build, 127.0.0.1: sign in, `?next=` landing, wrong password, httpOnly cookie, viewer renders the whole scan with no failed request or console error, scan list (9 scans), New Project / dropzone as admin, sign out, viewer role sees no New Project and gets the 403 page | 22 checks, all passed; screenshots only in the agent's scratch folder |
+| `npx tsc --noEmit` | silent |
+| `npx next build` | ok (adds `ƒ Proxy (Middleware)` and three `ƒ /api/auth/*` routes) |
+| `npx eslint src --max-warnings=0` | 0 errors, 1 warning that is also on `master` (`ExportModal.tsx:29`, unused `filename`), so the command exits non-zero as before; no new warning |
+
+What the attack pass covers: every page / API route / scan file / image-optimiser URL without a cookie (redirect or 401);
+16 path tricks (`%6E`, `//`, `..`, case, `%2e%2e`, trailing slash, NUL); `x-middleware-subrequest` bypass headers (6 forms);
+forged cookies (garbage, 8 KB, "alg none", edited role with the old signature, flipped signature, wrong / empty / placeholder
+secrets) and, with the real secret, **validly signed** tokens that must still fail (expired, issued in the future, account not in
+`AUTH_USERS`, old epoch, role `root`, `exp` as text) plus a viewer account signed as `admin` (the server answers `viewer`);
+role escalation (9 encodings of `/projects/new` as viewer, role / user headers, a role field in the login body); open redirect
+(16 `next` values on login, 4 on the signed-in sign-in page, 4 on signed-out paths); CSRF (no / foreign / `null` / look-alike
+Origin, `Sec-Fetch-Site: cross-site`, form and `text/plain` bodies, logout from another origin, a foreign POST to another route with
+a valid cookie); cookie flags in dev and production; password handling (generic message, identical answer for unknown and wrong,
+fastest of two timings 80 ms vs 78 ms on the dev server, no password / hash in any response, body-size and type limits, password in the URL refused);
+logout invalidation (old cookie refused on API, page and file; a second session of the account unaffected); brute force (5
+failures then 429 with `Retry-After: 900`, a right password refused while locked, lock holds from another client address,
+spraying 14 names from one client stops at 10, another client unaffected).
+Not covered: a real phone, Safari / Firefox, a deployment on Vercel, load, a penetration test by a third party.
+
+### 8.6 Found by the tests and fixed (details in §7)
+
+`?next=` with encoded control characters / `%2F%2F`; `X-Forwarded-Host` believed without a proxy; card pictures through
+Next's image optimiser broken for signed-in users. Nothing else failed: no cookie forgery, role escalation, redirect, CSRF or
+logout replay got through.
+
+### 8.7 Known limits (not fixed; do not claim more than this)
+
+- **The R2 bucket is still public-read.** Anyone who has a file's exact address can fetch it without signing in; the
+  sign-in only protects the website (pages, listings, files served by this app). Tier 2.
+- **Published scans: the list is behind the sign-in, the files are not** (same reason). Local scan files in `public/scans/` are behind it.
+- **Revocation and rate limits are in memory, per server process.** On Vercel (several warm instances, proxy and routes possibly in
+  separate runtimes) a logout may not invalidate a copied cookie until it expires (8 h), and the limits are per instance. To end every
+  session at once: raise `AUTH_SESSION_EPOCH` or change `AUTH_SESSION_SECRET` and redeploy. Not tested on Vercel.
+- **Without a trusted proxy header all clients share one rate-limit bucket** (a route handler cannot see the socket address):
+  10 failed sign-ins from anywhere block the sign-in for everybody for 15 minutes. With `AUTH_TRUST_PROXY=1` / on Vercel the
+  client address comes from `X-Forwarded-For`; behind a proxy that does not overwrite that header the first entry can be forged.
+- **Account lock-out is a denial of service**: 5 bad attempts on a known e-mail lock that account for 15 minutes.
+- Accounts and password hashes live in environment variables: anyone who can read the environment can try to crack the hashes
+  offline (scrypt N = 2^15 slows that down, a weak password still falls). No password reset, no change-password page, no MFA,
+  no audit trail beyond the server log lines (`[auth] sign-in / failed sign-in / blocked`, with role and client address, never a
+  password or an e-mail).
+- Pages are guarded by the proxy only (they are client components; their data comes from the guarded API routes). The
+  built JS in `/_next/static` is public and contains the demo data of `mockData.ts`.
+- `Cache-Control` of files in `public/` is not changed, so a shared cache in front of a deployment could keep a protected file.
+- A Secure cookie is not stored over plain http except on localhost: a production build opened by LAN address needs `AUTH_COOKIE_SECURE=0`
+  (sign-in then appears to work and the page bounces back to the sign-in form).
+- `next dev` writes request URLs to its console; the sign-in uses POST, so no password is in a URL unless someone types it there.
+- Not checked: a real phone, other browsers, Vercel, behaviour under load.
+
+### 8.8 Choices for the team (agent's defaults, to be decided and recorded in DECISIONS.md by Zaid)
+
+| Choice | Default used | Alternatives | Agent's recommendation |
+|---|---|---|---|
+| Cookie / session code | Own code, Node `crypto` only (about 60 lines, unit-tested) | `jose` or `iron-session` (a dependency; encrypted cookies, key rotation), Auth.js (accounts, providers; heavier, needs a store) | Own code for the FYP (no new dependency, small enough to read in a viva); revisit if accounts move to a database |
+| Role model | `admin` and `viewer`, set per account in `AUTH_USERS` | one role; per-account list of scan folders / owners (needed by Tier 2) | Keep two roles now; add an owner / folder field to `AUTH_USERS` when Tier 2 starts |
+| Session lifetime | 8 h absolute, configurable 1 - 72 h | 30 min idle with sliding renewal; 7 days | 8 h (a working day, no silent renewal); shorter for a public deployment |
+| Where accounts live | Environment variables, hashed | a JSON file outside the repo; a database (Vercel Postgres / KV) | Environment for the FYP; a database only if users need to change passwords themselves |
+| Cookie `SameSite` | Lax | Strict | Lax (Strict logs the user out on links from other sites); CSRF is covered by the origin check as well |
+| Login limits | 5 per account + 10 per client / 15 min, 429 | CAPTCHA, longer lock, per-account only | Keep; accept the lock-out DoS for a prototype |
+| Revocation | In-memory session-id list + epoch / secret rotation | a shared store (KV / database) | In-memory for now; shared store only when deployed on several instances |
+
+### 8.9 Future work
+
+**Tier 2 (starts only when the team says so):** make the R2 bucket private and serve scans by short-lived signed URLs from an
+authorised route; limit scans per owner through the `scans/<owner>/` prefix (an owner field per account).
+**Tier 3 (out of scope here):** make `BUILDSCAN_UPLOAD_TOKEN` mandatory on `server/main.py` (today it only warns, D-111), protect the
+server's read endpoints (`/status`, `/jobs`, `/logs`, `/datasets`, `/download`), rate-limit the server, and a token field in the
+Android app (no Android SDK on this machine). Also open: password reset / change page, MFA, a shared session store, audit log, `npm audit` in CI (C3).
