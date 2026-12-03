@@ -16,6 +16,7 @@ import { join } from "node:path";
 
 const settings = process.argv.slice(2);
 const bundle = process.env.BUNDLE || "b008_v2_sog_f00";
+const viewerId = process.env.VIEWER_ID || `run-${bundle}`;   // a bundle with a hand-written card in mockData.ts opens under that card id (newroom: VIEWER_ID=newroom-scan)
 const BASE = process.env.VIEWER || "http://127.0.0.1:4173";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const AFTER_MOVE_MS = Number(process.env.AFTER_MOVE_MS || 0);
@@ -40,7 +41,7 @@ async function one(label, query) {
     const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
     const evalJs = async (expr) => (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result?.value;
     await send("Page.enable"); await send("Runtime.enable");
-    await send("Page.navigate", { url: `${BASE}/viewer/run-${bundle}?${query}&stats=1` });
+    await send("Page.navigate", { url: `${BASE}/viewer/${viewerId}?${query}&stats=1` });
     const t0 = Date.now(); let ok = false;
     while ((Date.now() - t0) / 1000 < 300) {
       await sleep(300);
