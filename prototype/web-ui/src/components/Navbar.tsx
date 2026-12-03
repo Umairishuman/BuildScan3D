@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Search, Bell, ChevronDown, Menu, X } from "lucide-react";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
+import { UserBadge } from "@/components/UserBadge";
 import {
   MOCK_NOTIFICATIONS,
   NotificationCategory,
@@ -152,16 +153,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <div className="h-5 w-[1px] bg-[#e2e8f0]" />
 
-        {/* Who is using the site: no login exists, so the team (D-102) */}
-        <div className="flex items-center gap-2.5 pl-1">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-            BS
-          </div>
-          <div className="text-left hidden sm:block">
-            <div className="text-xs font-bold text-[#0f172a]">BuildScan team</div>
-            <div className="text-[10px] text-[#64748b]">Final-year project</div>
-          </div>
-        </div>
+        {/* The signed-in account and Sign out */}
+        <UserBadge />
       </div>
     </header>
   );

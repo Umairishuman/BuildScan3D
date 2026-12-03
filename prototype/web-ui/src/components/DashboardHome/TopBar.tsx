@@ -16,6 +16,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { UserBadge } from "@/components/UserBadge";
 import type { Project } from "@/lib/mockData";
 import { newestFirst } from "./Overview";
 
@@ -178,16 +179,7 @@ export const DashboardTopBar: React.FC<DashboardTopBarProps> = ({
 
       <div className="h-6 w-px bg-[#e2e8f0]" />
 
-      <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-          BS
-        </div>
-        <div className="text-left hidden md:block leading-tight">
-          <div className="text-xs font-bold text-[#0f172a]">BuildScan team</div>
-          {/* the demo subtitle is local-only (D-103); the deployed site gets a neutral one */}
-          <div className="text-[10px] text-[#64748b]">{demoMode ? "FYP demo workspace" : "Final-year project"}</div>
-        </div>
-      </div>
+      <UserBadge avatarClass="w-9 h-9" />
     </div>
   </header>
   );

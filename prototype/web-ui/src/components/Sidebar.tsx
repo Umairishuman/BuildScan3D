@@ -3,7 +3,8 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
+import { signOut, useSession } from "@/lib/useSession";
 import { NAV_ITEMS, RECENT_SITES, NavId, NavItem } from "@/lib/navigation";
 
 interface SidebarProps {
@@ -22,6 +23,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectNav,
   onOpenRecentSite,
 }) => {
+  const { session } = useSession();
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -163,6 +166,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Account and Sign out */}
+        <div className="mt-3 pt-3 border-t border-[#f1f5f9] flex items-center justify-between gap-2 px-1">
+          <div className="min-w-0 leading-tight">
+            <div className="text-xs font-bold text-[#0f172a] truncate" title={session?.email}>
+              {session?.email ?? "Signed in"}
+            </div>
+            <div className="text-[10px] text-[#64748b] capitalize">{session?.role ?? ""}</div>
+          </div>
+          <button
+            onClick={() => void signOut()}
+            className="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#64748b] hover:text-[#0f172a] hover:bg-slate-100 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign out
+          </button>
         </div>
       </aside>
     </>
