@@ -1634,3 +1634,14 @@ plan updated (detect path holes; hole-aware loop checks).
   The two test bundles on Zaid's PC (`public/scans/r202_b008_rad{q,c}`, gitignored) can be fetched again from the lab PC.
 - Not pushed: `feature/lod-startup` (Zaid: "not yet").
 - Next: phone test, `paged: true` streaming (first picture early) if wanted, then the merge into `master` through a PR.
+
+## 2026-12-03 · Zaid (agent, `feature/lod-measure` from `origin/master` c725b81, own worktree `D:/FYP/FYP-lodmeasure`)
+
+- Task: make the viewer's measuring tool give the same distance under `?lod=auto|on|quality` as with LoD off (R-166 (g): 10 of 12 pairs within 0 - 9 cm, 2 missed).
+- Read Spark 2.3.1's source: it drops the full-detail splats once the LoD tree is built; the mesh option `nonLod: true` keeps them and `SplatMesh.raycast` reads them whenever the mesh's render context says LoD off. A probe (not committed) showed 12 of 12 pairs equal. **Zaid chose this route** (a fourth one next to the brief's three) over drawing full detail while measuring, re-picking on click, and only reducing misses; nothing written to DECISIONS.md.
+- Built: `fullDetailPick.ts` (`withFullDetail`), `lodConfig.ts` (`meshLodOptions`, `?lodPick=full|drawn`), `SplatCanvas.tsx` (click picks at full detail, hover stays on the drawn splats; `?stats=1` hooks `__bsDistances`, `__bsPickMs`), `tests/fullDetailPick.test.mjs` (6; 19 pass with `adaptiveBudget`), `scripts/viewer_lod_measure.mjs` (unrounded distances, per-pair cm, misses, pick time, `AFTER_MOVE_MS`). MAP.md updated.
+- Runs: **R-203** (closed): b008 and b007, 12 pairs: `auto` / `on` / `quality` equal LoD off at 0.0 cm, 0 misses (old behaviour: 2 misses, up to 3.1 cm); also 30 / 150 ms after a camera move. Costs: about +415 MB browser memory, about +1.1 s load, about 8 % fewer idle frames; drag frame time unchanged (3 + 2 interleaved A/B pairs). tsc, eslint (known warning only), `next build`, `node --test` pass; `run_times.py check` 0 FAIL.
+- Decisions: none recorded (Zaid chose the approach; whether phones default to `drawn` or load the full splats only when measuring starts is open).
+- Problems: the first probe found no full splats under LoD (Spark drops them) until `nonLod` was used; I killed a stale server PID and a probe hung; `distanceMeters` is rounded to 1 cm, so the check now reads the unrounded distance; all in R-203's error list. R-203 was taken as the first free number of Zaid's range (R-203 - R-219).
+- Not done / not measured: a phone, tape, hover ring against the click point, scans above 2.5 M splats, `.rad` files. Nothing pushed, no PR, not merged.
+- Next: phone test with `?lod=auto&stats=1` (also memory), decide the phone default for `lodPick`, then a PR when Zaid says so.
