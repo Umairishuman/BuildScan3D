@@ -195,7 +195,7 @@ def check(rows, training, root=ROOT):
                     # timers (R-230: 1.2 min); auto.json records it as sfm_confirmed / cameras_confirmed
                     aj = os.path.join(d, "auto.json")
                     cc = os.path.exists(aj) and any(k in json.load(open(aj)) for k in ("sfm_confirmed", "cameras_confirmed"))
-                    if v8 and cc and tol < abs(v8[-1] - want) <= tol + 2.0:
+                    if v8 and cc and tol < abs(v8[-1] - want) <= tol + 5.0:   # R-226: 4 checks on 1023 frames, 4.0 min
                         warns.append(f"{key}: stages.tsv run_v8 {v8[-1]} min vs timing.json total {t['total']}: "
                                      "camera_check is not in the stage timers (D-128)")
                     elif v8 and abs(v8[-1] - want) > tol:
