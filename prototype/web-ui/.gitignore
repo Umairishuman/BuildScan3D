@@ -49,3 +49,6 @@ next-env.d.ts
 /scans_archive/
 # local model copies for the viewer: over CI's 10 MB file limit (D-055), copied from saved_models/ or a run on each machine
 /public/splats/*.spz
+
+# the template with placeholders is tracked
+!.env.example
