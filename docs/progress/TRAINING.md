@@ -6033,7 +6033,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   2. `arcore_tri`: ARCore poses → point_triangulator → bundle adjustment, 2 rounds (`arcore_tri.py`; would need pipeline code, so reported only)
   3. `cap4096`: 4096 SIFT per frame (extraction + matching + map)
   4. `thin100`
-  5. with the Windows CUDA + cuDSS COLMAP (built by an agent the same night, if ready and its path is in `dataset/bench_r235/gpu_colmap.txt`):
+  5. with the Windows CUDA + cuDSS COLMAP (path in `dataset/bench_r235/gpu_colmap.txt`, set 2026-12-03 23:10):
      `gpu_full`, `gpu_thin200`, `gpu_cap4096`
   6. `cap2048`
 - **Rule fixed before the run** (`sfm_bench_compare.LIMITS`): a variant gives "the same cameras" if it places >= 98 % of the reference's frames and,
@@ -6041,6 +6041,16 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   `bench_r235_select.py` then takes the fastest passing variant that is only options (map-only variants are charged the ~25 min extraction and
   matching they skipped), if it is at least 15 % faster than 167.1 min, and writes `dataset/sfm_fast.env`; R-228b / R-229b (`q3_room_nr.sh`) use it.
   Not measured: the run-to-run spread of the reference itself (a second full CPU solution would take 2.4 h); held-out PSNR of the models.
+- **Set-up: the Windows GPU COLMAP** (agent, 2026-12-03 22:38 → 23:05, Tayyab: "get the windows CUDA exact same build"): COLMAP 4.2.0 built from source
+  against `ceres-solver 2.3.0dev1 gpugplh83757e5_200` (conda-forge/label/ceres_solver_dev: CUDA + cuDSS on, as Linux `bs-colmap2`), libcudss 0.8.0.10,
+  **CUDA 13.2** (not 12.9 as on Linux), MSVC 14.51 (Visual Studio 2026), arch 86; micromamba env + build in `tools/colmap2-build/` (5.2 GB; notes in
+  `BUILD_NOTES.md`, scripts `build_windows.ps1/.bat`, env `colmap2-win-cu13.yml`). Use: `BUILDSCAN_COLMAP=<repo>	ools\colmap2-build\install\colmap_cudss.bat`.
+  Checked: "COLMAP 4.2.0 ... with CUDA"; Ceres config.h without CERES_NO_CUDA / CERES_NO_CUDSS, ceres.dll links cudss64_0.dll; `global_mapper -h` has
+  gp_use_gpu / ba_ceres_use_gpu. Errors: (1) 22:44 configure with CUDA 12.9: `C1189: unsupported Microsoft Visual Studio version`, then STL static
+  asserts with -allow-unsupported-compiler; cause: nvcc 12.9 accepts MSVC < 19.50 and MSVC 14.51's STL needs CUDA >= 13.2 (STL1002); fix: CUDA 13.2 env with
+  the CUDA 13 build of the same Ceres (resolved). (2) 23:05 first run exit 0xC0000135 (DLL not found): `cmake --install` overwrote the wrapper with
+  COLMAP's own COLMAP.bat; fix: wrapper `colmap_cudss.bat` (resolved). Not yet tested: a GPU mapping run (R-235's gpu_* variants are the first; with
+  8 GB VRAM the cuDSS global positioning may run out of memory as in R-109; sfm_colmap.py then reruns the map on the CPU).
 - **Start → end:** (waits for Tayyab)
 - **Errors during the run:**
 - **Result:**
