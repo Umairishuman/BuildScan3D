@@ -141,6 +141,7 @@ real path.** Currently only `/dashboard` has a href.
 ## 4. Completed
 
 ### Sign-in, sign-out, roles and route authorization ✅ (2026-12-03, Zaid's ask, branch `feature/web-auth` from `master` c725b81, **not pushed, not merged**)
+- **Update 2026-12-03 (Zaid):** for testing the form can be prefilled from `.env.local` (`NEXT_PUBLIC_LOGIN_PREFILL_*`, see `.env.example`); not in the repo.
 - **Why:** the sign-in page was fake (prefilled account, any details continued to the dashboard) and nothing was protected: no session, no roles,
   every page, API route and scan file open. Tier 1 = the website only; the R2 bucket and the upload server are not touched (docs/SECURITY.md §8.9).
 - **New:** `src/proxy.ts` (Next 16 proxy, Node runtime: CSRF origin check, rule lookup, session check; pages redirect to `/?next=`, others 401, wrong role 403),
@@ -1049,6 +1050,7 @@ Empty search results, empty measurements, failed-scan state, offline. Lowest pri
 
 ## 8. Changelog
 
+- **2026-12-03** — Sign-in form prefill for testing (Zaid): `NEXT_PUBLIC_LOGIN_PREFILL_EMAIL` / `_PASSWORD` from the gitignored `.env.local` fill the form (empty when unset; public values, never set them on a deployed site). The account still has to exist in `AUTH_USERS`; nothing else changed.
 - **2026-12-03** — Sign-in and route authorization (Tier 1, `feature/web-auth`, not merged): signed httpOnly session cookie, scrypt accounts and `admin` / `viewer` roles from `AUTH_USERS`, `src/proxy.ts` with a rule for every route (default deny), CSRF origin check, login rate limit, safe `?next=`, Sign out in the menu and top bars, no prefilled credentials; tests and attack pass in docs/SECURITY.md §8.
 
 - **2026-12-02** — The scan viewer accepts pre-built level-of-detail files: a group url ending in `.rad` (Spark's `build-lod`) is loaded without a `lod` flag (`SplatCanvas.tsx`, repo R-202). Nothing in the pipeline produces them: they are 2.2 - 4.0 x the bytes of the `.sog` bundle, which only pays on a fast link (load 9.3 → 2.7 s locally, but 16.1 → 13.7 s at 50 Mbit/s and 37.9 → 58.8 s at 10 Mbit/s). `tsc` silent; not checked: a phone, measuring on a `.rad`.

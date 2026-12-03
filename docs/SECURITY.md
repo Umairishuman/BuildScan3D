@@ -254,7 +254,7 @@ everything else 401 JSON; wrong role → 403.
 | W12 | Login rate limit: 5 failures per account name and 10 per client address in 15 minutes, then 429 with `Retry-After`; a right password does not unlock a limited key; failures are counted for unknown names too | `lib/auth/rateLimit.ts`, `api/auth/login` |
 | W13 | Safe redirect after sign-in: only an on-site path, never `//`, `\`, a scheme, a control character, `/api/*`, `/_next*` or the sign-in page | `lib/auth/redirect.ts` |
 | W14 | Logout clears the cookie and revokes the session id (per server process, see limits) | `api/auth/logout`, `server.ts` |
-| W15 | Fail closed: no secret / no valid account → 503, never a default login; no credentials in the page (the prefilled demo account is gone) | `server.ts`, `proxy.ts`, `src/app/page.tsx` |
+| W15 | Fail closed: no secret / no valid account → 503, never a default login; no credentials in the repo or in the code of the page. **Testing exception (2026-12-03, Zaid):** `NEXT_PUBLIC_LOGIN_PREFILL_EMAIL` / `_PASSWORD` in the gitignored `.env.local` fill the sign-in form for quick logins; they are public build-time values, so they must stay unset on Vercel or any shared site | `server.ts`, `proxy.ts`, `src/app/page.tsx` |
 
 ### 8.5 Tests run (2026-12-03, this PC, Windows, Node 25.8.0, Next 16.3.4)
 

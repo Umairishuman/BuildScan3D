@@ -1654,5 +1654,6 @@ plan updated (detect path holes; hole-aware loop checks).
 - Problems: Node's type stripping cannot load TypeScript parameter properties (the limiter was rewritten); `tsc` and `next build` rewrite the tracked
   `tsconfig.tsbuildinfo` (restored, not committed); my first attack runs tripped the limiter I had just built (shared bucket), so the script now sends a
   client address per phase (needs `AUTH_TRUST_PROXY=1`).
+- Later the same day (Zaid): the sign-in form is prefilled for testing through `NEXT_PUBLIC_LOGIN_PREFILL_EMAIL` / `_PASSWORD` in the gitignored `.env.local` (the old demo account `pm.jenkins@buildscan3d.ai` as a real admin entry in the local `AUTH_USERS`); nothing in the repo holds the password. Checked on `next dev`: form prefilled, login 200, wrong password 401, signed-out `/dashboard` 307.
 - Next: Zaid decides §8.8 and records it; set `AUTH_SESSION_SECRET` / `AUTH_USERS` on Vercel and look at a preview; then merge through a PR. Tier 2 (private bucket,
   signed URLs, per-owner scans) and Tier 3 only when Zaid says so.
