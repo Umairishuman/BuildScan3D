@@ -6051,6 +6051,11 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
     `run_times.py check`: the camera_check allowance was raised to 5 min (it runs up to four times).
   - 2026-12-03 about 14:50: the queue was paused (Tayyab needed the PC), then stopped on his request with the viewer server: R-227b (scan #8,
     on G:) stopped in SfM after select (3.1 min), no model; R-228b, R-229b, R-187, R-190 not started. Rerun later with `dataset/night_q3.sh`.
+  - 2026-12-03 19:1x, resumed (Tayyab: "ok resume"). First the clean-up Tayyab asked for (`dataset/cleanup_2026_12_03.py`, list in
+    `dataset/cleanup_2026-12-03.txt`: 168 regenerable intermediates, 67.5 GB; C: 5.6 → 41 GB free, G: 13 → 30 GB). Error at the restart: `night_q3.sh` wrote its
+    status file with `>`, so the finished ids were lost and the queue began again with R-233 (19:19:23); stopped about 20 s later, before the export. R-233's
+    model and eval (02:53 / 02:59) are unchanged, but its `gs_bed_nopgsr/train.log` was emptied (the original training log is lost). Fix: the script appends;
+    the status file was rebuilt from TRAINING.md. The queue restarted with R-227b.
 - **R-230 (lecture hall) result:** 2026-12-03 03:49:06 → 05:07:17 (78.2 min; `stages.tsv`: run_v8 select → ply 59.8 min = select 1.4, SfM 8.3, densify 2.0,
   prior 1.9, init 12.6, train 31.6, ply 0.8; layout 0.6, sem2d 12.4, sem3d / verify / sem3d2 0.4, mesh 0.8, meshlabels 2.5, web 0.1, webc 0.6). Exit 0, no stage failed.
   - Route normal SfM, 96 % of keyframes placed; densify on 13 weak / featureless windows of 36; camera refinement off (D-130).
