@@ -524,9 +524,9 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             };
             (window as unknown as { __bsStats?: () => unknown; __bsFrames?: number[] }).__bsStats = snapshot;
             (window as unknown as { __bsFrames?: number[] }).__bsFrames = frames;
-            // measuring checks (scripts/viewer_lod_measure.mjs): exact distances (m) of the finished measurements, ms per click raycast
+            // measuring checks (scripts/viewer_lod_measure.mjs): distances (m) of the finished measurements, ms per click raycast
             const wm = window as unknown as { __bsDistances?: () => number[]; __bsPickMs?: () => number[] };
-            wm.__bsDistances = () => measurement.measurements.map((m) => m.distanceMeters);
+            wm.__bsDistances = () => measurement.measurements.map((m) => m.startPoint.distanceTo(m.endPoint));   // unrounded (the record's own value is rounded to 1 cm)
             wm.__bsPickMs = () => pickMs.slice();
             // fixed camera poses for image comparisons (scripts/viewer_lod_quality.mjs)
             const w = window as unknown as { __bsView?: unknown; __bsPose?: unknown };

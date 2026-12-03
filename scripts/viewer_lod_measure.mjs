@@ -4,8 +4,8 @@
 // degrees, switch measuring on (key M), click six fixed pairs of screen points and read the distance the viewer reports
 // ("<name>: 1.23 m"). The same pairs under LoD off and under LoD settings are then compared in the printed table (cm).
 // A viewer server must run on 127.0.0.1:4173 (VIEWER=... to change). Window 1600 x 900.
-// Distances come from the viewer's own list of finished measurements (window.__bsDistances, ?stats=1), in metres to the
-// millimetre, not from the 0.01 m text on screen. Also printed: ms per click raycast (window.__bsPickMs).
+// Distances come from the viewer's own list of finished measurements (window.__bsDistances, ?stats=1), in metres and not
+// rounded (the value on screen is rounded to 1 cm). Also printed: ms per click raycast (window.__bsPickMs).
 //   AFTER_MOVE_MS=150   picking right after a camera move (R-203): instead of settling, before every pair the camera jumps to
 //                       another pose, waits this long, jumps back to the measuring pose, waits this long and clicks; the LoD
 //                       tree has not caught up yet. Default 0 = settle before each pose, as in R-166.
