@@ -21,7 +21,10 @@ export function ScanThumbnail({ src, alt, className }: { src: string; alt: strin
     <Image
       src={src}
       alt={alt}
-      unoptimized={/^https?:/.test(src)} // published plan.png in R2 (D-076): no remote image config
+      // Not through Next's image optimiser unless it is a public brand image: the optimiser fetches the file itself
+      // without the session cookie, so a protected path (/api/scans/.../plan, /thumbnails/...) would fail. The browser
+      // loads those directly with its cookie. Also covers the published plan.png in R2 (D-076): no remote image config.
+      unoptimized={!src.startsWith("/images/")}
       fill
       className={className}
       onError={() => setFailed(true)}
