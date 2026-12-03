@@ -6030,7 +6030,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Queue:** paused (`dataset/pause_queue.py suspend`, about 01:07) with R-227b in sensor_path step 4 (video_tracks) so only one GPU job runs;
   resumed after R-236.
 - **Start → end:** 2026-12-04 about 01:08 →
-- **Errors during the run:**
+- **Errors during the run:** none so far. Paused (suspended, `pause_queue.py suspend`) about 01:10 on Tayyab's word ("pause run ill tell you when to start everything") during SfM matching (matches_importer); resumes when he says.
 - **Result:**
 - **Verdict:**
 
