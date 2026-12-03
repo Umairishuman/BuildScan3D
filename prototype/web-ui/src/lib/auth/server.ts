@@ -3,6 +3,7 @@
  * Used by proxy.ts and the /api/auth routes. Not imported by client code.
  */
 import { randomBytes } from "node:crypto";
+import type { OriginInput } from "./csrf";
 import { verifySession } from "./session";
 import { parseUsers } from "./users";
 import type { Account, Role, SessionClaims } from "./types";
@@ -107,9 +108,24 @@ export function newClaims(account: Account, cfg: AuthConfig, nowS = Math.floor(D
   };
 }
 
-/** Client address for rate limiting: only trusted behind a proxy that sets it (Vercel, or AUTH_TRUST_PROXY=1). */
+/** Is this server behind a proxy that sets X-Forwarded-* (Vercel, or AUTH_TRUST_PROXY=1)? Only then are those headers believed. */
+const behindProxy = () => !!process.env.VERCEL || process.env.AUTH_TRUST_PROXY === "1";
+
+/** What csrf.ts needs from a request. The forwarded host is used only behind a trusted proxy. */
+export function originInput(req: { method: string; headers: Headers }): OriginInput {
+  const h = req.headers;
+  return {
+    method: req.method,
+    origin: h.get("origin"),
+    referer: h.get("referer"),
+    secFetchSite: h.get("sec-fetch-site"),
+    host: (behindProxy() ? h.get("x-forwarded-host") : null) ?? h.get("host"),
+  };
+}
+
+/** Client address for rate limiting: only trusted behind a proxy that sets it. */
 export function clientKey(headers: Headers): string {
-  if (!(process.env.VERCEL || process.env.AUTH_TRUST_PROXY === "1")) return "direct";
+  if (!behindProxy()) return "direct";
   const v = headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0] ?? "";
   return v.trim().slice(0, 64) || "unknown";
 }

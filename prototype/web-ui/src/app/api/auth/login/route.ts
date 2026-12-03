@@ -4,7 +4,7 @@ import { dummyHash, MAX_PASSWORD_LENGTH, verifyPassword } from "@/lib/auth/passw
 import { FailureLimiter } from "@/lib/auth/rateLimit";
 import { safeNext } from "@/lib/auth/redirect";
 import { signSession } from "@/lib/auth/session";
-import { clientKey, cookieName, cookieOptions, getAuthConfig, newClaims } from "@/lib/auth/server";
+import { clientKey, cookieName, originInput, cookieOptions, getAuthConfig, newClaims } from "@/lib/auth/server";
 
 // Rule (lib/auth/policy.ts): public, POST only. Same-origin + JSON body only, rate-limited on failures.
 export const runtime = "nodejs";
@@ -22,15 +22,7 @@ const reply = (status: number, body: Record<string, unknown>, headers: Record<st
   NextResponse.json(body, { status, headers: { ...NO_STORE, ...headers } });
 
 export async function POST(req: NextRequest) {
-  if (
-    !isSameOrigin({
-      method: "POST",
-      origin: req.headers.get("origin"),
-      referer: req.headers.get("referer"),
-      secFetchSite: req.headers.get("sec-fetch-site"),
-      host: req.headers.get("x-forwarded-host") ?? req.headers.get("host"),
-    })
-  ) {
+  if (!isSameOrigin(originInput(req))) {
     return reply(403, { error: "Cross-site request refused." });
   }
   if (!isJson(req.headers.get("content-type"))) return reply(415, { error: "Send JSON." });

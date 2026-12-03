@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isSameOrigin } from "@/lib/auth/csrf";
-import { cookieName, cookieOptions, readSession, revokeSession } from "@/lib/auth/server";
+import { originInput, cookieName, cookieOptions, readSession, revokeSession } from "@/lib/auth/server";
 
 // Rule (lib/auth/policy.ts): public, POST only, idempotent. Same-origin only. Clears the cookie it is sent and revokes
 // that session, so the cookie value stops working on this server even if someone copied it.
@@ -8,15 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  if (
-    !isSameOrigin({
-      method: "POST",
-      origin: req.headers.get("origin"),
-      referer: req.headers.get("referer"),
-      secFetchSite: req.headers.get("sec-fetch-site"),
-      host: req.headers.get("x-forwarded-host") ?? req.headers.get("host"),
-    })
-  ) {
+  if (!isSameOrigin(originInput(req))) {
     return NextResponse.json({ error: "Cross-site request refused." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   const session = readSession(req.cookies.get(cookieName())?.value);

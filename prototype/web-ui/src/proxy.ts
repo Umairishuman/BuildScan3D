@@ -13,7 +13,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSameOrigin } from "@/lib/auth/csrf";
 import { ruleFor, roleAllows } from "@/lib/auth/policy";
 import { safeNext, DEFAULT_AFTER_LOGIN } from "@/lib/auth/redirect";
-import { cookieName, getAuthConfig, readSession } from "@/lib/auth/server";
+import { originInput, cookieName, getAuthConfig, readSession } from "@/lib/auth/server";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -31,15 +31,7 @@ export function proxy(req: NextRequest) {
   const { pathname, search, searchParams } = req.nextUrl;
 
   // 1. CSRF: unsafe methods need a same-origin proof
-  if (
-    !isSameOrigin({
-      method: req.method,
-      origin: req.headers.get("origin"),
-      referer: req.headers.get("referer"),
-      secFetchSite: req.headers.get("sec-fetch-site"),
-      host: req.headers.get("x-forwarded-host") ?? req.headers.get("host"),
-    })
-  ) {
+  if (!isSameOrigin(originInput(req))) {
     return json(403, "Cross-site request refused.");
   }
 
