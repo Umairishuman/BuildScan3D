@@ -6056,6 +6056,13 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
     status file with `>`, so the finished ids were lost and the queue began again with R-233 (19:19:23); stopped about 20 s later, before the export. R-233's
     model and eval (02:53 / 02:59) are unchanged, but its `gs_bed_nopgsr/train.log` was emptied (the original training log is lost). Fix: the script appends;
     the status file was rebuilt from TRAINING.md. The queue restarted with R-227b.
+  - R-227b (scan #8, Infinix like #5 - #7): SfM 167.1 min on the CPU, 1012 of 1012 placed, camera_check 23 confirmed (tilt median 7.6 deg) → the SIFT
+    retry started about 22:10. 2026-12-03 about 22:45, on Tayyab's word ("drop the 2nd scan if its solving nothing"), the coordinator killed the retry's
+    `colmap global_mapper` (pid 48664): run_v8 logged "sfm failed (1)", kept the first solution, and because that one failed camera_check the run took the
+    sensor route: `vi_path.py` on the first solution (the first time vi_path runs on an Infinix recording; it falls back to sensor_path.py if it fails).
+  - R-228b / R-229b now run `dataset/q3_room_nr.sh` (same as q3_room.sh without `--weak_sift`: no second SfM). Tayyab also asked for the Windows GPU
+    (CUDA + cuDSS Ceres) COLMAP, the same build as Linux `bs-colmap2` (R-061): being built by an agent under `tools/colmap2-build/` (not used by the
+    queue until it is built and tested). The feature cap (4096) is not applied (Tayyab: only if it does not hurt quality; not measured).
 - **R-230 (lecture hall) result:** 2026-12-03 03:49:06 → 05:07:17 (78.2 min; `stages.tsv`: run_v8 select → ply 59.8 min = select 1.4, SfM 8.3, densify 2.0,
   prior 1.9, init 12.6, train 31.6, ply 0.8; layout 0.6, sem2d 12.4, sem3d / verify / sem3d2 0.4, mesh 0.8, meshlabels 2.5, web 0.1, webc 0.6). Exit 0, no stage failed.
   - Route normal SfM, 96 % of keyframes placed; densify on 13 weak / featureless windows of 36; camera refinement off (D-130).
