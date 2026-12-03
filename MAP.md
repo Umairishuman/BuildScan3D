@@ -2,7 +2,7 @@
 
 **What is where, and what each file does.** Read this first in a new session (human or agent), then
 [CLAUDE.md](CLAUDE.md) (how we work) and [docs/progress/STATUS.md](docs/progress/STATUS.md) (where the project stands).
-Last checked against the code: 2026-12-01 (web bundle compression: `webc` stage of `run_full.sh`, `config.web.json`, `tools/splat-transform/`, D-115, branch `feature/webc-stage`; earlier 2026-11-19: online site: `publish_scan.py`, `remoteBundles.ts`, D-076, branch `feature/vercel-deploy`; web UI: `/api/scans` lists every scan bundle, D-074; earlier 2026-11-12: branch `feature/iqa-timing`: app changelog `android/CHANGELOG.md`, update checks on start and return, `iqa_ms`; earlier: app moved to `android/` §6, USB upload, light UI).
+Last checked against the code: 2026-12-03 (web sign-in: `src/proxy.ts`, `src/lib/auth/`, `src/app/api/auth/`, branch `feature/web-auth`, docs/SECURITY.md §8; earlier 2026-12-01: web bundle compression: `webc` stage of `run_full.sh`, `config.web.json`, `tools/splat-transform/`, D-115, branch `feature/webc-stage`; earlier 2026-11-19: online site: `publish_scan.py`, `remoteBundles.ts`, D-076, branch `feature/vercel-deploy`; web UI: `/api/scans` lists every scan bundle, D-074; earlier 2026-11-12: branch `feature/iqa-timing`: app changelog `android/CHANGELOG.md`, update checks on start and return, `iqa_ms`; earlier: app moved to `android/` §6, USB upload, light UI).
 When you add, move, retire or repurpose a file, update this map in the same commit.
 
 Markers: **[v9]** = part of the current best pipeline (v9 processing + v10 semantics) · [eval] = evaluation /
@@ -347,7 +347,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 
 | Path | What |
 |---|---|
-| `src/app/` | Routes: `/` login, `/dashboard`, `/projects`, `/projects/new`, `/viewer/[id]`, `/floorplan/[id]`, `/workspace/boiler-room` |
+| `src/app/` | Routes: `/` sign-in (real since 2026-12-03), `/dashboard`, `/projects`, `/projects/new`, `/viewer/[id]`, `/floorplan/[id]`, `/workspace/boiler-room` |
 | `src/app/api/scans/route.ts`, `src/app/api/scans/[folder]/plan/route.ts` | Lists every bundle in `public/scans/` as a project (JSON) and serves each run's `layout/plan.png` as its thumbnail (D-074) |
 | `src/lib/scanBundles.ts` | Server side: reads the bundles' `scan.json`, `dataset/.scan_numbers.tsv` and the TRAINING.md headings (run ID, date) into project cards |
 | `src/lib/useAllProjects.ts`, `src/lib/mergeProjects.ts` | Client hook: `mockData.ts` projects + the listed bundles (no duplicates; a hand-written card opens the published copy when its folder is not on the server, and that copy's id stays an alias of the card); on the deployed site only openable scans, no demo cards (D-103); also returns `demos` (from `/api/local`), which `/dashboard` uses to show its demo panels only on a local PC (D-110); used by `/projects`, `/dashboard` and `/viewer/run-<folder>` |
@@ -359,6 +359,13 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `src/components/Viewer3D/Canvas3D.tsx`, `SceneBuilder.ts`, `MeasurementTool.ts` | Mock 3D scene (procedural room) and measuring for mock projects |
 | `src/components/ProjectDetail/ScanLayersPanel.tsx` | Scan Layers panel for real scans |
 | `src/components/ProjectDetail/ViewerChrome.tsx` | Floating controls of the full-window viewer (D10): title chip, icon buttons, toolbar, details card, Controls (keys and gestures) panel |
+| `src/proxy.ts` | **The gate** (Next 16 proxy, Node runtime) in front of every page, API route and `public/` file except `/_next/static`: same-origin check for POST etc., rule lookup, session check; 307 to `/?next=`, 401 or 403 (feature/web-auth, 2026-12-03) |
+| `src/lib/auth/` | Web sign-in code, server only except `types.ts`: `policy.ts` (**route rule table**, default deny), `session.ts` (HMAC cookie value), `password.ts` (scrypt), `users.ts` (accounts from `AUTH_USERS`), `csrf.ts`, `redirect.ts` (`?next=` check), `rateLimit.ts`, `server.ts` (environment, cookie, revocation), `types.ts`. Unit tests import these files directly (Node strips the types) |
+| `src/app/api/auth/login/route.ts`, `logout/route.ts`, `session/route.ts` | Sign in (rate-limited, JSON + same origin), sign out (clears the cookie, revokes the session), who am I |
+| `src/lib/useSession.ts`, `src/components/UserBadge.tsx` | Client: the signed-in account (from `/api/auth/session`), Sign out; shown in `Navbar`, `DashboardHome/TopBar`, `Sidebar` |
+| `scripts/hash-password.mjs` | Makes `AUTH_SESSION_SECRET` (`--secret`) and `AUTH_USERS` entries (`--entry <e-mail> <admin or viewer>`; asks for the password, never on the command line); Node 22.6+ |
+| `.env.example` | Template for `.env.local`: `AUTH_SESSION_SECRET`, `AUTH_USERS` and the optional `AUTH_*` / `SCANS_BASE_URL` settings (placeholders only) |
+| `tests/auth.test.mjs`, `tests/auth_attack.mjs` | `node --test tests/auth.test.mjs` (24 unit tests, no server needed); `auth_attack.mjs` = scripted attack pass against a running server (usage in its header), not in CI |
 | `next.config.ts` | Security headers for every page: Content-Security-Policy, no framing, nosniff, referrer and permissions policy (docs/SECURITY.md W1 – W3) |
 | `src/components/...` | Dashboard, projects, floor plan, notifications, modals (mostly mock data) |
 | `src/lib/mockData.ts` | Mock projects and the hand-written real ones (`newroom-scan`, `scan-008`); other processed scans are listed automatically (`scanBundles.ts`) |
