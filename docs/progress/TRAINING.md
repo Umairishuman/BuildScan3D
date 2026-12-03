@@ -6032,6 +6032,14 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
     `G:/Software/FYPDataset/dataset$s` (a quoting mistake by the coordinator), so the folders were empty. Fix 04:09: Windows junctions to
     `G:\Software\FYPDataset\dataset\<scan>` (`toolpaths.link_dir`; a first `ln -s` in Git Bash copied the folders instead, 5.6 GB, removed at once,
     originals on G: untouched). Requeued as R-226b - R-229b after R-222b.
+  - R-226b (scan #7, construction site, phone INFINIX X6833B; the earlier scans are realme): SfM 199.2 min (CPU global positioning and bundle adjustment,
+    COLMAP's Ceres has no CUDA; 771k tracks from 11 M observations) placed 1022 of 1023 keyframes, but camera_check confirmed only 41 (tilt median 8.6 deg,
+    p90 13.7; gyro 15 s median 13.3 deg). The SIFT retry (127.4 min) gave the same picture: 35 confirmed, tilt median 7.9 deg. Two independent SfM solutions
+    agree with each other, so camera_check may be wrong for this phone (not checked yet: IMU / gravity axes or the time offset of the Infinix recording).
+  - **Pipeline bug found (not fixed tonight):** run_v8.py sets the route to "sensor path" when camera_check confirms < 80 % of the placed frames, but after
+    the retry it takes the retry's analysis (`an = new`), whose route says "normal SfM" again; the confirmation test is not repeated on the retry. So an
+    unconfirmed SfM goes on as normal SfM (here: no sensor route, no vi_path). Not changed during the queue: the fix would send scans #8, #6, #5 to the
+    sensor route, which is worse if camera_check is what is wrong on the Infinix. For Tayyab.
 - **R-230 (lecture hall) result:** 2026-12-03 03:49:06 → 05:07:17 (78.2 min; `stages.tsv`: run_v8 select → ply 59.8 min = select 1.4, SfM 8.3, densify 2.0,
   prior 1.9, init 12.6, train 31.6, ply 0.8; layout 0.6, sem2d 12.4, sem3d / verify / sem3d2 0.4, mesh 0.8, meshlabels 2.5, web 0.1, webc 0.6). Exit 0, no stage failed.
   - Route normal SfM, 96 % of keyframes placed; densify on 13 weak / featureless windows of 36; camera refinement off (D-130).
