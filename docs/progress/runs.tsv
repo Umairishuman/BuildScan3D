@@ -214,4 +214,4 @@ R-232	newRoomAttemptSadness	planes_nopgsr	2026-12-03	Tayyab (agent)	RTX 3070 PC	
 R-233	roomAttemptSadness2	bed_nopgsr	2026-12-03	Tayyab (agent)	RTX 3070 PC	done	dataset/mess_r225/gs_bed_nopgsr	2026-12-03 02:26	2026-12-03 02:59	32.9																							TRAINING	training + eval; raw 23.28 / aligned 23.39
 R-234	newRoomAttemptSadness	mesh	2026-12-03	Tayyab (agent)	RTX 3070 PC	done	dataset/mess_r225/mesh_r234	2026-12-03 03:47	2026-12-03 03:49	1.6															1.6								TRAINING	first try 02:59 failed (script missing); 3 meshes; flatness scored on CPU 04:20
 R-235	scan_008_7b486c855ed6	bench	2026-12-03	Tayyab (agent)	RTX 3070 PC	not run																											TRAINING	queued, waits for bench_go.flag
-R-236	scan_014_f00644930565	q3	2026-12-04	Tayyab (agent)	RTX 3070 PC	running		2026-12-04 01:08																									TRAINING	new upload, newest pipeline
+R-236	scan_014_f00644930565	q3	2026-12-04	Tayyab (agent)	RTX 3070 PC	done		2026-12-04 01:04	2026-12-04 04:11	187.0			2.9	109.3	0.0	1.9	17.7	29.9	0.9	2.5	13.7	0.2	0.2	0.2	0.8	4.2	0.1	0.0					TRAINING	new upload, newest pipeline; 87.7 min paused in SfM; scale doubtful, layout open
