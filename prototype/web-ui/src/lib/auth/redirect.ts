@@ -20,9 +20,11 @@ export function safeNext(next: unknown, fallback: string = DEFAULT_AFTER_LOGIN):
   let path: string;
   try {
     path = decodeURIComponent(url.pathname).toLowerCase();
+    // an encoded control character (%0d%0a ...) is refused too: nothing legitimate sends one
+    if (/[\u0000-\u001f\u007f\\]/.test(decodeURIComponent(url.pathname + url.search))) return fallback;
   } catch {
     return fallback;
   }
-  if (path === "/" || path.startsWith("/api/") || path.startsWith("/_next")) return fallback;
+  if (path.startsWith("//") || path === "/" || path.startsWith("/api/") || path.startsWith("/_next")) return fallback;
   return url.pathname + url.search;
 }

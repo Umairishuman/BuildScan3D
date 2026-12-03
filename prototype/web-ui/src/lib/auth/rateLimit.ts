@@ -5,11 +5,15 @@
 export class FailureLimiter {
   private hits = new Map<string, number[]>();
 
-  constructor(
-    private readonly max: number,
-    private readonly windowMs: number,
-    private readonly maxKeys = 5000,
-  ) {}
+  private readonly max: number;
+  private readonly windowMs: number;
+  private readonly maxKeys: number;
+
+  constructor(max: number, windowMs: number, maxKeys = 5000) {
+    this.max = max;
+    this.windowMs = windowMs;
+    this.maxKeys = maxKeys;
+  }
 
   private recent(key: string, now: number): number[] {
     const list = (this.hits.get(key) ?? []).filter((t) => now - t < this.windowMs);
