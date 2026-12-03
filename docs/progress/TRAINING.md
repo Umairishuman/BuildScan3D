@@ -6103,6 +6103,11 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   - R-228b / R-229b now run `dataset/q3_room_nr.sh` (same as q3_room.sh without `--weak_sift`: no second SfM). Tayyab also asked for the Windows GPU
     (CUDA + cuDSS Ceres) COLMAP, the same build as Linux `bs-colmap2` (R-061): being built by an agent under `tools/colmap2-build/` (not used by the
     queue until it is built and tested). The feature cap (4096) is not applied (Tayyab: only if it does not hurt quality; not measured).
+  - 2026-12-03 23:17, R-227b, sensor stage: `vi_path.py` built all 1012 cameras (points 749,588, error 0.34 px, rounds converged, path rotation vs gyro
+    0.01 deg at the start) and then failed its own final check: "Fail: camera_check: only 37 of 1012 frames confirmed by gravity and gyro". run_v8 fell
+    back to `sensor_path.py` (warning in run_warnings). A camera path whose rotations come from the gyroscope cannot disagree with the gyroscope by 8 deg:
+    strong evidence that camera_check.py, not the SfM, is wrong on the Infinix recordings (axis or time convention of its IMU, or its ARCore
+    intrinsics fx 1377 / fy 1597 against SfM's 1428 / 1438). Not investigated tonight; for Tayyab.
 - **R-230 (lecture hall) result:** 2026-12-03 03:49:06 → 05:07:17 (78.2 min; `stages.tsv`: run_v8 select → ply 59.8 min = select 1.4, SfM 8.3, densify 2.0,
   prior 1.9, init 12.6, train 31.6, ply 0.8; layout 0.6, sem2d 12.4, sem3d / verify / sem3d2 0.4, mesh 0.8, meshlabels 2.5, web 0.1, webc 0.6). Exit 0, no stage failed.
   - Route normal SfM, 96 % of keyframes placed; densify on 13 weak / featureless windows of 36; camera refinement off (D-130).
