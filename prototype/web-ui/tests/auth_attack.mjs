@@ -1,7 +1,7 @@
 // Scripted attack pass against a RUNNING web UI (docs/SECURITY.md §8). Not part of CI.
 //
 //   ATTACK_BASE=http://127.0.0.1:4173 ATTACK_SECRET=<AUTH_SESSION_SECRET of that server> \
-//   ATTACK_ADMIN=admin@test.local:Admin-test-pass-001 ATTACK_VIEWER=viewer@test.local:Viewer-test-pass-002 \
+//   ATTACK_ADMIN=admin@test.local:<password> ATTACK_VIEWER=viewer@test.local:<password> \
 //   ATTACK_VICTIM=victim@test.local:<password> [ATTACK_PROD=1] [ATTACK_TRUSTED_PROXY=1 ATTACK_BRUTE=1] node tests/auth_attack.mjs
 //
 // ATTACK_SECRET lets the script sign tokens the server should still refuse (expired, unknown account, old epoch).
