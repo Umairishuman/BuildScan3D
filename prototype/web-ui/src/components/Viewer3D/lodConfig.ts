@@ -17,6 +17,8 @@
  *   &lodMin=1000000             ?lod=auto uses LoD only on scans with at least this many splats (it costs load time)
  *   &lodRes=off                 ?lod=auto also lowers the render resolution when the splat detail is at its minimum (default on)
  *   &lodWindowMs=600            ?lod=auto decides after this many ms of moving frames even if fewer than 12 came (default 600; 0 = count frames only)
+ *   &lodPick=drawn              measuring clicks pick from the splats that are drawn (default full: from the full-detail splats Spark
+ *                               is told to keep, so distances equal LoD off, R-203; drawn = the older behaviour, saves that memory)
  *   &stats=1                    small readout of frame time and splats drawn (also window.__bsStats())
  */
 export type LodMode = "off" | "on" | "quality" | "auto";
@@ -36,6 +38,8 @@ export interface LodConfig {
   res: boolean;
   /** ?lod=auto: a decision window also closes after this many ms of moving frames; undefined = the controller's default, 0 = frames only. */
   windowMs?: number;
+  /** Measuring clicks: raycast the full-detail splats kept next to the LoD tree ("full", default) or the drawn ones ("drawn"). */
+  pick: "full" | "drawn";
   stats: boolean;
 }
 
@@ -62,6 +66,7 @@ export function parseLodConfig(search: string): LodConfig {
     minSplats: num(q.get("lodMin"), 0, 1e9) ?? 1_000_000,
     res: q.get("lodRes") !== "off",
     windowMs: num(q.get("lodWindowMs"), 0, 5000),
+    pick: q.get("lodPick") === "drawn" ? "drawn" : "full",
     stats: q.get("stats") === "1",
   };
 }
@@ -82,3 +87,10 @@ export function rendererLodOptions(c: LodConfig): Record<string, unknown> {
 
 /** Value of `SplatMesh({ lod })`. */
 export const meshLod = (c: LodConfig): boolean | "quality" => (c.mode === "quality" ? "quality" : c.mode !== "off");
+
+/**
+ * Options for `new SplatMesh(...)` of a scan that uses LoD. `nonLod: true` makes Spark keep the full-detail splats beside the
+ * tree (16 bytes per splat of memory, about 40 MB for 2.5 M): fullDetailPick.ts raycasts those on a measuring click.
+ */
+export const meshLodOptions = (c: LodConfig): { lod: boolean | "quality"; nonLod?: boolean } =>
+  c.pick === "full" ? { lod: meshLod(c), nonLod: true } : { lod: meshLod(c) };

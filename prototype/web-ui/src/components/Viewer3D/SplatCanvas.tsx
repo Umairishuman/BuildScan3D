@@ -13,7 +13,8 @@ import * as THREE from "three";
 import { MeasurementManager, MeasurementRecord } from "./MeasurementTool";
 import type { Canvas3DHandle, InteractionMode, ViewMode } from "./Canvas3D";
 import { FIXTURE_COLORS, ScanInfo } from "./scanTypes";
-import { meshLod, parseLodConfig, rendererLodOptions } from "./lodConfig";
+import { meshLodOptions, parseLodConfig, rendererLodOptions } from "./lodConfig";
+import { withFullDetail } from "./fullDetailPick";
 import { BudgetController } from "./adaptiveBudget";
 
 /**
@@ -306,7 +307,7 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
           if (disposed) return;
           // Level of detail is opt-in (?lod=on, see lodConfig.ts) until its effect is measured; without it nothing changes.
           const lodCfg = parseLodConfig(window.location.search);
-          const lodMeshOpts = lodCfg.mode === "off" ? {} : { lod: meshLod(lodCfg) };
+          const lodMeshOpts = lodCfg.mode === "off" ? {} : meshLodOptions(lodCfg);
           // LoD costs load time (Spark builds the tree in the browser, R-166): auto uses it only on scans big enough to need it.
           let lodActive = lodCfg.mode !== "off" && lodCfg.mode !== "auto";
           // ?lod=auto: the level of detail follows the frame times of moving frames (adaptiveBudget.ts); phones start lower.
@@ -382,14 +383,17 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             const r = container.getBoundingClientRect();
             ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
           };
-          const hitPoint = (): THREE.Vector3 | null => {
+          // `full`: a measuring click picks from the full-detail splats under LoD (fullDetailPick.ts, R-203), so the distance equals
+          // LoD off; hover stays on the drawn splats (the full raycast takes 150 - 290 ms on the main thread, too slow to run at rest)
+          const hitPoint = (full = false): THREE.Vector3 | null => {
             raycaster.setFromCamera(ndc, camera);
             const surface = surfaceRef.current;
             const targets = surface?.visible ? [surface] : pickTargets.filter((o) => o.visible);
-            const hits = raycaster.intersectObjects(targets, true);
+            const hits = full ? withFullDetail(targets, () => raycaster.intersectObjects(targets, true)) : raycaster.intersectObjects(targets, true);
             return hits.length > 0 ? hits[0].point : null;
           };
 
+          const pickMs: number[] = [];   // duration of each measuring click's raycast, for ?stats=1 (window.__bsPickMs)
           // Click (not drag) while measuring -> measurement point on the splat surface;
           // otherwise a click on a fixture marker selects that fixture (its size card in the Scan Layers panel).
           let down = { x: 0, y: 0 };
@@ -406,7 +410,9 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
               if (hit) onFixtureClickRef.current(hit.object.userData.fixtureId as string);
               return;
             }
-            const p = hitPoint();
+            const t0 = performance.now();
+            const p = hitPoint(true);
+            pickMs.push(performance.now() - t0);
             if (p) {
               const done = measurement.handlePointClick(p);
               onMeasurementsChangeRef.current([...measurement.measurements]);
@@ -518,6 +524,10 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
             };
             (window as unknown as { __bsStats?: () => unknown; __bsFrames?: number[] }).__bsStats = snapshot;
             (window as unknown as { __bsFrames?: number[] }).__bsFrames = frames;
+            // measuring checks (scripts/viewer_lod_measure.mjs): exact distances (m) of the finished measurements, ms per click raycast
+            const wm = window as unknown as { __bsDistances?: () => number[]; __bsPickMs?: () => number[] };
+            wm.__bsDistances = () => measurement.measurements.map((m) => m.distanceMeters);
+            wm.__bsPickMs = () => pickMs.slice();
             // fixed camera poses for image comparisons (scripts/viewer_lod_quality.mjs)
             const w = window as unknown as { __bsView?: unknown; __bsPose?: unknown };
             w.__bsView = (a: number[], b: number[]) => {
@@ -538,6 +548,8 @@ export const SplatCanvas = forwardRef<Canvas3DHandle, SplatCanvasProps>(
               box.remove();
               delete (window as unknown as { __bsStats?: unknown }).__bsStats;
               delete (window as unknown as { __bsFrames?: unknown }).__bsFrames;
+              delete (window as unknown as { __bsDistances?: unknown }).__bsDistances;
+              delete (window as unknown as { __bsPickMs?: unknown }).__bsPickMs;
               delete (window as unknown as { __bsView?: unknown }).__bsView;
               delete (window as unknown as { __bsPose?: unknown }).__bsPose;
             });
