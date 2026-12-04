@@ -92,6 +92,18 @@ This means accomplishing the following:
     \item \textbf{Limitations of GPU memory}: With the RTX 3070 (8\,GB VRAM), the splat count can reach a maximum of roughly 3 million at full resolution. This was dealt with by training on a 24\,GB cloud GPU based on the RTX 4090 through RunPod and optimizing memory utilization (images in pinned CPU RAM).
 \end{enumerate}
 
+\section{Methods Used in the Pipeline}
+\label{sec:methodsused}
+Each method below is used in the pipeline or was tested in it, and each has an entry in Form~13 (Appendix~\ref{app:form13}). The project did not invent any of them; its own work is the way they are combined, the checks around them and the evaluation.
+\begin{itemize}
+    \item \textbf{Camera poses.} Structure-from-Motion with COLMAP~\cite{schoenberger2016sfm} and its global mapper, GLOMAP~\cite{glomap}, on SIFT features~\cite{lowe2004sift}; the alignment of the result to ARCore's metric frame is a Sim3 fit~\cite{umeyama1991sim3}. ALIKED~\cite{aliked} and LightGlue~\cite{lightglue} were tested as learned features for plain walls (off by default). The visual-inertial adjustment for featureless walls follows the idea of VINS-Mono~\cite{vinsmono}; we use the name ``VINS-style'' only for the structure of the estimator, not for the code.
+    \item \textbf{Training.} 3D Gaussian Splatting~\cite{kerbl3dgs} in nerfstudio~\cite{nerfstudio} with the gsplat rasteriser~\cite{gsplat}, the DashGaussian schedule~\cite{dashgaussian}, flat Gaussians in the style of PGSR~\cite{pgsr}; Mip-Splatting~\cite{mipsplatting} was a reference for anti-aliasing. NeRF~\cite{mildenhall2020nerf} is the earlier representation they replace.
+    \item \textbf{Depth priors.} Metric3D~v2~\cite{metric3dv2} in the best older model and Depth Anything~3~\cite{depthanything3} in the automatic recipe; VGGT~\cite{vggt} was run once as a test.
+    \item \textbf{Labels.} Grounding DINO~\cite{groundingdino} and SAM~\cite{sam} for 2D masks, CLIP~\cite{clip} to check crops.
+    \item \textbf{Mesh.} TSDF fusion of rendered depth~\cite{curless1996tsdf}.
+    \item \textbf{Delivery.} The \texttt{.sog} format~\cite{sog} written with PlayCanvas \texttt{splat-transform}, and the Niantic \texttt{.spz} format through Spark; the server uses FastAPI~\cite{fastapi}; the phone uses ARCore~\cite{arcore}.
+\end{itemize}
+
 \section{Research Findings and Design Decisions}
 The main research conclusions that guided our development:
 

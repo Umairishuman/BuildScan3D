@@ -1,7 +1,5 @@
 \chapter{Remaining FYP Plan}
 \label{ch:plan}
-% DRAFT 2026-11-30 (Tayyab's agent), replaces the mid report's plan, most of which is built. TODO(team): confirm
-% scope, owners and weeks; the order is a proposal, not a team decision. The mid version is in git and docs/report/mid-eval.
 
 \section{Remaining Scope}
 The mid report planned the structural layer, the mesh, the web viewer with measurement and a faster pipeline for FYP-2.
@@ -12,16 +10,45 @@ targets that are not met, processing time first.
 \section{Remaining Modules and Features}
 \begin{enumerate}
     \item \textbf{Phone to viewer}: the upload server runs the automatic pipeline and the result opens in the viewer.
-    \item \textbf{Processing time}: 72 to 106 minutes on an RTX~3070 against NFR3 (15 minutes for a 60-second video on an
+    \item \textbf{Processing time}: 72 to 112 minutes on an RTX~3070 (99.4 to 148.2 on the RTX~4000 Ada for a longer video) against NFR3 (15 minutes for a 60-second video on an
           RTX~4090). The largest stages are training, SfM and the initialisation.
     \item \textbf{Semantics on new rooms}: precision and recall on rooms the rules were not tuned on, and a replacement
           for CLIP, whose model card excludes deployed use.
     \item \textbf{Room layout}: height where no floor is reconstructed (scan\_009), slanted wall pieces near corners.
-    \item \textbf{Metric scale}: the main room is 1.2 to 2.2\,\% short since the v9 recipe; find the cause.
+    \item \textbf{Metric scale}: R-194 found the cause (the layout's walls sit 1 to 10\,cm inside the real ones; the scale itself repeats to 0.09\,\%). The remaining work is to turn the wall refinement of R-195 (an experiment on one taped room) into a pipeline stage, and to check it on at least five rooms.
     \item \textbf{Capture}: 30\,FPS (NFR1; 28.9 measured), quality-check time on a phone (NFR2), a first-run walkthrough.
     \item \textbf{Viewer}: frame rate on a mid-range phone (NFR5), measurement undo and labels.
     \item \textbf{Security}: the upload token required instead of optional, limits on unpacked archives, encrypted transport.
 \end{enumerate}
+
+\section{Baselines and Comparisons}
+\label{sec:baselines}
+FYP-2 compares each new part with a named baseline, using the method that was used in FYP-1 for the same question.
+\begin{enumerate}
+    \item \textbf{Cameras:} COLMAP on the images alone against ARCore-guided matching (method of R-142), now with the absolute trajectory error against a reference path.
+    \item \textbf{Recipe:} the hand-set v9 recipe against \texttt{-{}-auto}, on the same held-out frames (method of R-136).
+    \item \textbf{Web files:} \texttt{.spz} against \texttt{.sog} (R-182), extended to a phone.
+    \item \textbf{Viewer:} level of detail off against \texttt{auto} on a phone (method of R-166).
+    \item \textbf{Commercial app:} a phone scanning app such as Polycam or Scaniverse on the same room with the same tape lengths. This is a proposal: the team decides whether to add it.
+\end{enumerate}
+Metrics with their targets: NFR1 to NFR6 as in Table~\ref{tab:nfr}; fixture precision and recall per room; tape error per room on at least five rooms; and task completion of at least 90\,\% in the user acceptance test (\texttt{UAT\_SHEET.md}). Raw and aligned PSNR are always reported together.
+
+\section{Work Waiting on Branches}
+\label{sec:branches}
+These pieces are built but are not in \texttt{master}; each needs its owner's decision and the test named here before it is merged (D-126).
+\begin{center}\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule Branch & Owner & Holds & Test needed before merging \\ \midrule
+\texttt{feature/web-auth} & Zaid & Web sign-in (hashed passwords, session cookie) & Attack tests (TC-38) on the branch; a check with users \\
+\texttt{feature/lod-measure} & Zaid & Exact measuring under level of detail (R-203) & Phone test; the decision on D-129 \\
+\texttt{feature/app-pathfinding} & Umair & Capture guidance and the upload token field in the app (75 JUnit tests) & Use on a phone while recording; thresholds are initial values \\
+\texttt{feature/robust-capture} & Tayyab & Training without camera refinement when SfM placed the recording (D-130) and later robustness changes & Re-run on the main room; OD-23 \\
+\texttt{exp/r159-layout-lshape} & Umair & Layout: a weak, broken line of patches is no wall (R-159) & Confirm on the L-shaped room \\
+\texttt{docs/poster} & Zaid & Poster versions v1 to v8 & None (the final poster is in \texttt{master}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The open decisions that the plan depends on are listed in Appendix~\ref{app:decisions} (OD-2, OD-5, OD-6, OD-11, OD-15, OD-16, OD-17, OD-23 among them).
 
 \section{Remaining Iterations}
 \begin{itemize}
