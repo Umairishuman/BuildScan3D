@@ -2,7 +2,7 @@
 \label{ch:testing}
 
 \section{Testing Strategy}
-Our approach to testing involves utilizing automated unit/integration tests alongside manual validation of the system on real-life indoor scans. This is justified based on the fact that unit tests manage to test only algorithm correctness (coordinate transformations, file processing, API agreements), while complete validation on actual data checks for reconstruction quality and metrics accuracy, which cannot be tested through unit tests.
+We test in two ways. Automated tests check the parts that can be checked without a GPU or a phone: coordinate transforms, file handling, the server's answers, the checks and the rules of the layout. They cannot tell whether a reconstruction looks right or whether a length is correct, so every pipeline change is also run on real recordings and scored on held-out frames and against a tape measure.
 
 \begin{itemize}
     \item \textbf{Unit testing}: Python pipeline modules are verified through pytest using synthetic capture folders with no hardware like GPUs and smartphones. The test runs automatically via GitHub Actions CI whenever there are pushes to branches other than master and when making pull requests or through the CD pipeline.
@@ -41,9 +41,9 @@ Acceptance & Quality and metric accuracy & Held-out frames; tape measure & Manua
 
 \section{Test Cases}
 
-The pytest suite found in \texttt{tests/} includes 23 test files along with a shared \texttt{conftest.py} responsible for generating the synthetic ARCore capture folders (without GPU, network, or device). The tests in this suite check only the Python part of the implementation. 
+The pytest suite found in \texttt{tests/} includes 33 test files along with a shared \texttt{conftest.py} responsible for generating the synthetic ARCore capture folders (without GPU, network, or device). The tests in this suite check only the Python part of the implementation. 
 
-\paragraph{Where ``Pass (CI)'' comes from.} On 1~December~2026 the suite of the merged code (commit \texttt{721a133}) passed in GitHub Actions on Python 3.10, 3.11 and 3.12, with the lint, web, workflow and hygiene jobs; the delivery run on \texttt{master} also built the Android debug app. The suite has 419 tests, 147 of them one compile test per Python file. Run locally on Windows (with plyfile installed), 414 pass, one is skipped and four fail for reasons of that system: three use a Unix script as a fake COLMAP, one needs the right to create symbolic links.
+\paragraph{Where ``Pass (CI)'' comes from.} The numbers in the table are test functions (\texttt{def test\_}); a parametrised function gives more cases, shown in brackets for the three files where the draft counted them. The total is the CI total. On 2~December~2026 the suite on \texttt{master} (GitHub Actions run 46934557526) gave \textbf{621 passed and 1 skipped}, with a coverage of 60.81\,\% (the gate is 35\,\%), on Python 3.10, 3.11 and 3.12, together with the lint, web, workflow and hygiene jobs. The viewer's level-of-detail controller has 9 tests that run with \texttt{node -{}-test} (\texttt{prototype/web-ui/tests/adaptiveBudget.test.mjs}). The 75 Java unit tests of the guidance app exist only on \texttt{feature/app-pathfinding} (CI run 46450222552); the released app has none. A local run on Windows earlier failed four tests for reasons of that system (three use a Unix script as a fake COLMAP, one needs the right to create symbolic links); this is an open item, and \texttt{test\_sfm\_gpu\_fallback} is among them.
 
 \paragraph{Faults found by tests and checks since the mid evaluation.} Three faults in the server found by re-running the suite at the mid evaluation were fixed. Since then: the served web bundle contained a temporary file after a failed compression and the encoder did not start on Windows (R-185); a killed run ended with status 0 (R-181); a check called ``closed room'' passed on wrong plans (R-180, R-158); and the viewer's library drew SOG~v3 wrongly (R-155).
 
@@ -68,10 +68,10 @@ Table~\ref{tab:testfiles} shows what each pytest file tests, and Table~\ref{tab:
 \texttt{test\_\allowbreak{}relocalize\_\allowbreak{}and\_\allowbreak{}sfm.py} & 6 & Rigid segment correction (\texttt{relocalize.py}) and the Umeyama Sim3 fit used by \texttt{sfm\_colmap.py}: recovers a known scale/rotation/translation and returns a proper rotation. \\
 \texttt{test\_\allowbreak{}process\_\allowbreak{}dataset.py} & 3 & PLY export and \texttt{transforms.json} generation from a synthetic capture. \\
 \texttt{test\_\allowbreak{}server\_\allowbreak{}api.py} & 22 & FastAPI endpoints with the job starters replaced: health, config, upload, status, jobs, download. \\
-\texttt{test\_\allowbreak{}server\_\allowbreak{}pipeline.py} & 43 & Older six steps; the v9 command, recipes, tags, GPU waiting, stage lines, results and publishing; stage names equal to \texttt{run\_full.sh}. \\
+\texttt{test\_\allowbreak{}server\_\allowbreak{}pipeline.py} & 30 (43) & Older six steps; the v9 command, recipes, tags, GPU waiting, stage lines, results and publishing; stage names equal to \texttt{run\_full.sh}. \\
 \texttt{test\_\allowbreak{}server\_\allowbreak{}security.py} & 18 & Upload token, \texttt{/config} only from the PC, dataset names, upload size limit. \\
 \texttt{test\_\allowbreak{}runpod\_\allowbreak{}client.py} & 14 & RunPod client with network and subprocesses faked. \\
-\texttt{test\_\allowbreak{}apk\_\allowbreak{}checks.py} & 26 & APK and manifest checker used by CI/CD. Packaging, not app logic. \\
+\texttt{test\_\allowbreak{}apk\_\allowbreak{}checks.py} & 22 (26) & APK and manifest checker used by CI/CD. Packaging, not app logic. \\
 \texttt{test\_\allowbreak{}changelog.py} & 6 & The app's changelog and release notes. \\
 \texttt{test\_\allowbreak{}scan\_\allowbreak{}numbers.py} & 7 & Numbering of recordings. \\
 \texttt{test\_\allowbreak{}run\_\allowbreak{}times.py} & 12 & The run table against the files of each run. \\
@@ -82,7 +82,17 @@ Table~\ref{tab:testfiles} shows what each pytest file tests, and Table~\ref{tab:
 \texttt{test\_\allowbreak{}tape\_\allowbreak{}check.py} & 6 & Comparison with the tape. \\
 \texttt{test\_\allowbreak{}rs\_\allowbreak{}rectify.py} & 3 & Rolling-shutter rectification (experiment). \\
 \texttt{test\_\allowbreak{}splat\_\allowbreak{}compress\_\allowbreak{}v3.py} & 39 & Compression engine on synthetic splats. \\
-\texttt{test\_\allowbreak{}sources\_\allowbreak{}compile.py} & 147 & Every Python file in the repository compiles. \\
+\texttt{test\_\allowbreak{}sources\_\allowbreak{}compile.py} & 1 (147) & Every Python file in the repository compiles. \\
+\texttt{test\_\allowbreak{}camera\_\allowbreak{}check.py} & 7 & Camera rotations checked against gravity and the gyroscope. \\
+\texttt{test\_\allowbreak{}capture\_\allowbreak{}gate.py} & 22 & Capture gate on damaged recordings: what stops a run and what only warns (D-128). \\
+\texttt{test\_\allowbreak{}frame\_\allowbreak{}times.py} & 5 & Frame timing of the recording. \\
+\texttt{test\_\allowbreak{}layout\_\allowbreak{}clean.py} & 13 & Removal of short wall remnants at corners (experiment). \\
+\texttt{test\_\allowbreak{}plane\_\allowbreak{}consistency.py} & 14 & Plane consistency loss (experiment, off by default). \\
+\texttt{test\_\allowbreak{}relight.py} & 6 & Simulated lighting changes. \\
+\texttt{test\_\allowbreak{}robust\_\allowbreak{}run.py} & 59 & \texttt{run\_full.sh} with stages that fail on purpose: the run goes on, the exit code and the success line are right. \\
+\texttt{test\_\allowbreak{}scale\_\allowbreak{}check\_\allowbreak{}metric.py} & 18 & Scale verdict (ok, doubtful, unknown) from the run's own files. \\
+\texttt{test\_\allowbreak{}vi\_\allowbreak{}path.py} & 13 & Visual-inertial camera path (experiment). \\
+\texttt{test\_\allowbreak{}wall\_\allowbreak{}refine.py} & 28 & Wall refinement from SfM points (experiment, not in the default run). \\
 \bottomrule
 \end{longtable}
 }
@@ -128,8 +138,14 @@ TC-27 & Viewer: load, two-click measurement, Escape in two steps, layers & Scrip
 TC-28 & Compression: size and render difference; same distance in both formats & R-182: 18--28\,\% smaller than \texttt{.spz}; 2.01\,m measured in both & System & Pass \\
 TC-29 & Publishing. Expected: refused above the cap & \texttt{test\_\allowbreak{}publish\_\allowbreak{}scan} & Unit & Pass (CI) \\
 TC-30 & GPU out of memory in mapping. Expected: repeated on the CPU & \texttt{test\_\allowbreak{}sfm\_\allowbreak{}gpu\_\allowbreak{}fallback}; run R-116 & Unit, System & Pass (CI) \\
-TC-31 & Phone to viewer: record, upload, process, publish, open & Checklist for 2~December~2026 & System & Not yet executed \\
+TC-31 & Phone to viewer: record, upload, process, publish, open & Checklist for 2~December~2026; no result recorded in the repository & System & Not yet executed [TEAM: Umair to say whether the phone test of 2~December~2026 took place and what it showed] \\
 TC-32 & User test with people outside the team & \texttt{UAT\_SHEET.md} & Accept. & Not yet executed \\
+TC-33 & Capture gate on damaged recordings. Expected: unusable ones stop with a reason, others only warn & \texttt{test\_capture\_gate} (D-128) & Unit & Pass (CI) \\
+TC-34 & Robust run: stages that fail on purpose. Expected: the run goes on after the model exists, and the exit code is right & \texttt{test\_robust\_run} & Unit & Pass (CI) \\
+TC-35 & Scale verdict from the run's files & \texttt{test\_scale\_check\_metric}; R-194 & Unit, System & Pass (CI) \\
+TC-36 & Simulated light. Expected: models score under changed lighting & \texttt{test\_relight} tests the tool; the run R-187 was not carried out & Unit & Tool tested, run not executed \\
+TC-37 & Viewer level of detail. Expected: lower frame time while dragging; measuring still right & \texttt{adaptiveBudget.test.mjs} (9 tests); R-166: median 33.3 $\rightarrow$ 16.7\,ms, measuring off by up to 9\,cm & Unit, System & Pass; the measuring result is why it is opt-in \\
+TC-38 & Web sign-in under attack & \texttt{feature/web-auth} & Unit & Branch only, not merged \\
 \bottomrule
 \end{longtable}
 }
@@ -137,7 +153,7 @@ TC-32 & User test with people outside the team & \texttt{UAT\_SHEET.md} & Accept
 \section{Test Results}
 
 \label{sec:testresults}
-\paragraph{Automated tests (CI):} Green on 1~December~2026 (above). Of the 32 test cases, TC-1 to TC-3 (app on a device), TC-14 (timeout) and TC-31 and TC-32 have not been executed; TC-11, TC-12, TC-24 and TC-25 are partial.
+\paragraph{Automated tests (CI):} Green on 2~December~2026 (above). Of the 38 test cases, TC-1 to TC-3 (app on a device), TC-14 (timeout), TC-31 and TC-32 have not been executed, and TC-36 and TC-38 are not complete; TC-11, TC-12, TC-24 and TC-25 are partial.
 
 \paragraph{App guidance version (not released):} 75 Java unit tests pass in CI and locally with all branches merged (1~December~2026); Android lint reports no error in the code.
 
@@ -255,6 +271,12 @@ D-8 & L-shaped room became a rectangle & Small patches on one line joined to one
 D-9 & Viewer froze while dragging & Ray test on every splat per mouse move & Ray test only when the mouse rests & Fixed \\
 D-10 & \texttt{.sog} drawn with needles & Library does not decode SOG~v3 & SOG~v2 written & Fixed \\
 D-11 & Key of the cloud provider in the repository & \texttt{.env} committed on 18~October & Untracked; key rotated & Fixed \\
+D-12 & Map step of SfM ran out of GPU memory & About 14\,GB needed, 8\,GB free (R-109) & Repeat of the step on the CPU (D-093; R-116 passed) & Fixed \\
+D-13 & Map step killed for lack of RAM (26.1 and 26.4\,GB) & Too many frames; other work on the PC (R-038, R-058) & Smaller window (D-073); quiet PC during SfM & Fixed \\
+D-14 & The web-bundle stage reported success after failing & Exit code lost (R-161) & Fixed; a failed stage keeps the \texttt{.spz} bundle (R-185) & Fixed \\
+D-15 & \texttt{run\_full.sh} exited with 1 after ``all done'' & Cause not written down in the records & Fixed in commit 4beb0a3 & Fixed \\
+D-16 & \texttt{test\_changelog} failed on v0.3.9 & Cause not written down in the records & Fixed & Fixed \\
+D-17 & Tests of the GPU fallback fail on Windows & A Unix script used as a fake COLMAP & Not changed & Open \\
 \bottomrule
 \end{longtable}
 }
@@ -268,6 +290,6 @@ D-11 & Key of the cloud provider in the repository & \texttt{.env} committed on 
     \item \textbf{Labels}: scored on the room they were tuned on only.
     \item \textbf{Time}: target not met; not measured on an RTX~4090.
     \item \textbf{Viewer and compression}: tested on a desktop; not on a phone.
-    \item \textbf{Server}: unit and integration tests only; phone-to-viewer run on 2~December~2026.
-    \item \textbf{CI}: green on Python 3.10, 3.11 and 3.12.
+    \item \textbf{Server}: unit and integration tests only; a phone-to-viewer run is not recorded (TC-31).
+    \item \textbf{CI}: 621 passed and 1 skipped on Python 3.10, 3.11 and 3.12 (run 46934557526).
 \end{itemize}
