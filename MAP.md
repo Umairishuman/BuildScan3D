@@ -433,6 +433,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `envs/linux/` | Linux env files (section 1) |
 | `docker/` | `Dockerfile.gpu` (out of date, STATUS §6) |
 | `docs/report/mid-eval/` | FYP-1 mid evaluation: LaTeX report, fix notes (frozen) |
+| `docs/report/final-eval/BuildScan3D_Final_Report/chapters/chapter_implementation.tex`, `chapter_usermanual.tex`, `appendix_form10.tex`, `appendix_form13.tex`, `appendix_ai_log.tex`, `appendix_problems.tex`, `appendix_evolution.tex`; generated `appendix_runs.tex`, `appendix_decisions.tex` (by `docs/report/final-eval/tools/gen_appendices.py`); charts in `ThesisFigs/charts/` (`tools/make_charts.py`) | New in the final report, 2026-12-04 (D-131) |
 | `docs/report/final-eval/` | FYP-1 final evaluation: LaTeX report draft (`BuildScan3D_Final_Report/`), not frozen until submitted |
 | `UI designs/`, `.vscode/`, `scratch/` | Design images, editor settings, old one-off scripts (section 1) |
 

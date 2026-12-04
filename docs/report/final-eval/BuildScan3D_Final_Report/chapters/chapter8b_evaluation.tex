@@ -89,6 +89,14 @@ together. It also hides cameras that are really misplaced. On the main room the 
 scan\_009 it is large (median 1.2 degrees, 9.8 degrees for the worst tenth, $+4.0$\,dB in R-145). Both scores are therefore given. For v6 the
 score without alignment was not recorded, and frames on which every compared model was below 17\,dB were left out.
 
+Figure~\ref{fig:psnrchart} gives the raw score next to the aligned one for the headline models. The gap between the two is small on the main room and large on the featureless recording, where it shows that the cameras are not placed exactly.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{ThesisFigs/charts/psnr_raw_aligned.pdf}
+\caption{Held-out PSNR, raw and with each held-out camera aligned to its best fit. Main room: R-136 (62 frames) and R-196; featureless recording: R-145 (raw on 63 frames, aligned on 61) and R-199 (56 frames). Different frame sets, so scores of different rooms are not compared.}\label{fig:psnrchart}
+\end{figure}
+
 \section{Featureless Walls}
 \begin{table}[htbp]
 \centering\small

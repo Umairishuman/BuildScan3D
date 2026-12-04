@@ -49,6 +49,12 @@ Scan & Measure & CPU (min) & GPU (min) & Runs \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ThesisFigs/charts/speed_cpu_gpu.pdf}
+\caption{COLMAP on the CPU and on the GPU, lab PC (RTX~4000 Ada), minutes. Values from R-061, R-110, R-059 and R-101, one run per bar.}\label{fig:speedchart}
+\end{figure}
+
 On scan~6 the map step is about twice as fast and the model is as good: layout, fixtures and render score equal R-059's (R-101), and the accuracy stayed inside the spread of repeated CPU runs (R-061, R-113). Variants that put only global positioning or only bundle adjustment on the GPU were also measured (R-105 to R-116); the fastest, bundle adjustment on the CPU, took 27.9\,min for the whole map stage of scan~6 (R-105). The GPU needs 13.6 to 14.8\,GB of memory for global positioning on these scans (R-110). When it does not have enough, \texttt{sfm\_colmap.py} stops after a failure and repeats the map step on the CPU; this was tested on the setup that had failed (R-109 failed, R-116 passed, 75.8\,min in all; D-093, unit tests in \texttt{tests/test\_sfm\_gpu\_fallback.py}). Speed was measured on the lab PC only.
 
 \section{Room Layout, Semantics, Mesh and Floor Plan}
@@ -131,7 +137,6 @@ its reason to \texttt{auto.json}:
 Since 30~November~2026 this is the default for a new recording (D-120). Learned ALIKED features are meant only for
 recordings that normal SfM cannot place (D-121); repeating SfM with them is an option that stays off until the licence
 of the ALIKED weights is settled. The results are in Chapter~\ref{ch:evaluation}.
-% TODO(Umair): the server runs this command for phone uploads (COMPLETION_PLAN 2.3).
 
 \section{Scale and Camera Checks}
 \label{sec:scalechecks}

@@ -1663,3 +1663,15 @@ plan updated (detect path holes; hole-aware loop checks).
   `run_times.py check`: 0 FAIL, 47 WARN, of which 5 are real (R-052, R-071 ×2, R-140, R-110's `work_r110g7_sfm` without a row).
 - Next: Umair answers U1 – U12 and supplies the items in REPORT_PLAN §8. Then the writer session(s) follow §6; STATUS §1 – §6 and §9 need
   updating (stale, X1).
+
+## 2026-12-04 (evening) · Umair (agent, `docs/report-final` from `docs/report-plan`)
+
+- Umair answered U1 - U12 of REPORT_PLAN §2 with "go with all the recommended stuff"; recorded as **D-131** (D-130 is taken on `feature/robust-capture`).
+- Report build: user-level TeX Live in `~/texlive-bs` (scheme-basic plus collections; nothing system-wide; the micromamba env `bs-tex` from the first try is a bare texlive-core and unused). Build: `PATH=~/texlive-bs/tl/bin/x86_64-linux:$PATH`, `pdflatex`, `bibtex`, `pdflatex` twice, in `docs/report/final-eval/BuildScan3D_Final_Report/`. Result **202 pages** (body 105, chapters 1 - 14; the draft had 152). No pipeline run, no COLMAP running.
+- Changed, in `docs/report/final-eval/BuildScan3D_Final_Report/`:
+  - Format F2 - F11, F16: class and `main.tex` (11 pt, handbook margins, 1.5 spacing, Helvetica headings 16 / 14 / 13, page number top right, odd / even headers, plainnat). `sectsty` removed (it overrode the heading format).
+  - New: `tools/gen_appendices.py` (runs 190 rows, decisions 117 rows plus open decisions), `tools/make_charts.py`, chapters `chapter_implementation.tex`, `chapter_usermanual.tex`, appendices `appendix_form10`, `appendix_form13`, `appendix_ai_log`, `appendix_problems`, `appendix_evolution`, charts in `ThesisFigs/charts/`.
+  - Updated: abstract (125 words), executive summary, ch. 1 (business opportunity, stakeholder table), ch. 2 (methods and 15 new references), ch. 3, 4, 5, 7, 8, 9 (evaluation), 11, 12, conclusion, abbreviations, meetings appendix.
+- Problems: four numbers or wordings in the plan / records needed care: R-136 aligned PSNR is 25.33 (62 frames; the index row says 25.35 on 49 frames); the draft's meeting dates 14 / 19 October were removed (X2, U6 unanswered); "Nsight, Postman, Android Studio" were removed (no evidence, U-item 10).
+- Open placeholders `[TEAM: ...]` (the final check refuses them): meetings (U6), phone test of 2026-12-02 (TC-31), Form 13 / AI statement confirmation by Zaid and Tayyab, tools confirmation, mid-feedback e-mail screenshot (U5), signatures.
+- Next: Umair supplies those items; screenshots S5 - S17 and phone P1 - P9; refresh App. B, C, G (traceability), I; final build on the 3070 PC or here, copy to `docs/final-submission/`. Page count 202 is above the 160 - 170 of U2 (a): cut order in plan §6.4.

@@ -47,7 +47,7 @@ The pytest suite found in \texttt{tests/} includes 33 test files along with a sh
 
 \paragraph{Faults found by tests and checks since the mid evaluation.} Three faults in the server found by re-running the suite at the mid evaluation were fixed. Since then: the served web bundle contained a temporary file after a failed compression and the encoder did not start on Windows (R-185); a killed run ended with status 0 (R-181); a check called ``closed room'' passed on wrong plans (R-180, R-158); and the viewer's library drew SOG~v3 wrongly (R-155).
 
-Table~\ref{tab:testfiles} shows what each pytest file tests, and Table~\ref{tab:testcases} describes every test case with its expected result, evidence and status.
+Appendix~\ref{app:testcases} gives every case in detail. Table~\ref{tab:testfiles} shows what each pytest file tests, and Table~\ref{tab:testcases} describes every test case with its expected result, evidence and status.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{longtable}{p{0.27\textwidth}p{0.06\textwidth}p{0.61\textwidth}}

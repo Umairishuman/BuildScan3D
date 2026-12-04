@@ -2,21 +2,9 @@
 
 \section{Supervisor Meetings}
 
-The team held \textbf{two} meetings with the supervisor, Mr.~Furqan Nasir, in the run-up to the mid-evaluation: a progress review on 14~October~2026 and the mid-evaluation meeting itself on 19~October~2026. No formal minutes were taken, so the agendas below are recorded from memory, and no decision in this report is presented as having been approved by the supervisor. The dated record of the work itself is the progress log in Section~\ref{sec:progresslog} and the commit history (Chapter~\ref{ch:evidence}).
+The mid report states that the team held \textbf{two} meetings with the supervisor, Mr.~Furqan Nasir, before the mid evaluation, that no formal minutes were taken and that no dates were recorded. The earlier draft of this report gave the dates 14 and 19~October~2026; the project records do not contain them, so they are not repeated here. The supervisor's written feedback on the mid evaluation, dated 4~November~2026 in the draft, is answered in Table~\ref{tab:midregister}.
 
-\begin{longtable}{p{0.14\textwidth}p{0.46\textwidth}p{0.30\textwidth}}
-\toprule
-\textbf{Meeting} & \textbf{Agenda} & \textbf{Attendees} \\
-\midrule
-\endhead
-14~October~2026 \newline (progress review) & Demonstration of the work completed to date: the capture app, the reconstruction pipeline and the processing server. Discussion of the techniques used, including the move from ARCore poses to image-based COLMAP poses and the decision to train with splatfacto. & Project team and supervisor \\
-\midrule
-19~October~2026 \newline (mid-evaluation) & Review of progress against the mid-evaluation criteria, and clarification of what the mid-report and the demonstration were expected to cover. & Project team and supervisor \\
-\bottomrule
-\end{longtable}
-
-\paragraph{Since the mid evaluation.} The supervisor's written feedback of 4~November~2026 is answered in Table~\ref{tab:midregister}.
-\textbf{[Team: add the meetings held since 19~October~2026, with date, agenda and attendees; none is recorded in the project log.]}
+\textbf{[TEAM: Umair to list the supervisor meetings since the proposal, each with date, agenda and attendees, or to write ``date not recorded''; and to confirm or remove the dates 14 and 19 October 2026 and the date of the mid-evaluation feedback. None is recorded in the project log.]}
 
 \section{Progress Log}
 \label{sec:progresslog}
@@ -33,15 +21,6 @@ Detailed development progress is maintained in \texttt{docs/\allowbreak{}progres
     \item \textbf{Server and cloud}: FastAPI server $\rightarrow$ local pipeline runner $\rightarrow$ RunPod integration $\rightarrow$ guaranteed pod lifecycle. Problem-solution pairs documented in \texttt{Problems\_\allowbreak{}and\_\allowbreak{}Solutions.md}.
 \end{itemize}
 
-\section{Problems and Solutions Summary}
+\section{Problems and Solutions}
 
-25 problems encountered during development are documented in \texttt{docs/\allowbreak{}progress/\allowbreak{}Problems\_\allowbreak{}and\_\allowbreak{}Solutions.md}. The most significant:
-
-\begin{enumerate}
-    \item ARCore silent re-anchoring causing pose discontinuities (solved: anchor logging + IMU fallback)
-    \item COLMAP lens distortion not matching ARCore intrinsics (solved: self-calibration)
-    \item Degenerate splat geometry from custom training recipe (solved: adopted splatfacto)
-    \item 30\,FPS input overwhelming COLMAP matching (solved: keyframe selection, one sharp frame per window)
-    \item Motion blur in training frames, 6--12\,px median (solved for v4--v6: gyro-aware frame selection, +0.26\,dB / +0.009 SSIM)
-    \item GPU memory overflow on the 8\,GB RTX 3070 with $>$1000 full-resolution frames (solved: skip page-locked image caching above 4\,GB; default densification thresholds)
-\end{enumerate}
+The problems met during development and their solutions are in Appendix~\ref{app:problems}; the full evidence is in \texttt{docs/progress/Problems\_and\_Solutions.md}.
