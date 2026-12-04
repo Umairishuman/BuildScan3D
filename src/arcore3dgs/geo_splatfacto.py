@@ -32,6 +32,12 @@ Export afterwards with PYTHONPATH=src/arcore3dgs (the config references this mod
 --stream_images (2026-12-04, opt-in): low RAM, same batches. The image files' bytes stay in RAM and each image is
 decoded when a step uses it (stream_datamanager.py, a thread decodes the next ones ahead); the packed prior is read
 one frame at a time (lazy_prior.py). Without it every training image is cached decoded (~5.8 MB each).
+--gauss_budget N (2026-12-04, opt-in, 0 = off): once densification has stopped (first step >= --stop_split_at, i.e. the
+DashGaussian switch to full resolution; also right after --resume past it) the lowest-opacity Gaussians are pruned
+down to N, once (gauss_budget.py; R-228b: 2.1 M Gaussians at full resolution overflow the 8 GB RTX 3070).
+With it, a --resume also re-attaches the optimizers to the loaded Gaussians (nerfstudio leaves them on the initial
+tensors, so without it a resumed run does not optimise the Gaussians: gauss_budget.rebind_optimizers).
+From run_v8.py: --train_args "--gauss_budget 1800000".
 """
 import os, sys, json, copy, argparse
 from dataclasses import dataclass, field, fields
@@ -126,6 +132,8 @@ class GeoSplatfactoModelConfig(SplatfactoModelConfig):
     plane_level_merge: float = 0.8
     # --stream_images (2026-12-04): the packed prior is read one frame at a time when a step needs it (lazy_prior.py)
     prior_lazy: bool = False
+    # --gauss_budget (2026-12-04): > 0 = at most this many Gaussians once densification stops (gauss_budget.py)
+    gauss_budget: int = 0
 
 
 class GeoSplatfactoModel(SplatfactoModel):
@@ -134,6 +142,7 @@ class GeoSplatfactoModel(SplatfactoModel):
     def populate_modules(self):
         super().populate_modules()
         self._geo_idx = None
+        self._budget_done = False
         # Pose refinement (--pose_opt, FEATURELESS_TRACKING_PLAN 10.d): the blur sub-renders and the PGSR geometry pass
         # build their own cameras, so the correction is applied once in get_outputs and splatfacto's own call is
         # turned into a no-op while that camera is in use (otherwise it would be skipped or applied twice).
@@ -311,6 +320,33 @@ class GeoSplatfactoModel(SplatfactoModel):
         A = self.bil_grids(xy, c, torch.tensor([cam_idx], device=self.device))   # [1, 1, H, W, 3, 4]
         out = (A[..., :3] * c[..., None, :]).sum(-1) + A[..., 3]
         return out.reshape(rgb.shape)
+
+    def step_cb(self, optimizers, step):
+        super().step_cb(optimizers, step)
+        if self.config.gauss_budget > 0 and not self._budget_done and self.step >= self.config.stop_split_at:
+            self._apply_gauss_budget()
+
+    def _apply_gauss_budget(self):
+        """--gauss_budget: once, before the first step at / after stop_split_at (fresh run or --resume past it)"""
+        self._budget_done = True
+        if self.config.mcmc_cap > 0:
+            print(f"gauss budget: ignored with --mcmc_cap (MCMC already caps at {self.config.mcmc_cap})", flush=True)
+            return
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from gauss_budget import prune_to_budget, rebind_optimizers
+        rebound = rebind_optimizers(self.gauss_params, self.optimizers)   # only after a checkpoint resume
+        if rebound:
+            print(f"gauss budget: optimizers re-attached to the resumed Gaussians ({', '.join(rebound)})", flush=True)
+        removed, before = prune_to_budget(self.gauss_params, self.optimizers, self.strategy_state, self.config.gauss_budget)
+        if removed:
+            op = torch.sigmoid(self.opacities.detach()).min().item()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            print(f"gauss budget at step {self.step}: removed {removed} of {before} Gaussians (lowest opacity), "
+                  f"{self.num_points} left (budget {self.config.gauss_budget}, lowest kept opacity {op:.4f})", flush=True)
+        else:
+            print(f"gauss budget at step {self.step}: {before} Gaussians, within budget {self.config.gauss_budget}",
+                  flush=True)
 
     def step_post_backward(self, step):
         if self.config.mcmc_cap > 0:                                 # relocation / growth + position noise
@@ -553,6 +589,10 @@ if __name__ == "__main__":
     ap.add_argument("--stream_images", action="store_true",
                     help="low RAM: keep the image files' bytes in RAM and decode each training image when it is used "
                          "(stream_datamanager.py), read the depth / normal priors per frame (lazy_prior.py); same batches")
+    ap.add_argument("--gauss_budget", type=int, default=0,
+                    help="> 0: when densification stops (first step >= --stop_split_at, the switch to full resolution; "
+                         "also right after --resume past it) prune the lowest-opacity Gaussians down to this many, once "
+                         "(R-228b: > ~1.9 M overflow the 8 GB RTX 3070 at full resolution). 0 = off")
     args = ap.parse_args()
     from nerfstudio.configs.method_configs import method_configs
     from nerfstudio.data.dataparsers.nerfstudio_dataparser import NerfstudioDataParserConfig
@@ -614,6 +654,8 @@ if __name__ == "__main__":
         kw.update(blur_learn=True, blur_learn_reg=args.blur_learn_reg)
     if args.stream_images:
         kw["prior_lazy"] = True
+    if args.gauss_budget > 0:
+        kw["gauss_budget"] = args.gauss_budget
     # import this file under its module name so the saved config references geo_splatfacto.* (not __main__),
     # which ns-export can re-import with PYTHONPATH=src/arcore3dgs
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

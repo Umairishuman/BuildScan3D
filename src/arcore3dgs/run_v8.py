@@ -86,7 +86,8 @@ ap.add_argument("--plane_priors", action="store_true",
 ap.add_argument("--pose_opt", action="store_true", help="refine camera poses during training (sensor-path models)")
 ap.add_argument("--blur_gyro", default="", help="motion-blur velocities from the gyro where ARCore has no pose: path to "
                 "a gyro bias json (gyro_loop_bias.py) or 'nobias'; per-frame exposure from camera.csv (FEATURELESS 10.f)")
-ap.add_argument("--train_args", default="", help='extra geo_splatfacto.py args, e.g. "--depth_lambda 0.1"')
+ap.add_argument("--train_args", default="", help='extra geo_splatfacto.py args, e.g. "--depth_lambda 0.1"; "--gauss_budget 1800000" '
+                                                   '= at most 1.8 M Gaussians from --stop_split_at (8 GB GPUs, R-228b)')
 args = ap.parse_args()
 if args.frame_budget < 1:
     ap.error("--frame_budget must be at least 1")

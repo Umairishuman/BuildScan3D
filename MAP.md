@@ -153,9 +153,10 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 | File | Does | Status |
 |---|---|---|
 | `run_v8.py` | One-command driver for the v9 pipeline, times every stage. Finds the nerfstudio env through `toolpaths.py`; `--pose_opt`, `--train_args`, `--blur_gyro`, `--prior_args` (FEATURELESS 10.d – 10.f); **`--auto`** (D-099): the recipe + stages `analyze` / `densify`, DA3 priors, frame budget, choices in `gs_<tag>/auto.json`; `--stream_images` (low-RAM training, lets `--frame_budget` go above 1100) | **[v9]** |
-| `geo_splatfacto.py` | Splatfacto subclass: DashGaussian, depth / normal / planar priors, blur model, PGSR-lite, checkpoints + `--resume`; `--pose_opt` (SO3xR3, applied once per view incl. blur / PGSR passes); `--path_prune <r>` (removes Gaussians reaching into the camera path every 500 steps); `--stream_images` (opt-in, low RAM: `stream_datamanager.py` + `lazy_prior.py`) | **[v9]** `--plane_anchor` (R-126), `--blur_learn` (R-129). |
+| `geo_splatfacto.py` | Splatfacto subclass: DashGaussian, depth / normal / planar priors, blur model, PGSR-lite, checkpoints + `--resume`; `--pose_opt` (SO3xR3, applied once per view incl. blur / PGSR passes); `--path_prune <r>` (removes Gaussians reaching into the camera path every 500 steps); `--stream_images` (opt-in, low RAM: `stream_datamanager.py` + `lazy_prior.py`); `--gauss_budget N` (opt-in: prune to N Gaussians at `--stop_split_at`, `gauss_budget.py`) | **[v9]** `--plane_anchor` (R-126), `--blur_learn` (R-129). |
 | `stream_datamanager.py` | `geo_splatfacto.py --stream_images`: FullImageDatamanager subclass that keeps the image files' bytes in RAM and decodes each training image when a step uses it (thread prefetch); same batches as the cached path; distorted cameras fall back to the cached path | [exp] (2026-12-04, not yet tested in a GPU run) |
 | `lazy_prior.py` | `geo_splatfacto.py --stream_images`: per-frame reads from the packed prior `.npz` (byte ranges of the uncompressed members) instead of holding it in RAM; `ram_report()` (psutil) | [exp] (2026-12-04) |
+| `gauss_budget.py` | `geo_splatfacto.py --gauss_budget N`: once densification stops, prunes the lowest-opacity Gaussians to N through gsplat's `ops.remove` (Adam moments + strategy state stay aligned); `rebind_optimizers` re-attaches the optimizers to the Gaussians after a checkpoint `--resume` | [exp] (2026-12-04, R-228b; CPU tests only, not yet tested in a GPU run) |
 | `export_nerfstudio.py` | Writes `transforms.json` for nerfstudio | **[v9]** [v3] |
 | `train.py` | Own gsplat trainer (experiments only, D-010) | [exp] |
 | `train_fixed2_backup.py`, `train_v3_backup.py` | Old copies of `train.py` | [dead] |
@@ -462,7 +463,7 @@ tell what is current. **Nothing is ever deleted: retired files are archived** (`
      capture/    common.py imu.py check_capture.py select_sharp.py
      poses/      sfm_colmap.py fallback.py relocalize_pnp.py
      priors/     mono_prior.py plane_seg.py blur_motion.py fast_mvs.py mono_init.py mvs_init.py
-     train/      run_v8.py geo_splatfacto.py stream_datamanager.py lazy_prior.py export_nerfstudio.py
+     train/      run_v8.py geo_splatfacto.py stream_datamanager.py lazy_prior.py gauss_budget.py export_nerfstudio.py
      scene/      layout.py semantic2d.py semantic3d.py verify_fixtures.py mesh.py mesh_labels.py
      export/     export_web.py to_spz.mjs
      eval/       eval_offpath.py eval_align.py prune_near_path.py make_split.py sfm_scale_check.py tape_check.py spz_quality.py fair_compare.py compare_models.py fit_diag.py diagnose.py view.py ...
