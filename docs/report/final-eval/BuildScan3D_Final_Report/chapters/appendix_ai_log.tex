@@ -1,0 +1,24 @@
+\chapter{AI-Usage Log}\label{app:ailog}
+
+This log lists how Claude Code (Anthropic) agents were used, grouped by activity and module, as the handbook asks (C.8.4). It was \emph{reconstructed from the project records} and not kept as a separate log during the work: the sources are the dated blocks of the project log that name an agent, the ``By'' lines of the decision log, and the ``who'' column of the run table. The records were written every working day, so they are a fair source, but the table is one row per activity and module group, not one per session. Of the 190 runs in the run table (Appendix~\ref{app:runs}), 55 are attributed to Tayyab's agent sessions, 41 to Umair's and 17 to Zaid's; 50, 1 and 2 are attributed to the member alone, and 24 backfilled runs carry no name. The classification of Claude Code in Form~13 (Appendix~\ref{app:form13}) is core-assist, level L3.
+
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}p{2.0cm}p{3.2cm}p{0.9cm}p{4.3cm}p{1.6cm}@{}}
+\caption{AI-usage log by activity and module group.}\label{tab:ailog}\\
+\toprule
+Activity & Where (module group) & CCP & How it was checked & Member \\ \midrule \endfirsthead
+\toprule Activity & Where & CCP & How it was checked & Member \\ \midrule \endhead \bottomrule \endfoot
+Coding & Reconstruction pipeline: SfM, depth priors, training, layout, semantics, mesh, sensor path, automatic recipe & Yes & CI tests; run records with held-out PSNR (R-136, R-196); tape measure on one room; fixtures checked by eye on one room & Tayyab \\
+Coding & Upload server, app scripts, USB upload, GPU build of COLMAP, Linux set-up and \texttt{scripts/buildscan} & Yes & CI tests (server, security, APK checks); R-061 to R-116 for speed; installs repeated on the lab PC & Umair \\
+Coding & Web viewer, compression, level of detail, CI workflows & Yes & Node tests; R-139, R-155, R-166, R-182; the viewer opened and measured by the member & Zaid \\
+Debugging & Out-of-memory failures, wrong plans, false success of a stage (R-109, R-158, R-161) & Yes & The failure reproduced and the fix rerun (R-116, R-159, R-184, R-185) & Each member \\
+Tests & 33 test files in \texttt{tests/} & No & 621 passed, 1 skipped in the CI run of 2~December 2026 & Each member \\
+Documentation & Project log, run log, decision log, problems and solutions, MAP and STATUS & No & Members read the entries; \texttt{scripts/run\_times.py check} ends with 0 failures & Umair, Tayyab \\
+Ideation and planning & Plans for the analyzer, featureless tracking, completion and this report & No & The member chose between the agent's options; each choice has a ``By'' line in Appendix~\ref{app:decisions} & Each member \\
+Report drafting & Chapters of this report, appendices and diagrams (TikZ), charts & No & The member reads and corrects; numbers are taken from the run and decision records and checked against them & Umair, Tayyab \\
+\bottomrule
+\end{longtable}
+}
+
+\vspace{1cm}
+\noindent Countersigned by the supervisor: \hrulefill\hspace{1cm} Date: \hrulefill

@@ -1,0 +1,29 @@
+\chapter{Form 10: Panel Action Register}\label{app:form10}
+
+This is the action register of Chapter~\ref{ch:iterationplan}, in the layout of the handbook (Form 10). The students updated every column except the last, which is left blank for the panel. Owners are the members whose modules the points concern; a due date of ``FYP-2 week'' means the work belongs to the FYP-2 plan (Chapter~\ref{ch:plan}). \emph{Partly} is the handbook's word for the draft's ``Partial''. The proposal rows A1 to A11 are Table~\ref{tab:actionregister}; the mid rows A12 to A18 are Table~\ref{tab:midregister}, and the three partial proposal points carry over as A4, A5 and A10. [TEAM: the wording of the mid-evaluation feedback of 4~November~2026 comes from the report draft; Umair to add a screenshot of the e-mail.]
+
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}p{0.6cm}p{1.6cm}p{2.2cm}p{1.2cm}p{1.1cm}p{0.9cm}p{3.6cm}p{0.9cm}@{}}
+\caption{Panel action register (Form 10).}\label{tab:form10}\\ \toprule
+ID & Raised at & Required action & Owner & Due by & Status & Evidence / note & Panel \\ \midrule \endfirsthead
+\toprule ID & Raised at & Required action & Owner & Due by & Status & Evidence / note & Panel \\ \midrule \endhead \bottomrule \endfoot
+A1 & Proposal defense, result 14 Sep 2026 & Handling of scale & Tayyab & Done & Done & Sim3 fit to ARCore's metric frame, tape error 0.19\,\% mean (Table~\ref{tab:tape}); R-136 $-1.86$\,\% on a later model & \\
+A2 & same & Handling of drift & Tayyab & Done & Done & SfM poses instead of ARCore poses (D-014); IMU bridge (Table~\ref{tab:imufallback}) & \\
+A3 & same & Incomplete visual coverage & Umair & Done & Done & Coverage overlay in the app (Figure~\ref{fig:coverage}) & \\
+A4 & same & Lighting variation and contrast & Tayyab & FYP-2 week & Partly & Exposure logged and used in the blur model; capture under different lighting not tested; simulated-light test R-187 not run & \\
+A5 & same & Low-texture surfaces & Tayyab & FYP-2 week & Partly & R-145, R-199: one recording, raw PSNR 21.27 and 22.91\,dB; not solved (Section~\ref{sec:vicameras}) & \\
+A6 & same & Reconstruction quality & Tayyab & Done & Done & R-136 raw 24.61 / aligned 25.33\,dB; v6 26.52\,dB (aligned) in Table~\ref{tab:quality} & \\
+A7 & same & Define capture scope and conditions & Umair & Done & Done & Chapter~\ref{ch:intro}, scope and constraints & \\
+A8 & same & Capture guidance and poor-quality input & Umair & FYP-2 week & Partly & Quality banner and coverage in released app (v0.3.10); guidance UI on \texttt{feature/app-pathfinding}, not merged & \\
+A9 & same & State the scope as budget phone video & Team & Done & Done & Abstract, Chapter~\ref{ch:intro} & \\
+A10 & same & Edge devices and edge cases & Umair, Tayyab & FYP-2 week & Partly & Capture gate and robust run (D-128, Section~\ref{sec:robust}); mirrors, glass and large rooms open & \\
+A11 & same & Check feasibility; focus on implementation & Team & Done & Done & Chapters~\ref{ch:iteration2} and~\ref{ch:evaluation} & \\
+A12 & Mid evaluation, feedback 4 Nov 2026 & M1 Optimisation: processing time & Umair & FYP-2 week & Partly & GPU COLMAP: scan~6 148.2 against 183.8\,min (R-101, R-059), D-082, D-093; target on an RTX~4090 not measured & \\
+A13 & same & M2 Optimisation: viewer & Zaid & Done & Done & Worst frame 195 to 15\,ms on a desktop (R-143); LoD opt-in (R-166, D-129); not on a phone & \\
+A14 & same & M3 Optimisation: file size & Zaid & Done & Done & \texttt{.sog} 18--28\,\% smaller than \texttt{.spz} (R-182); \texttt{.spz} 92\,\% smaller than \texttt{.ply} (R-139) & \\
+A15 & same & M4 No hand tuning & Tayyab & Done & Done & \texttt{-{}-auto} is the default of \texttt{run\_full.sh} (D-120); R-136 & \\
+A16 & same & M5 Server & Umair & FYP-2 week & Partly & One GPU job at a time, done only after \texttt{=== all done} (D-105); phone upload end to end not tested & \\
+A17 & same & M6 Design diagrams & Team & Done & Done & Chapter~\ref{ch:design}, Appendix~\ref{app:diagrams} & \\
+A18 & same & M7 Reproducible implementation & Umair & Done & Done & \texttt{scripts/setup\_linux.sh}, Appendix~\ref{app:repro}; not tried by someone outside the team & \\
+\end{longtable}
+}
