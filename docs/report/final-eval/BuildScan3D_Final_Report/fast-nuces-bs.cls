@@ -12,16 +12,17 @@
 
 \DeclareOption*{\PassOptionsToClass{\CurrentOption}{book}}
 \ProcessOptions\relax
-\LoadClass[12pt, a4paper]{book}
+\LoadClass[11pt, a4paper]{book}
 
 
 \RequirePackage{amssymb, amsmath, amsthm, amstext}
 \RequirePackage{tikz}
 \RequirePackage{tocloft}
-\RequirePackage[sort, numbers, authoryear]{natbib}
+\RequirePackage[round]{natbib}
 \RequirePackage{emptypage}
 \RequirePackage{graphics}
 \RequirePackage{graphicx}
+\RequirePackage{caption}
 \RequirePackage{fancyhdr}
 \RequirePackage{eucal}
 \RequirePackage{soul}
@@ -34,9 +35,12 @@
 \RequirePackage[utf8]{inputenc}
 \RequirePackage{epsfig}
 \RequirePackage{setspace} 
-\RequirePackage[lmargin=3cm,rmargin=3cm,
-				tmargin=2.5cm,bmargin=2.5cm,
+% Handbook p.17: top 1.5", bottom 1", left 2", right 1" (F5)
+\RequirePackage[lmargin=2in,rmargin=1in,
+				tmargin=1.5in,bmargin=1in,
+				headheight=14pt,headsep=0.25in,
 				includefoot]{geometry}
+\RequirePackage[scaled]{helvet} % Arial substitute for headings (F3)
 \RequirePackage[bookmarks,
                 bookmarksopen = true,
                 bookmarksnumbered = true,
@@ -63,9 +67,16 @@
 \renewcommand{\bibname}{References}
 
 %%%%%%%%%%%%%%%%%% General Settings
-\linespread{1.15}
+\onehalfspacing % handbook: 1.5 line spacing (F6)
 \setlength{\parindent}{0cm}
-\setlength{\parskip}{0.5em}
+\setlength{\parskip}{6pt}
+% tables, listings and captions stay single-spaced, or the appendices double in length
+\AtBeginEnvironment{tabular}{\singlespacing}
+\AtBeginEnvironment{longtable}{\singlespacing}
+\AtBeginEnvironment{verbatim}{\singlespacing}
+\AtBeginEnvironment{adjustbox}{\singlespacing}
+\AtBeginEnvironment{tikzpicture}{\singlespacing}
+\captionsetup{font=small}
 \setcounter{secnumdepth}{3} % For TOC
 \setcounter{tocdepth}{3}
 \pdfcompresslevel=9
@@ -98,11 +109,14 @@
 \renewcommand{\chaptermark}[1]{\markboth{\thechapter. #1 }{}}
 \renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
 \fancyhf{}
-\fancyhead[RO]{\footnotesize\rightmark}
+% F9 / F10: page number top right; odd pages carry the report title, even pages the chapter title;
+% the first page of a chapter (plain style) has neither number nor header.
+\fancyhead[LO]{\footnotesize BuildScan 3D: FYP-1 Final Report}
 \fancyhead[LE]{\footnotesize\leftmark}
-\fancyfoot[C]{\thepage}
+\fancyhead[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
 \fancypagestyle{plain}{
-  \fancyhead{}
+  \fancyhf{}
   \renewcommand{\headrulewidth}{0pt}
 }
 
@@ -114,15 +128,21 @@
   {\parindent \z@ \raggedright \normalfont
     \vspace{5pt}%                                 % add vertical space
     \ifnum \c@secnumdepth >\m@ne
-        \Large\bfseries\scshape \@chapapp\space \thechapter % Chapter number
+        \sffamily\Large\bfseries \@chapapp\space \thechapter % Chapter number
         \par\nobreak
         \vskip 20\p@
     \fi
     \interlinepenalty\@M
-    \Huge\bfseries \scshape #1\par                         % chapter title
+    \sffamily\fontsize{16}{20}\selectfont\bfseries #1\par                         % chapter title
     \nobreak
     \vskip 40\p@
   }}
+
+% Heading fonts (F3): Arial-like, 16 / 14 / 13 pt
+\RequirePackage{titlesec}
+\titleformat{\section}{\sffamily\fontsize{14}{17}\selectfont\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\fontsize{13}{16}\selectfont\bfseries\itshape}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\fontsize{11}{14}\selectfont\bfseries\itshape}{\thesubsubsection}{0.6em}{}
 
 % DECLARATIONS
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -195,8 +215,10 @@
 	% Title Page
 	\begin{center}
 		{ \setstretch{1}
-		\par{\fontsize{24}{24}\selectfont \textbf{\@title}}\par
-		\vspace{1.5cm}
+		\par{\fontsize{26}{32}\selectfont \textbf{\@title}}\par
+		\vspace{0.5cm}
+		\par{\fontsize{20}{24}\selectfont \textbf{FYP-1 Final Report}}\par
+		\vspace{1cm}
 		\par{\fontsize{14}{14}\selectfont Project Team}\\~\\
 		{\fontsize{19}{19}\selectfont
 		\begin{tabular}{lr}
@@ -248,6 +270,7 @@
 	\end{center}
   	\null\vfill
 	\clearpage
+	\thispagestyle{empty}\null\clearpage
 		
 
 
