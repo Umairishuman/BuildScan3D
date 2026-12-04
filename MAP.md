@@ -386,6 +386,8 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `progress/WEEK_PLAN_2026-11-30.md` | Umair's plan for 2026-11-30 → 2026-12-06 (proposal) |
 | `progress/NEXT_SESSION_PROMPT.md` | Prompt for the 2026-12-01 orchestrator session: agents per track, models per task, rules and the work queue (D-107 – D-111) |
 | `progress/Problems_and_Solutions.md` | Technical evidence for every problem and fix (P&S §x) |
+| `progress/ARCORE_IMU_INVESTIGATION_2026-12-04.md` | Why ARCore drifts on the realme since Play Services for AR 1.57 (its stored calibration changed; the app did not) and why camera_check rejects the Infinix (stored gyro bias not subtracted); options P1 - P3, A1, T1 |
+| `progress/OBJECT_SCALE_2026-12-04.md` | object_scale.py: method, priors, per-scan results against scale_check_metric |
 | `progress/Research_Notes_2026-10-24.md` | Literature behind v8/v9 |
 | `progress/archive/` | Retired files (old TODO, Training_Analysis, early notes) |
 | `Flow.md` | System flow app → server → GPU → model |
