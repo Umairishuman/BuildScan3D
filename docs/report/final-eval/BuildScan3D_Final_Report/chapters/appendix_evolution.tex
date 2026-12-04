@@ -1,0 +1,34 @@
+\chapter{Architecture Evolution}\label{app:evolution}
+
+Table~\ref{tab:evolution} lists the changes of the design by date, with the reason and the decision that records it (Appendix~\ref{app:decisions}). Table~\ref{tab:releases} lists the app releases. The release dates are those of the GitHub release list on 4~December 2026.
+
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}p{1.7cm}p{1.0cm}p{5.0cm}p{2.6cm}p{2.0cm}@{}}
+\caption{Design evolution.}\label{tab:evolution}\\ \toprule Date & Version & Change & Why & Decision \\ \midrule \endfirsthead
+\toprule Date & Version & Change & Why & Decision \\ \midrule \endhead \bottomrule \endfoot
+2026-10-07 & v1 & ARCore poses; own bundle adjustment, plane-sweep MVS and trainer & First design from the proposal & D-005, D-006, D-007 (superseded) \\
+2026-10-10 & v2--v3 & Splatfacto trains; the project's code does the phone-specific preprocessing & Own trainer gave degenerate splats (Appendix~\ref{app:problems}) & D-010 \\
+2026-10-11 & v3 & Poses from COLMAP SfM; ARCore only for scale, gravity, guidance and fallback & ARCore re-anchors silently & D-014 \\
+2026-10-12 & v6 & Gyro-aware frames and dense MVS initialisation; FastAPI server with four modes & Quality and processing server & D-018, D-034 \\
+2026-10-21 & v7 & Fast pipeline rejected; ARCore-guided matching kept & Quality not acceptable & D-020 \\
+2026-10-22 & -- & Scope and claims fixed for the mid report (MEP and X-ray out) & Rooms scanned are finished & D-033 \\
+2026-10-24 & v8 & DashGaussian, SfM-anchored priors, 15\,k iterations; web viewer in the browser (Spark, \texttt{.spz}) & Half the training time & D-021, D-030 \\
+2026-10-26 & v9 & Vocabulary-tree retrieval for SfM; fast PatchMatch initialisation, planar prior, motion blur; room layout & 96\,min end to end on the RTX~3070 & D-022, D-023, D-024 \\
+2026-10-27 & v9 / v10 & PGSR-lite; semantics from 2D proposals and 3D verification; mesh & Sharper surfaces; labels & D-025, D-026, D-027 \\
+2026-11-06 & -- & Linux port: same versions as the 3070 PC in conda envs, one set-up script & Second machine & D-047, D-048 \\
+2026-11-12 & app & USB upload; the app in \texttt{android/}; light interface; levelling with ARCore gravity & Faster upload; tilted models (R-032) & D-062, D-063, D-064, D-071 \\
+2026-11-19 & -- & Step 4 options on by default; online site on Vercel with R2; storage never above 10\,GB; GPU build of COLMAP & Speed and delivery & D-075, D-076, D-077, D-078 \\
+2026-11-23 & -- & CPU repeat of the map step when the GPU runs out of memory & R-109 failure & D-093 \\
+2026-11-26 & -- & Only models whose weights allow commercial use & Licences & D-098 \\
+2026-11-27 & auto & One automatic pipeline (\texttt{run\_v8.py -{}-auto}); the analyzer chooses per recording & Mid feedback: no hand tuning & D-099, D-120 \\
+2026-11-28 & -- & Security framework and usability review; upload token & Trust boundaries & D-100, D-111 \\
+2026-11-30 & server & Server recipe and job states; GPU COLMAP the default on the lab PC; capture guidance in the app (branch) & Server runs the pipeline & D-105, D-082, D-107 \\
+2026-12-01 & web & Web bundles as \texttt{.sog} (SOG v2), written by a \texttt{webc} stage; everything merged into \texttt{master}, the app held back & Smaller files; one tested state & D-115, D-126 \\
+2026-12-01 & robust & Capture gate and robust run & Edge cases & D-128 \\
+2026-12-02 & web & Viewer level of detail stays opt-in & Not tested on a phone & D-129 \\
+\end{longtable}
+}
+
+\begin{table}[htbp]\centering\caption{App releases.}\label{tab:releases}
+{\footnotesize\begin{tabular}{ll}\toprule Version & Date \\ \midrule
+v0.1.0, v0.2.0, v0.3.1, v0.3.2 & 2026-10-18 \\ v0.3.3, v0.3.4 & 2026-11-06 \\ v0.3.5, v0.3.6, v0.3.7 & 2026-11-12 \\ v0.3.8 & 2026-11-15 \\ v0.3.9 & 2026-11-19 \\ v0.3.10 (latest) & 2026-11-30 \\ \bottomrule\end{tabular}}\end{table}
