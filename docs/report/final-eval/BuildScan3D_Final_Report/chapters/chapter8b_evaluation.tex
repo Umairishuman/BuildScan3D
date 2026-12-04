@@ -168,19 +168,28 @@ v9, main room (3070) & 240 & 22.4 & 8.1 & 20.4 & 42.5 & 96 & & \\
 R-031, classroom (RTX 4000 Ada) & 185 & & & & & 64.7 & & 81.0 \\
 R-134, bedroom, \texttt{-{}-auto} & & 18.2 & 2.3 & 19.3 & 36.6 & 83.5 & 20.5 & 104.0$^f$ \\
 R-135, scan\_009, \texttt{-{}-auto} & 188 & 3.9 + 17.6$^e$ & 1.8 & 1.4 & 27.2 & 56.4 & 15.4 & 71.9 \\
-R-136, main room, \texttt{-{}-auto} & 240 & 28.4 & 1.9 & 17.5 & 32.9 & 86.0 & 20.1 & 106.1 \\
+R-136, main room, \texttt{-{}-auto} (3070) & 240 & 28.4 & 1.9 & 17.5 & 32.9 & 86.0 & 20.1 & 106.1 \\
+R-188, main room, merged code (3070) & 240 & & & & & & & 112.5 \\
+R-059, scan \#6, CPU COLMAP (4000 Ada) & 260 & 86.1 & & & & 162.5 & & 183.8 \\
+R-101, scan \#6, GPU COLMAP (4000 Ada) & 260 & 50.4 & & & & & & 148.2 \\
+R-158, scan \#6, \texttt{-{}-auto}, GPU COLMAP (4000 Ada) & 260 & & & & & & & 99.4 \\
+R-030, scan \#2 (4000 Ada) & 97 & & & & 27.8 & & & 50.2 \\
+R-165, scan \#2 with \texttt{webc} (4000 Ada) & 97 & & & & 19.6 & & & 42.2 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 
 \smallskip
 \footnotesize $^e$ SfM plus the sensor-assisted camera chain. $^f$ sum of the stage times; the run was paused
-twice. Empty cells: not recorded for that run.
+twice. Empty cells: not recorded in the table; the run log has the details. The video length of scan~\#6 is 259.8\,s (R-059) and of scan~\#2 97\,s (R-030).
 \end{table}
 NFR3 (a 60-second video in 15 minutes on an RTX~4090) is not met and was not measured on a 4090. A known saving not yet
 in the automatic recipe: the photometric initialisation, 17.5 $\rightarrow$ 7.5\,min inside the automatic pipeline
 (7.1\,min net, as training took 2.9\,min longer) at $-0.22$\,dB on the same held-out frames (R-144; R-063 on the older
 recipe: 20.1 $\rightarrow$ 7.5\,min at equal quality); it stays out of the default recipe for now (D-125).
+
+\subsection{GPU COLMAP}
+The GPU build of COLMAP (Section~\ref{sec:speed}) cut the SfM stage of scan~\#6 from 86.1 to 50.4\,min and the whole run from 183.8 (R-059) to 148.2\,min (R-101), with the same layout, fixtures and render score. The map step alone took 71.2 against 37.2\,min (R-061), and on scan~\#7 85.0 against 46.9\,min (R-110). The first \texttt{-{}-auto} run of scan~\#6 took 99.4\,min on the lab PC (R-158), but its plan was wrong (Section~\ref{sec:eval-layout}). All of these ran on the lab PC (RTX~4000 Ada); R-136 and R-188 ran on the 3070 PC, so their times are not comparable. One run per case: the spread of repeated runs is not measured, except that the bundle-adjustment time varied from 620 to 1{,}250\,s over repeats (R-114).
 
 \section{Metric Accuracy}
 \label{sec:eval-accuracy}
@@ -190,7 +199,7 @@ On the v3 model, four tape-measured lengths of rigid objects from 0.46 to 6.70\,
 With the automatic pipeline (R-136) the main room comes out as a closed room of 6.575 $\times$ 4.380\,m; the tape
 gives 6.700\,m for its length ($-1.86$\,\%, inside NFR6; the hand-set v9: 6.617\,m, $-1.24$\,\%). With ALIKED features it is 6.553\,m ($-2.2$\,\%, R-146 with the
 layout of R-180).
-% TODO(Umair): tape sheets for scans #3, #6, #7, #8 (issue #20).
+\paragraph{Where the 1.9\,\% comes from.} A check over eight sound SfM models (R-194) found that the scale repeats to 0.09\,\% (standard deviation) and that the shortfall is the layout: its walls sit 1 to 10\,cm inside the real ones. A wall refinement from the SfM points (\texttt{wall\_refine.py}, R-195) brought the average tape error on the main room from $-1.49$ to $-0.06$\,\% over eight layouts; it is an experiment, it is not in \texttt{run\_full.sh}, and it was checked on one taped room. Removing short wall remnants at corners first (R-224) changed 8 of 60 layouts, and R-188's refined length went from $-0.79$ to $-0.22$\,\%. No tape sheet exists for any other room: other rooms are not measured.
 
 \section{Room Layout}
 \label{sec:eval-layout}
@@ -238,7 +247,7 @@ not yet been checked by a person, so precision and recall on unseen rooms (E3) a
 \caption{Labels of the automatic model of the main room (R-136): photo views next to the labelled model (brown floor, coloured walls, blue doors, grey other).}
 \label{fig:semantics}
 \end{figure}
-% TODO(Umair): fixture check sheets (issue #21) -> precision / recall per room.
+Fixture check sheets of other rooms have not been filled in: precision and recall on rooms other than the tuning room are not measured.
 
 \section{Web Viewer and Compression}
 \label{sec:eval-web}
@@ -249,7 +258,7 @@ measured on a phone.
 With the fix, the best model (0.6 million Gaussians) loaded in 2.2\,s from the local server and scans \#7 and \#8 in 6.1
 and 7.6\,s from the online bucket; idle, dragging and hovering ran at the headless browser's 5\,ms frame pacing with
 no frame above 15\,ms and no long main-thread task (R-143, desktop).
-% TODO(Zaid): phone measurement (E5).
+\paragraph{Level of detail.} With \texttt{?lod=auto} on a 2.5-million-splat scan, the median frame time while dragging fell from 33.3 to 16.7\,ms and the 95th percentile from 66.8 to 33.5\,ms on a laptop with an Intel GPU in headless Chrome; load time rose from 2.3 to 9.4\,s, and measuring was off by up to 9\,cm (R-166, D-129). A decision window that also closes after 600\,ms of moving frames reduced the stutter at the start of a drag (R-201). Pre-built level-of-detail files (\texttt{.rad}) are 2.2 to 4.0 times larger than the \texttt{.sog} bundle (R-202). None of this was measured on a phone.
 \paragraph{Compression.} The web bundle stores every Gaussian of the model as \texttt{.spz} (quantised positions,
 opacity, colour, scale, rotation and third-degree spherical harmonics, gzip). Decoding the bundle and rendering it from
 the same cameras as the uncompressed model gives the loss from compression alone (Table~\ref{tab:eval-spz}, R-139):
@@ -301,7 +310,6 @@ Bedroom, automatic (R-134) & 25.6 & 18.3 & 28\,\% & 36.33 & 42.88 \\
 \end{tabular}
 \end{adjustbox}
 \end{table}
-% TODO(Zaid): check this paragraph.
 
 \section{Capture}
 NFR1 (30\,FPS) is not met: 28.9\,FPS on average with 3.3\,\% dropped-frame gaps on a 185-second recording (R-031).
@@ -319,9 +327,9 @@ NFR2 (quality check under 16\,ms per frame) is logged by the app but not yet mea
 \midrule
 NFR1 & capture at $\geq$\,30\,FPS & 28.9\,FPS, 3.3\,\% gaps & no \\
 NFR2 & quality check $<$\,16\,ms per frame & not measured & -- \\
-NFR3 & 60\,s video in 15\,min on an RTX~4090 & 71.9--106.1\,min for 188--240\,s videos on an RTX~3070 & no \\
+NFR3 & 60\,s video in 15\,min on an RTX~4090 & 71.9--112.5\,min for 188--240\,s videos on an RTX~3070; 99.4--148.2\,min for a 260\,s video on an RTX~4000 Ada; not measured on a 4090 & no \\
 NFR4 & compression $\geq$\,60\,\% & 92\,\% (\texttt{.spz}), 94--95\,\% (\texttt{.sog}) & yes \\
-NFR5 & $\geq$\,30\,FPS in a mid-range browser & desktop only (worst frame 15\,ms) & not on a phone \\
+NFR5 & $\geq$\,30\,FPS in a mid-range browser & desktop only (worst frame 15\,ms); laptop iGPU with level of detail: median drag frame 16.7\,ms (R-166) & not on a phone \\
 NFR6 & measurement error $\leq$\,5\,\% & 0.19\,\% mean (v3); room length $-1.24$\,\% (v9), $-1.86$\,\% (automatic) & yes \\
 \bottomrule
 \end{tabular}

@@ -97,6 +97,8 @@ Table~\ref{tab:repo} matches repository layout with the modules mentioned in thi
 \end{longtable}
 }
 
+\paragraph{Counts on 4~December 2026.} \texttt{git shortlog -sne -{}-all} over all branches gives 501 commits under Umair's two identities, 295 under Tayyab's (\texttt{BlazingBeam}), 168 under Zaid's and 10 by the release bot, 974 in all. Runs of the pipeline in the run table (Appendix~\ref{app:runs}, 190 runs): 105 under Tayyab's name (55 of them in agent sessions), 42 under Umair's (41 in agent sessions), 19 under Zaid's (17 in agent sessions) and 24 backfilled runs with no name. Commit counts differ in granularity (Umair commits small steps, Tayyab larger ones, Zaid in between) and are not a measure of effort.
+
 \section{Milestones and Commit Evidence}
 
 Table~\ref{tab:milestones} ties each milestone to the commits that delivered it.
@@ -124,9 +126,7 @@ M6: Validation & v3--v6 results, tape measure, second room & Commits by Tayyab; 
 
 \section{Tools and Tool-Assisted Development}
 
-\textbf{IMPORTANT: Generative AI Tool Disclosure}
-
-In compliance with university policy, we disclose the use of the following AI-assisted development tools:
+\paragraph{Generative AI tool disclosure.} In compliance with university policy, we disclose the AI-assisted development tools below. Claude Code is classed as core-assist, level L3, in Form~13 (Appendix~\ref{app:form13}); how it was used, by activity and module, is in the AI-usage log (Appendix~\ref{app:ailog}).
 
 \begin{table}[htbp]
 \centering
@@ -147,9 +147,9 @@ ChatGPT (OpenAI) & Research queries, algorithm explanations & Used to understand
 \end{table}
 
 \paragraph{Statement of originality:} The problem, the scope, the architecture, the experiments that were run and the decisions taken on their results are the team's. A large part of the code, including implementations of the algorithms named in this report, was written by AI agents under the members' direction, as disclosed in Table~\ref{tab:aitools}. Published methods are cited; external components are listed in Table~\ref{tab:dependencies} and classified in Section~\ref{sec:disclosure}.
-% TODO(team): every member reads and agrees with this statement and Table tab:aitools before submission.
+[TEAM: Zaid and Tayyab to read this statement and Table~\ref{tab:aitools} and confirm them, including the entries for GitHub Copilot and ChatGPT.]
 
-\paragraph{Other development tools:} The software tools that were used by the team included Android Studio (Ladybug) with Android Gradle plug-in, Visual Studio Code with Python and Java plug-ins, Git and GitHub, Postman for testing API, ADB for debugging, and NVIDIA Nsight for profiling GPU during training experiments.
+\paragraph{Other development tools:} The software tools that were used by the team included Git and GitHub, ADB for the USB upload and for debugging on the phone, and GitHub Actions for the builds of the app (this PC has no Android SDK). [TEAM: Umair to confirm whether Android Studio, Visual Studio Code, Postman or NVIDIA Nsight were used; they are left out because the records do not show them.]
 
 \section{External Components and Dependencies}
 
@@ -205,17 +205,22 @@ Table~\ref{tab:risks} is the project's risk register. Likelihood and impact are 
 \midrule
 \endhead
 R1 & Cloud GPU cost exceeds budget & Medium & High & Per-step timeouts, pod watchdog, \texttt{terminate\_\allowbreak{}pod()} in \texttt{finally}; cost per scan not yet measured (measure in Iteration~3a). \\
-R2 & RTX 4090 unavailable on RunPod & Medium & Medium & GPU type selectable at runtime; existing-pod mode; local RTX 3070 fallback (72--106\,min). \\
+R2 & RTX 4090 unavailable on RunPod & Medium & Medium & GPU type selectable at runtime; existing-pod mode; local RTX 3070 fallback (72--112\,min). \\
 R3 & Tracking loss on featureless surfaces & High & Medium & Live IQA and coverage overlay; IMU fallback (3.8 vs 30.6\,cm over 9\,s; 49.7 $\rightarrow$ 8.2\,px); unverified segments kept out of training. \\
 R4 & Mirrors and glass cause SfM outliers & Medium & Medium & Documented limitation; reflective-region masking in Iteration~3b. \\
 R5 & Large rooms exceed GPU memory & Medium & Medium & 24\,GB RTX 4090 (not yet measured); default densification thresholds; fewer keyframes. \\
 R6 & RTX 4090 time unmeasured; $<$35\,min target may be missed & High & Medium & Benchmark first in Iteration~3a; speed up matching (23 of 75\,min) first; pod watchdog default raised to 2\,h. \\
 R7 & FYP-2 scope not delivered in time & Medium & High & Viewer, layout and mesh were built in FYP-1; the remaining order is in Chapter~\ref{ch:plan}. \\
 R8 & Measurement evidence too thin (four measurements, one room) & Medium & Medium & Tape-measure comparisons on $\geq$5 rooms in FYP-2, including structural-layer wall lengths. \\
-R9 & Only one phone model tested (realme) & Medium & Medium & Record on a second ARCore phone; exposure and lens metadata logged for comparison. \\
+R9 & Only two phone models used (realme RMX5111, Infinix X6833B), both without LiDAR & Medium & Medium & Record on more ARCore phones; exposure and lens metadata logged for comparison. \\
 R10 & Nerfstudio/gsplat changes or lost local patch & Low & Medium & Nerfstudio pinned to 1.1.5; pin-memory patch documented; GPU Docker image built by CI. \\
 R11 & ARCore API changes & Low & High & ARCore confined to the app; the pipeline reads plain files, so another tracker can feed it. \\
 R12 & Team member unavailability & Low & Medium & One shared repository; owned modules and progress logs documented; tests guard the Python code. \\
+R13 & Out of memory: COLMAP RAM (26\,GB on two runs) and GPU memory in global positioning & Medium & Medium & Smaller frame window (D-073), quiet PC during SfM, CPU fallback (D-093); see R-058, R-109, R-116. \\
+R14 & Licences of models (Metric3D weights, CLIP, ALIKED weights) & Medium & Medium & Only commercially usable weights in the default path (D-098, D-121, D-124); the others are fallbacks or demonstration only. \\
+R15 & The report and the demo differ: work only on branches (sign-in, capture guidance, LoD measuring, robust capture) & Medium & High & Branches are named as not merged wherever they appear; merging needs the owner and a phone test (D-126). \\
+R16 & The phone-to-server path was never run end to end and recorded & High & High & Planned first in FYP-2 (Chapter~\ref{ch:plan}); TC-31 stays ``not executed''. \\
+R17 & Results rest on one taped room and one room for labels & High & Medium & Tape measurements and fixture sheets for at least five rooms in FYP-2. \\
 \bottomrule
 \end{longtable}
 }
@@ -247,7 +252,12 @@ without a limit on its unpacked size.
     \item \textbf{Mirrors and Glass}: The presence of highly reflective surfaces results in SfM outliers with an inaccurate depth model found in those areas. The planned FYP-2 experiment will attempt to detect and mask reflective surfaces.
     \item \textbf{Large Rooms}: Rooms that exceed roughly 8$\times$8 meters may exceed the GPU capacity limit when training takes place on an RTX 3070 (8\,GB). It is expected that a cloud GPU with 24\,GB of memory can handle larger scenes. However, this fact has yet to be confirmed.
     \item \textbf{Outdoor Scenes}: The system has been designed for indoor use; outdoor scenes with sky, vegetation, and long distances are beyond the system capabilities.
-    \item \textbf{Real-Time Processing}: The automatic pipeline takes 72 to 106 minutes on the development RTX 3070, whereas cloud-GPU timing has yet to be carried out. Real-time processing is not possible using existing 3DGS training times.
+    \item \textbf{Real-Time Processing}: The automatic pipeline takes 72 to 112 minutes on the development RTX 3070 (99.4 to 148.2 minutes for a longer video on the RTX 4000 Ada), whereas cloud-GPU timing has yet to be carried out. Real-time processing is not possible using existing 3DGS training times.
     \item \textbf{Single-Floor Only}: The current coverage map and measurement tools rely on a single-floor environment. Multi-floor buildings require manual editing.
     \item \textbf{Web Viewer on Phones}: The web viewer has been measured on a desktop only; its frame rate on a mid-range phone (NFR5) is not measured.
+\item \textbf{One taped room}: metric accuracy and the rule fixes were checked against the tape on one room; the labels were tuned and scored on the same room; precision and recall on unseen rooms are not measured.
+    \item \textbf{Featureless walls}: one recording; not solved (raw PSNR 21.3 to 22.9\,dB).
+    \item \textbf{Phone path}: the upload from a phone through the server to a published scan is not recorded as tested end to end, and nothing was measured on a phone browser.
+    \item \textbf{Work on branches}: web sign-in, capture guidance in the app, the measuring change for level of detail and the robust-capture decisions after D-128 are not merged.
+    \item \textbf{Docker image}: the GPU Docker image was not updated for the current pipeline; the cloud mode runs the older pipeline (OD-7).
 \end{enumerate}
