@@ -52,7 +52,11 @@ ap.add_argument("--track_dirs", action="store_true", help="--auto: sensor_path.p
 ap.add_argument("--no_sensor_path", action="store_true",
                 help="--auto: never run the sensor-path chain (continue with the frames SfM placed)")
 ap.add_argument("--frame_budget", type=int, default=1100,
-                help="--auto: most training frames (keyframes + densified); RAM, ~5.8 MB each")
+                help="--auto: most training frames (keyframes + densified); RAM, ~5.8 MB each (with --stream_images "
+                     "~0.5 MB each: a larger budget fits)")
+ap.add_argument("--stream_images", action="store_true",
+                help="train with low RAM: the image files' bytes in RAM, each image decoded when a step uses it, priors "
+                     "read per frame (geo_splatfacto.py --stream_images; same batches). Lets --frame_budget go above 1100")
 ap.add_argument("--weak_aliked", action="store_true",
                 help="--auto: when SfM with SIFT did not place the recording (sensor route), run SfM again with ALIKED "
                      "before the sensor path (D-121; off until the licence of the ALIKED weights is settled, OD-17)")
@@ -84,6 +88,8 @@ ap.add_argument("--blur_gyro", default="", help="motion-blur velocities from the
                 "a gyro bias json (gyro_loop_bias.py) or 'nobias'; per-frame exposure from camera.csv (FEATURELESS 10.f)")
 ap.add_argument("--train_args", default="", help='extra geo_splatfacto.py args, e.g. "--depth_lambda 0.1"')
 args = ap.parse_args()
+if args.frame_budget < 1:
+    ap.error("--frame_budget must be at least 1")
 PER_FRAME_EXPOSURE = False
 POSE_OPT_AUTO = False
 AUTO = {"recipe": [], "decisions": []}                      # --auto: what was chosen and why (gs_<tag>/auto.json)
@@ -130,7 +136,10 @@ if args.auto:
         if n_vid > 0:
             args.window = max(6, -(-n_vid // args.frame_budget))
             AUTO["recipe"].append(f"keyframe window {args.window}: {n_vid} video frames, budget {args.frame_budget} "
-                                  "training frames (RAM)")
+                                  "training frames (RAM" + (", images streamed)" if args.stream_images else ")"))
+    if args.frame_budget > 1100 and not args.stream_images:
+        print(f"NOTE --frame_budget {args.frame_budget} without --stream_images: training caches ~5.8 MB per frame "
+              "(~1,100 frames fit 16 GB of RAM)", flush=True)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 HERE = os.path.join(ROOT, "src", "arcore3dgs")
@@ -502,7 +511,8 @@ run("train", nspy + ["-W", "ignore", os.path.join(HERE, "geo_splatfacto.py"), "-
               "--prior", os.path.join(S, PRIOR_DIR, f"train_{args.tag}.npz"), "--prior_dir", PRIOR_DIR,
               "--planar_lambda", str(args.planar), "--blur_exposure", str(args.blur),
               "--save_every", str(args.save_every)] + (["--pgsr"] if args.pgsr else [])
-              + (["--pose_opt"] if args.pose_opt else []) + args.train_args.split(), log=os.path.join(OUT, "train.log"))
+              + (["--pose_opt"] if args.pose_opt else []) + (["--stream_images"] if args.stream_images else [])
+              + args.train_args.split(), log=os.path.join(OUT, "train.log"))
 cfg = os.path.join(ROOT, "outputs", "v8", "splatfacto", NAME, "config.yml")
 run("ply", toolpaths.ns_cmd("ns-export") + ["gaussian-splat", "--load-config", cfg, "--output-dir", OUT],
     log=os.path.join(OUT, "export.log"), extra_env={"PYTHONPATH": HERE})

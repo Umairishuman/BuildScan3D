@@ -474,6 +474,43 @@ def test_vi_path_keeps_the_retrys_matches(v8):
     assert (v8.model / "sfm_lowpeak_retry.txt").exists()
 
 
+def test_stream_images_is_off_by_default_and_passed_to_training(v8):
+    _, calls = v8()
+    assert "--stream_images" not in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--stream_images")
+    assert p.returncode == 0 and "--stream_images" in next(c for c in calls if c[0] == "geo_splatfacto")
+
+
+def test_a_frame_budget_below_one_is_refused(v8):
+    p, calls = v8("--frame_budget", "0")
+    assert p.returncode != 0 and "--frame_budget" in p.stderr and calls == []
+
+
+def test_a_larger_frame_budget_gives_densify_more_room(v8):
+    _, calls = v8(WEAK="3")                                     # 1000 keyframes, budget 1100: 100 more
+    assert arg(calls, "densify_frames", "--max_new") == "100"
+    p, calls = v8("--stream_images", "--frame_budget", "3000", WEAK="3")    # still at most 300 (densify's own cap)
+    assert p.returncode == 0 and arg(calls, "densify_frames", "--max_new") == "300"
+
+
+def write_video(path, n):
+    vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 30, (32, 32))
+    for _ in range(n):
+        vw.write(np.zeros((32, 32, 3), np.uint8))
+    vw.release()
+    cap = cv2.VideoCapture(str(path)); m = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); cap.release()
+    if m != n:
+        pytest.skip(f"this OpenCV cannot write / count an mp4 ({m} of {n} frames)")
+
+
+@pytest.mark.parametrize("budget, window", [("1100", "6"), ("15", "8"), ("7", "18"), ("100000", "6")])
+def test_keyframe_window_from_the_frame_budget(v8, budget, window):
+    write_video(v8.ds / "dataset.mp4", 120)                     # window = max(6, ceil(120 / budget))
+    p, calls = v8("--stream_images", "--frame_budget", budget)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert arg(calls, "select_sharp", "--window") == window
+
+
 def write_exposure(ds, ms):
     (ds / "camera.csv").write_text("timestamp_ns,exposure_ns,x\n" + "".join(f"{k},{int(ms * 1e6)},0\n" for k in range(40)))
 
