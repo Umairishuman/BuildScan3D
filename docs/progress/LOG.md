@@ -1634,3 +1634,15 @@ plan updated (detect path holes; hole-aware loop checks).
   The two test bundles on Zaid's PC (`public/scans/r202_b008_rad{q,c}`, gitignored) can be fetched again from the lab PC.
 - Not pushed: `feature/lod-startup` (Zaid: "not yet").
 - Next: phone test, `paged: true` streaming (first picture early) if wanted, then the merge into `master` through a PR.
+
+## 2026-12-04 · Umair (agent, `docs/branch-overview-2026-12-04`)
+- Did: Umair is moving to another PC to write the final report and asked for a pull, a push and a record of the other branches.
+  Fetched `origin`, fast-forwarded local `master` to `c725b81` (was 622 commits behind; the old unmerged-branch list was an artefact of
+  that). `exp/colmap-cudss` is entirely in `origin/master`. Wrote [BRANCHES_2026-12-04.md](BRANCHES_2026-12-04.md): what Tayyab's and
+  Zaid's open branches hold (`feature/web-auth`, `feature/lod-measure`, `feature/robust-capture`, `docs/poster`,
+  `exp/trainer-arkitscenes`), Umair's own (`feature/app-pathfinding`, `exp/r159-layout-lshape`, `fix/run-full-exit-code`), runs still open on
+  `master` (R-220, R-223, Tayyab's) and expected number clashes (D-129 / D-130, R-203). Pushed `fix/run-full-exit-code` (was local only).
+- Runs: none started.
+- Decisions: none (no merges made; owners decide, CLAUDE.md section 4).
+- Problems: R-220 / R-223 still "(running)" on `master`, not closable from Umair's PC.
+- Next: Umair decides which branches go into `master` before the report; phone test of the new app (`feature/app-pathfinding`).
