@@ -196,6 +196,14 @@ in the automatic recipe: the photometric initialisation, 17.5 $\rightarrow$ 7.5\
 (7.1\,min net, as training took 2.9\,min longer) at $-0.22$\,dB on the same held-out frames (R-144; R-063 on the older
 recipe: 20.1 $\rightarrow$ 7.5\,min at equal quality); it stays out of the default recipe for now (D-125).
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{ThesisFigs/charts/stage_times.pdf}
+\caption{Time per stage for six runs, minutes (sum of the stages recorded in \texttt{runs.tsv}, so it can differ from the wall time of a run that was paused). Lab PC for R-059, R-101, R-158 and R-165, 3070 PC for R-136 and R-135. Different recordings, so only R-059 and R-101 (same scan, same recipe) are a like-for-like comparison.}\label{fig:stagetimes}
+\end{figure}
+
+Figure~\ref{fig:stagetimes} shows where the time goes: training, initialisation and SfM take most of it, and the semantic stage is the next largest.
+
 \subsection{GPU COLMAP}
 The GPU build of COLMAP (Section~\ref{sec:speed}) cut the SfM stage of scan~\#6 from 86.1 to 50.4\,min and the whole run from 183.8 (R-059) to 148.2\,min (R-101), with the same layout, fixtures and render score. The map step alone took 71.2 against 37.2\,min (R-061), and on scan~\#7 85.0 against 46.9\,min (R-110). The first \texttt{-{}-auto} run of scan~\#6 took 99.4\,min on the lab PC (R-158), but its plan was wrong (Section~\ref{sec:eval-layout}). All of these ran on the lab PC (RTX~4000 Ada); R-136 and R-188 ran on the 3070 PC, so their times are not comparable. One run per case: the spread of repeated runs is not measured, except that the bundle-adjustment time varied from 620 to 1{,}250\,s over repeats (R-114).
 
@@ -266,6 +274,12 @@ measured on a phone.
 With the fix, the best model (0.6 million Gaussians) loaded in 2.2\,s from the local server and scans \#7 and \#8 in 6.1
 and 7.6\,s from the online bucket; idle, dragging and hovering ran at the headless browser's 5\,ms frame pacing with
 no frame above 15\,ms and no long main-thread task (R-143, desktop).
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{ThesisFigs/charts/lod_frame_time.pdf}
+\caption{Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166). Not measured on a phone.}\label{fig:lodchart}
+\end{figure}
+
 \paragraph{Level of detail.} With \texttt{?lod=auto} on a 2.5-million-splat scan, the median frame time while dragging fell from 33.3 to 16.7\,ms and the 95th percentile from 66.8 to 33.5\,ms on a laptop with an Intel GPU in headless Chrome; load time rose from 2.3 to 9.4\,s, and measuring was off by up to 9\,cm (R-166, D-129). A decision window that also closes after 600\,ms of moving frames reduced the stutter at the start of a drag (R-201). Pre-built level-of-detail files (\texttt{.rad}) are 2.2 to 4.0 times larger than the \texttt{.sog} bundle (R-202). None of this was measured on a phone.
 \paragraph{Compression.} The web bundle stores every Gaussian of the model as \texttt{.spz} (quantised positions,
 opacity, colour, scale, rotation and third-degree spherical harmonics, gzip). Decoding the bundle and rendering it from
@@ -318,6 +332,12 @@ Bedroom, automatic (R-134) & 25.6 & 18.3 & 28\,\% & 36.33 & 42.88 \\
 \end{tabular}
 \end{adjustbox}
 \end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ThesisFigs/charts/compression.pdf}
+\caption{Web bundle size and picture difference to the trained model (dB, higher is closer) for three automatic models: \texttt{.spz} against \texttt{.sog} (R-182; R-136, R-145 and R-134, 3070 PC). Not measured on a phone.}\label{fig:compchart}
+\end{figure}
 
 \section{Capture}
 NFR1 (30\,FPS) is not met: 28.9\,FPS on average with 3.3\,\% dropped-frame gaps on a 185-second recording (R-031).

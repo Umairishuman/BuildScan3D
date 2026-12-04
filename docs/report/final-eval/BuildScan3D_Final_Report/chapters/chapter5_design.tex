@@ -254,7 +254,64 @@ room height is not trustworthy it is left out and the viewer shows ``height unkn
 \section{Process / Behavior Design}
 \label{sec:process}
 
-\texttt{scripts/run\_full.sh} names nineteen stages: \texttt{select}, \texttt{sfm}, \texttt{analyze}, \texttt{sensor}, \texttt{densify}, \texttt{export}, \texttt{prior}, \texttt{init}, \texttt{train}, \texttt{ply}, \texttt{layout}, \texttt{sem2d}, \texttt{sem3d}, \texttt{verify}, \texttt{sem3d2}, \texttt{mesh}, \texttt{meshlabels}, \texttt{web}, \texttt{plan} and \texttt{webc}, which makes twenty with the capture check that runs first (D-128). (Earlier records count 15, 16 or 19 stages; this list is read from the script.) \texttt{-{}-auto} decides whether \texttt{analyze}, \texttt{sensor} and \texttt{densify} do work. \texttt{sfm} uses the GPU build of COLMAP and falls back to the CPU when the GPU runs out of memory (D-082, D-093). After the model exists, a failing stage is reported and the later stages that do not need it still run. Each stage writes its time to \texttt{timing.json} or \texttt{stages.tsv}, and a run can be restarted from any stage (\texttt{-{}-from}). Figure~\ref{fig:autoflow} shows the decisions the analyzer takes,
+\texttt{scripts/run\_full.sh} names nineteen stages: \texttt{select}, \texttt{sfm}, \texttt{analyze}, \texttt{sensor}, \texttt{densify}, \texttt{export}, \texttt{prior}, \texttt{init}, \texttt{train}, \texttt{ply}, \texttt{layout}, \texttt{sem2d}, \texttt{sem3d}, \texttt{verify}, \texttt{sem3d2}, \texttt{mesh}, \texttt{meshlabels}, \texttt{web}, \texttt{plan} and \texttt{webc}, which makes twenty with the capture check that runs first (D-128). (Earlier records count 15, 16 or 19 stages; this list is read from the script.) \texttt{-{}-auto} decides whether \texttt{analyze}, \texttt{sensor} and \texttt{densify} do work. \texttt{sfm} uses the GPU build of COLMAP and falls back to the CPU when the GPU runs out of memory (D-082, D-093). After the model exists, a failing stage is reported and the later stages that do not need it still run. Each stage writes its time to \texttt{timing.json} or \texttt{stages.tsv}, and a run can be restarted from any stage (\texttt{-{}-from}). Figure~\ref{fig:stages} gives the stage order and what happens when one fails.
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  st/.style={draw, rectangle, rounded corners=2pt, fill=white, align=center, minimum width=2.0cm, minimum height=0.85cm},
+  opt/.style={st, dashed},
+  gate/.style={st, fill=black!8},
+  grp/.style={font=\scriptsize\bfseries, anchor=west},
+  lbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1pt}]
+  % row 1: recording to cameras
+  \node[grp] at (-1.0,1.0) {1. Recording and cameras (fatal if it fails)};
+  \node[gate] (gate) at (0,0)    {capture\\gate};
+  \node[st]   (sel)  at (2.4,0)  {select};
+  \node[st]   (sfm)  at (4.8,0)  {sfm};
+  \node[opt]  (ana)  at (7.2,0)  {analyze};
+  \node[opt]  (sen)  at (9.6,0)  {sensor};
+  \node[opt]  (den)  at (12.0,0) {densify};
+  % row 2: model
+  \node[grp] at (0.9,-1.5) {2. Model (fatal if it fails)};
+  \node[st] (exp) at (0,-2.5)    {export};
+  \node[st] (pri) at (2.4,-2.5)  {prior\\(depth)};
+  \node[st] (ini) at (4.8,-2.5)  {init};
+  \node[st] (tra) at (7.2,-2.5)  {train};
+  \node[st] (ply) at (9.6,-2.5)  {ply};
+  % row 3: after the model exists
+  \node[grp] at (0.9,-4.0) {3. After the model exists: a failing stage is reported and the run goes on};
+  \node[st] (lay) at (0,-5.0)    {layout};
+  \node[st] (s2d) at (2.4,-5.0)  {sem2d};
+  \node[st] (s3d) at (4.8,-5.0)  {sem3d};
+  \node[st] (ver) at (7.2,-5.0)  {verify};
+  \node[st] (s3b) at (9.6,-5.0)  {sem3d2};
+  \node[st] (mes) at (12.0,-5.0) {mesh};
+  \node[st] (mel) at (0,-6.7)    {mesh-\\labels};
+  \node[st] (web) at (2.4,-6.7)  {web};
+  \node[st] (pla) at (4.8,-6.7)  {plan};
+  \node[st] (wbc) at (7.2,-6.7)  {webc};
+  \draw[->] (gate)--(sel); \draw[->] (sel)--(sfm); \draw[->] (sfm)--(ana); \draw[->] (ana)--(sen); \draw[->] (sen)--(den);
+  \draw[->] (den.south) -- ++(0,-0.55) -| ([xshift=-0.0cm]exp.north) ;
+  \draw[->] (exp)--(pri); \draw[->] (pri)--(ini); \draw[->] (ini)--(tra); \draw[->] (tra)--(ply);
+  \draw[->] (ply.south) -- ++(0,-0.6) -| (lay.north);
+  \draw[->] (lay)--(s2d); \draw[->] (s2d)--(s3d); \draw[->] (s3d)--(ver); \draw[->] (ver)--(s3b); \draw[->] (s3b)--(mes);
+  \draw[->] (mes.south) -- ++(0,-0.6) -| (mel.north);
+  \draw[->] (mel)--(web); \draw[->] (web)--(pla); \draw[->] (pla)--(wbc);
+  % notes
+  \node[lbl, text width=3.8cm, anchor=north] at (4.8,-0.55) {GPU COLMAP; CPU repeat if the GPU runs out of memory};
+  \node[lbl, text width=4.0cm, anchor=north] at (9.6,-0.55) {dashed: done only when \texttt{-{}-auto} finds a reason (hole in the path, plain walls)};
+  \node[lbl, text width=3.2cm, anchor=north] at (7.2,-7.25) {failure keeps the \texttt{.spz} bundle; the run still ends with ``all done''};
+  \node[lbl, text width=3.6cm, anchor=north] at (2.4,-3.05) {depth network and SfM points};
+  \node[lbl, text width=3.4cm, anchor=north] at (12.0,-5.55) {TSDF fusion, labels on the mesh};
+\end{tikzpicture}
+\end{adjustbox}
+\caption{The stages of \texttt{scripts/\allowbreak{}run\_\allowbreak{}full.sh} in order. A grey box is the capture check that runs first (D-128); a dashed box is a stage that does work only when the analyzer asks for it. Read from \texttt{run\_full.sh} on 4~December 2026.}
+\label{fig:stages}
+\end{figure}
+
+Figure~\ref{fig:autoflow} shows the decisions the analyzer takes,
 Figure~\ref{fig:pipelinesteps} the measured time per stage, and Figure~\ref{fig:sequence} the interaction from upload to viewing.
 
 \begin{figure}[htbp]
@@ -347,7 +404,34 @@ These changes are in the code on \texttt{master}; each is a decision in the deci
     \item \textbf{Data design.} Besides \texttt{scan.json}, each run keeps \texttt{auto.json} (the analyzer's choices and reasons), \texttt{analysis.json}, one row per run in \texttt{docs/progress/runs.tsv}, and \texttt{dataset/.scan\_numbers.tsv}, which maps the scan numbers used in this report to the recording folders.
     \item \textbf{Capture gate and robust run.} A damaged recording stops early with a reason, and a failing late stage does not stop the run (D-128).
 \end{itemize}
-Each diagram in this chapter is drawn from the code named in its caption; the rationale for the shape of the system is in Section~\ref{sec:adr} and the decisions it cites. Two designs are not shown as drawings: the component grouping of \texttt{src/arcore3dgs} by stage is in \texttt{MAP.md}, and the deployment of the planned cloud mode is not drawn because it does not run the current pipeline (open decision OD-7).
+Each diagram in this chapter is drawn from the code named in its caption; the rationale for the shape of the system is in Section~\ref{sec:adr} and the decisions it cites. The deployment of the planned cloud mode is not drawn because it does not run the current pipeline (open decision OD-7). Figure~\ref{fig:components} groups the modules of \texttt{src/arcore3dgs/} by stage; every file named in it exists on \texttt{master}.
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  pk/.style={draw, rectangle, rounded corners=3pt, fill=white, align=left, text width=5.6cm, inner sep=4pt},
+  ex/.style={pk, dashed},
+  ttl/.style={font=\footnotesize\bfseries, anchor=south west}]
+  \node[pk] (rec) at (0,0)   {\textbf{Recording}\\\texttt{capture\_gate}, \texttt{check\_capture}, \texttt{select\_sharp}, \texttt{prepare}, \texttt{filter\_frames}, \texttt{gyro\_check}};
+  \node[pk] (cam) at (6.6,0) {\textbf{Cameras}\\\texttt{sfm\_colmap}, \texttt{camera\_check}, \texttt{analyze\_recording}, \texttt{sensor\_path} (\texttt{gyro\_loop\_bias}, \texttt{rot\_sfm}, \texttt{prior\_ba}, \texttt{video\_tracks}, \texttt{scale\_drift}), \texttt{loop\_path}, \texttt{densify\_frames}};
+  \node[pk] (pri) at (0,-3.2) {\textbf{Priors and initialisation}\\\texttt{mono\_prior}, \texttt{da3\_loader}, \texttt{plane\_seg}, \texttt{plane\_prior}, \texttt{fast\_mvs}, \texttt{mvs\_init}, \texttt{make\_init}};
+  \node[pk] (tra) at (6.6,-3.2) {\textbf{Training}\\\texttt{run\_v8} (runs the stages up to the model), \texttt{geo\_splatfacto}, \texttt{blur\_motion}, \texttt{train}};
+  \node[pk] (lay) at (0,-6.2) {\textbf{Layout and labels}\\\texttt{layout}, \texttt{openings}, \texttt{semantic2d}, \texttt{semantic3d}, \texttt{verify\_fixtures}, \texttt{semantic\_fallback}};
+  \node[pk] (out) at (6.6,-6.2) {\textbf{Mesh, plan and web}\\\texttt{mesh}, \texttt{mesh\_labels}, \texttt{plan\_export}, \texttt{export\_web}, \texttt{scan\_quality}; \texttt{splat\_compress/v3\_gpu/bundle}};
+  \node[ex] (exp) at (0,-9.1) {\textbf{Experiments, off by default}\\\texttt{vi\_path}, \texttt{wall\_refine}, \texttt{layout\_clean}, \texttt{plane\_consistency}, \texttt{relight}};
+  \node[pk] (ev) at (6.6,-9.1) {\textbf{Evaluation}\\\texttt{eval\_align}, \texttt{eval\_offpath}, \texttt{tape\_check}, \texttt{scale\_check\_metric}, \texttt{compare\_models}, \texttt{render\_compare}};
+  \draw[->] (rec) -- (cam); \draw[->] (cam.south) -- ++(0,-0.3) -| (pri.north);
+  \draw[->] (pri) -- (tra) ;
+  \draw[->] (tra.south) -- ++(0,-0.3) -| (lay.north);
+  \draw[->] (lay) -- (out);
+  \draw[->, dashed] (exp.north) -- (lay.south);
+  \draw[->, dashed] (out.south) -- (ev.north);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Modules of \texttt{src/arcore3dgs/} by stage (the grouping of \texttt{MAP.md}). Arrows follow the order of Figure~\ref{fig:stages}; dashed boxes and arrows are experiments and evaluation tools that the default run does not call.}
+\label{fig:components}
+\end{figure}
 
 \section{Security Design}
 \texttt{docs/\allowbreak{}SECURITY.md} holds the assets, trust boundaries, threats (STRIDE) and controls. Boundaries: phone to server (token,
