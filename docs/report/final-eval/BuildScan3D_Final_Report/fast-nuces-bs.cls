@@ -23,6 +23,7 @@
 \RequirePackage{graphics}
 \RequirePackage{graphicx}
 \RequirePackage{caption}
+\RequirePackage{array}
 \RequirePackage{fancyhdr}
 \RequirePackage{eucal}
 \RequirePackage{soul}
