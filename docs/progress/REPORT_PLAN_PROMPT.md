@@ -160,6 +160,39 @@ existing `tikz-uml.sty`, preferred because the report is LaTeX). Add anything el
 skills that are not available. Say which figures need screenshots (viewer, app, dashboard), who has to take them, and where
 they go.
 
+### 3.8 Screenshots and live evidence: run it yourself
+The report needs real pictures of the working system (Form 4 / 5: report equals the live demo). Do not leave them to Umair if the session can
+take them. In the plan, list every screenshot needed (figure id, what it shows, which chapter, file name under
+`docs/report/final-eval/BuildScan3D_Final_Report/ThesisFigs/`), and **take the ones that can be taken on this PC yourself** (planner session: take a
+first set to confirm it works; writer session: take the rest):
+- **Web dashboard and 3D viewer** (`prototype/web-ui/`, see `prototype/web-ui/STATUS.md`, `scripts/buildscan help`): load the `run` skill first, start the dev
+  server or `scripts/buildscan` viewer, open it with the built-in browser (`anthropic-skills:built-in-browser`) or a Playwright script, and capture the
+  dashboard, project detail, the viewer with a real scan, measuring, plan / layout view, login page (feature branch `feature/web-auth` is NOT in
+  master: say so, do not show it as shipped), and mobile width. Scans live in `prototype/web-ui/public/scans/` or `scans_archive/`; use only
+  scans that are really there and name the scan (number, room) in the caption.
+- **Processing server** (`server/`, `scripts/start_server.sh`): a screenshot or log excerpt of an upload and a job's stages, only if it can be done
+  without starting a pipeline run.
+- **Android capture app** (`android/`): this PC has no Android SDK and no device, so you cannot run it. Plan the screenshots Umair must take on his
+  phone (screens: capture with guidance overlay, quality / summary card, Server tab with upload token, upload progress, update dialog), exact steps and
+  file names, and which app version (`android/CHANGELOG.md`). Mark in the plan which app features are only on `feature/app-pathfinding` (not in master, not
+  tested on a phone as far as the records say).
+- **Pipeline evidence**: figures from existing outputs (renders, layout plans, depth / plane overlays, timing tables) come from `saved_models/` or
+  `dataset/` **on whichever machine has them** (STATUS section 6 says which). Do not re-run any pipeline stage for a picture.
+- **Do not start builds, tests or dev servers while a COLMAP `global_mapper` run is active on this PC** (it ran out of memory once, R-058): check
+  `scripts/buildscan status` / `nvidia-smi` / running processes first, and if a run is active, wait or ask Umair.
+- Every screenshot gets a caption with date, scan / version and source, and a line in the claims register. No mock-ups presented as the real UI.
+
+### 3.9 Which skills go to which session
+Put this table in REPORT_PLAN.md and in the hand-over to the writer.
+
+| Session | Skills to load | For |
+|---|---|---|
+| Opus planner | none needed beyond reading; `anthropic-skills:pdf` to read the handbook pages and the draft PDF (page count, fonts); `run` + `anthropic-skills:built-in-browser` only for the test screenshot | planning, checking the draft |
+| Sonnet writer, text chapters | none special; build with `pdflatex` / `bibtex`; `anthropic-skills:pdf` to check the built PDF | chapters 1-10, front matter |
+| Sonnet writer, figures and tables | `dataviz` (read it before the first chart), artifact `guide` topic `diagrams` or TikZ, `anthropic-skills:xlsx` for run catalogue / traceability / Form 13 tables, `run` + `anthropic-skills:built-in-browser` (or `anthropic-skills:chrome-browser`) for the app / dashboard screenshots | all figures and generated appendices |
+| Sonnet writer, final assembly | `anthropic-skills:pdf` (merge signed forms, number, verify), `anthropic-skills:docx` only if a form must be Word | final PDF `FYP1-FinalReport-F26-115-BuildScan3D.pdf` |
+| Optional | `anthropic-skills:deep-research` for the existing-products chapter if thin; `anthropic-skills:pptx` for the presentation | not the report itself |
+
 ## 4. Output
 
 Write `docs/report/final-eval/REPORT_PLAN.md` with: summary (10 lines), decisions needed from Umair (options + recommendation),
