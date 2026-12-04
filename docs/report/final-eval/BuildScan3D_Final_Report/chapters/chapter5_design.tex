@@ -150,6 +150,7 @@ the architecture are:
 \end{enumerate}
 
 \section{Design Evolution}
+Appendix~\ref{app:evolution} lists every change by date with the decision (D-NNN) and the run that caused it. The summary:
 \begin{enumerate}
     \item \textbf{Proposal $\rightarrow$ mid evaluation.} Live quality and coverage guidance were added; training poses moved from
           ARCore to SfM; splatfacto replaced the custom trainer; local and RunPod processing.
@@ -253,9 +254,7 @@ room height is not trustworthy it is left out and the viewer shows ``height unkn
 \section{Process / Behavior Design}
 \label{sec:process}
 
-The pipeline has twenty named stages. A default run executes seventeen; \texttt{-{}-auto} adds \texttt{analyze} and, where needed,
-\texttt{sensor} and \texttt{densify}. Each stage writes its time to \texttt{timing.json} or \texttt{stages.tsv}, and a run can be
-restarted from any stage (\texttt{-{}-from}). Figure~\ref{fig:autoflow} shows the decisions the analyzer takes,
+\texttt{scripts/run\_full.sh} names nineteen stages: \texttt{select}, \texttt{sfm}, \texttt{analyze}, \texttt{sensor}, \texttt{densify}, \texttt{export}, \texttt{prior}, \texttt{init}, \texttt{train}, \texttt{ply}, \texttt{layout}, \texttt{sem2d}, \texttt{sem3d}, \texttt{verify}, \texttt{sem3d2}, \texttt{mesh}, \texttt{meshlabels}, \texttt{web}, \texttt{plan} and \texttt{webc}, which makes twenty with the capture check that runs first (D-128). (Earlier records count 15, 16 or 19 stages; this list is read from the script.) \texttt{-{}-auto} decides whether \texttt{analyze}, \texttt{sensor} and \texttt{densify} do work. \texttt{sfm} uses the GPU build of COLMAP and falls back to the CPU when the GPU runs out of memory (D-082, D-093). After the model exists, a failing stage is reported and the later stages that do not need it still run. Each stage writes its time to \texttt{timing.json} or \texttt{stages.tsv}, and a run can be restarted from any stage (\texttt{-{}-from}). Figure~\ref{fig:autoflow} shows the decisions the analyzer takes,
 Figure~\ref{fig:pipelinesteps} the measured time per stage, and Figure~\ref{fig:sequence} the interaction from upload to viewing.
 
 \begin{figure}[htbp]
@@ -337,6 +336,18 @@ The app has three tabs (Capture, Scans, Server). The viewer fills the window; to
 Measuring is a mode with a prompt that screen readers announce, a live distance and a two-step Escape. Both were reviewed
 against Nielsen's heuristics, WCAG~2.2~AA and the Android touch-target rules (\texttt{docs/HCI.md}); Figure~\ref{fig:viewermeasure}
 shows the viewer and Figure~\ref{fig:appcapture} the app.
+
+\section{Changes Since the Mid Report}
+\label{sec:designchanges}
+These changes are in the code on \texttt{master}; each is a decision in the decision log.
+\begin{itemize}
+    \item \textbf{Server job states.} A job is \emph{done} only when the run printed \texttt{=== all done}; one GPU lock lets one job use the GPU at a time (D-105, Figure~\ref{fig:jobstate}).
+    \item \textbf{Trust boundary.} The phone-to-server upload checks a token, the file names and a size limit; tests run in CI (D-111, \texttt{docs/SECURITY.md}).
+    \item \textbf{Viewer level of detail.} \texttt{adaptiveBudget.ts} lowers the number of splats drawn while the camera moves and restores them after. It is off by default (D-129).
+    \item \textbf{Data design.} Besides \texttt{scan.json}, each run keeps \texttt{auto.json} (the analyzer's choices and reasons), \texttt{analysis.json}, one row per run in \texttt{docs/progress/runs.tsv}, and \texttt{dataset/.scan\_numbers.tsv}, which maps the scan numbers used in this report to the recording folders.
+    \item \textbf{Capture gate and robust run.} A damaged recording stops early with a reason, and a failing late stage does not stop the run (D-128).
+\end{itemize}
+Each diagram in this chapter is drawn from the code named in its caption; the rationale for the shape of the system is in Section~\ref{sec:adr} and the decisions it cites. Two designs are not shown as drawings: the component grouping of \texttt{src/arcore3dgs} by stage is in \texttt{MAP.md}, and the deployment of the planned cloud mode is not drawn because it does not run the current pipeline (open decision OD-7).
 
 \section{Security Design}
 \texttt{docs/\allowbreak{}SECURITY.md} holds the assets, trust boundaries, threats (STRIDE) and controls. Boundaries: phone to server (token,
