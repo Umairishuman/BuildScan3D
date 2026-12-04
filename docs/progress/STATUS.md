@@ -1191,6 +1191,9 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       scan_009); visual-only vs ARCore-guided SfM (R-142, `--pairs visual`): same frames placed on both rooms, newRoom
       solutions 0.23 m apart. In the report draft.
 - [ ] User acceptance test with the construction stakeholder in semester 2. [proposal v4 §10]
+- [ ] **[new 2026-12-04] Final report plan written** ([REPORT_PLAN.md](../report/final-eval/REPORT_PLAN.md), branch `docs/report-plan`):
+      Umair answers U1 – U12 and supplies its §8 items (mid-feedback e-mail, meetings, 2026-12-02 phone-test results, phone
+      screenshots, signatures); then the writer sessions follow its §6. No TeX on the lab PC (U4). STATUS §1 – §6 and §9 are stale (plan X1).
 
 ## 8. Done
 
