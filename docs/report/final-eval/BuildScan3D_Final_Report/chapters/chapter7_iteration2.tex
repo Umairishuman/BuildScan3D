@@ -1,6 +1,5 @@
-% DRAFT 2026-11-28 (Tayyab's agent, from the project records). Every number has its source in brackets
-% (R-NNN = docs/progress/TRAINING.md, D-NNN = DECISIONS.md, P&S = Problems_and_Solutions.md).
-% TODO(team): read, shorten, and check the capture-app and server parts (Umair); compression is in chapter 9 (Zaid).
+% Every number has its source in brackets (R-NNN = docs/progress/TRAINING.md, D-NNN = DECISIONS.md,
+% P&S = Problems_and_Solutions.md).
 \chapter{Iteration 2: From a Working Pipeline to an Automatic Product}
 \label{ch:iteration2}
 
@@ -31,6 +30,27 @@ densification and skipping SfM re-triangulation were tried and rejected on quali
 Inside the automatic pipeline the photometric initialisation saved 7.1~minutes net at $-0.22$\,dB (R-144, one room);
 it is not part of the default recipe (D-125).
 
+\section{Processing Speed and GPU COLMAP}
+\label{sec:speed}
+The mid-evaluation feedback asked for optimisation. Most of the time of a run sat in the COLMAP map step, which ran on the CPU. Umair built COLMAP 4.2 from source with the Ceres solver and cuDSS so that global positioning and bundle adjustment can run on the GPU (D-078, R-061); it lives in its own environment, \texttt{bs-colmap2}, and is the default on the lab PC since D-082. Table~\ref{tab:speed} gives the measurements. All were made on the lab PC (RTX~4000 Ada), one run per cell unless the text says more.
+
+\begin{table}[htbp]
+\centering
+\caption{COLMAP map step and full run, CPU against GPU (lab PC).}\label{tab:speed}
+\begin{tabular}{llrrl}
+\toprule
+Scan & Measure & CPU (min) & GPU (min) & Runs \\
+\midrule
+\#3 & map step & 5.7--6.0 & 4.2--4.9 & R-061 \\
+\#6 & map step & 71.2 & 37.2 & R-061 \\
+\#6 & whole run & 183.8 & 148.2 & R-059, R-101 \\
+\#7 & map step & 85.0 & 46.9 & R-110 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On scan~6 the map step is about twice as fast and the model is as good: layout, fixtures and render score equal R-059's (R-101), and the accuracy stayed inside the spread of repeated CPU runs (R-061, R-113). Variants that put only global positioning or only bundle adjustment on the GPU were also measured (R-105 to R-116); the fastest, bundle adjustment on the CPU, took 27.9\,min for the whole map stage of scan~6 (R-105). The GPU needs 13.6 to 14.8\,GB of memory for global positioning on these scans (R-110). When it does not have enough, \texttt{sfm\_colmap.py} stops after a failure and repeats the map step on the CPU; this was tested on the setup that had failed (R-109 failed, R-116 passed, 75.8\,min in all; D-093, unit tests in \texttt{tests/test\_sfm\_gpu\_fallback.py}). Speed was measured on the lab PC only.
+
 \section{Room Layout, Semantics, Mesh and Floor Plan}
 \paragraph{Room layout.} \texttt{layout.py} finds the floor, the ceiling and any number of walls from planar regions of
 the rendered model, then corners and wall-to-wall dimensions. Models are levelled with ARCore's gravity during the SfM
@@ -56,6 +76,10 @@ test on every Gaussian on the main thread (150 to 290\,ms per move); hover tests
 rests, the orbit gizmo is throttled and the pixel ratio is capped. On the brick-room scan the worst frame while
 dragging fell from 195 to 15\,ms and long main-thread tasks from 5.4\,s to none in a six-second drag (measured on the
 RTX~3070 PC with a scripted Chrome; branch \texttt{fix/viewer-perf}).
+
+\section{Viewer Level of Detail}
+\label{sec:lod}
+Zaid added an optional level of detail to the viewer (R-166, R-201, D-129): with \texttt{?lod=auto} in the page address, \texttt{adaptiveBudget.ts} draws fewer splats while the camera moves and all of them when it rests. On a 2.5-million-splat scan on a laptop with an Intel GPU, the median frame time while dragging went from 33.3 to 16.7\,ms and the load time from 2.3 to 9.4\,s (R-166). A start-of-drag stutter was reduced by a second decision rule (R-201). Pre-built level-of-detail files (\texttt{.rad}) load faster on a fast link but are 2.2 to 4.0 times larger than the \texttt{.sog} bundle and are not suited to the online site (R-202). Measuring is less exact under level of detail (off by up to 9\,cm in R-166), and nothing was measured on a phone, so the team kept it off by default (D-129).
 
 \section{Featureless Walls: the Sensor-Assisted Camera Chain}
 \label{sec:featureless}
@@ -109,9 +133,19 @@ recordings that normal SfM cannot place (D-121); repeating SfM with them is an o
 of the ALIKED weights is settled. The results are in Chapter~\ref{ch:evaluation}.
 % TODO(Umair): the server runs this command for phone uploads (COMPLETION_PLAN 2.3).
 
+\section{Scale and Camera Checks}
+\label{sec:scalechecks}
+The tape measure of the main room came out 1.2 to 2.2\,\% short in earlier runs. Tayyab's check of where this comes from (R-194) found that the scale of the model repeats to 0.09\,\% (standard deviation over eight sound runs) and that the cause is the layout: its walls sit 1 to 10\,cm inside the real ones. A wall-position refinement from the SfM points (\texttt{wall\_refine.py}, R-195) brought the average tape error on that room from $-1.49$ to $-0.06$\,\% over eight layouts. It is an experiment: it is not called by \texttt{run\_full.sh}, and it was checked on one taped room (on the two other recordings nothing moved). A later step that removes short wall remnants at corners (\texttt{layout\_clean.py}, R-224) changed 8 of 60 layouts and moved one run's refined length from $-0.79$ to $-0.22$\,\%; \texttt{layout.py} does not call it yet. Two modules are called by \texttt{run\_v8.py} and \texttt{run\_full.sh}: \texttt{camera\_check.py} tests the camera rotations over the whole walk (gravity per frame and the gyroscope over 5 and 15 s) and decides on the retry for plain walls, and \texttt{scan\_quality.py} marks the sizes of a scan \emph{ok}, \emph{doubtful} or \emph{unknown} and passes that to \texttt{scan.json} through \texttt{export\_web.py}.
+
+\section{Robust Run and Capture Gate}
+\label{sec:robust}
+Before the freeze Tayyab listed the edge cases a user would meet (D-128). \texttt{capture\_gate.py} checks the recording before the run: only an unusable one (for example, a video with no matching poses) stops it, and it says why. After the model exists, a failing stage is reported and the run goes on; the sensor path falls back to the SfM cameras. Tests with damaged recordings and with stages that fail on purpose are in \texttt{tests/test\_capture\_gate.py} (22 test functions) and \texttt{tests/test\_robust\_run.py} (59). Options that did not pass by the freeze stay off by default: \texttt{-{}-weak\_sift}, \texttt{-{}-enhance} and \texttt{-{}-recorded\_exposure}. A test under simulated lighting (\texttt{relight.py}) is written; its run, R-187, was not carried out.
+
+\section{Visual-Inertial Cameras for the Featureless Recording}
+\label{sec:vicameras}
+The automatic run on the featureless recording gave cameras that were about twice as far off as they should be (R-193). For that recording the cameras were placed by hand with a visual-inertial bundle adjustment: 705 well-seen frames, ALIKED matches over 15\,s with a reprojection error of 1.56\,px (R-145: 6.57\,px), and a gyroscope check of 0.82 degrees over 15\,s. The model trained on them (R-199) reaches 22.91\,dB on held-out frames and 25.68\,dB when each held-out camera may be moved; raw and aligned are both given because the gap shows the cameras are still not exact, and its scale is trusted to about 20\,\%. The same method as an unattended stage, \texttt{vi\_path.py}, reproduced the hand result to 2.6\,cm on that recording and stayed within 1.0\,cm of SfM on the main room (R-200). It is an experiment (\texttt{-{}-vi\_path}, off by default). A further decision on this topic, D-130, is on the branch \texttt{feature/robust-capture} and is not part of \texttt{master}.
+
 \section{Capture App and Server}
-% DRAFT 2026-11-30 (Tayyab's agent, from STATUS.md section 8 and DECISIONS.md). TODO(Umair): check every sentence, add
-% what is missing (device tests, server on --auto, screenshots).
 \paragraph{Capture app.} Between 6 and 12~November the app got its own package name, signed releases and in-app updates
 (D-058 to D-060), moved to \texttt{android/} (D-063), and uploads the camera, anchor and lens files as well (v0.3.5).
 Version 0.3.6 added uploading over a USB cable with a connection bar, speed display and automatic restart (D-062) and
@@ -124,6 +158,8 @@ the app's network search (D-057). Since 30~November it runs the v9 pipeline by d
 automatic recipe by a setting, one GPU run at a time, and can publish a finished scan to the online site; a run counts
 as done only when every stage ended (D-105, issues \#31 and \#32). Tested without a GPU only; RunPod and remote modes
 still run the v3 recipe.
+\paragraph{Later app releases.} Version 0.3.8 (15~November) fixed the coverage dots to the surfaces they mark, hid them while tracking is lost, and saved raw depth with the time and pose of the frame it was measured on. Version 0.3.9 (19~November) changed only a comment in the code. Version 0.3.10 (30~November, the latest release) asks the person to keep a room corner or edge in view on plain walls (\texttt{android/CHANGELOG.md}).
+\paragraph{Server hardening.} The upload server checks a token, file names and a size limit (D-111); 18 tests in CI cover these checks. The upload token field of the app is on a branch, so a phone upload with a token was not tested. The automatic-publish switch and the R2 limit of 9.5\,GB (D-077) are described below.
 \paragraph{Capture guidance (not released).} A further app version guides the person while recording: a small map of
 the room, an arrow to the next wall, tilt hints, a warning when turning on the spot, a coverage figure and a summary
 after the recording (D-107, D-113, D-114). It has 75 unit tests and builds together with the other branches; it has
@@ -136,3 +172,7 @@ forward, measuring prompts, keyboard shortcuts with a Controls panel, a phone la
 48\,dp touch targets, a labelled record button that ignores accidental double taps, and error messages that say what to
 do. The web changes were checked in a headless browser, the app changes by a build and Android lint (0~errors); neither
 has been tested with users, a screen reader or on a phone.
+
+\section{Artefacts of Iteration 2}
+Table~1a of the handbook asks every iteration for design, development and maintenance artefacts. For Iteration~2 they are:
+design diagrams in Chapter~\ref{ch:design}; code comments, conventions and unit tests in Chapter~\ref{ch:testing}; continuous integration and the repository in Appendix~\ref{app:repository}; the deployment diagram in Chapter~\ref{ch:design}; system tests and the run catalogue in Chapter~\ref{ch:evaluation} and Appendix~\ref{app:runs}; and the set-up manual in Appendix~\ref{app:repro}.
