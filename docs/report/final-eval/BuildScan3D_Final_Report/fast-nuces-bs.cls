@@ -71,11 +71,11 @@
 \setlength{\parindent}{0cm}
 \setlength{\parskip}{6pt}
 % tables, listings and captions stay single-spaced, or the appendices double in length
-\AtBeginEnvironment{tabular}{\singlespacing}
-\AtBeginEnvironment{longtable}{\singlespacing}
-\AtBeginEnvironment{verbatim}{\singlespacing}
-\AtBeginEnvironment{adjustbox}{\singlespacing}
-\AtBeginEnvironment{tikzpicture}{\singlespacing}
+\AtBeginEnvironment{tabular}{\setstretch{1}}
+\AtBeginEnvironment{longtable}{\setstretch{1}}
+\AtBeginEnvironment{verbatim}{\setstretch{1}}
+\AtBeginEnvironment{adjustbox}{\setstretch{1}}
+\AtBeginEnvironment{tikzpicture}{\setstretch{1}}
 \captionsetup{font=small}
 \setcounter{secnumdepth}{3} % For TOC
 \setcounter{tocdepth}{3}
@@ -122,24 +122,11 @@
 
 \newcommand{\submittedtext}{{A thesis submitted for the degree of}}
 
-% Experiment With This:
-\renewcommand{\@makechapterhead}[1]{%
-  \vspace*{60\p@}%
-  {\parindent \z@ \raggedright \normalfont
-    \vspace{5pt}%                                 % add vertical space
-    \ifnum \c@secnumdepth >\m@ne
-        \sffamily\Large\bfseries \@chapapp\space \thechapter % Chapter number
-        \par\nobreak
-        \vskip 20\p@
-    \fi
-    \interlinepenalty\@M
-    \sffamily\fontsize{16}{20}\selectfont\bfseries #1\par                         % chapter title
-    \nobreak
-    \vskip 40\p@
-  }}
-
 % Heading fonts (F3): Arial-like, 16 / 14 / 13 pt
 \RequirePackage{titlesec}
+\titleformat{\chapter}[display]{\sffamily\fontsize{16}{20}\selectfont\bfseries}{\chaptertitlename\ \thechapter}{12pt}{}
+\titleformat{name=\chapter,numberless}[block]{\sffamily\fontsize{16}{20}\selectfont\bfseries}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{30pt}{24pt}
 \titleformat{\section}{\sffamily\fontsize{14}{17}\selectfont\bfseries}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\sffamily\fontsize{13}{16}\selectfont\bfseries\itshape}{\thesubsection}{0.6em}{}
 \titleformat{\subsubsection}{\sffamily\fontsize{11}{14}\selectfont\bfseries\itshape}{\thesubsubsection}{0.6em}{}
