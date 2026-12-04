@@ -26,8 +26,32 @@ The same pipeline can be started by the upload server for a phone upload (\textt
 \section{Look at the Result}
 \texttt{scripts/buildscan web} starts the web interface at \texttt{http://localhost:3000}. In the Projects tab, open a scan to get the viewer. Use the mouse to orbit, the Measure tool to click two points and read their distance, the layer toggles to show walls, floor, ceiling, doors, windows, switches, sockets and lights separately, and the Top view for the floor plan. The button marked \texttt{?} opens the Controls panel with the keyboard shortcuts. Add \texttt{?lod=auto} to the page address to try the level-of-detail mode. \texttt{scripts/buildscan stop web} stops the interface. The dashboard page of the local interface shows fixed example content (D-110) and is not data from a scan.
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{ThesisFigs/screens/viewer-newroom-2026-12-04.png}
+\caption{Web interface of \texttt{master} (commit \texttt{c725b81}), run on the lab PC with \texttt{scripts/buildscan web}, headless Chrome with software WebGL, 4~December 2026. Bundle \texttt{newroom}, the main room (newRoomAttemptSadness); the run behind the bundle is not recorded in its \texttt{scan.json}. Default view of the viewer: layers, measure, controls and full-screen buttons at the top right; 3D and Top view, zoom and display mode at the bottom.}\label{fig:um-viewer}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{ThesisFigs/screens/viewer-layers-newroom-2026-12-04.png}
+\caption{Web interface of \texttt{master} (commit \texttt{c725b81}), run on the lab PC with \texttt{scripts/buildscan web}, headless Chrome with software WebGL, 4~December 2026. Bundle \texttt{newroom}, the main room (newRoomAttemptSadness); the run behind the bundle is not recorded in its \texttt{scan.json}. The Scan Layers panel: floor area, ceiling height and net wall area, one switch per label group with its splat count, the walls with their sizes and the detected fixtures.}\label{fig:um-layers}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{ThesisFigs/screens/viewer-measure-newroom-2026-12-04.png}
+\caption{Web interface of \texttt{master} (commit \texttt{c725b81}), run on the lab PC with \texttt{scripts/buildscan web}, headless Chrome with software WebGL, 4~December 2026. Bundle \texttt{newroom}, the main room (newRoomAttemptSadness); the run behind the bundle is not recorded in its \texttt{scan.json}. Measuring: two clicked points and the distance label (1.36\,m between two arbitrary points, shown only to demonstrate the tool; not a checked length).}\label{fig:um-measure}
+\end{figure}
+
 \section{Publish}
 \texttt{scripts/buildscan publish 4 mytag -{}-room NAME} puts a run on the online site, \texttt{https://build-scan-3d.vercel.app/}. The command refuses when the storage would pass 9.5\,GB. \texttt{scripts/buildscan published} lists what is online and \texttt{scripts/buildscan unpublish 4 mytag} takes a scan off.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{ThesisFigs/screens/web-dashboard-deployed-2026-12-04.png}
+\caption{Dashboard of the deployed site \texttt{https://build-scan-3d.vercel.app/dashboard}, 4~December 2026, headless Chrome. It lists the 8 published scans (scan \#8, \#7, \#6, \#3 and \#1 are shown in the recent list, from the runs of 19~November). The deployed site shows real counts and no demo panels (D-110).}\label{fig:um-dashboard}
+\end{figure}
 
 \section{Troubleshooting}
 \begin{longtable}{p{4cm}p{4.2cm}p{4cm}}
