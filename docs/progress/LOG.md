@@ -1634,3 +1634,32 @@ plan updated (detect path holes; hole-aware loop checks).
   The two test bundles on Zaid's PC (`public/scans/r202_b008_rad{q,c}`, gitignored) can be fetched again from the lab PC.
 - Not pushed: `feature/lod-startup` (Zaid: "not yet").
 - Next: phone test, `paged: true` streaming (first picture early) if wanted, then the merge into `master` through a PR.
+
+## 2026-12-04 · Umair (agent, `docs/report-plan` from `origin/master`)
+
+- Umair asked for the final-report plan (`docs/progress/REPORT_PLAN_PROMPT.md` on `docs/branch-overview-2026-12-04`): planner only, no chapters.
+  Written: **`docs/report/final-eval/REPORT_PLAN.md`**. It covers:
+  - decisions U1 – U12 for Umair;
+  - the handbook format checklist (the class is 12 pt, 1.15 spacing, wrong margins and headers; the abstract has about 230 words against 50 – 125);
+  - the Form 5 grading map, a brief per chapter and appendix, the facts table with sources and the claims register;
+  - 16 contradictions between the records, the two-day order, the cut list and the final checklist;
+  - skills per session, and the screenshots needed (with the phone ones for Umair).
+- Read: the FYP handbook (the uploaded copy, the same file as `docs/FYP-Handbook.pdf` on the overview branch), MAP, CLAUDE, STATUS, the draft
+  report sources, the mid-eval fix brief, the merge / final / week plans and the branch overview. Two read-only helper agents read DECISIONS,
+  P&S, LOG, TRAINING and runs.tsv.
+- Found:
+  - The draft lacks Umair's GPU COLMAP speed work (R-061, R-101, R-105 – R-116, D-082, D-093) and the viewer LoD (R-166, D-129, on `master`).
+  - Its test chapter lists 23 test files; `master` has 33. CI on `master` on 2026-12-02 (run 46934557526): 621 passed, 1 skipped, coverage 60.81 %.
+  - Form 10 and Form 13 are placeholders; there is no AI-usage log (handbook C.8.4).
+  - The bibliography has 12 entries, 4 of them cited.
+  - **No TeX on this PC.**
+  - The 2026-12-02 phone end-to-end test is recorded nowhere.
+- Screenshots (first set, `scripts/buildscan web`, headless Chrome over CDP; the viewer drew only with SwiftShader WebGL), in
+  `docs/report/final-eval/BuildScan3D_Final_Report/ThesisFigs/screens/`: login, Projects at desktop and 390 px width, viewer scan #8 (R-057).
+  - Scan #8 shows a person: privacy question U12.
+  - The local dashboard shows fixed demo panels (D-110), so it was not kept.
+  - The web server was stopped afterwards; no pipeline run was started. The GPU was busy with a non-project job (`teamtrace_ft`), not COLMAP.
+- Runs open: on `master` R-220 – R-223 (Tayyab); on `feature/robust-capture` R-225. Left for Tayyab (files on the 3070 PC).
+  `run_times.py check`: 0 FAIL, 47 WARN, of which 5 are real (R-052, R-071 ×2, R-140, R-110's `work_r110g7_sfm` without a row).
+- Next: Umair answers U1 – U12 and supplies the items in REPORT_PLAN §8. Then the writer session(s) follow §6; STATUS §1 – §6 and §9 need
+  updating (stale, X1).

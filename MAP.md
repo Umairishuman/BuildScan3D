@@ -54,7 +54,7 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `.github/` | CI (`ci.yml`), CD (`cd.yml`), Docker build (`docker-gpu.yml`), APK checks (`android/`), PR template |
 | `docs/` | Records, guides, proposal, papers (section 8) |
 | `docs/report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
-| `docs/report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30) |
+| `docs/report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30); **`REPORT_PLAN.md`** (2026-12-04, planner: what each chapter needs, format gaps, facts with sources, contradictions, two-day work plan); `BuildScan3D_Final_Report/ThesisFigs/screens/` (screenshots of the running web UI, dated) |
 | `docs/final-submission/` | FYP-1 final report PDF and presentation (drafts, 2026-12-01); README inside |
 | `UI designs/` | Two design reference images for the web UI |
 | `scratch/` | One-off Python scripts that once patched web-UI files (dashboard, logo, login image). Not used; to be archived once the owner agrees (D-049) |
