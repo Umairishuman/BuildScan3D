@@ -152,8 +152,10 @@ Scripts call each other by path from `run_v8.py` (`HERE = src/arcore3dgs`); the 
 
 | File | Does | Status |
 |---|---|---|
-| `run_v8.py` | One-command driver for the v9 pipeline, times every stage. Finds the nerfstudio env through `toolpaths.py`; `--pose_opt`, `--train_args`, `--blur_gyro`, `--prior_args` (FEATURELESS 10.d – 10.f); **`--auto`** (D-099): the recipe + stages `analyze` / `densify`, DA3 priors, frame budget, choices in `gs_<tag>/auto.json` | **[v9]** |
-| `geo_splatfacto.py` | Splatfacto subclass: DashGaussian, depth / normal / planar priors, blur model, PGSR-lite, checkpoints + `--resume`; `--pose_opt` (SO3xR3, applied once per view incl. blur / PGSR passes); `--path_prune <r>` (removes Gaussians reaching into the camera path every 500 steps) | **[v9]** `--plane_anchor` (R-126), `--blur_learn` (R-129). |
+| `run_v8.py` | One-command driver for the v9 pipeline, times every stage. Finds the nerfstudio env through `toolpaths.py`; `--pose_opt`, `--train_args`, `--blur_gyro`, `--prior_args` (FEATURELESS 10.d – 10.f); **`--auto`** (D-099): the recipe + stages `analyze` / `densify`, DA3 priors, frame budget, choices in `gs_<tag>/auto.json`; `--stream_images` (low-RAM training, lets `--frame_budget` go above 1100) | **[v9]** |
+| `geo_splatfacto.py` | Splatfacto subclass: DashGaussian, depth / normal / planar priors, blur model, PGSR-lite, checkpoints + `--resume`; `--pose_opt` (SO3xR3, applied once per view incl. blur / PGSR passes); `--path_prune <r>` (removes Gaussians reaching into the camera path every 500 steps); `--stream_images` (opt-in, low RAM: `stream_datamanager.py` + `lazy_prior.py`) | **[v9]** `--plane_anchor` (R-126), `--blur_learn` (R-129). |
+| `stream_datamanager.py` | `geo_splatfacto.py --stream_images`: FullImageDatamanager subclass that keeps the image files' bytes in RAM and decodes each training image when a step uses it (thread prefetch); same batches as the cached path; distorted cameras fall back to the cached path | [exp] (2026-12-04, not yet tested in a GPU run) |
+| `lazy_prior.py` | `geo_splatfacto.py --stream_images`: per-frame reads from the packed prior `.npz` (byte ranges of the uncompressed members) instead of holding it in RAM; `ram_report()` (psutil) | [exp] (2026-12-04) |
 | `export_nerfstudio.py` | Writes `transforms.json` for nerfstudio | **[v9]** [v3] |
 | `train.py` | Own gsplat trainer (experiments only, D-010) | [exp] |
 | `train_fixed2_backup.py`, `train_v3_backup.py` | Old copies of `train.py` | [dead] |
@@ -431,6 +433,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `tests/test_splat_compress_v3.py` | `src/splat_compress/v3_gpu` on CPU torch with synthetic splats (skipped where torch / plyfile are missing, so CI without torch skips it) |
 | `tests/test_changelog.py` | App changelog tool (`.github/android/changelog.py`) and that `android/CHANGELOG.md` has the current version |
 | `tests/test_sources_compile.py` | Every Python file compiles |
+| `tests/test_stream_images.py` | `--stream_images`: lazy prior frames equal `np.load`; stream datamanager gives the cached path's batches on a synthetic dataset (nerfstudio tests skipped where nerfstudio is missing, i.e. in CI); `build_prior(low_ram=True)` writes the same arrays |
 | `tests/test_sfm_gpu_fallback.py` | `sfm_colmap.py --stage map` with a fake COLMAP: GPU out of memory → rerun on the CPU (options replaced, not doubled), other errors and `--gpu_fallback 0` still fail (D-093) |
 | `tests/requirements.txt` | Light test dependencies (no GPU) |
 | `.github/workflows/ci.yml` | CI: lint, tests (Python 3.10–3.12), web build, Android debug + release build, repo hygiene |
@@ -459,7 +462,7 @@ tell what is current. **Nothing is ever deleted: retired files are archived** (`
      capture/    common.py imu.py check_capture.py select_sharp.py
      poses/      sfm_colmap.py fallback.py relocalize_pnp.py
      priors/     mono_prior.py plane_seg.py blur_motion.py fast_mvs.py mono_init.py mvs_init.py
-     train/      run_v8.py geo_splatfacto.py export_nerfstudio.py
+     train/      run_v8.py geo_splatfacto.py stream_datamanager.py lazy_prior.py export_nerfstudio.py
      scene/      layout.py semantic2d.py semantic3d.py verify_fixtures.py mesh.py mesh_labels.py
      export/     export_web.py to_spz.mjs
      eval/       eval_offpath.py eval_align.py prune_near_path.py make_split.py sfm_scale_check.py tape_check.py spz_quality.py fair_compare.py compare_models.py fit_diag.py diagnose.py view.py ...
