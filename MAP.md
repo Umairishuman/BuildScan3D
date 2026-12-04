@@ -389,6 +389,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `progress/ARCORE_IMU_INVESTIGATION_2026-12-04.md` | Why ARCore drifts on the realme since Play Services for AR 1.57 (its stored calibration changed; the app did not) and why camera_check rejects the Infinix (stored gyro bias not subtracted); options P1 - P3, A1, T1 |
 | `progress/OBJECT_SCALE_2026-12-04.md` | object_scale.py: method, priors, per-scan results against scale_check_metric |
 | `progress/Research_Notes_2026-10-24.md` | Literature behind v8/v9 |
+| `research/LITERATURE_2026-12-04.md` | Literature check for an FYP-2 paper: closest prior work per candidate contribution (self-verification with IMU, scale with a verdict, repetitive structures, datasets), venues; each reference marked how it was checked |
 | `progress/archive/` | Retired files (old TODO, Training_Analysis, early notes) |
 | `Flow.md` | System flow app → server → GPU → model |
 | `COMMANDS.md` | **Cheat sheet**: every `scripts/buildscan` command, what to type for each argument, examples |
