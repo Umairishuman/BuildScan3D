@@ -1,0 +1,44 @@
+\chapter{User Manual}
+\label{ch:usermanual}
+
+This chapter explains how to record a room, process it and look at the result. Every command was checked against \texttt{scripts/buildscan help} and \texttt{docs/COMMANDS.md} on 4~December 2026; the commands run on the Ubuntu lab PC. The manual describes what is on \texttt{master}. Capture guidance in the app and sign-in on the web site are built on branches and are not described as part of the product (Section~\ref{sec:changes}). Set-up of the machines is in Appendix~\ref{app:repro}.
+
+\section{Record a Room with the App}
+\begin{enumerate}
+    \item Install the app from the GitHub Releases page of the project (version 0.3.10 is the latest, released on 30~November 2026). Allow the camera and allow the app to install updates when it asks.
+    \item Open the Capture tab and start recording. Walk along the walls and do not turn on the spot: the processing needs the camera to move so that it can measure depth by parallax. On plain walls keep a room corner or an edge between wall, floor and ceiling in view; the quality banner at the top asks for this.
+    \item Watch the banner. It warns about blur, darkness, fast motion and plain surfaces. The coloured dots show which directions have been seen once, two or three times, or four times and more.
+    \item Stop recording. The recording is saved on the phone and appears in the Scans tab.
+\end{enumerate}
+
+\section{Upload}
+Start the server with \texttt{scripts/buildscan server start}. Plug the phone into the PC with a USB cable: the server script runs \texttt{adb reverse tcp:8000 tcp:8000} whenever a phone is attached (\texttt{docs/PROCESSING\_GUIDE.md}; the \texttt{adb} tool is installed by the user). Open the Scans tab of the app and press upload. Over Wi-Fi, \texttt{scripts/buildscan ip} shows the address to type into the Server tab; Wi-Fi uses plain HTTP, so USB is preferred. If the PC has an upload token (\texttt{BUILDSCAN\_UPLOAD\_TOKEN}), the released app cannot send it, because the token field is on a branch; leave the token empty for phone uploads. On the PC the recording is numbered 1, 2, 3 in order of arrival (\texttt{scripts/buildscan datasets}).
+
+\section{Process}
+\begin{enumerate}
+    \item \texttt{scripts/buildscan check 4} runs the capture check on scan number 4 and says whether the recording is usable.
+    \item \texttt{scripts/buildscan run 4 mytag} runs the whole pipeline with the automatic recipe, in a \texttt{screen} session named \texttt{run-mytag}. Add \texttt{-{}-from <stage>} to restart at a stage.
+    \item \texttt{scripts/buildscan watch 4 mytag} shows the stage, what it does, the training step and the GPU. Ctrl+C stops only the view.
+    \item \texttt{scripts/buildscan results 4 mytag} lists the output files and the time per stage.
+\end{enumerate}
+The same pipeline can be started by the upload server for a phone upload (\texttt{BUILDSCAN\_RECIPE}); a phone-to-result run through the server has not been tested end to end.
+
+\section{Look at the Result}
+\texttt{scripts/buildscan web} starts the web interface at \texttt{http://localhost:3000}. In the Projects tab, open a scan to get the viewer. Use the mouse to orbit, the Measure tool to click two points and read their distance, the layer toggles to show walls, floor, ceiling, doors, windows, switches, sockets and lights separately, and the Top view for the floor plan. The button marked \texttt{?} opens the Controls panel with the keyboard shortcuts. Add \texttt{?lod=auto} to the page address to try the level-of-detail mode. \texttt{scripts/buildscan stop web} stops the interface. The dashboard page of the local interface shows fixed example content (D-110) and is not data from a scan.
+
+\section{Publish}
+\texttt{scripts/buildscan publish 4 mytag -{}-room NAME} puts a run on the online site, \texttt{https://build-scan-3d.vercel.app/}. The command refuses when the storage would pass 9.5\,GB. \texttt{scripts/buildscan published} lists what is online and \texttt{scripts/buildscan unpublish 4 mytag} takes a scan off.
+
+\section{Troubleshooting}
+\begin{longtable}{p{4cm}p{4.2cm}p{4cm}}
+\toprule
+Symptom & Cause & What to do \\
+\midrule
+\endhead
+The run stops at the start with exit code 3 and a reason & The capture gate found an unusable recording (D-128) & Record again; \texttt{buildscan check} shows the reason \\
+The run reports a GPU failure in the map step, then goes on at CPU speed & Global positioning needs about 14\,GB of GPU memory (R-109) & Nothing: the CPU fallback finishes the step (D-093) \\
+The line \texttt{webc skipped} appears & \texttt{WEBC=0}, or the \texttt{splat-transform} tool is missing & The viewer still works with \texttt{.spz} files; install the tool and run again with \texttt{-{}-from webc} \\
+Sizes in a scan are marked \emph{doubtful} & The scale check could not confirm the scale (\texttt{scan\_quality.py}) & Measure one known length in the room before trusting the sizes \\
+The browser shows no model & The web interface is not running, or the scan has no bundle & \texttt{scripts/buildscan status}; check that the run reached \texttt{=== all done} \\
+\bottomrule
+\end{longtable}
