@@ -28,7 +28,7 @@ pipeline's own cameras, not ground truth.
 \caption{ARCore camera path against the pipeline's cameras (Sim3-aligned, position error)}
 \label{tab:eval-arcore}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{3.4cm}p{1.6cm}p{2.2cm}p{1.8cm}p{3.4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{3.4cm}}
 \toprule
 \textbf{Room} & \textbf{Keyframes} & \textbf{ARCore tracked} & \textbf{Placed} & \textbf{Error median / p90 (m)} \\
 \midrule
@@ -54,7 +54,7 @@ tracked.
 \caption{Held-out image quality on the main test room (newRoomAttemptSadness, 240-second video)}
 \label{tab:eval-quality}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4.6cm}p{2.2cm}p{1.6cm}p{1.4cm}p{3.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.2cm}}
 \toprule
 \textbf{Model} & \textbf{Held-out frames} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Source} \\
 \midrule
@@ -103,7 +103,7 @@ Figure~\ref{fig:psnrchart} gives the raw score next to the aligned one for the h
 \caption{scan\_009 (featureless walls): aligned PSNR on the same 63 held-out frames}
 \label{tab:eval-featureless}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{6.4cm}p{1.8cm}p{1.6cm}p{2.0cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.0cm}}
 \toprule
 \textbf{Cameras and training} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Source} \\
 \midrule
@@ -150,7 +150,7 @@ ALIKED is slower (20.5 against 3.9 minutes). The room layout of this recording i
 \caption{Automatic pipeline (\texttt{run\_full.sh -{}- -{}-auto}): raw video to web bundle, no hand-set option}
 \label{tab:eval-auto}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{2.6cm}p{3.2cm}p{3.6cm}p{4.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}}
 \toprule
 \textbf{Recording} & \textbf{Analyzer choice} & \textbf{Time (min)} & \textbf{Result} \\
 \midrule
@@ -168,7 +168,7 @@ Main test room, R-136 & normal SfM (100\,\% placed); 5 of 48 windows densified &
 \caption{Pipeline time per stage in minutes (s: video length in seconds)}
 \label{tab:eval-time}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{2.9cm}p{0.9cm}p{1.2cm}p{0.9cm}p{0.8cm}p{0.8cm}p{0.9cm}p{0.8cm}p{0.9cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{0.9cm}}
 \toprule
 \textbf{Run} & \textbf{s} & \textbf{SfM} & \textbf{priors} & \textbf{init} & \textbf{train} & \textbf{model} & \textbf{after} & \textbf{total} \\
 \midrule
@@ -303,7 +303,7 @@ the files are 92.3 to 92.8\,\% smaller (NFR4: $\geq$\,60\,\%) and their renders 
 \caption{Web \texttt{.spz} against the trained \texttt{.ply}: size and render difference (R-139)}
 \label{tab:eval-spz}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{3.6cm}p{1.6cm}p{1.2cm}p{1.2cm}p{1.4cm}p{2.4cm}p{1.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{1.2cm}}
 \toprule
 \textbf{Model} & \textbf{Gaussians} & \textbf{.ply MB} & \textbf{.spz MB} & \textbf{smaller} & \textbf{PSNR mean / min} & \textbf{SSIM} \\
 \midrule
@@ -333,7 +333,7 @@ percentile is 0.4 to 5.1\,mm (R-162).
 \caption{\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182)}
 \label{tab:eval-sog}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4.4cm}p{1.3cm}p{1.3cm}p{1.2cm}p{1.6cm}p{1.6cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.6cm}}
 \toprule
 \textbf{Model} & \textbf{.spz MB} & \textbf{.sog MB} & \textbf{smaller} & \textbf{.spz dB} & \textbf{.sog dB} \\
 \midrule
@@ -361,7 +361,7 @@ NFR2 (quality check under 16\,ms per frame) is logged by the app but not yet mea
 \caption{Non-functional requirements}
 \label{tab:eval-nfr}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{1.4cm}p{5.0cm}p{3.6cm}p{2.0cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.0cm}}
 \toprule
 \textbf{Req.} & \textbf{Target} & \textbf{Measured} & \textbf{Met} \\
 \midrule

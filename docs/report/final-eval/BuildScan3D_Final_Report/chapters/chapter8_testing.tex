@@ -23,7 +23,7 @@ Table~\ref{tab:testlevels} sets out what is tested at each level, the technique 
 \caption{Test levels and techniques}
 \label{tab:testlevels}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{2.5cm}p{3cm}p{3cm}p{2.5cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{2.5cm}}
 \toprule
 \textbf{Level} & \textbf{Scope} & \textbf{Technique} & \textbf{Automation} \\
 \midrule
@@ -43,14 +43,14 @@ Acceptance & Quality and metric accuracy & Held-out frames; tape measure & Manua
 
 The pytest suite found in \texttt{tests/} includes 33 test files along with a shared \texttt{conftest.py} responsible for generating the synthetic ARCore capture folders (without GPU, network, or device). The tests in this suite check only the Python part of the implementation. 
 
-\paragraph{Where ``Pass (CI)'' comes from.} The numbers in the table are test functions (\texttt{def test\_}); a parametrised function gives more cases, shown in brackets for the three files where the draft counted them. The total is the CI total. On 2~December~2026 the suite on \texttt{master} (GitHub Actions run 46934557526) gave \textbf{621 passed and 1 skipped}, with a coverage of 60.81\,\% (the gate is 35\,\%), on Python 3.10, 3.11 and 3.12, together with the lint, web, workflow and hygiene jobs. The viewer's level-of-detail controller has 9 tests that run with \texttt{node -{}-test} (\texttt{prototype/web-ui/tests/adaptiveBudget.test.mjs}). The 75 Java unit tests of the guidance app exist only on \texttt{feature/app-pathfinding} (CI run 46450222552); the released app has none. A local run on Windows earlier failed four tests for reasons of that system (three use a Unix script as a fake COLMAP, one needs the right to create symbolic links); this is an open item, and \texttt{test\_sfm\_gpu\_fallback} is among them.
+\paragraph{Where ``Pass (CI)'' comes from.} The numbers in the table are test functions (\texttt{def test\_}); a parametrised function gives more cases, shown in brackets for the three files where the draft counted them. The total is the CI total. On 2~December~2026 the suite on \texttt{master} (GitHub Actions run 46934557526) gave \textbf{621 passed and 1 skipped}, with a coverage of 60.81\,\% (the gate is 35\,\%), on Python 3.10, 3.11 and 3.12, together with the lint, web, workflow and hygiene jobs. The viewer's level-of-detail controller has 9 tests that run with \texttt{node -{}-test} (\texttt{prototype/web-ui/tests/adaptiveBudget.test.mjs}). The 75 Java unit tests of the guidance app exist only on \texttt{feature/\allowbreak{}app-\allowbreak{}pathfinding} (CI run 46450222552); the released app has none. A local run on Windows earlier failed four tests for reasons of that system (three use a Unix script as a fake COLMAP, one needs the right to create symbolic links); this is an open item, and \texttt{test\_\allowbreak{}sfm\_\allowbreak{}gpu\_\allowbreak{}fallback} is among them.
 
 \paragraph{Faults found by tests and checks since the mid evaluation.} Three faults in the server found by re-running the suite at the mid evaluation were fixed. Since then: the served web bundle contained a temporary file after a failed compression and the encoder did not start on Windows (R-185); a killed run ended with status 0 (R-181); a check called ``closed room'' passed on wrong plans (R-180, R-158); and the viewer's library drew SOG~v3 wrongly (R-155).
 
 Appendix~\ref{app:testcases} gives every case in detail. Table~\ref{tab:testfiles} shows what each pytest file tests, and Table~\ref{tab:testcases} describes every test case with its expected result, evidence and status.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{p{0.27\textwidth}p{0.06\textwidth}p{0.61\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.06\textwidth}>{\raggedright\arraybackslash}p{0.61\textwidth}}
 \caption{Automated test files and what each covers}\label{tab:testfiles}\\
 \toprule
 \textbf{File} & \textbf{Tests} & \textbf{What it checks} \\
@@ -98,7 +98,7 @@ Appendix~\ref{app:testcases} gives every case in detail. Table~\ref{tab:testfile
 }
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{p{0.05\textwidth}p{0.31\textwidth}p{0.34\textwidth}p{0.08\textwidth}p{0.14\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.05\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}}
 \caption{Test cases and their status}\label{tab:testcases}\\
 \toprule
 \textbf{ID} & \textbf{Test case and expected result} & \textbf{Evidence / input} & \textbf{Level} & \textbf{Status} \\
@@ -111,7 +111,7 @@ Appendix~\ref{app:testcases} gives every case in detail. Table~\ref{tab:testfile
 TC-1 & Pose logging completeness (\texttt{Capture\allowbreak{}Logger.java}). Expected: one pose row per tracked frame with valid position, quaternion and intrinsics & No Android unit test exists; the Python reader of \texttt{poses.csv} is covered by \texttt{test\_\allowbreak{}common\_\allowbreak{}capture} & Device & Not yet automated \\
 TC-2 & IQA blur detection (\texttt{Quality\allowbreak{}Monitor.java}). Expected: blur warning on blurred frames & No Android unit test; no recorded on-device test run & Device & Not yet automated \\
 TC-3 & Coverage voxel counting (\texttt{Coverage\allowbreak{}Map.java}). Expected: direction counts drive red/yellow/green dots & No Android unit test; no recorded on-device test run & Device & Not yet automated \\
-TC-4 & IMU fallback bridging. Expected: bridged poses land on the end anchor; rotations stay valid; gyro bias removed & \texttt{test\_fallback}, \texttt{test\_\allowbreak{}common\_\allowbreak{}fallback}, \texttt{test\_imu} (36 tests, synthetic data) & Unit & Pass (CI) \\
+TC-4 & IMU fallback bridging. Expected: bridged poses land on the end anchor; rotations stay valid; gyro bias removed & \texttt{test\_\allowbreak{}fallback}, \texttt{test\_\allowbreak{}common\_\allowbreak{}fallback}, \texttt{test\_\allowbreak{}imu} (36 tests, synthetic data) & Unit & Pass (CI) \\
 TC-5 & COLMAP SfM convergence. Expected: frames register; reprojection error $<$1.0\,px & First room: v3 trained on 574 frames; 1166 gyro-selected frames registered into the v3 model, 1108 kept; global BA 0.97 $\rightarrow$ 0.88\,px & System & Pass (manual) \\
 TC-6 & Sim3 scale. Expected: known Sim3 recovered; model distances within 5\% of tape & \texttt{test\_\allowbreak{}relocalize\_\allowbreak{}and\_\allowbreak{}sfm} (Umeyama fit, synthetic data); tape measure: mean 0.19\%, worst 0.29\% (Table~\ref{tab:tape}) & Unit + Accept. & Pass (CI, manual) \\
 TC-7 & RunPod client. Expected: correct GraphQL calls, SSH discovery, timeout raised, terminate call sent; on a live pod, termination in every path & \texttt{test\_\allowbreak{}runpod\_\allowbreak{}client} with faked network. Live run on a real pod, including termination on failure: not done & Unit / Integ. & Pass (CI); live run not yet executed \\
@@ -140,12 +140,12 @@ TC-29 & Publishing. Expected: refused above the cap & \texttt{test\_\allowbreak{
 TC-30 & GPU out of memory in mapping. Expected: repeated on the CPU & \texttt{test\_\allowbreak{}sfm\_\allowbreak{}gpu\_\allowbreak{}fallback}; run R-116 & Unit, System & Pass (CI) \\
 TC-31 & Phone to viewer: record, upload, process, publish, open & Checklist for 2~December~2026; no result recorded in the repository & System & Not yet executed [TEAM: Umair to say whether the phone test of 2~December~2026 took place and what it showed] \\
 TC-32 & User test with people outside the team & \texttt{UAT\_SHEET.md} & Accept. & Not yet executed \\
-TC-33 & Capture gate on damaged recordings. Expected: unusable ones stop with a reason, others only warn & \texttt{test\_capture\_gate} (D-128) & Unit & Pass (CI) \\
-TC-34 & Robust run: stages that fail on purpose. Expected: the run goes on after the model exists, and the exit code is right & \texttt{test\_robust\_run} & Unit & Pass (CI) \\
-TC-35 & Scale verdict from the run's files & \texttt{test\_scale\_check\_metric}; R-194 & Unit, System & Pass (CI) \\
-TC-36 & Simulated light. Expected: models score under changed lighting & \texttt{test\_relight} tests the tool; the run R-187 was not carried out & Unit & Tool tested, run not executed \\
+TC-33 & Capture gate on damaged recordings. Expected: unusable ones stop with a reason, others only warn & \texttt{test\_\allowbreak{}capture\_\allowbreak{}gate} (D-128) & Unit & Pass (CI) \\
+TC-34 & Robust run: stages that fail on purpose. Expected: the run goes on after the model exists, and the exit code is right & \texttt{test\_\allowbreak{}robust\_\allowbreak{}run} & Unit & Pass (CI) \\
+TC-35 & Scale verdict from the run's files & \texttt{test\_\allowbreak{}scale\_\allowbreak{}check\_\allowbreak{}metric}; R-194 & Unit, System & Pass (CI) \\
+TC-36 & Simulated light. Expected: models score under changed lighting & \texttt{test\_\allowbreak{}relight} tests the tool; the run R-187 was not carried out & Unit & Tool tested, run not executed \\
 TC-37 & Viewer level of detail. Expected: lower frame time while dragging; measuring still right & \texttt{adaptiveBudget.test.mjs} (9 tests); R-166: median 33.3 $\rightarrow$ 16.7\,ms, measuring off by up to 9\,cm & Unit, System & Pass; the measuring result is why it is opt-in \\
-TC-38 & Web sign-in under attack & \texttt{feature/web-auth} & Unit & Branch only, not merged \\
+TC-38 & Web sign-in under attack & \texttt{feature/\allowbreak{}web-\allowbreak{}auth} & Unit & Branch only, not merged \\
 \bottomrule
 \end{longtable}
 }
@@ -164,7 +164,7 @@ TC-38 & Web sign-in under attack & \texttt{feature/web-auth} & Unit & Branch onl
 \caption{Reconstruction quality on the first room: 42 held-out frames that no model was trained on (\texttt{fair\_\allowbreak{}compare.py})}
 \label{tab:quality}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4.2cm}cccc}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.2cm}cccc}
 \toprule
 \textbf{Model} & \textbf{Frames} & \textbf{Initialisation} & \textbf{PSNR (dB)} & \textbf{SSIM} \\
 \midrule
@@ -188,7 +188,7 @@ The model with the best results to date, v6, surpasses both benchmarks of accept
 \caption{Before and after replacing ARCore poses with image-based (COLMAP) poses}
 \label{tab:posefix}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4cm}p{4cm}p{4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{4cm}}
 \toprule
 \textbf{Measure} & \textbf{Before (ARCore poses)} & \textbf{After (v3)} \\
 \midrule
@@ -222,7 +222,7 @@ Acceptance tests compare the system with success criteria as described above:
 \caption{Metric accuracy: model versus tape measure (rigid objects)}
 \label{tab:tape}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{3.6cm}cccc}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}cccc}
 \toprule
 \textbf{Object} & \textbf{Model (m)} & \textbf{Tape (m)} & \textbf{Error} & \textbf{Relative} \\
 \midrule
@@ -256,7 +256,7 @@ In the worst case, the figure is 0.29\%, well below the accuracy goal of 5\%. Th
 \section{Defects and Corrective Actions}
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{p{0.05\textwidth}p{0.26\textwidth}p{0.28\textwidth}p{0.28\textwidth}p{0.06\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.05\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.06\textwidth}}
 \toprule
 \textbf{ID} & \textbf{Defect} & \textbf{Root Cause} & \textbf{Corrective Action} & \textbf{Status} \\
 \midrule
@@ -275,7 +275,7 @@ D-12 & Map step of SfM ran out of GPU memory & About 14\,GB needed, 8\,GB free (
 D-13 & Map step killed for lack of RAM (26.1 and 26.4\,GB) & Too many frames; other work on the PC (R-038, R-058) & Smaller window (D-073); quiet PC during SfM & Fixed \\
 D-14 & The web-bundle stage reported success after failing & Exit code lost (R-161) & Fixed; a failed stage keeps the \texttt{.spz} bundle (R-185) & Fixed \\
 D-15 & \texttt{run\_full.sh} exited with 1 after ``all done'' & Cause not written down in the records & Fixed in commit 4beb0a3 & Fixed \\
-D-16 & \texttt{test\_changelog} failed on v0.3.9 & Cause not written down in the records & Fixed & Fixed \\
+D-16 & \texttt{test\_\allowbreak{}changelog} failed on v0.3.9 & Cause not written down in the records & Fixed & Fixed \\
 D-17 & Tests of the GPU fallback fail on Windows & A Unix script used as a fake COLMAP & Not changed & Open \\
 \bottomrule
 \end{longtable}

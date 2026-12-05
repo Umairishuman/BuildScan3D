@@ -30,7 +30,7 @@ Table~\ref{tab:comparison} compares the systems reviewed above against the capab
 \caption{Comparison of existing 3D scanning solutions}
 \label{tab:comparison}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{2.8cm}ccccc}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}ccccc}
 \toprule
 \textbf{Criterion} & \textbf{Matterport} & \textbf{Polycam} & \textbf{Luma AI} & \textbf{PocketGS} & \textbf{Ours} \\
 \midrule
@@ -122,7 +122,7 @@ The main research conclusions that guided our development:
 Prior to utilizing image-based poses, several methods were used by the team in an attempt to solve the issue of the blurred ``cottony'' models that appeared as floating blotches. None of the methods managed to resolve the root of the problem (ARCore's silent re-anchor and missing lens model; finding 1), and even the best model from this era showed results equal to only 22.67\,dB / 0.782 on the validation data. These methods were noted here just for historical purposes. All numbers come from the \texttt{docs/progress/}.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{p{0.19\textwidth}p{0.45\textwidth}p{0.31\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}}
 \caption{Techniques explored and parked}\label{tab:parked}\\
 \toprule
 \textbf{Technique} & \textbf{What we tried and measured} & \textbf{Outcome} \\

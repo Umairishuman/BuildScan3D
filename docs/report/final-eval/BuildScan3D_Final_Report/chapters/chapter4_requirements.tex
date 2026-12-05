@@ -77,7 +77,7 @@ Table~\ref{tab:fr} lists the functional requirements by module. Each has a prior
 Of the 25 Must requirements, 24 are Done and 1 is Partial (FR-U1, which fails on a recording that never shows the floor or the ceiling). Two Should and Could requirements are pending because their code is only on a branch (FR-M10, FR-W6); they are not counted as done. \emph{Done} means working in the team's own tests, not checked by users or on every phone.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{p{0.07\textwidth}p{0.27\textwidth}p{0.06\textwidth}p{0.10\textwidth}p{0.24\textwidth}p{0.17\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.06\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}}
 \caption{Functional requirements with acceptance checks and traceability}\label{tab:fr}\\
 \toprule
 \textbf{ID} & \textbf{Requirement (dependency)} & \textbf{Pri.} & \textbf{Status} & \textbf{Acceptance check} & \textbf{Implementation; test} \\
@@ -97,7 +97,7 @@ FR-M6 & Show a coverage overlay: red, yellow, green by observed directions (FR-M
 FR-M7 & Upload the complete dataset by multipart HTTP POST (server available) & Must & Done & Server returns a job ID; files saved & \texttt{Processing\allowbreak{}Activity.java}; TC-8 \\
 FR-M8 & Configure the server URL from the settings menu & Must & Done & URL persists across app restarts & \texttt{Server\allowbreak{}Activity.java}; -- \\
 FR-M9 & Show progress: step, percentage, elapsed time, recent log lines (FR-S5) & Must & Done & Fields update from \texttt{/status} every 3\,s & \texttt{Processing\allowbreak{}Activity.java}; TC-9 \\
-FR-M10 & Guide the person while recording (capture guidance) & Should & Pending: built on branch \texttt{feature/app-pathfinding}, not merged, no phone test & Guidance shown on a phone while recording & JUnit 75 tests on that branch only; not run on a device \\
+FR-M10 & Guide the person while recording (capture guidance) & Should & Pending: built on branch \texttt{feature/\allowbreak{}app-\allowbreak{}pathfinding}, not merged, no phone test & Guidance shown on a phone while recording & JUnit 75 tests on that branch only; not run on a device \\
 \multicolumn{6}{l}{\textit{Processing server module}} \\
 FR-S1 & Accept multipart uploads (video, poses, tracking, points, quality, meta, \texttt{depth.zip}) & Must & Done & Missing file rejected; corrupt zip fails cleanly & \texttt{main.py}; TC-8 \\
 FR-S2 & Create a unique job ID per upload and track its status & Must & Done & Status has the fields the app reads & \texttt{pipeline.py} (\texttt{Job}); TC-9 \\
@@ -107,7 +107,7 @@ FR-S5 & Expose a progress-polling endpoint (FR-S2) & Must & Done & \texttt{GET /
 FR-S6 & Provide a download endpoint for \texttt{splat.ply} (FR-S3) & Must & Done & 404 unknown, 409 unfinished, file when done & \texttt{main.py}; TC-16 \\
 FR-S7 & In RunPod mode, always terminate the pod after processing, even on failure (FR-S4) & Must & Done & \texttt{terminate\_\allowbreak{}pod()} on every path where a pod exists & \texttt{runpod\_\allowbreak{}client.py}; TC-7 \\
 FR-S8 & Refuse uploads without the token, with bad names or above the size limit & Must & Done; token optional & 401, 400 and 413 answers & \texttt{main.py}; TC-22 \\
-FR-S9 & Show job progress and an automatic-publish switch; a job is \emph{done} only after \texttt{=== all done} (D-105) & Should & Done & Status follows the stage list; no success after a failed stage & \texttt{pipeline.py}; \texttt{test\_server\_pipeline} \\
+FR-S9 & Show job progress and an automatic-publish switch; a job is \emph{done} only after \texttt{=== all done} (D-105) & Should & Done & Status follows the stage list; no success after a failed stage & \texttt{pipeline.py}; \texttt{test\_\allowbreak{}server\_\allowbreak{}pipeline} \\
 \multicolumn{6}{l}{\textit{Reconstruction pipeline module}} \\
 FR-P1 & Extract keyframes by gyro-aware sharpness prediction (exposure metadata) & Must & Done & Least predicted blur per 0.2\,s window & \texttt{prepare.py}, \texttt{select\_\allowbreak{}sharp.py}; TC-5 \\
 FR-P2 & Run COLMAP SfM with SIFT, lens self-calibration and global mapping (COLMAP 4.2) & Must & Done & Frames register; reprojection error $<$1\,px & \texttt{sfm\_colmap.py}; TC-5, TC-18 \\
@@ -116,8 +116,8 @@ FR-P4 & Train splatfacto and export \texttt{splat.ply} (Nerfstudio 1.1.5) & Must
 FR-P5 & Bridge ARCore tracking gaps with the IMU (FR-M2) & Should & Done & Bridged poses land on both gap anchors & \texttt{fallback.py}; TC-4 \\
 FR-P6 & Recover the camera path where images have no texture (FR-P2, IMU) & Should & Done (one recording) & More frames placed than by SfM; held-out PSNR reported & \texttt{sensor\_path.py}; R-145 \\
 FR-P7 & Choose the recipe and route per recording without hand-set options & Must & Done & \texttt{auto.json} with every choice and reason & \texttt{run\_v8.py}; TC-23 \\
-FR-P8 & Check the recording before processing and survive failing stages (capture gate, robust run, D-128) & Should & Done & A damaged recording stops with a reason; a failing stage does not stop the later ones that do not need it & \texttt{capture\_gate.py}; \texttt{test\_capture\_gate}, \texttt{test\_robust\_run} \\
-FR-P9 & Check scale and camera rotations and record whether the sizes can be trusted (R-194) & Should & Done & \texttt{ok} / \texttt{doubtful} / \texttt{unknown} in \texttt{scan.json} & \texttt{camera\_check.py}, \texttt{scan\_quality.py}; \texttt{test\_camera\_check}, \texttt{test\_scale\_check\_metric} \\
+FR-P8 & Check the recording before processing and survive failing stages (capture gate, robust run, D-128) & Should & Done & A damaged recording stops with a reason; a failing stage does not stop the later ones that do not need it & \texttt{capture\_gate.py}; \texttt{test\_\allowbreak{}capture\_\allowbreak{}gate}, \texttt{test\_\allowbreak{}robust\_\allowbreak{}run} \\
+FR-P9 & Check scale and camera rotations and record whether the sizes can be trusted (R-194) & Should & Done & \texttt{ok} / \texttt{doubtful} / \texttt{unknown} in \texttt{scan.json} & \texttt{camera\_check.py}, \texttt{scan\_quality.py}; \texttt{test\_\allowbreak{}camera\_\allowbreak{}check}, \texttt{test\_\allowbreak{}scale\_\allowbreak{}check\_\allowbreak{}metric} \\
 \multicolumn{6}{l}{\textit{Understanding module}} \\
 FR-U1 & Find walls, floor, ceiling, corners and openings & Must & Partial: fails without a floor or ceiling & Dimensions within 5\% of the tape & \texttt{layout.py}; TC-24 \\
 FR-U2 & Label walls, floor, ceiling, doors, windows and electrical fixtures & Must & Done; scored on one room & Precision and recall against a person's check & \texttt{semantic3d.py}; TC-25 \\
@@ -130,7 +130,7 @@ FR-W2 & Measure the distance between two points & Must & Done & Distance shown a
 FR-W3 & Deliver files at least 60\% smaller than the model & Must & Done & Size and render difference per bundle & \texttt{v3\_gpu}; TC-28 \\
 FR-W4 & List and publish scans within the storage cap & Should & Done & Refused above 9.5\,GB & \texttt{publish\_\allowbreak{}scan.py}; TC-29 \\
 FR-W5 & Keep the viewer smooth on large scans with an optional level of detail (\texttt{?lod=auto}, D-129) & Could & Done, off by default; measured on a laptop GPU only & Median drag frame time lower than without (33.3 $\rightarrow$ 16.7\,ms, R-166) & \texttt{adaptiveBudget.ts}; 9 node tests; R-166 \\
-FR-W6 & Sign in to the web site & Could & Pending: built on branch \texttt{feature/web-auth}, not merged & Sign-in required for private scans & branch only \\
+FR-W6 & Sign in to the web site & Could & Pending: built on branch \texttt{feature/\allowbreak{}web-\allowbreak{}auth}, not merged & Sign-in required for private scans & branch only \\
 \bottomrule
 \end{longtable}
 }
@@ -139,7 +139,7 @@ FR-W6 & Sign in to the web site & Could & Pending: built on branch \texttt{featu
 Table~\ref{tab:nfr} lists the non-functional requirements with their measurement method and current status. Several are not yet measured; they are marked as such rather than assumed.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{p{0.07\textwidth}p{0.10\textwidth}p{0.33\textwidth}p{0.24\textwidth}p{0.18\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}}
 \caption{Non-functional requirements and how each is measured}\label{tab:nfr}\\
 \toprule
 \textbf{ID} & \textbf{Category} & \textbf{Requirement} & \textbf{Measurement} & \textbf{Status} \\

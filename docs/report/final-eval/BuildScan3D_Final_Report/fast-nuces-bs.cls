@@ -24,6 +24,10 @@
 \RequirePackage{graphicx}
 \RequirePackage{caption}
 \RequirePackage{array}
+\RequirePackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt,partopsep=0pt}
+\raggedbottom
+\setlength{\cftbeforechapskip}{3pt}\setlength{\cftbeforesecskip}{0pt}\setlength{\cftbeforefigskip}{0pt}\setlength{\cftbeforetabskip}{0pt}
 \RequirePackage{fancyhdr}
 \RequirePackage{eucal}
 \RequirePackage{soul}
@@ -36,10 +40,10 @@
 \RequirePackage[utf8]{inputenc}
 \RequirePackage{epsfig}
 \RequirePackage{setspace} 
-% Handbook p.17: top 1.5", bottom 1", left 2", right 1" (F5)
-\RequirePackage[lmargin=2in,rmargin=1in,
-				tmargin=1.5in,bmargin=1in,
-				headheight=14pt,headsep=0.25in,
+% Reduced at Umair's request (2026-12-05) from the handbook's top 1.5", bottom 1", left 2", right 1" (F5)
+\RequirePackage[lmargin=1.5in,rmargin=0.9in,
+				tmargin=1.2in,bmargin=0.9in,
+				headheight=14pt,headsep=0.25in,asymmetric,
 				includefoot]{geometry}
 \RequirePackage[scaled]{helvet} % Arial substitute for headings (F3)
 \RequirePackage[bookmarks,
@@ -79,7 +83,7 @@
 \AtBeginEnvironment{tikzpicture}{\setstretch{1}}
 \captionsetup{font=small}
 \setcounter{secnumdepth}{3} % For TOC
-\setcounter{tocdepth}{3}
+\setcounter{tocdepth}{2}
 \pdfcompresslevel=9
 \DeclareGraphicsExtensions{.png, .jpg, .jpeg, .pdf, .eps, .ps}
 %%%%%%%%%%%%%%%%%%
@@ -131,6 +135,12 @@
 \titleformat{\section}{\sffamily\fontsize{14}{17}\selectfont\bfseries}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\sffamily\fontsize{13}{16}\selectfont\bfseries\itshape}{\thesubsection}{0.6em}{}
 \titleformat{\subsubsection}{\sffamily\fontsize{11}{14}\selectfont\bfseries\itshape}{\thesubsubsection}{0.6em}{}
+
+
+% Signature table: one row per person, name and role on the left, a line to sign on, a line for the date
+\newcommand{\sigheader}{{\sffamily\bfseries\small Name \hfill}&{\sffamily\bfseries\small Signature}&{\sffamily\bfseries\small Date}\\[2pt]\hline\\[-6pt]}
+\newcommand{\sigrow}[2]{\parbox[b]{0.40\textwidth}{\raggedright #1\\{\small #2}}&\rule{0.28\textwidth}{0.4pt}&\rule{0.17\textwidth}{0.4pt}\\[1.5cm]}
+\newenvironment{sigtable}{\par\vspace{1.2cm}\noindent\begin{tabular}{@{}p{0.40\textwidth}p{0.28\textwidth}p{0.17\textwidth}@{}}\sigheader}{\end{tabular}\par}
 
 % DECLARATIONS
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -197,79 +207,40 @@
 \renewcommand{\maketitle}{%
 \begin{alwayssingle}
 	\renewcommand{\footnotesize}{\small}
-    \renewcommand{\footnoterule}{\relax}
-    \thispagestyle{empty}
-	
-	% Title Page
+	\renewcommand{\footnoterule}{\relax}
+	\thispagestyle{empty}
+	\newgeometry{left=1in,right=1in,top=0.9in,bottom=0.9in}
 	\begin{center}
-		{ \setstretch{1}
-		\par{\fontsize{26}{32}\selectfont \textbf{\@title}}\par
-		\vspace{0.5cm}
-		\par{\fontsize{20}{24}\selectfont \textbf{FYP-1 Final Report}}\par
-		\vspace{1cm}
-		\par{\fontsize{14}{14}\selectfont Project Team}\\~\\
-		{\fontsize{19}{19}\selectfont
+		\setstretch{1}
+		\includegraphics[height=3.2cm]{ThesisFigs/FASTLogo}\par
+		\vspace{0.35cm}
+		{\sffamily\fontsize{14}{18}\selectfont\bfseries National University of Computer and Emerging Sciences}\par
+		{\sffamily\fontsize{12}{16}\selectfont \@department\ \textperiodcentered\ \@campuscity, Pakistan}\par
+		\vspace*{\fill}
+		\rule{0.8\textwidth}{0.8pt}\par\vspace{0.6cm}
+		{\sffamily\fontsize{26}{32}\selectfont\bfseries \@title\par}
+		\vspace{0.6cm}
+		{\sffamily\fontsize{20}{24}\selectfont\bfseries FYP-1 Final Report\par}
+		\vspace{0.6cm}\rule{0.8\textwidth}{0.8pt}\par
+		\vspace*{\fill}
+		{\sffamily\fontsize{13}{16}\selectfont\bfseries Project Team}\par\vspace{0.3cm}
+		{\fontsize{14}{20}\selectfont
 		\begin{tabular}{lr}
-			\ifx\@authoronename\undefined ~ \else \@authoronename \fi  & 
-			\ifx\@authoroneroll\undefined ~ \else \@authoroneroll \fi \\
-			\ifx\@authortwoname\undefined ~ \else \@authortwoname \fi  & 
-			\ifx\@authortworoll\undefined ~ \else \@authortworoll \fi \\
-			\ifx\@authorthreename\undefined ~ \else \@authorthreename \fi  & 
-			\ifx\@authorthreeroll\undefined ~ \else \@authorthreeroll \fi \\
-			\ifx\@authorfourname\undefined ~ \else \@authorfourname \fi  & 
-			\ifx\@authorfourroll\undefined ~ \else \@authorfourroll \fi
-		\end{tabular}
-		}\par
-		\vspace{0.25cm}
-		\par{\fontsize{16}{16}\selectfont Session
-		}{\fontsize{16}{16}\selectfont\@sessionduration}\par
-		\vspace{0.75cm}
-		\ifx\@cosupervisor\undefined
-			\vspace{2.5cm}
-			\par{\fontsize{14}{14}\selectfont Supervised by}\\~\\
-			{\fontsize{19}{19}\selectfont \@supervisor}\par
-		\else
-			\vspace{0.5cm}
-			\par{\fontsize{14}{14}\selectfont Supervised by}\\~\\
-			{\fontsize{19}{19}\selectfont \@supervisor}\par
-			\vspace{0.5cm}
-			\par{\fontsize{14}{14}\selectfont Co-Supervised by}\\~\\
-			{\fontsize{19}{19}\selectfont \@cosupervisor}\par
-		\fi
-		\vspace{.5cm}
-		%\par{\fontsize{21}{21}\selectfont \textbf{Bachelors of \@degreename}}\par
-		%\vspace{1cm}
-		%\par{\fontsize{16}{16}\selectfont A thesis submitted in partial fulfillment\\of the
-		%	requirements for the degree of \emph{Bachelors of \@degreename}\\at
-		%	the \emph{National University of Computer and Emerging
-		%	Sciences}}\par
-		%\vspace{1cm}
-		\begin{figure}[h]\centering
-			\includegraphics[width=.30\columnwidth]{ThesisFigs/FASTLogo}
-		\end{figure}		
-		\vspace{0.5cm}
-		\par{\fontsize{17}{17}\selectfont \textbf{\@department}}\par
-		\vspace{0.5cm}
-		\par{\fontsize{17}{17}\selectfont \textbf{National University of
-		Computer and Emerging Sciences\\\@campuscity, Pakistan}}\par
-		\vspace{0.5cm}
-		\par{\fontsize{17}{17}\selectfont \textbf{\@degreemonth, \@degreeyear}}\par
-	}
+			\ifx\@authoronename\undefined ~ \else \@authoronename \fi  & \ifx\@authoroneroll\undefined ~ \else \@authoroneroll \fi \\
+			\ifx\@authortwoname\undefined ~ \else \@authortwoname \fi  & \ifx\@authortworoll\undefined ~ \else \@authortworoll \fi \\
+			\ifx\@authorthreename\undefined ~ \else \@authorthreename \fi  & \ifx\@authorthreeroll\undefined ~ \else \@authorthreeroll \fi \\
+			\ifx\@authorfourname\undefined ~ \else \@authorfourname \fi  & \ifx\@authorfourroll\undefined ~ \else \@authorfourroll \fi
+		\end{tabular}}\par
+		\vspace*{\fill}
+		{\sffamily\fontsize{13}{16}\selectfont\bfseries Supervised by}\par\vspace{0.2cm}
+		{\fontsize{14}{18}\selectfont \@supervisor}\par
+		\vspace{0.6cm}
+		{\sffamily\fontsize{13}{16}\selectfont\bfseries Session}\par\vspace{0.2cm}
+		{\fontsize{14}{18}\selectfont \@sessionduration}\par
+		\vspace*{\fill}
+		{\fontsize{14}{18}\selectfont\bfseries \@degreemonth\ \@degreeyear}\par
 	\end{center}
-  	\null\vfill
 	\clearpage
-	\thispagestyle{empty}\null\clearpage
-		
-
-
-	
-% The Contents and the lists of figures and tables are NOT emitted here.
-% The template places them after the Students' Submission, Abstract and
-% Executive Summary, so main.tex issues them in that position. Emitting
-% them here also forced \pagenumbering{arabic} with the counter reset to
-% zero, which is what produced a front-matter page numbered "0".
-
-
-	
+	\restoregeometry
 \end{alwayssingle}
 }
