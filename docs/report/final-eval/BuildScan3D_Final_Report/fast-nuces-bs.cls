@@ -40,8 +40,8 @@
 \RequirePackage[utf8]{inputenc}
 \RequirePackage{epsfig}
 \RequirePackage{setspace} 
-% Reduced at Umair's request (2026-12-05) from the handbook's top 1.5", bottom 1", left 2", right 1" (F5)
-\RequirePackage[lmargin=1.5in,rmargin=0.9in,
+% Reduced and made equal left and right at Umair's request (2026-12-05); the handbook has top 1.5", bottom 1", left 2", right 1" (F5)
+\RequirePackage[lmargin=1.2in,rmargin=1.2in,
 				tmargin=1.2in,bmargin=0.9in,
 				headheight=14pt,headsep=0.25in,asymmetric,
 				includefoot]{geometry}
