@@ -41,8 +41,8 @@
 \RequirePackage{epsfig}
 \RequirePackage{setspace} 
 % Reduced and made equal left and right at Umair's request (2026-12-05); the handbook has top 1.5", bottom 1", left 2", right 1" (F5)
-\RequirePackage[lmargin=1.2in,rmargin=1.2in,
-				tmargin=1.2in,bmargin=0.9in,
+\RequirePackage[lmargin=1in,rmargin=1in,
+				tmargin=1in,bmargin=0.9in,
 				headheight=14pt,headsep=0.25in,asymmetric,
 				includefoot]{geometry}
 \RequirePackage[scaled]{helvet} % Arial substitute for headings (F3)
