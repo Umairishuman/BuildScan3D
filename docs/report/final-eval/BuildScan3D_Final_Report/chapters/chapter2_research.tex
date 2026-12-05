@@ -1,4 +1,4 @@
-\chapter{Research and Existing Solutions}
+\chapter{Research and Existing Solutions}\label{ch:research}
 
 \section{Research Method / Approach}
 The methodology involved conducting a systematic literature review together with empirical experimentation. Recent articles covering the years 2023--2025 regarding the themes of 3D Gaussian Splatting, on-device 3D reconstruction, and visual-inertial SLAM were reviewed, with the focus on papers that describe systems operating with monocular video or video data captured in smartphones. After that, the prime candidates were implemented and tested on the ARCore-based data. Significant publications are kept in the research papers repository (\texttt{docs/\allowbreak{}Research Papers/\allowbreak{}}).
@@ -30,7 +30,7 @@ Table~\ref{tab:comparison} compares the systems reviewed above against the capab
 \caption{Comparison of existing 3D scanning solutions}
 \label{tab:comparison}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{2.8cm}ccccc}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}ccccc}
 \toprule
 \textbf{Criterion} & \textbf{Matterport} & \textbf{Polycam} & \textbf{Luma AI} & \textbf{PocketGS} & \textbf{Ours} \\
 \midrule
@@ -92,6 +92,18 @@ This means accomplishing the following:
     \item \textbf{Limitations of GPU memory}: With the RTX 3070 (8\,GB VRAM), the splat count can reach a maximum of roughly 3 million at full resolution. This was dealt with by training on a 24\,GB cloud GPU based on the RTX 4090 through RunPod and optimizing memory utilization (images in pinned CPU RAM).
 \end{enumerate}
 
+\section{Methods Used in the Pipeline}
+\label{sec:methodsused}
+Each method below is used in the pipeline or was tested in it, and each has an entry in Form~13 (Appendix~\ref{app:form13}). The project did not invent any of them; its own work is the way they are combined, the checks around them and the evaluation.
+\begin{itemize}
+    \item \textbf{Camera poses.} Structure-from-Motion with COLMAP~\cite{schoenberger2016sfm} and its global mapper, GLOMAP~\cite{glomap}, on SIFT features~\cite{lowe2004sift}; the alignment of the result to ARCore's metric frame is a Sim3 fit~\cite{umeyama1991sim3}. ALIKED~\cite{aliked} and LightGlue~\cite{lightglue} were tested as learned features for plain walls (off by default). The visual-inertial adjustment for featureless walls follows the idea of VINS-Mono~\cite{vinsmono}; we use the name ``VINS-style'' only for the structure of the estimator, not for the code.
+    \item \textbf{Training.} 3D Gaussian Splatting~\cite{kerbl3dgs} in nerfstudio~\cite{nerfstudio} with the gsplat rasteriser~\cite{gsplat}, the DashGaussian schedule~\cite{dashgaussian}, flat Gaussians in the style of PGSR~\cite{pgsr}; Mip-Splatting~\cite{mipsplatting} was a reference for anti-aliasing. NeRF~\cite{mildenhall2020nerf} is the earlier representation they replace.
+    \item \textbf{Depth priors.} Metric3D~v2~\cite{metric3dv2} in the best older model and Depth Anything~3~\cite{depthanything3} in the automatic recipe; VGGT~\cite{vggt} was run once as a test.
+    \item \textbf{Labels.} Grounding DINO~\cite{groundingdino} and SAM~\cite{sam} for 2D masks, CLIP~\cite{clip} to check crops.
+    \item \textbf{Mesh.} TSDF fusion of rendered depth~\cite{curless1996tsdf}.
+    \item \textbf{Delivery.} The \texttt{.sog} format~\cite{sog} written with PlayCanvas \texttt{splat-transform}, and the Niantic \texttt{.spz} format through Spark; the server uses FastAPI~\cite{fastapi}; the phone uses ARCore~\cite{arcore}.
+\end{itemize}
+
 \section{Research Findings and Design Decisions}
 The main research conclusions that guided our development:
 
@@ -110,7 +122,7 @@ The main research conclusions that guided our development:
 Prior to utilizing image-based poses, several methods were used by the team in an attempt to solve the issue of the blurred ``cottony'' models that appeared as floating blotches. None of the methods managed to resolve the root of the problem (ARCore's silent re-anchor and missing lens model; finding 1), and even the best model from this era showed results equal to only 22.67\,dB / 0.782 on the validation data. These methods were noted here just for historical purposes. All numbers come from the \texttt{docs/progress/}.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{p{0.19\textwidth}p{0.45\textwidth}p{0.31\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}}
 \caption{Techniques explored and parked}\label{tab:parked}\\
 \toprule
 \textbf{Technique} & \textbf{What we tried and measured} & \textbf{Outcome} \\

@@ -1,0 +1,41 @@
+\chapter{Problems and Solutions}\label{app:problems}
+
+The full evidence, with the commands that confirmed each cause, is in \texttt{docs/progress/Problems\_and\_Solutions.md} (P\&S) and in the run log. This appendix gives the main entries in one table: what went wrong, the cause, what was done, and where the numbers are. Table~\ref{tab:problems-early} covers the first month (to 3~November 2026, P\&S sections 1 to 8) and Table~\ref{tab:problems-late} the problems found later, which are recorded in the run log and the decision log.
+
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{1.7cm}@{}}
+\caption{Problems of the first month.}\label{tab:problems-early}\\
+\toprule Symptom & Cause & Fix and result & Source \\ \midrule \endfirsthead
+\toprule Symptom & Cause & Fix and result & Source \\ \midrule \endhead \bottomrule \endfoot
+Room geometry smeared into duplicate copies & Video frame $k$ was paired with pose row $k$, but poses are logged only while ARCore tracks, so the index error grew from $-0.5$ to $+2$\,s & Pose interpolated at each frame's timestamp; pose-to-motion correlation rose from 0.17--0.23 to 0.76--0.79 & P\&S 1.2, D-002 \\
+Metric3D depth was not metric & The torch-hub model ignores the intrinsics it is given and returns depth for a camera of 1000\,px focal length; the official resize, pad and rescale steps were skipped & Full official preprocessing and rescaling (\texttt{prepare.py}); later the depth is aligned to SfM points because its scale stays unreliable & P\&S 2.1, D-004 \\
+Every model blurry and misplaced; training views only 22--24\,dB & ARCore re-anchors silently at about 60\,s: earlier poses are off by about 1.0\,m and 28$^\circ$; no lens model & Poses from COLMAP SfM with lens self-calibration, ARCore only for scale and gravity & P\&S 4.11, D-014 \\
+Fast pipeline v7 under 25\,min but quality not acceptable & ARCore-guided matching (13.3\,k pairs instead of 175\,k), global SfM, no dense MVS, 10\,k training steps & Rejected; ARCore-guided matching kept & P\&S 4.14, D-020 \\
+Own trainer gave hazy, degenerate splats, worse than plain splatfacto & Median thickness over width 0.000 against 0.13--0.25 for splatfacto; 77--100\,\% of splats thinner than 1\,\% of their width against 2--12\,\%; 48--51\,\% with opacity under 0.1 & Splatfacto trains; the project's code does the phone-specific preprocessing & P\&S 4.5, D-010 \\
+Sharp near the camera path, incoherent away from it (best held-out score 27.8\,dB, still ``a mess'' in the viewer) & Photometric-only training initialised only textured spots, so walls and empty space were free for floaters & A dense, multi-view-consistent prior that includes the walls, with a short optimisation; off-path evaluation rule & P\&S 4.7, D-013, D-019 \\
+Semantics v9: 13 of 15 detections correct, 13 of 17 visible fixtures found & Cabinet decoys competed with ``door'' and hid a real door; door fragments not merged & Geometry separates decoys; fragments merged; v10: 15 of 15 and 15 of 17 (the same room the rules were tuned on) & P\&S 4.18 \\
+Scene rotated in the Nerfstudio viewer; training slow (about 25\,min for 30\,k steps) & Training ran without an orientation method; large prior, many iterations, no \texttt{torch.compile} on Windows & Rotation-only orientation; 300\,k-point initialisation, 7\,k steps; later DashGaussian & P\&S 5.1, 5.2, D-021 \\
+\bottomrule
+\end{longtable}
+}
+
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{1.7cm}@{}}
+\caption{Problems found after 3~November 2026.}\label{tab:problems-late}\\
+\toprule Symptom & Cause & Fix and result & Source \\ \midrule \endfirsthead
+\toprule Symptom & Cause & Fix and result & Source \\ \midrule \endhead \bottomrule \endfoot
+Models tilted 9.1$^\circ$ and 12.1$^\circ$ from gravity & The Sim3 fit used camera centres only & Levelling with ARCore gravity & R-032, D-071 \\
+COLMAP map step killed for lack of RAM (26.1 and 26.4\,GB) & Too many frames; once also other work on the PC & Fewer frames per window (D-073); quiet PC during SfM & R-038, R-058, D-073 \\
+GPU global positioning stopped with \texttt{CUDSS\_\allowbreak STATUS\_\allowbreak ALLOC\_\allowbreak FAILED} & About 14\,GB of GPU memory needed; only about 8\,GB free & CPU repeat of the map step after a GPU failure; test passed & R-109, R-116, D-093 \\
+A small room inside the room on the lecture-hall recording & SfM scale collapse under global mapping & Recorded as an open decision & R-066, OD-11 \\
+Viewer stalls on heavy scans & Ray test on every Gaussian at each mouse move & Hover test only when the mouse rests; worst frame 195 to 15\,ms on a desktop & R-143 \\
+Free-standing furniture drawn as a wall & Layout rule accepted any large plane & Two-sided rule (20--80\,\%); nine models re-run: five unchanged & R-147, R-180 \\
+Wrong plan on an L-shaped room (rectangle instead of L) & An 8.16\,m ``phantom wall'' of five small patches cut the L & Rule corrected; 6 walls and 6 corners, closed; to be confirmed on that room & R-158, R-159, R-184 \\
+\texttt{.sog} drawn wrongly in the viewer (23.9\,dB against the PLY picture) & Spark 2.3.1 renders SOG v3 wrongly & Encoder writes v2 & R-155 \\
+\texttt{webc} reported success after failing & Exit code lost & Fixed; skipped or failed stage keeps the \texttt{.spz} bundle & R-161, R-185 \\
+Layout walls 1--10\,cm inside the real ones, room 1.9\,\% short & Layout, not scale: scale repeats to 0.09\,\% & Experiment \texttt{wall\_refine.py}; no scale correction & R-194, R-195 \\
+Deployed site showed demo cards and a fixed user & Demo content shown on the deployed site & Real counts, demo cards hidden on the deployed site & D-102, D-103 \\
+RunPod API key committed on 18~October 2026 & Key in a file under version control & Key revoked on 6~November and rotated by 1~December; the history of the public repository still holds the old key & STATUS 7.1 \\
+\bottomrule
+\end{longtable}
+}

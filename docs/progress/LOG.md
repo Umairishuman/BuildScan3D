@@ -1634,3 +1634,44 @@ plan updated (detect path holes; hole-aware loop checks).
   The two test bundles on Zaid's PC (`public/scans/r202_b008_rad{q,c}`, gitignored) can be fetched again from the lab PC.
 - Not pushed: `feature/lod-startup` (Zaid: "not yet").
 - Next: phone test, `paged: true` streaming (first picture early) if wanted, then the merge into `master` through a PR.
+
+## 2026-12-04 · Umair (agent, `docs/report-plan` from `origin/master`)
+
+- Umair asked for the final-report plan (`docs/progress/REPORT_PLAN_PROMPT.md` on `docs/branch-overview-2026-12-04`): planner only, no chapters.
+  Written: **`docs/report/final-eval/REPORT_PLAN.md`**. It covers:
+  - decisions U1 – U12 for Umair;
+  - the handbook format checklist (the class is 12 pt, 1.15 spacing, wrong margins and headers; the abstract has about 230 words against 50 – 125);
+  - the Form 5 grading map, a brief per chapter and appendix, the facts table with sources and the claims register;
+  - 16 contradictions between the records, the two-day order, the cut list and the final checklist;
+  - skills per session, and the screenshots needed (with the phone ones for Umair).
+- Read: the FYP handbook (the uploaded copy, the same file as `docs/FYP-Handbook.pdf` on the overview branch), MAP, CLAUDE, STATUS, the draft
+  report sources, the mid-eval fix brief, the merge / final / week plans and the branch overview. Two read-only helper agents read DECISIONS,
+  P&S, LOG, TRAINING and runs.tsv.
+- Found:
+  - The draft lacks Umair's GPU COLMAP speed work (R-061, R-101, R-105 – R-116, D-082, D-093) and the viewer LoD (R-166, D-129, on `master`).
+  - Its test chapter lists 23 test files; `master` has 33. CI on `master` on 2026-12-02 (run 46934557526): 621 passed, 1 skipped, coverage 60.81 %.
+  - Form 10 and Form 13 are placeholders; there is no AI-usage log (handbook C.8.4).
+  - The bibliography has 12 entries, 4 of them cited.
+  - **No TeX on this PC.**
+  - The 2026-12-02 phone end-to-end test is recorded nowhere.
+- Screenshots (first set, `scripts/buildscan web`, headless Chrome over CDP; the viewer drew only with SwiftShader WebGL), in
+  `docs/report/final-eval/BuildScan3D_Final_Report/ThesisFigs/screens/`: login, Projects at desktop and 390 px width, viewer scan #8 (R-057).
+  - Scan #8 shows a person: privacy question U12.
+  - The local dashboard shows fixed demo panels (D-110), so it was not kept.
+  - The web server was stopped afterwards; no pipeline run was started. The GPU was busy with a non-project job (`teamtrace_ft`), not COLMAP.
+- Runs open: on `master` R-220 – R-223 (Tayyab); on `feature/robust-capture` R-225. Left for Tayyab (files on the 3070 PC).
+  `run_times.py check`: 0 FAIL, 47 WARN, of which 5 are real (R-052, R-071 ×2, R-140, R-110's `work_r110g7_sfm` without a row).
+- Next: Umair answers U1 – U12 and supplies the items in REPORT_PLAN §8. Then the writer session(s) follow §6; STATUS §1 – §6 and §9 need
+  updating (stale, X1).
+
+## 2026-12-04 (evening) · Umair (agent, `docs/report-final` from `docs/report-plan`)
+
+- Umair answered U1 - U12 of REPORT_PLAN §2 with "go with all the recommended stuff"; recorded as **D-131** (D-130 is taken on `feature/robust-capture`).
+- Report build: user-level TeX Live in `~/texlive-bs` (scheme-basic plus collections; nothing system-wide; the micromamba env `bs-tex` from the first try is a bare texlive-core and unused). Build: `PATH=~/texlive-bs/tl/bin/x86_64-linux:$PATH`, `pdflatex`, `bibtex`, `pdflatex` twice, in `docs/report/final-eval/BuildScan3D_Final_Report/`. Result **202 pages** (body 105, chapters 1 - 14; the draft had 152). No pipeline run, no COLMAP running.
+- Changed, in `docs/report/final-eval/BuildScan3D_Final_Report/`:
+  - Format F2 - F11, F16: class and `main.tex` (11 pt, handbook margins, 1.5 spacing, Helvetica headings 16 / 14 / 13, page number top right, odd / even headers, plainnat). `sectsty` removed (it overrode the heading format).
+  - New: `tools/gen_appendices.py` (runs 190 rows, decisions 117 rows plus open decisions), `tools/make_charts.py`, chapters `chapter_implementation.tex`, `chapter_usermanual.tex`, appendices `appendix_form10`, `appendix_form13`, `appendix_ai_log`, `appendix_problems`, `appendix_evolution`, charts in `ThesisFigs/charts/`.
+  - Updated: abstract (125 words), executive summary, ch. 1 (business opportunity, stakeholder table), ch. 2 (methods and 15 new references), ch. 3, 4, 5, 7, 8, 9 (evaluation), 11, 12, conclusion, abbreviations, meetings appendix.
+- Problems: four numbers or wordings in the plan / records needed care: R-136 aligned PSNR is 25.33 (62 frames; the index row says 25.35 on 49 frames); the draft's meeting dates 14 / 19 October were removed (X2, U6 unanswered); "Nsight, Postman, Android Studio" were removed (no evidence, U-item 10).
+- Open placeholders `[TEAM: ...]` (the final check refuses them): meetings (U6), phone test of 2026-12-02 (TC-31), Form 13 / AI statement confirmation by Zaid and Tayyab, tools confirmation, mid-feedback e-mail screenshot (U5), signatures.
+- Next: Umair supplies those items; screenshots S5 - S17 and phone P1 - P9; refresh App. B, C, G (traceability), I; final build on the 3070 PC or here, copy to `docs/final-submission/`. Page count 202 is above the 160 - 170 of U2 (a): cut order in plan §6.4.

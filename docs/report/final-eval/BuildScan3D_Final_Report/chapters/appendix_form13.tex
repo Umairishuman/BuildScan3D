@@ -1,0 +1,38 @@
+\chapter{Form 13: External Tool, API and GenAI Disclosure Sheet}\label{app:form13}
+
+Layout of the handbook (Form 13). Categories: \emph{support} (replaceable without changing the result), \emph{core-assist} (supplies a core part while the team adds its own work and checks) and \emph{core-replacement} (does the core work). \textbf{No component is in core-replacement.} Claude Code is classed as core-assist at level L3, heavy assistance on core code in which the members contribute the pipeline design, the evaluation, the integration and the decisions. Section~\ref{sec:disclosure} gives the same classification for the dependencies, and Appendix~\ref{app:ailog} the usage log.
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{4.9cm}@{}}
+\caption{Disclosure sheet (Form 13).}\label{tab:form13}\\ \toprule
+Tool / API / model / template & Used in which part & Support / core-assist / core-replacement & Student contribution beyond the tool; validation and risk control \\ \midrule \endfirsthead
+\toprule Tool / API / model / template & Used in which part & Category & Student contribution; validation \\ \midrule \endhead \bottomrule \endfoot
+ARCore SDK & App capture: poses, depth, tracking state & Core-assist & Logging, quality check, coverage; poses measured against SfM (R-141); used for scale and gravity only (D-014) \\
+COLMAP 4.2 (\texttt{global\_mapper}; own GPU build with Ceres 2.3.0dev1 and cuDSS) & Structure-from-Motion & Core-assist & Guided pairs, gravity levelling (D-071), scale fit, mis-registration filter, GPU out-of-memory fallback (D-093); build and accuracy test R-061, R-101 \\
+nerfstudio 1.1.5 (splatfacto), gsplat 1.4 & 3DGS training & Core-assist & \texttt{geo\_splatfacto.py} priors, DashGaussian, PGSR-lite, blur model; each term ablated (D-011) \\
+Metric3D v2 & Depth priors in the best older model (R-023) and as fallback & Core-assist & Alignment to SfM points; licence non-commercial (D-098) \\
+Depth Anything 3 (base) & Depth priors in \texttt{-{}-auto} & Core-assist & Chunked run, confidence cut-off (R-133) \\
+Grounding DINO, SAM & 2D masks of fixtures & Core-assist & Decoys, 3D voting, geometry rules; checked on one room only \\
+CLIP ViT-B/16 & Crop check of small fixtures & Core-assist & Threshold set by the team; demonstration only (D-124) \\
+ALIKED, LightGlue & Optional matching & Core-assist & Off by default (D-121) \\
+VGGT & One test (R-093) & Support (experiment, not in the product) & D-081 \\
+Open3D 0.19 & TSDF mesh & Support & Shell denoising, labels \\
+Spark 2.3.1 (Three.js) & Browser rendering & Core-assist & Label groups, measuring, lag fix, level-of-detail controller; SOG v3 drawn wrongly, so v2 is written (R-155) \\
+PlayCanvas splat-transform 3.12.0 & \texttt{.sog} encoder & Core-assist & Significance pruning, presets, per-group bundles (D-115) \\
+Niantic \texttt{.spz} encoder (through Spark) & Web bundle & Support & Quality measured (R-139) \\
+FastAPI, Next.js, React, OkHttp & Server, web interface, app networking & Support & -- \\
+Vercel, Cloudflare R2, GitHub Actions, RunPod, Kaggle & Hosting, storage, CI, GPU rental & Support & R2 cap 9.5\,GB (D-077); RunPod mode runs the older pipeline (OD-7) \\
+LaTeX template \texttt{fast-nuces-bs.cls}, \texttt{tikz-uml.sty} & This report & Support (template) & -- \\
+Claude Code (Anthropic), agents in local and cloud sessions & Code in most modules, tests, debugging, running and logging of runs, project records, diagrams, report drafts & \textbf{Core-assist, level L3} (see below) & The members set the goals, chose between options (the ``By'' line of every decision in Appendix~\ref{app:decisions}), recorded the rooms and tape measurements and read the results. Every change ran through CI (621 tests) and the run records. Each member explains and can change the modules they own \\
+GitHub Copilot, ChatGPT & Completion, explanations & Support (L1--L2) & As in Table~\ref{tab:aitools}; members to confirm \\
+\end{longtable}
+}
+
+\section*{Student declaration}
+We declare that this sheet lists every external tool, API, pretrained model and template used in the project, that no component does the core work in place of the team, and that we can explain and modify the modules we own.\par\vspace{0.5cm}
+\noindent\begin{tabular}{@{}p{5cm}p{4.5cm}p{3cm}@{}} Member & Signature & Date \\[0.9cm]
+Muhammad Umair (23I-0662) & \hrulefill & \hrulefill \\[0.9cm]
+Zaid Fareed (23I-0829) & \hrulefill & \hrulefill \\[0.9cm]
+Muhammad Tayyab (23I-0636) & \hrulefill & \hrulefill \end{tabular}
+
+\medskip\noindent [TEAM: Zaid and Tayyab to confirm the classification of Claude Code and the statement for GitHub Copilot and ChatGPT before signing.]

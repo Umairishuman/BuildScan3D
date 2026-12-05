@@ -1292,6 +1292,24 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Zaid Fareed (2026-12-02).
 - **Status:** Active; can be reopened after a phone test.
 
+## D-131 · 2026-12-04 · FYP-1 final report: structure, budget, appendices, build place and claims (U1 - U12)
+
+- **Decision:** Umair accepted every recommendation of `docs/report/final-eval/REPORT_PLAN.md` §2:
+  U1 (a) keep the mid order and add two chapters, Implementation Details and User Manual; U2 (a) body about 100 pages plus
+  generated appendices about 60; U3 (a) run catalogue and decision log generated from `runs.tsv` / DECISIONS.md;
+  U4 (b) final build on Tayyab's 3070 PC, (a) a TeX env here as a backup (needs his OK before installing);
+  U5 (a) mid-feedback e-mail confirmed by Umair with a screenshot; U6 (a) Umair lists the real supervisor meetings
+  (undated ones say "date not recorded"); U7 (a) + (c) Claude Code is Core-assist L3 with a per-module list;
+  U8 (a) AI-usage log generated from the records; U9 (a) Form 10 owner = the member whose module it is, due in FYP-2 week;
+  U10 (a) `feature/web-auth` and `feature/app-pathfinding` described as built on a branch, not merged, not tested on a phone;
+  U11 (a) headline models R-136 and R-196 (main room), R-199 and R-145 (featureless), raw PSNR next to aligned;
+  U12 viewer screenshots use views without people (main room or scan #6).
+- **Why:** it keeps the mid structure the committee asked for, adds what Form 5 scores, and keeps the report equal to the demo.
+- **Evidence:** REPORT_PLAN.md §2, §3.2.
+- **Rejected alternatives:** see the options in REPORT_PLAN.md §2.
+- **By:** Umair (2026-12-04, "go with all the recommended stuff").
+- **Status:** Active. (D-130 is taken on `feature/robust-capture`, so this entry uses D-131.)
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |

@@ -1,4 +1,4 @@
-\chapter{Feedback, Action Registers and Iteration Plan}
+\chapter{Feedback, Action Registers and Iteration Plan}\label{ch:iterationplan}
 
 \section{Proposal Feedback Summary}
 The proposal defense result was issued by the FYP Committee by email on 14~September~2026 (Figure~\ref{fig:panelemail}). The decision was \textbf{Approved with Minor Modifications}. The committee judged the idea sound and told the team to focus on implementation, but asked for three things in particular: clarity on how the system would handle scale, drift, incomplete visual coverage, lighting variation, contrast, low-texture surfaces and reconstruction quality; a clearly defined practical capture scope and set of operating conditions, including the type and size of sites targeted and the limitations of commodity Android devices; and capture guidance and the handling of poor-quality input treated as part of the solution rather than left to the user. The committee also noted that the scope looked large, that feasibility should be checked deeply, and that the presentation should have stated plainly that the scope is limited to budget phone video.
@@ -7,7 +7,7 @@ The proposal defense result was issued by the FYP Committee by email on 14~Septe
 Table~\ref{tab:actionregister} records each point the committee raised and what was done about it.
 
 {\small
-\begin{longtable}{p{0.03\textwidth}p{0.20\textwidth}p{0.42\textwidth}p{0.07\textwidth}p{0.16\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.03\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}}
 \caption{Proposal action register. Feedback is condensed from the committee's email of 14~September~2026 (Figure~\ref{fig:panelemail}).}\label{tab:actionregister}\\
 \toprule
 \textbf{No.} & \textbf{Committee feedback} & \textbf{Action taken} & \textbf{Status} & \textbf{Evidence} \\
@@ -50,7 +50,7 @@ Table~\ref{tab:midregister} is the action register for them. The register of the
 (Table~\ref{tab:actionregister}) is continued: its three ``Partial'' items are re-stated at the end of the table.
 
 {\small
-\begin{longtable}{p{0.03\textwidth}p{0.19\textwidth}p{0.45\textwidth}p{0.08\textwidth}p{0.15\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.03\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}}
 \caption{Mid-evaluation action register}\label{tab:midregister}\\
 \toprule
 \textbf{No.} & \textbf{Feedback} & \textbf{Action taken} & \textbf{Status} & \textbf{Evidence} \\
@@ -60,7 +60,7 @@ Table~\ref{tab:midregister} is the action register for them. The register of the
 \textbf{No.} & \textbf{Feedback} & \textbf{Action taken} & \textbf{Status} & \textbf{Evidence} \\
 \midrule
 \endhead
-M1 & Optimization: processing time & Training on the same model 42.5 $\rightarrow$ 28.2\,min by exact loss and colour fixes (R-062); initialisation 2\,h\,15 $\rightarrow$ about 20\,min (v9); compute options for COLMAP measured on the GPU and the CPU. The automatic pipeline takes 72--106\,min on an RTX~3070 for 188--240\,s videos; the target (15\,min for 60\,s on an RTX~4090) is not met and was not measured on that GPU. & Partial & Table~\ref{tab:eval-time} \\
+M1 & Optimization: processing time & Training on the same model 42.5 $\rightarrow$ 28.2\,min by exact loss and colour fixes (R-062); initialisation 2\,h\,15 $\rightarrow$ about 20\,min (v9); COLMAP built with GPU support (D-078, D-082): on scan~6 the map step takes 37.2 instead of 71.2\,min (R-061) and the whole run 148.2 instead of 183.8\,min (R-101 and R-059); scan~7 map 46.9 instead of 85.0\,min (R-110); when the GPU runs out of memory the step is repeated on the CPU (D-093, R-116). The automatic pipeline takes 72--106\,min on an RTX~3070 for 188--240\,s videos; the target (15\,min for 60\,s on an RTX~4090) is not met and was not measured on that GPU. & Partial & Table~\ref{tab:eval-time} \\
 \midrule
 M2 & Optimization: viewer & Splat ray tests on every mouse move removed: worst frame while dragging 195 $\rightarrow$ 15\,ms on a 1.84-million-splat scan. Not measured on a phone. & Done (desktop) & Section~\ref{sec:eval-web} \\
 \midrule
@@ -89,7 +89,7 @@ FYP-1 was carried out in two iterations, each ending with a version that runs en
 (Chapter~\ref{ch:plan}). Table~\ref{tab:iterations} compares the plan of the mid report with what was done.
 
 {\small
-\begin{longtable}{p{0.15\textwidth}p{0.11\textwidth}p{0.32\textwidth}p{0.32\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}}
 \caption{Iterations: plan and outcome}\label{tab:iterations}\\
 \toprule
 \textbf{Iteration} & \textbf{Period} & \textbf{Planned} & \textbf{Outcome} \\
@@ -127,7 +127,7 @@ FYP-1 was carried out in two iterations, each ending with a version that runs en
 \caption{Final-1 exit gate of the proposal (Section 11.1) against the evidence}
 \label{tab:exitgate}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{5.4cm}p{5.6cm}p{1.9cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{1.9cm}}
 \toprule
 \textbf{Gate} & \textbf{Evidence} & \textbf{Status} \\
 \midrule
@@ -146,7 +146,7 @@ The approved proposal is version~4 (August 2026). Table~\ref{tab:changes} lists 
 reason and where it was recorded. These are team decisions; no written approval of them by the supervisor is claimed.
 
 {\small
-\begin{longtable}{p{0.04\textwidth}p{0.26\textwidth}p{0.45\textwidth}p{0.14\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}}
 \caption{Change record}\label{tab:changes}\\
 \toprule
 \textbf{ID} & \textbf{Proposal} & \textbf{Change and reason} & \textbf{Record} \\
@@ -162,7 +162,7 @@ C3 & Semantic segmentation of materials, MEP and X-ray overlay (FR7, FR11) & Wal
 C4 & \texttt{.ksplat} web files (FR8) & \texttt{.sog}: \texttt{.ksplat} is 3.0--3.4 times larger at the smallest setting that keeps the harmonics & D-115, R-164 \\
 C5 & MongoDB review portal & No database: bundles are files listed by the site; no user accounts & D-074, D-076 \\
 C6 & Cloud GPU workers in Docker & Processing on the team's GPU PCs; the RunPod mode was kept but not ported to the new pipeline & D-105; open (OD-7) \\
-C7 & Adaptive splat budget in the viewer (FR9) & Not built; smaller files and the lag fix instead. FYP-2 & Chapter~\ref{ch:plan} \\
+C7 & Adaptive splat budget in the viewer (FR9) & Built and merged, off by default (\texttt{?lod=auto}, D-129): median frame time while dragging 33.3 $\rightarrow$ 16.7\,ms on a laptop GPU (R-166); measuring is less exact under it (up to 9\,cm) and it is not tested on a phone. & D-129, R-166 \\
 C8 & Processing target 15\,min for 60\,s (NFR3) & The mid report used 35\,min on an RTX~4090 as FYP-2 target; both are reported here, neither is met & D-033 \\
 \bottomrule
 \end{longtable}
@@ -178,7 +178,7 @@ Table~\ref{tab:workbreakdown} records who owns each task and its status at the f
 \caption{Work breakdown and ownership}
 \label{tab:workbreakdown}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4cm}p{3.5cm}p{3cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3cm}}
 \toprule
 \textbf{Task} & \textbf{Owner} & \textbf{Status} \\
 \midrule
@@ -204,6 +204,8 @@ Structural layer (\texttt{layout.py}) & Tayyab & Working on textured rooms; limi
 \end{adjustbox}
 \end{table}
 
+This register is also the content of Form~10 (Appendix~\ref{app:form10}); the proposal register is repeated with its figures in Appendix~\ref{app:actionregister}.
+
 \section{Progress Against Plan}
 \begin{itemize}
     \item \textbf{Ahead of plan}: web viewer with measurement, room layout, mesh, labels, floor plan, compression and the automatic
@@ -224,4 +226,5 @@ Structural layer (\texttt{layout.py}) & Tayyab & Working on textured rooms; limi
           were renumbered. Recovery: everything was merged and tested together on 1~December (D-126).
     \item \textbf{Automatic pipeline on an L-shaped room} (R-158) gave a wrong plan three days before the freeze. Recovery: cause
           found the same evening (R-159), corrected rule tested on nine models (R-184); to be confirmed on that room.
+    \item \textbf{Out of memory} (R-058, R-109): the COLMAP map step ran out of RAM on one run and, on the GPU, out of GPU memory on another. Recovery: a smaller processing window (D-073) and a CPU fallback (D-093, R-116).
 \end{itemize}

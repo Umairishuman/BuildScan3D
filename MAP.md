@@ -54,7 +54,7 @@ diagnostics · [v3] = the older SfM pipeline the server still runs · [legacy] =
 | `.github/` | CI (`ci.yml`), CD (`cd.yml`), Docker build (`docker-gpu.yml`), APK checks (`android/`), PR template |
 | `docs/` | Records, guides, proposal, papers (section 8) |
 | `docs/report/mid-eval/` | Everything submitted for the FYP-1 mid evaluation (frozen) |
-| `docs/report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30) |
+| `docs/report/final-eval/` | FYP-1 final report (due 2026-12-06), LaTeX draft started 2026-11-28 from the mid report's source; README inside; `DEMO_SCRIPT.md`, `UAT_SHEET.md` (drafts, 2026-11-30); **`REPORT_PLAN.md`** (2026-12-04, planner: what each chapter needs, format gaps, facts with sources, contradictions, two-day work plan), `WRITER_PROMPT.md` (prompt for the Sonnet writer session); `BuildScan3D_Final_Report/ThesisFigs/screens/` (screenshots of the running web UI, dated) |
 | `docs/final-submission/` | FYP-1 final report PDF and presentation (drafts, 2026-12-01); README inside |
 | `UI designs/` | Two design reference images for the web UI |
 | `scratch/` | One-off Python scripts that once patched web-UI files (dashboard, logo, login image). Not used; to be archived once the owner agrees (D-049) |
@@ -433,6 +433,8 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `envs/linux/` | Linux env files (section 1) |
 | `docker/` | `Dockerfile.gpu` (out of date, STATUS §6) |
 | `docs/report/mid-eval/` | FYP-1 mid evaluation: LaTeX report, fix notes (frozen) |
+| `docs/report/final-eval/BuildScan3D_Final_Report/chapters/chapter_implementation.tex`, `chapter_usermanual.tex`, `appendix_form10.tex`, `appendix_form13.tex`, `appendix_ai_log.tex`, `appendix_problems.tex`, `appendix_evolution.tex`; generated `appendix_runs.tex`, `appendix_decisions.tex` (by `docs/report/final-eval/tools/gen_appendices.py`); charts in `ThesisFigs/charts/` (`tools/make_charts.py`) | New in the final report, 2026-12-04 (D-131) |
+| `docs/report/final-eval/tools/pageshot.mjs` | headless-Chrome screenshot script for the report (`node pageshot.mjs out.png url w h waitMs [js]`); screenshots in `BuildScan3D_Final_Report/ThesisFigs/screens/` (dated names) | New 2026-12-04 |
 | `docs/report/final-eval/` | FYP-1 final evaluation: LaTeX report draft (`BuildScan3D_Final_Report/`), not frozen until submitted |
 | `UI designs/`, `.vscode/`, `scratch/` | Design images, editor settings, old one-off scripts (section 1) |
 
