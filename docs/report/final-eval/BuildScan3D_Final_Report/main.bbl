@@ -1,4 +1,4 @@
-\begin{thebibliography}{4}
+\begin{thebibliography}{26}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -14,16 +14,159 @@ Danpeng Chen, Hai Li, Weicai Ye, Yifan Wang, Weijian Xie, Shangjin Zhai, Nan
 \newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
   Recognition (CVPR)}, 2024.
 
+\bibitem[Chen et~al.(2025)]{dashgaussian}
+Youyu Chen et~al.
+\newblock Dashgaussian: Optimizing 3d gaussian splatting in 200 seconds.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, 2025.
+
+\bibitem[Curless and Levoy(1996)]{curless1996tsdf}
+Brian Curless and Marc Levoy.
+\newblock A volumetric method for building complex models from range images.
+\newblock In \emph{SIGGRAPH}, 1996.
+
+\bibitem[{Google}(2024)]{arcore}
+{Google}.
+\newblock Arcore: Build new augmented reality experiences, 2024.
+\newblock \url{https://developers.google.com/ar}.
+
+\bibitem[Hu et~al.(2024)Hu, Yin, Zhang, Cai, Long, Chen, Wang, Yu, Shen, and
+  Shen]{metric3dv2}
+Mu~Hu, Wei Yin, Chi Zhang, Zhipeng Cai, Xiaoxiao Long, Hao Chen, Kaixuan Wang,
+  Gang Yu, Chunhua Shen, and Shaojie Shen.
+\newblock Metric3d v2: A versatile monocular geometric foundation model for
+  zero-shot metric depth and surface normal estimation.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 2024.
+
 \bibitem[Kerbl et~al.(2023)Kerbl, Kopanas, Leimk{\"u}hler, and
   Drettakis]{kerbl3dgs}
 Bernhard Kerbl, Georgios Kopanas, Thomas Leimk{\"u}hler, and George Drettakis.
 \newblock 3d gaussian splatting for real-time radiance field rendering.
-\newblock In \emph{ACM Transactions on Graphics (SIGGRAPH)}, volume~42, 2023.
+\newblock In \emph{ACM Transactions on Graphics (SIGGRAPH), vol. 42, no. 4},
+  2023.
 
 \bibitem[Kim et~al.(2025)Kim, Park, Shin, and Kim]{pocketgs}
 Jungho Kim, Jaesung Park, Donggun Shin, and Young~Min Kim.
 \newblock Pocketgs: On-device 3d gaussian splatting training and rendering.
 \newblock \emph{arXiv preprint arXiv:2503.10435}, 2025.
+
+\bibitem[Kirillov et~al.(2023)]{sam}
+Alexander Kirillov et~al.
+\newblock Segment anything.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision
+  (ICCV)}, 2023.
+
+\bibitem[Lin et~al.(2025)]{depthanything3}
+Haotong Lin et~al.
+\newblock Depth anything 3: Recovering the visual space from any views.
+\newblock arXiv preprint, 2025.
+
+\bibitem[Lindenberger et~al.(2023)Lindenberger, Sarlin, and
+  Pollefeys]{lightglue}
+Philipp Lindenberger, Paul-Edouard Sarlin, and Marc Pollefeys.
+\newblock Lightglue: Local feature matching at light speed.
+\newblock In \emph{IEEE/CVF International Conference on Computer Vision
+  (ICCV)}, 2023.
+
+\bibitem[Liu et~al.(2024)]{groundingdino}
+Shilong Liu et~al.
+\newblock Grounding dino: Marrying dino with grounded pre-training for open-set
+  object detection.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, 2024.
+
+\bibitem[Lowe(2004)]{lowe2004sift}
+David~G. Lowe.
+\newblock Distinctive image features from scale-invariant keypoints.
+\newblock \emph{International Journal of Computer Vision}, 60\penalty0
+  (2):\penalty0 91--110, 2004.
+
+\bibitem[Mildenhall et~al.(2020)Mildenhall, Srinivasan, Tancik, Barron,
+  Ramamoorthi, and Ng]{mildenhall2020nerf}
+Ben Mildenhall, Pratul~P. Srinivasan, Matthew Tancik, Jonathan~T. Barron, Ravi
+  Ramamoorthi, and Ren Ng.
+\newblock Nerf: Representing scenes as neural radiance fields for view
+  synthesis.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, 2020.
+
+\bibitem[Morgenstern et~al.(2024)Morgenstern, Barthel, Hilsmann, and
+  Eisert]{sog}
+Wieland Morgenstern, Florian Barthel, Anna Hilsmann, and Peter Eisert.
+\newblock Compact 3d scene representation via self-organizing gaussian grids.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, 2024.
+
+\bibitem[Pan et~al.(2024)Pan, Bar{\'a}th, Pollefeys, and
+  Sch{\"o}nberger]{glomap}
+Linfei Pan, D{\'a}niel Bar{\'a}th, Marc Pollefeys, and Johannes~L.
+  Sch{\"o}nberger.
+\newblock Global structure-from-motion revisited.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, 2024.
+
+\bibitem[Qin et~al.(2018)Qin, Li, and Shen]{vinsmono}
+Tong Qin, Peiliang Li, and Shaojie Shen.
+\newblock {VINS-Mono}: A robust and versatile monocular visual-inertial state
+  estimator.
+\newblock \emph{IEEE Transactions on Robotics}, 2018.
+
+\bibitem[Radford et~al.(2021)]{clip}
+Alec Radford et~al.
+\newblock Learning transferable visual models from natural language
+  supervision.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2021.
+
+\bibitem[Ram{\'i}rez(2024)]{fastapi}
+Sebasti{\'a}n Ram{\'i}rez.
+\newblock Fastapi: Modern, fast web framework for building apis with python,
+  2024.
+\newblock \url{https://fastapi.tiangolo.com}.
+
+\bibitem[Sch{\"o}nberger and Frahm(2016)]{schoenberger2016sfm}
+Johannes~L. Sch{\"o}nberger and Jan-Michael Frahm.
+\newblock Structure-from-motion revisited.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, 2016.
+
+\bibitem[Tancik et~al.(2023)Tancik, Weber, Ng, Li, Yi, Wang, Kristoffersen,
+  Austin, Salahi, Ahuja, Mcallister, Kerr, and Kanazawa]{nerfstudio}
+Matthew Tancik, Ethan Weber, Evonne Ng, Ruilong Li, Brent Yi, Terrance Wang,
+  Alexander Kristoffersen, Jake Austin, Kamyar Salahi, Abhik Ahuja, David
+  Mcallister, Justin Kerr, and Angjoo Kanazawa.
+\newblock Nerfstudio: A modular framework for neural radiance field
+  development.
+\newblock In \emph{ACM SIGGRAPH}, 2023.
+
+\bibitem[Umeyama(1991)]{umeyama1991sim3}
+Shinji Umeyama.
+\newblock Least-squares estimation of transformation parameters between two
+  point patterns.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 13\penalty0 (4):\penalty0 376--380, 1991.
+
+\bibitem[Wang et~al.(2025)]{vggt}
+Jianyuan Wang et~al.
+\newblock Vggt: Visual geometry grounded transformer.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, 2025.
+
+\bibitem[Ye et~al.(2025)Ye, Li, Kerr, Turkulainen, Yi, Pan, Seiskari, Ye, Hu,
+  Tancik, and Kanazawa]{gsplat}
+Vickie Ye, Ruilong Li, Justin Kerr, Matias Turkulainen, Brent Yi, Zhuoyang Pan,
+  Otto Seiskari, Jianbo Ye, Jeffrey Hu, Matthew Tancik, and Angjoo Kanazawa.
+\newblock gsplat: An open-source library for gaussian splatting.
+\newblock \emph{Journal of Machine Learning Research}, 2025.
+
+\bibitem[Yu et~al.(2024)Yu, Chen, Huang, Sattler, and Geiger]{mipsplatting}
+Zehao Yu, Anpei Chen, Binbin Huang, Torsten Sattler, and Andreas Geiger.
+\newblock Mip-splatting: Alias-free 3d gaussian splatting.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, 2024.
+
+\bibitem[Zhao et~al.(2023)Zhao, Wu, Chen, Chen, Xu, and Li]{aliked}
+Xiaoming Zhao, Xingming Wu, Weihai Chen, Peter C.~Y. Chen, Qingsong Xu, and
+  Zhengguo Li.
+\newblock Aliked: A lighter keypoint and descriptor extraction network via
+  deformable transformation.
+\newblock \emph{IEEE Transactions on Instrumentation and Measurement}, 2023.
 
 \bibitem[Zheng et~al.(2024)]{vigsslam}
 Zongwei Zheng et~al.
