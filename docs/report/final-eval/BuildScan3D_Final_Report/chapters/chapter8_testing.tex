@@ -208,7 +208,7 @@ Badly placed surfaces & 7--23\% & 3\% (second room: 1\%) \\
 Acceptance tests compare the system with success criteria as described above:
 
 \begin{enumerate}
-    \item \textbf{Metric accuracy}: Four rigid-object distances measured in the model correspond to the tape measure, yielding a mean error of 4.8\,mm (0.19\%) and a worst case of 0.29\% (Table~\ref{tab:tape}), against a 5\% target. A second room, checked against a construction drawing, gives errors of 2.3 to 3.5\% on two wall lengths and a door and 13.7\% on a rough window opening (below).
+    \item \textbf{Metric accuracy}: Four rigid-object distances measured in the model correspond to the tape measure, yielding a mean error of 4.8\,mm (0.19\%) and a worst case of 0.29\% (Table~\ref{tab:tape}), against a 5\% target. A second room, checked against a construction drawing, gives errors of 2.2 to 3.3\% on two wall lengths and a door and 14.5\% on a rough window opening (below).
     \item \textbf{Reconstruction quality}: V6 produces 26.52\,dB of PSNR / 0.8886 of SSIM on the 42 held-out frames from the first room, surpassing the required thresholds of 25\,dB / 0.85. This score is measured after a small alignment of each test camera to its photo, and frames on which every compared model is below 17\,dB are left out; the score without alignment was not recorded. The second room reaches a held-out SSIM of 0.91; its PSNR is not yet measured. Additionally, views rendered from the centre of the room, where no camera stood, are coherent, with the earlier ghosts and floating splats removed.
     \item \textbf{Processing time}: 72 to 106~minutes with the automatic pipeline on an RTX~3070, 99~minutes on an RTX~4000~Ada (R-158). The targets on an RTX~4090 are not verified.
     \item \textbf{Capture usability}: Not yet formally evaluated. The app and the viewer were reviewed against usability principles; testing with external users is planned for FYP-2.
@@ -239,25 +239,25 @@ Room length & 6.692 & 6.700 & $-8$\,mm & 0.12\% \\
 
 In the worst case, the figure is 0.29\%, well below the accuracy goal of 5\%. The error does not grow with distance (-8\,mm at both 2.8\,m and 6.7\,m), so the ARCore-derived scale is sound. It is likely due to where the points are clicked in the viewer that there is a small negative offset. Above are four measurements taken in the same room; a second room was checked against a construction drawing (below), and more rooms are to come in FYP-2.
 
-\paragraph{Second room: scan \#8 against the construction drawing.} The bedroom of scan \#8, in a building under construction, was measured in the web viewer and compared with the dimensions of the drawing supplied by the owner and the contractor (ground-floor plan, room 15'\,x\,14'). The values are design dimensions, not as-built ones, and the walls are unplastered brick. The model is the earlier recipe's (run R-039, not the automatic pipeline). One person measured each item once in the viewer on 6~December~2026 (bundle \texttt{b008\_v2\_sog\_f00}); no tape measure was used in this room.
+\paragraph{Second room: scan \#8 against the construction drawing.} The bedroom of scan \#8, in a building under construction, was measured in the web viewer and compared with the dimensions of the drawing supplied by the owner and the contractor (ground-floor plan, room 15'\,x\,14'). The values are design dimensions, not as-built ones, and the walls are unplastered brick. The model is the earlier recipe's (run R-039, not the automatic pipeline). One person measured each item twice in the viewer on 6~December~2026, moving the points between the readings (bundle \texttt{b008\_v2\_sog\_f00}); no tape measure was used in this room.
 
 \begin{center}\small
 \textbf{Scan \#8 bedroom: viewer measurement against the drawing}\\[4pt]
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{>{\raggedright\arraybackslash}p{4.4cm}cccc}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.5cm}cccccc}
 \toprule
-\textbf{Item} & \textbf{Drawing (m)} & \textbf{Viewer (m)} & \textbf{Error (m)} & \textbf{Relative} \\
+\textbf{Item} & \textbf{Drawing (m)} & \textbf{Reading 1} & \textbf{Reading 2} & \textbf{Mean (m)} & \textbf{Error (m)} & \textbf{Relative} \\
 \midrule
-Width, west wall to east wall & 4.572 (15'-0") & 4.41 & $-0.162$ & $-3.5\%$ \\
-Length, south wall to partition & 4.267 (14'-0") & 4.17 & $-0.097$ & $-2.3\%$ \\
-Door to the lobby & 1.067 (3'-6") & 1.04 & $-0.027$ & $-2.5\%$ \\
-West window opening & 1.829 (6'-0") & 2.08 & $+0.251$ & $+13.7\%$ \\
+Width, west wall to east wall & 4.572 (15'-0") & 4.41 & 4.43 & 4.42 & $-0.152$ & $-3.3\%$ \\
+Length, south wall to partition & 4.267 (14'-0") & 4.17 & 4.18 & 4.175 & $-0.092$ & $-2.2\%$ \\
+Door to the lobby & 1.067 (3'-6") & 1.04 & 1.04 & 1.04 & $-0.027$ & $-2.5\%$ \\
+West window opening & 1.829 (6'-0") & 2.08 & 2.11 & 2.095 & $+0.266$ & $+14.5\%$ \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{center}
 
-The two wall lengths and the door are within the 5\% target; the mean absolute relative error of these three is 2.8\%, against 0.19\% in the first room, so this room is measured less accurately. The window opening is 13.7\% wider than the drawing. In the model it is a rough hole in the brick with no frame, so the drawn window and the built opening may differ, and the table cannot say whether the difference comes from the model. The model is smaller than the drawing in three of the four items. This check is one reading per item and one person; it does not compare the room layout, whose outline covers the bedroom together with the dress room and the bath (the floor of the bath was not captured), and it does not show what the automatic pipeline would give on this room.
+The two wall lengths and the door are within the 5\% target; the mean absolute relative error of these three is 2.7\%, against 0.19\% in the first room, so this room is measured less accurately. The two readings of each item differ by at most 0.03\,m, so the errors of 0.09 to 0.15\,m on the walls are larger than the reading spread. The window opening is 14.5\% wider than the drawing. In the model it is a rough hole in the brick with no frame, so the drawn window and the built opening may differ, and the table cannot say whether the difference comes from the model. The model is smaller than the drawing in three of the four items. This check is two readings per item by one person; it does not compare the room layout, whose outline covers the bedroom together with the dress room and the bath (the floor of the bath was not captured), and it does not show what the automatic pipeline would give on this room.
 
 \section{Edge and Failure Cases}
 
