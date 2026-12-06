@@ -2,7 +2,7 @@
 
 **Everything was merged into `master` on 2026-12-01: read [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md) first.**
 
-Last updated: 2026-12-06 by Zaid (agent, `docs/report-review-fixes`, nothing pushed): final report revised after the panel review, 181 pages, items not done listed in LOG.md.
+Last updated: 2026-12-06 by Zaid (agent, `docs/report-review-fixes`, nothing pushed): final report revised after the panel review, 189 pages (`docs/final-submission/FYP1-FinalReport-F26-115-BuildScan3D.pdf`), scan #8 bedroom checked against the owner's drawing, gates and risk owners from Zaid's form answers (Umair and Tayyab have not answered); still open: frame lists and tape protocol of the main room (Tayyab's files, shown as 'not recorded'), Table 2.1 sources, literature search scope, Figure 13.1 bundle, CI log line '621 passed, 1 skipped', signatures; details in LOG.md.
 
 Last updated: 2026-12-04 (evening) by Umair's agent: final report work on `docs/report-final` (§7.11). Before that: 2026-12-02 evening by Tayyab (agent, `feature/robust-capture`, nothing pushed): night and evening of 2026-12-01 / 02, R-186 - R-221. Scale right and repeatable (R-194); room length error comes from the layout (`wall_refine.py`, R-195); camera check (gravity + gyro 15 s, `camera_check.py`); scan_009 on visual-inertial cameras by hand, best model so far (R-193, R-199); training without `--pose_opt` +0.8 dB raw on newRoom (R-196, OD-23); plain-wall bulge traced to the depth priors (`plane_consistency.py`, R-198); report shows raw next to aligned scores.
 
