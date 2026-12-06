@@ -1,7 +1,7 @@
 \chapter{Requirements Traceability Matrix}
 \label{app:rtm}
 Every committed requirement of the proposal (FR1--FR11, NFR1--NFR6) and of this report (FR-M, FR-S, FR-P, FR-U, FR-W; NFR-*) is
-traced to its design, its implementation and its test. ``Measured'' is a run or a table of this report. ``--'' means that there is none.
+traced to its design, its implementation and its test. ``Measured'' is a run or a table of this report. ``--'' means that there is none. Statuses are those of the code state of 1~December~2026; this is the canonical matrix, and the requirement lists of Appendix~\ref{app:reqs} are an earlier snapshot.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}}
@@ -14,9 +14,9 @@ traced to its design, its implementation and its test. ``Measured'' is a run or 
 \textbf{Prop.} & \textbf{Report requirement} & \textbf{Design} & \textbf{Implementation} & \textbf{Test / measured} & \textbf{Status} \\
 \midrule
 \endhead
-FR1 & FR-M1--M4 recording & Fig.~\ref{fig:androidarch} & \texttt{CaptureActivity}, \texttt{CaptureLogger} & TC-1, R-031 & Done \\
+FR1 & FR-M1--M4 recording & Fig.~\ref{fig:androidarch} & \texttt{CaptureActivity}, \texttt{CaptureLogger} & TC-1 (not executed on a device), R-031 & Done in code; device test pending \\
 FR2 & FR-M5, FR-M6 guidance & Fig.~\ref{fig:coverage} & \texttt{QualityMonitor}, \texttt{CoverageMap} & TC-2, TC-3 & Done; not tuned on device \\
-FR3 & FR-M7--M9, FR-S1 upload & Fig.~\ref{fig:sequence} & \texttt{Processing\allowbreak{}Activity}, \texttt{main.py} & TC-8, TC-9 & Done \\
+FR3 & FR-M7--M9, FR-S1 upload & Fig.~\ref{fig:sequence} & \texttt{Processing\allowbreak{}Activity}, \texttt{main.py} & TC-8, TC-9 & Done; phone-to-cloud run pending (TC-31) \\
 FR4 & FR-S2--S6 jobs & Fig.~\ref{fig:jobstate} & \texttt{pipeline.py} & TC-15, TC-21 & Changed (C2) \\
 -- & FR-S7 pod termination & -- & \texttt{runpod\_\allowbreak{}client.py} & TC-7 & Older recipe only \\
 -- & FR-S8 token and limits & Sec.~\ref{sec:security} & \texttt{main.py} & TC-22 & Done; token optional \\
@@ -33,9 +33,9 @@ FR11 & X-ray overlay & -- & -- & -- & Dropped (C3) \\
 \midrule
 NFR1 & NFR-P2 30\,FPS & -- & app & 28.9\,FPS (R-031) & Not met \\
 NFR2 & -- quality check $<$16\,ms & -- & \texttt{QualityMonitor} & -- & Not measured \\
-NFR3 & NFR-P1 time & Fig.~\ref{fig:pipelinesteps} & pipeline & 72--106\,min, RTX 3070 & Not met \\
-NFR4 & -- size $\geq$60\,\% smaller & -- & \texttt{.sog}, \texttt{.spz} & 92--95\,\% & Met \\
-NFR5 & -- viewer $\geq$30\,FPS, phone & -- & viewer & desktop only & Not measured \\
+NFR3 & NFR-P1 time (proposal: 15\,min per 60\,s; here 35\,min, RTX 4090) & Fig.~\ref{fig:pipelinesteps} & pipeline & 72--106\,min, RTX 3070 & Target condition untested \\
+NFR4 & -- size $\geq$60\,\% smaller & -- & \texttt{.sog}, \texttt{.spz} & 92--95\,\% against the trained model & Met as file size \\
+NFR5 & -- viewer $\geq$30\,FPS, phone & -- & viewer & desktop only & Target condition (phone) untested \\
 NFR6 & FR-P3 error $\leq$5\,\% & -- & pipeline & 0.19\,\% (v3), 1.86\,\% (automatic) & Met on one room \\
 -- & NFR-R1 pod terminated & -- & \texttt{runpod\_\allowbreak{}client.py} & -- & Not measured \\
 -- & NFR-R2 time limits & Fig.~\ref{fig:jobstate} & \texttt{pipeline.py} & TC-14 not executed & Implemented \\
