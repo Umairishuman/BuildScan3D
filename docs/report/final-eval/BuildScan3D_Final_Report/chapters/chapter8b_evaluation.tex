@@ -51,28 +51,28 @@ tracked.
 \section{Reconstruction Quality}
 \begin{table}[htbp]
 \centering\small
-\caption{Held-out image quality on the main test room (newRoomAttemptSadness, 240-second video)}
+\caption[Held-out image quality on the main test room (newRoomAttemptSadness, 240-second video)]{Held-out image quality on the main test room (newRoomAttemptSadness, 240-second video), fixed-pose and pose-aligned scores in separate columns}
 \label{tab:eval-quality}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.6cm}}
 \toprule
-\textbf{Model} & \textbf{Held-out frames} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Source} \\
+\textbf{Model} & \textbf{Held-out frames} & \textbf{PSNR fixed-pose (dB)$^a$} & \textbf{PSNR aligned (dB)} & \textbf{SSIM fixed-pose} & \textbf{SSIM aligned} & \textbf{Source} \\
 \midrule
-v6 (mid report) & 42 & 26.52 (aligned) & 0.8886 & mid report \\
-v9 end to end & 79 & 25.16$^a$ & 0.8247 & P\&S 4.16 \\
-v9, faster training & 79 & 25.14$^a$ & 0.8251 & R-062 \\
-v9, faster training + photometric init & 79 & 25.16$^a$ & 0.8240 & R-063 \\
-Automatic pipeline (\texttt{-{}-auto}) & 62$^b$ & 24.61$^a$ (25.33 aligned) & 0.8222 (0.8350) & R-136 \\
-Automatic, photometric initialisation & 62$^b$ & 24.50$^a$ (25.11 aligned) & 0.8233 (0.8335) & R-144 \\
-Automatic, ALIKED features & 62$^b$ & 24.05$^a$ (25.24 aligned) & 0.8091 (0.8320) & R-146 \\
-Merged code, same recipe, from the raw video & 62$^b$ & 24.55$^a$ (25.44 aligned) & 0.8165 (0.8351) & R-188 \\
-Same cameras, trained without camera refinement & 62$^b$ & \textbf{25.36}$^a$ (25.55 aligned) & 0.8337 (0.8361) & R-196 \\
+v6 (mid report) & 42 & not recorded & 26.52 & not recorded & 0.8886 & mid report \\
+v9 end to end & 79 & 25.16 & -- & 0.8247 & -- & P\&S 4.16 \\
+v9, faster training & 79 & 25.14 & -- & 0.8251 & -- & R-062 \\
+v9, faster training + photometric init & 79 & 25.16 & -- & 0.8240 & -- & R-063 \\
+\textbf{Automatic pipeline (\texttt{-{}-auto})} & 62$^b$ & 24.61 & 25.33 & 0.8222 & 0.8350 & R-136 \\
+Automatic, photometric initialisation & 62$^b$ & 24.50 & 25.11 & 0.8233 & 0.8335 & R-144 \\
+Automatic, ALIKED features & 62$^b$ & 24.05 & 25.24 & 0.8091 & 0.8320 & R-146 \\
+Merged code, same recipe, from the raw video & 62$^b$ & 24.55 & 25.44 & 0.8165 & 0.8351 & R-188 \\
+Same cameras, trained without camera refinement & 62$^b$ & \textbf{25.36} & 25.55 & 0.8337 & 0.8361 & R-196 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 
 \smallskip
-\footnotesize $^a$ colour-fitted PSNR without pose alignment. $^b$ the v9 list mapped to the automatic run's keyframes
+\footnotesize $^a$ colour-fitted PSNR without pose alignment (the test cameras stay where the pipeline put them); the aligned columns move each held-out camera to its best fit. -- not reported. R-136 is the frozen automatic run of the submitted workflow; the other automatic rows are variants and diagnostic experiments. $^b$ the v9 list mapped to the automatic run's keyframes
 (49 of 79 identical, the rest at most 0.2\,s away).
 \end{table}
 Training without camera refinement (R-196) scores 0.8\,dB higher without moving the test cameras than the same cameras with it
@@ -94,13 +94,13 @@ Figure~\ref{fig:psnrchart} gives the raw score next to the aligned one for the h
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.9\textwidth]{ThesisFigs/charts/psnr_raw_aligned.pdf}
-\caption{Held-out PSNR, raw and with each held-out camera aligned to its best fit. Main room: R-136 (62 frames) and R-196; featureless recording: R-145 (raw on 63 frames, aligned on 61) and R-199 (56 frames). Different frame sets, so scores of different rooms are not compared.}\label{fig:psnrchart}
+\caption[Held-out PSNR, raw and with each held-out camera aligned to its best fit]{Held-out PSNR, raw and with each held-out camera aligned to its best fit. Main room: R-136 (62 frames) and R-196; featureless recording: R-145 (raw on 63 frames, aligned on 61) and R-199 (56 frames). Different frame sets, so scores of different rooms are not compared, and the lines that join a raw and an aligned score of one model do not join paired estimates across models (R-145 raw 63 frames, aligned 61; R-199 56 frames).}\label{fig:psnrchart}
 \end{figure}
 
 \section{Featureless Walls}
 \begin{table}[htbp]
 \centering\small
-\caption{scan\_009 (featureless walls): aligned PSNR on the same 63 held-out frames}
+\caption[scan\_009 (featureless walls): aligned PSNR by method and held-out cohort]{scan\_009 (featureless walls): aligned PSNR by camera method, scoring protocol and held-out cohort}
 \label{tab:eval-featureless}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.0cm}}
@@ -122,9 +122,9 @@ Visual-inertial cameras (by hand), automatic training & 25.72 (raw 22.99)$^e$ & 
 \end{adjustbox}
 
 \smallskip
-\footnotesize $^c$ commercial-use weights (D-098); 26.56\,dB on the blank-wall stretch (60--90\,s), the best of all runs.
+\footnotesize Rows without a mark were scored on the 63-frame held-out list; marked rows on the subsets named below. Rows with different frame sets are not a paired comparison. $^c$ commercial-use weights (D-098); 26.56\,dB on the blank-wall stretch (60--90\,s), the best of all runs.
 $^d$ on the 61 frames it shares with R-128 (R-128: 24.46 on the same 61). $^h$ on the 56 frames shared by R-140,
-R-135, R-128 and R-133 (23.03, 24.33 and 24.41 on the same 56). $^e$ on 57 of the 69 frames (12 are not in this model).
+R-135, R-128 and R-133 (23.03, 24.33 and 24.41 on the same 56). $^e$ on 57 of the 69 frames (12 are not in this model); the text below gives 25.68 and 22.91\,dB for the 56 frames this model shares with R-145 and R-128.
 \end{table}
 The first automatic run reached the sensor-assisted chain without a hand choice (SfM placed 41\,\% of the keyframes;
 after the chain 81\,\%), but its cameras were worse than the hand-built chain's, by 1.4\,dB overall and 3\,dB on the
@@ -160,6 +160,9 @@ Main test room, R-136 & normal SfM (100\,\% placed); 5 of 48 windows densified &
 \bottomrule
 \end{tabular}
 \end{adjustbox}
+
+\smallskip
+\footnotesize Validation status: only the length of R-136 was checked against the tape (6.575 against 6.700\,m); the other dimensions and the fixtures of R-134, R-135 and R-136 are unchecked, the outline of R-134 is not closed and the layout of R-135 failed.
 \end{table}
 
 \section{Processing Time}
@@ -188,7 +191,7 @@ R-165, scan \#2 with \texttt{webc} (4000 Ada) & 97 & & & & 19.6 & & & 42.2 \\
 \end{adjustbox}
 
 \smallskip
-\footnotesize $^e$ SfM plus the sensor-assisted camera chain. $^f$ sum of the stage times; the run was paused
+\footnotesize \textbf{model}: all stages up to and including the trained model; \textbf{after}: layout, labels, mesh, plan and bundle; model $+$ after $=$ total where both are given. $^e$ SfM plus the sensor-assisted camera chain. $^f$ sum of the stage times; the run was paused
 twice. Empty cells: not recorded in the table; the run log has the details. The video length of scan~\#6 is 259.8\,s (R-059) and of scan~\#2 97\,s (R-030).
 \end{table}
 NFR3 (a 60-second video in 15 minutes on an RTX~4090) is not met and was not measured on a 4090. A known saving not yet
@@ -221,7 +224,7 @@ layout of R-180).
 \label{sec:eval-layout}
 The layout found the walls, corners and height of the textured rooms: the main room as a closed four- to five-wall
 room (2.70 to 2.83\,m high depending on the code version; 2.81\,m in R-136), the bedroom (2.78 to 3.02\,m; 2.94\,m in
-R-134), the classroom (2.52\,m, R-035). It fails when the floor is not reconstructed: in scan\_009 a layer of floaters
+R-134), the classroom (2.52\,m in R-035; 2.54\,m in R-061, Figure~\ref{fig:layoutplan}). It fails when the floor is not reconstructed: in scan\_009 a layer of floaters
 3.4\,m below the cameras was taken as the floor (7.28\,m room, R-135). A plausibility check (camera 0.5--2.2\,m above
 the floor, room 2--5\,m high) now replaces such a floor and leaves the textured rooms unchanged (R-137), but scan\_009
 still comes out 5.25\,m high: floaters make its walls look 4.4\,m tall and the rule that the ceiling may not lie below
@@ -248,17 +251,17 @@ this final version has not yet been run on scan~\#6.
 \centering
 \includegraphics[width=\textwidth]{ThesisFigs/layout-before-after}
 \caption{Room plan of the same model (R-146) before and after the two-sided rule (R-180). Left: a face of free-standing furniture hides the far wall.
-Right: 6.553 $\times$ 4.374\,m; a slanted piece at one corner remains.}
+Right: 6.553 $\times$ 4.374\,m (tape length of the room: 6.700\,m; the dimensions are model outputs, not tape values); a slanted piece at one corner remains.}
 \label{fig:layoutfix}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{ThesisFigs/screens/layout-plan-scan003-r061g.png}
 \caption{Layout stage output for scan~\#3 (classroom, run \texttt{r061g} of R-061): four walls and four corners, height 2.54\,m, camera path in blue, splat points in grey; image written by \texttt{layout.py} on the lab PC, not edited. Wall lengths are as drawn, not checked against a tape.}\label{fig:layoutplan}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.7\textwidth]{ThesisFigs/screens/layout-plan-scan006-R059-crop.png}
 \caption{Layout stage output for scan~\#6 (run \texttt{r1119b6}, R-059): seven walls and six corners, height 3.05\,m, cropped to the room. The room is L-shaped; the later \texttt{-{}-auto} run R-158 turned it into a rectangle (Appendix~\ref{app:problems}).}\label{fig:layoutplan6}
@@ -289,7 +292,7 @@ no frame above 15\,ms and no long main-thread task (R-143, desktop).
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.6\textwidth]{ThesisFigs/charts/lod_frame_time.pdf}
-\caption{Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166). Not measured on a phone.}\label{fig:lodchart}
+\caption[Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166)]{Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166). One laptop, one trial; the frame count, number of repetitions and script version are not stated here. Not measured on a phone.}\label{fig:lodchart}
 \end{figure}
 
 \paragraph{Level of detail.} With \texttt{?lod=auto} on a 2.5-million-splat scan, the median frame time while dragging fell from 33.3 to 16.7\,ms and the 95th percentile from 66.8 to 33.5\,ms on a laptop with an Intel GPU in headless Chrome; load time rose from 2.3 to 9.4\,s, and measuring was off by up to 9\,cm (R-166, D-129). A decision window that also closes after 600\,ms of moving frames reduced the stutter at the start of a drag (R-201). Pre-built level-of-detail files (\texttt{.rad}) are 2.2 to 4.0 times larger than the \texttt{.sog} bundle (R-202). None of this was measured on a phone.
@@ -300,12 +303,12 @@ the files are 92.3 to 92.8\,\% smaller (NFR4: $\geq$\,60\,\%) and their renders 
 35.8 to 36.5\,dB PSNR on average (SSIM 0.98 to 0.99), which is not visible.
 \begin{table}[htbp]
 \centering\small
-\caption{Web \texttt{.spz} against the trained \texttt{.ply}: size and render difference (R-139)}
+\caption[Web \texttt{.spz} against the trained \texttt{.ply}: size and render difference (R-139)]{Web \texttt{.spz} against the trained \texttt{.ply}: size and render difference (R-139). Size reduction is against the \texttt{.ply}; PSNR is between the render of the \texttt{.spz} and the render of the trained model, in dB}
 \label{tab:eval-spz}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{1.2cm}}
 \toprule
-\textbf{Model} & \textbf{Gaussians} & \textbf{.ply MB} & \textbf{.spz MB} & \textbf{smaller} & \textbf{PSNR mean / min} & \textbf{SSIM} \\
+\textbf{Model} & \textbf{Gaussians} & \textbf{.ply MB} & \textbf{.spz MB} & \textbf{smaller than .ply} & \textbf{PSNR to trained render, mean / min (dB)} & \textbf{SSIM} \\
 \midrule
 Bedroom, automatic (R-134) & 1{,}425{,}538 & 353.5 & 25.6 & 92.8\,\% & 36.12 / 30.90 & 0.990 \\
 Bedroom, hand-set (R-069) & 1{,}445{,}529 & 358.5 & 26.0 & 92.7\,\% & 36.52 / 30.42 & 0.990 \\
@@ -330,12 +333,12 @@ depth changes in the worst views of two scans come from far surfaces seen throug
 percentile is 0.4 to 5.1\,mm (R-162).
 \begin{table}[!htb]
 \centering\small
-\caption{\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182)}
+\caption[\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182)]{\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182). Size reduction is of the \texttt{.sog} against the \texttt{.spz}; the dB columns are PSNR to the render of the trained model. The \texttt{.spz} values differ from Table~\ref{tab:eval-spz} for the same models (R-136: 35.45 here, 36.49 there); the two tests were run separately and the cause was not checked}
 \label{tab:eval-sog}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.6cm}}
 \toprule
-\textbf{Model} & \textbf{.spz MB} & \textbf{.sog MB} & \textbf{smaller} & \textbf{.spz dB} & \textbf{.sog dB} \\
+\textbf{Model} & \textbf{.spz MB} & \textbf{.sog MB} & \textbf{.sog smaller than .spz} & \textbf{.spz PSNR (dB)} & \textbf{.sog PSNR (dB)} \\
 \midrule
 Main room, automatic (R-136) & 12.1 & 9.9 & 18\,\% & 35.45 & 43.72 \\
 Featureless walk (R-145) & 7.5 & 5.4 & 28\,\% & 34.71 & 43.05 \\
@@ -367,10 +370,10 @@ NFR2 (quality check under 16\,ms per frame) is logged by the app but not yet mea
 \midrule
 NFR1 & capture at $\geq$\,30\,FPS & 28.9\,FPS, 3.3\,\% gaps & no \\
 NFR2 & quality check $<$\,16\,ms per frame & not measured & -- \\
-NFR3 & 60\,s video in 15\,min on an RTX~4090 & 71.9--112.5\,min for 188--240\,s videos on an RTX~3070; 99.4--148.2\,min for a 260\,s video on an RTX~4000 Ada; not measured on a 4090 & no \\
-NFR4 & compression $\geq$\,60\,\% & 92\,\% (\texttt{.spz}), 94--95\,\% (\texttt{.sog}) & yes \\
-NFR5 & $\geq$\,30\,FPS in a mid-range browser & desktop only (worst frame 15\,ms); laptop iGPU with level of detail: median drag frame 16.7\,ms (R-166) & not on a phone \\
-NFR6 & measurement error $\leq$\,5\,\% & 0.19\,\% mean (v3); room length $-1.24$\,\% (v9), $-1.86$\,\% (automatic) & yes \\
+NFR3 & 60\,s video in 15\,min on an RTX~4090 (proposal; the mid report aims at 35\,min in total on the same GPU) & 71.9--112.5\,min for 188--240\,s videos on an RTX~3070; 99.4--148.2\,min for a 260\,s video on an RTX~4000 Ada; not measured on a 4090 & target condition untested \\
+NFR4 & compression $\geq$\,60\,\% & 92\,\% (\texttt{.spz}), 94--95\,\% (\texttt{.sog}) against the trained model & yes, as file size; not a phone transfer test \\
+NFR5 & $\geq$\,30\,FPS in a mid-range phone browser & desktop only (worst frame 15\,ms); laptop iGPU with level of detail: median drag frame 16.7\,ms (R-166) & target condition (phone browser) untested \\
+NFR6 & measurement error $\leq$\,5\,\% & 0.19\,\% mean (v3, four lengths); room length $-1.24$\,\% (v9), $-1.86$\,\% (automatic) & met on the checked lengths in one room \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}

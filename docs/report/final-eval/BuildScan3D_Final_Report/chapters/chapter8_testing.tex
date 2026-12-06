@@ -153,7 +153,7 @@ TC-38 & Web sign-in under attack & \texttt{feature/\allowbreak{}web-\allowbreak{
 \section{Test Results}
 
 \label{sec:testresults}
-\paragraph{Automated tests (CI):} Green on 2~December~2026 (above). Of the 38 test cases, TC-1 to TC-3 (app on a device), TC-14 (timeout), TC-31 and TC-32 have not been executed, and TC-36 and TC-38 are not complete; TC-11, TC-12, TC-24 and TC-25 are partial.
+\paragraph{Automated tests (CI):} Green on 2~December~2026 (above). Of the 38 test cases, TC-1 to TC-3 (app on a device), TC-14 (timeout), TC-31 and TC-32 have not been executed, and TC-36 and TC-38 are not complete; TC-11, TC-12, TC-24 and TC-25 are partial. ``Pass'' in Table~\ref{tab:testcases} means component or system evidence on the team's own machines; it is not an integrated phone-to-cloud result, which is pending (TC-31).
 
 \paragraph{App guidance version (not released):} 75 Java unit tests pass in CI and locally with all branches merged (1~December~2026); Android lint reports no error in the code.
 
@@ -161,12 +161,12 @@ TC-38 & Web sign-in under attack & \texttt{feature/\allowbreak{}web-\allowbreak{
 
 \begin{table}[htbp]
 \centering
-\caption{Reconstruction quality on the first room: 42 held-out frames that no model was trained on (\texttt{fair\_\allowbreak{}compare.py})}
+\caption[Reconstruction quality on the first room: 42 held-out frames that no model was trained on (\texttt{fair\_\allowbreak{}compare.py})]{Reconstruction quality on the first room: 42 held-out frames that no model was trained on (\texttt{fair\_\allowbreak{}compare.py}); a sequential comparison of models, test cameras aligned, frames on which every compared model scored below 17\,dB left out (the number left out is not stated here)}
 \label{tab:quality}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{4.2cm}cccc}
 \toprule
-\textbf{Model} & \textbf{Frames} & \textbf{Initialisation} & \textbf{PSNR (dB)} & \textbf{SSIM} \\
+\textbf{Model} & \textbf{Training frames} & \textbf{Initialisation} & \textbf{PSNR (dB)} & \textbf{SSIM} \\
 \midrule
 v3 (image-based poses) & 574 & SfM points & 26.04 & 0.8756 \\
 v4\_sharp (+ gyro-selected frames) & 1108 & SfM points & 26.30 & 0.8849 \\
@@ -219,7 +219,7 @@ Acceptance tests compare the system with success criteria as described above:
 
 \begin{table}[htbp]
 \centering
-\caption{Metric accuracy: model versus tape measure (rigid objects)}
+\caption[Metric accuracy: model versus tape measure (rigid objects)]{Metric accuracy: model versus tape measure (rigid objects, first room, four lengths). Error is model minus tape, signed, in millimetres; relative is the absolute error as a percentage of the tape length; the mean is over the absolute errors. From the displayed lengths the mean is 4.75\,mm and 0.185\,\% (reported as 4.8\,mm and 0.19\%); it was not recomputed from unrounded lengths.}
 \label{tab:tape}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}cccc}
