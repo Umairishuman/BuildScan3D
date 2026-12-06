@@ -86,7 +86,9 @@ The GitHub Actions CI pipeline runs on pushes to non-\texttt{master} branches an
 
 The CD pipeline triggers on push to master (build artifacts) and on version tags (GitHub Release with APK and web bundle).
 
-CI passes on the feature branches. The failing runs on \texttt{master} are the CD workflow's hygiene job, which rejects a tracked \texttt{.env}. That file has since been untracked and ignored, and the key it held has since been rotated (NFR-S2).
+CI passes on the feature branches. The failing runs on \texttt{master} fall in two periods. On 18 and 19~October~2026 they failed in the hygiene job, which rejects a tracked \texttt{.env}, and in the unit tests; that file has since been untracked and ignored, and the key it held has since been rotated (NFR-S2). The failing runs of 23~October and of 23 and 25~November failed in the unit-tests step; for 23~November the project log names \texttt{test\_changelog} (v0.3.9 had no changelog line). Every run on \texttt{master} from 30~November 2026 to 5~December 2026 (eight runs) succeeded.
+
+\paragraph{The run used as evidence.} GitHub Actions run 46934557526: workflow CD, group ``Full CI gate'', event push to \texttt{master}, commit \texttt{c725b81} (merge of \texttt{feature/\allowbreak{}robust-\allowbreak{}capture}), 2~December~2026, 17:46 to 17:51 UTC, runners \texttt{ubuntu-latest}. Jobs, all successful: Python 3.10, 3.11 and 3.12 (lint and tests, 2 to 3 minutes each), Android debug build, web UI (lint, types, build), workflow lint, repository hygiene and the gate ``CI passed''; the release jobs were skipped because no tag was pushed. The test count quoted in Chapter~\ref{ch:testing} (621 passed, 1 skipped) comes from the project record of this run, and the job logs were not re-read for this report. From \texttt{c725b81} to \texttt{d95de54} (5~December~2026, the commit from which this report was built) only files under \texttt{docs/}, \texttt{MAP.md} and a generated file of the web UI changed. The run-history screenshot below shows whatever runs were listed on the day it was taken; the run above is the evidence, not the screenshot.
 
 \begin{figure}[htbp]
 \centering
@@ -103,6 +105,8 @@ Each version tag builds a GitHub Release carrying the signed APK and the web bun
 \caption{Release tags produced by the CD workflow.}
 \label{fig:repotags}
 \end{figure}
+
+\paragraph{Submitted app.} The app of this report is v0.3.10, released on 30~November~2026 from \texttt{master} by the CD workflow (asset \texttt{BuildScan3D-v0.3.10.apk}). Every release tag was made from \texttt{master}; the work on the guidance branches (pathfinding, sign-in) is in no release (D-126), so a newer screenshot of the app may show features that are not in v0.3.10. This report records no device test of v0.3.10, and the release listing alone does not show that the app ran on a phone (Table~\ref{tab:releases}).
 
 \section{Task Tracking}
 Development progress is tracked in \texttt{docs/progress/}: \texttt{STATUS.md} for done and open work, \texttt{LOG.md} for the dated log, \texttt{DECISIONS.md} for every decision and \texttt{TRAINING.md} for every run. \texttt{TODO.md} and \texttt{Training\_\allowbreak{}Analysis.md}, used until the mid-evaluation, are archived.
