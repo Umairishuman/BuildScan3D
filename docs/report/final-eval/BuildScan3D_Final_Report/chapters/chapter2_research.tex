@@ -27,7 +27,7 @@ Table~\ref{tab:comparison} compares the systems reviewed above against the capab
 
 \begin{table}[htbp]
 \centering
-\caption{Comparison of existing 3D scanning solutions}
+\caption[Comparison of existing 3D scanning solutions]{Comparison of existing 3D scanning solutions (capabilities as stated in the sources reviewed in this chapter, not tested by the team; prices may have changed; the last column is the prototype at the end of FYP-1)}
 \label{tab:comparison}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}ccccc}
@@ -35,12 +35,12 @@ Table~\ref{tab:comparison} compares the systems reviewed above against the capab
 \textbf{Criterion} & \textbf{Matterport} & \textbf{Polycam} & \textbf{Luma AI} & \textbf{PocketGS} & \textbf{Ours} \\
 \midrule
 Hardware cost & \$6000+ & Phone & Phone & Phone & Phone \\
-Metric scale & Yes & Partial & No & No & Yes \\
+Metric scale & Yes & Partial & No & No & Yes (one room checked) \\
 Measurements & Yes & Basic & No & No & Yes \\
-Auto processing & Yes & Yes & Yes & On-device & Cloud \\
-Quality (PSNR) & N/A & Medium & High & High & High \\
+Auto processing & Yes & Yes & Yes & On-device & Local; cloud pending \\
+Quality (PSNR) & N/A & Medium & High & High & 24.6--25.3\,dB (one room) \\
 Expert needed & No & No & No & No & No \\
-Capture guidance & No & No & No & No & Yes \\
+Capture guidance & No & No & No & No & Yes (effect untested) \\
 Floor plan from scan & Yes & LiDAR only & No & No & Prototype \\
 \bottomrule
 \end{tabular}

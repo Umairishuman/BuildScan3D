@@ -2,7 +2,8 @@
 
 BuildScan~3D turns a video from an ordinary Android phone into a metric 3D Gaussian Splatting model with room layout,
 semantic labels, a mesh and a floor plan, viewed in a web browser. At the end of FYP-1 the whole chain runs from one
-command, and the camera path can be recovered on walls that give image matching nothing.
+command on the team's GPU PCs (demonstrated locally; the phone-to-cloud run is pending), and on one featureless recording
+the phone's sensors give a camera path where image matching alone does not, though the model is not yet consistent.
 
 \paragraph{What we found.} (1) Image-based SfM poses, scaled and levelled with ARCore, replace ARCore's own poses:
 ARCore's path lies within 4\,cm (median) of the SfM cameras on textured rooms but jumps by up to 1.2\,m, and it tracks a quarter of a
@@ -11,14 +12,14 @@ models (v9, PGSR-lite). (3) On featureless walls the phone's sensors carry the c
 the gyroscope for rotation, the accelerometer and the room height for scale, point tracks through the video and
 long-range image pairs for the loops (R-128, R-133, R-145). This gives a model where SfM alone gives none, but not yet a consistent one: 21.3\,dB on held-out
 frames without moving their cameras, whether built by hand or automatically. (4) Every pretrained network must
-allow commercial use: Depth Anything~3 BASE (Apache~2.0) replaced Metric3D at the same quality (D-098, R-133).
+allow commercial use: Depth Anything~3 BASE (Apache~2.0) replaced Metric3D at the same quality (D-098, R-133). (5) A model can render well and still have a wrong plan (scan~\#6, R-158).
 
 \paragraph{What we built and measured.} The capture app, the upload server, the reconstruction pipeline and its
 automatic mode (Chapter~\ref{ch:iteration2}), and the web viewer; the measured results are in
-Chapter~\ref{ch:evaluation}. Met: NFR4 (compression, 92--95\,\%) and NFR6 (accuracy: 0.19\,\% mean error with v3, room length $-1.2$ to $-1.5$\,\% with v9, $-1.86$\,\% automatic). Not met:
-NFR1 (28.9 instead of 30\,FPS), NFR3 (72 to 112 minutes on an RTX~3070 instead of 15 on an RTX~4090); not measured:
+Chapter~\ref{ch:evaluation}. Met on the conditions tested: NFR4 (compression against the trained model, 92--95\,\%) and NFR6 (accuracy on the checked lengths of one room: 0.19\,\% mean error with v3, room length $-1.2$ to $-1.5$\,\% with v9, $-1.86$\,\% automatic). Not met:
+NFR1 (28.9 instead of 30\,FPS). NFR3: the target condition (15 minutes for a 60-second video on an RTX~4090) is untested; 72 to 112 minutes were measured on an RTX~3070; not measured:
 NFR2 and NFR5 on a phone.
 
 \paragraph{Limits.} Semantics are scored only on the room they were tuned on; the room layout needs a reconstructed
 floor (its height on the featureless recording is not trustworthy); processing time is far from
-the proposal's target; the system has been tested on a handful of rooms recorded by the team.
+the proposal's target; the system has been tested on a handful of rooms recorded by the team, with tape and fixture checks in one room. Outstanding: the phone-to-cloud run and the effect of capture guidance on users.
