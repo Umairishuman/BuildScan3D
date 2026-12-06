@@ -97,7 +97,7 @@ FR-M6 & Show a coverage overlay: red, yellow, green by observed directions (FR-M
 FR-M7 & Upload the complete dataset by multipart HTTP POST (server available) & Must & Done & Server returns a job ID; files saved & \texttt{Processing\allowbreak{}Activity.java}; TC-8 \\
 FR-M8 & Configure the server URL from the settings menu & Must & Done & URL persists across app restarts & \texttt{Server\allowbreak{}Activity.java}; -- \\
 FR-M9 & Show progress: step, percentage, elapsed time, recent log lines (FR-S5) & Must & Done & Fields update from \texttt{/status} every 3\,s & \texttt{Processing\allowbreak{}Activity.java}; TC-9 \\
-FR-M10 & Guide the person while recording (capture guidance) & Should & Pending: built on branch \texttt{feature/\allowbreak{}app-\allowbreak{}pathfinding}, not merged, no phone test & Guidance shown on a phone while recording & JUnit 75 tests on that branch only; not run on a device \\
+FR-M10 & Guide the person while recording (capture guidance) & Should & Pending: built on branch \texttt{feature/\allowbreak{}app-\allowbreak{}path\-finding}, not merged, no phone test & Guidance shown on a phone while recording & JUnit 75 tests on that branch only; not run on a device \\
 \multicolumn{6}{l}{\textit{Processing server module}} \\
 FR-S1 & Accept multipart uploads (video, poses, tracking, points, quality, meta, \texttt{depth.zip}) & Must & Done & Missing file rejected; corrupt zip fails cleanly & \texttt{main.py}; TC-8 \\
 FR-S2 & Create a unique job ID per upload and track its status & Must & Done & Status has the fields the app reads & \texttt{pipeline.py} (\texttt{Job}); TC-9 \\
@@ -129,7 +129,7 @@ FR-W1 & Show a scan in a browser with label layers and mesh & Must & Done & Bund
 FR-W2 & Measure the distance between two points & Must & Done & Distance shown and listed & \texttt{Measurement\allowbreak{}Tool.ts}; TC-27 \\
 FR-W3 & Deliver files at least 60\% smaller than the model & Must & Done & Size and render difference per bundle & \texttt{v3\_gpu}; TC-28 \\
 FR-W4 & List and publish scans within the storage cap & Should & Done & Refused above 9.5\,GB & \texttt{publish\_\allowbreak{}scan.py}; TC-29 \\
-FR-W5 & Keep the viewer smooth on large scans with an optional level of detail (\texttt{?lod=auto}, D-129) & Could & Done, off by default; measured on a laptop GPU only & Median drag frame time lower than without (33.3 $\rightarrow$ 16.7\,ms, R-166) & \texttt{adaptiveBudget.ts}; 9 node tests; R-166 \\
+FR-W5 & Keep the viewer smooth on large scans with an optional level of detail (\texttt{?lod=auto}, D-129) & Could & Done, off by default; measured on a laptop GPU only & Median drag frame time lower than without (33.3 $\rightarrow$ 16.7\,ms, R-166) & \texttt{adaptive\allowbreak{}Budget.ts}; 9 node tests; R-166 \\
 FR-W6 & Sign in to the web site & Could & Pending: built on branch \texttt{feature/\allowbreak{}web-\allowbreak{}auth}, not merged & Sign-in required for private scans & branch only \\
 \bottomrule
 \end{longtable}

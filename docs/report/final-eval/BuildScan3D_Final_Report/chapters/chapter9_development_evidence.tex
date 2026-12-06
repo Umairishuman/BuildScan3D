@@ -64,7 +64,7 @@ The GitHub is used to host a project repository that has the following statistic
 Table~\ref{tab:repo} is an extract of the repository layout at commit \texttt{d95de54} (\texttt{master}, 5~December~2026), limited to the modules mentioned in this report; the full listing is Section~\ref{sec:repostructure} of Appendix~\ref{app:repository}.
 
 {\footnotesize
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.49\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.47\textwidth}}
 \caption{Repository structure}\label{tab:repo}\\
 \toprule
 \textbf{Path} & \textbf{Contents} \\
@@ -169,7 +169,7 @@ Table~\ref{tab:dependencies} lists the third-party components the project depend
 \textbf{Component} & \textbf{Version (where pinned)} & \textbf{License as listed} & \textbf{Check recorded} \\
 \midrule
 ARCore SDK & 1.54.0 (\texttt{android/\allowbreak{}app/\allowbreak{}build.gradle}) & Apache 2.0 & None recorded \\
-COLMAP & 4.2.0 (\texttt{envs/linux/colmap.yml}) & BSD-3 & None recorded \\
+COLMAP & 4.2.0 (\texttt{envs/\allowbreak{}linux/\allowbreak{}colmap.yml}) & BSD-3 & None recorded \\
 Nerfstudio & 1.1.5 (\texttt{requirements.txt}) & Apache 2.0 & None recorded \\
 FastAPI & at least 0.110, not pinned (\texttt{server/\allowbreak{}requirements.txt}) & MIT & None recorded \\
 OkHttp & 4.12.0 (\texttt{build.gradle}) & Apache 2.0 & None recorded \\
@@ -197,7 +197,7 @@ Most components are under permissive licences. Exceptions, all recorded (D-098, 
 Table~\ref{tab:risks} is the project's risk register. Likelihood and impact are rated Low, Medium or High by the team; each risk is handled by the member who owns the affected modules (Table~\ref{tab:responsibilities}); the Owner column names the members who answer for it. The Status column is as of 6 December 2026: \emph{implemented and tested} means that the control exists and a test or run is named; \emph{implemented, not tested} that it exists without such a test; \emph{planned for FYP-2} that the mitigation is not yet done; \emph{accepted limitation} that the risk is documented and stays; \emph{open} that no handling is settled. A planned mitigation is not a result. The register is reviewed at the start of each FYP-2 iteration.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}}
 \caption{Risk register}\label{tab:risks}\\
 \toprule
 \textbf{ID} & \textbf{Risk} & \textbf{Likel.} & \textbf{Impact} & \textbf{Owner} & \textbf{Status} & \textbf{Mitigation} \\
