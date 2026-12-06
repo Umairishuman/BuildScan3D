@@ -140,6 +140,8 @@
 % Signature table: one row per person, name and role on the left, a line to sign on, a line for the date
 \newcommand{\sigheader}{{\sffamily\bfseries\small Name \hfill}&{\sffamily\bfseries\small Signature}&{\sffamily\bfseries\small Date}\\[2pt]\hline\\[-6pt]}
 \newcommand{\sigrow}[2]{\parbox[b]{0.40\textwidth}{\raggedright #1\\{\small #2}}&\rule{0.28\textwidth}{0.4pt}&\rule{0.17\textwidth}{0.4pt}\\[1.5cm]}
+% Signed row: name, sub-line, signature image (ThesisFigs/signatures/<file>), date text
+\newcommand{\sigsigned}[4]{\parbox[b]{0.40\textwidth}{\raggedright #1\\{\small #2}}&\parbox[b]{0.28\textwidth}{\centering\includegraphics[height=1.3cm,width=0.26\textwidth,keepaspectratio]{ThesisFigs/signatures/#3}\\[-1pt]\rule{0.28\textwidth}{0.4pt}}&\parbox[b]{0.17\textwidth}{\centering\small #4\\[2pt]\rule{0.17\textwidth}{0.4pt}}\\[0.5cm]}
 \newenvironment{sigtable}{\par\vspace{1.2cm}\noindent\begin{tabular}{@{}p{0.40\textwidth}p{0.28\textwidth}p{0.17\textwidth}@{}}\sigheader}{\end{tabular}\par}
 
 % DECLARATIONS
