@@ -239,7 +239,7 @@ Room length & 6.692 & 6.700 & $-8$\,mm & 0.12\% \\
 
 In the worst case, the figure is 0.29\%, well below the accuracy goal of 5\%. The error does not grow with distance (-8\,mm at both 2.8\,m and 6.7\,m), so in this room the ARCore-derived scale holds over the measured range. It is likely due to where the points are clicked in the viewer that there is a small negative offset. Above are four measurements taken in the same room; a second room was checked against a construction drawing (below), and more rooms are to come in FYP-2.
 
-\paragraph{Second room: scan \#8 against the construction drawing.} The bedroom of scan \#8, in a building under construction, was measured in the web viewer and compared with the dimensions of the drawing supplied by the owner and the contractor (ground-floor plan, room 15'\,x\,14'). The values are design dimensions, not as-built ones, and the walls are unplastered brick. The model is the earlier recipe's (run R-039, not the automatic pipeline). One person measured each item twice in the viewer on 6~December~2026, moving the points between the readings (bundle \texttt{b008\_v2\_sog\_f00}); no tape measure was used in this room.
+\paragraph{Second room: scan \#8 against the construction drawing.}\label{sec:metric-second} The bedroom of scan \#8, in a building under construction, was measured in the web viewer and compared with the dimensions of the drawing supplied by the owner and the contractor (ground-floor plan, room 15'\,x\,14'). The values are design dimensions, not as-built ones, and the walls are unplastered brick. The model is the earlier recipe's (run R-039, not the automatic pipeline). One person measured each item twice in the viewer on 6~December~2026, moving the points between the readings (bundle \texttt{b008\_v2\_sog\_f00}); no tape measure was used in this room.
 
 \begin{center}\small
 \textbf{Scan \#8 bedroom: viewer measurement against the drawing}\\[4pt]
@@ -306,7 +306,7 @@ D-17 & Tests of the GPU fallback fail on Windows & A Unix script used as a fake 
 \begin{itemize}
     \item \textbf{Reconstruction}: on the main room (automatic) 24.61\,dB and SSIM 0.822, aligned 25.33\,dB and 0.835: the PSNR target is met only with aligned test cameras, the SSIM target is not met, on
           harder held-out frames than at the mid evaluation.
-    \item \textbf{Accuracy}: NFR6 met on one room (0.19\,\% v3, 1.86\,\% automatic); other rooms have no tape sheet yet.
+    \item \textbf{Accuracy}: NFR6 met on the taped room (0.19\,\% v3, 1.86\,\% automatic) and on the walls and door of scan~\#8 against its drawing (2.2 to 3.3\,\%); the other recordings processed have no tape sheet yet.
     \item \textbf{Layout}: right on the main room; wrong on the L-shaped room before the last correction, which still has to be run there.
     \item \textbf{Labels}: scored on the room they were tuned on only.
     \item \textbf{Time}: target not met; not measured on an RTX~4090.

@@ -16,10 +16,10 @@ allow commercial use: Depth Anything~3 BASE (Apache~2.0) replaced Metric3D at th
 
 \paragraph{What we built and measured.} The capture app, the upload server, the reconstruction pipeline and its
 automatic mode (Chapter~\ref{ch:iteration2}), and the web viewer; the measured results are in
-Chapter~\ref{ch:evaluation}. Met on the conditions tested: NFR4 (compression against the trained model, 92--95\,\%) and NFR6 (accuracy on the checked lengths of one room: 0.19\,\% mean error with v3, room length $-1.2$ to $-1.5$\,\% with v9, $-1.86$\,\% automatic). Not met:
+Chapter~\ref{ch:evaluation}. Met on the conditions tested: NFR4 (compression against the trained model, 92--95\,\%) and NFR6 (accuracy on the checked lengths of the taped room: 0.19\,\% mean error with v3, room length $-1.2$ to $-1.5$\,\% with v9, $-1.86$\,\% automatic). Not met:
 NFR1 (28.9 instead of 30\,FPS). NFR3: the target condition (15 minutes for a 60-second video on an RTX~4090) is untested; 72 to 112 minutes were measured on an RTX~3070; not measured:
 NFR2 and NFR5 on a phone.
 
 \paragraph{Limits.} Semantics are scored only on the room they were tuned on; the room layout needs a reconstructed
 floor (its height on the featureless recording is not trustworthy); processing time is far from
-the proposal's target; the system has been tested on a handful of rooms recorded by the team, with tape and fixture checks in one room. Outstanding: the phone-to-cloud run and the effect of capture guidance on users.
+the proposal's target; the system has been run on 13 recordings made by the team (about 190 runs), with tape and fixture checks in one room and a construction-drawing check in a second. Outstanding: the phone-to-cloud run and the effect of capture guidance on users.

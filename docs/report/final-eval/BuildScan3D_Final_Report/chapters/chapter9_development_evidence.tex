@@ -214,7 +214,7 @@ R4 & Mirrors and glass cause SfM outliers & Medium & Medium & Tayyab & Accepted 
 R5 & Large rooms exceed GPU memory & Medium & Medium & All three & Planned for FYP-2 & 24\,GB RTX 4090 (not yet measured); default densification thresholds; fewer keyframes. \\
 R6 & RTX 4090 time unmeasured; $<$35\,min target may be missed & High & Medium & All three & Planned for FYP-2 & Benchmark first in Iteration~3a; speed up matching (23 of 75\,min) first; pod watchdog default raised to 2\,h. \\
 R7 & FYP-2 scope not delivered in time & Medium & High & All three & Open & Viewer, layout and mesh were built in FYP-1; the remaining order is in Chapter~\ref{ch:plan}. \\
-R8 & Measurement evidence too thin (four measurements, one room) & Medium & Medium & Zaid & Planned for FYP-2 & Tape-measure comparisons on $\geq$5 rooms in FYP-2, including structural-layer wall lengths. \\
+R8 & Measurement evidence too thin (four tape lengths in one room, a drawing check in a second) & Medium & Medium & Zaid & Planned for FYP-2 & Tape-measure comparisons on $\geq$5 rooms in FYP-2, including structural-layer wall lengths. \\
 R9 & Only two phone models used (realme RMX5111, Infinix X6833B), both without LiDAR & Medium & Medium & All three & Planned for FYP-2 & Record on more ARCore phones; exposure and lens metadata logged for comparison. \\
 R10 & Nerfstudio/gsplat changes or lost local patch & Low & Medium & Tayyab & Implemented and tested & Nerfstudio pinned to 1.1.5; pin-memory patch documented; GPU Docker image built by CI. \\
 R11 & ARCore API changes & Low & High & Umair & Implemented, not tested & ARCore confined to the app; the pipeline reads plain files, so another tracker can feed it. \\
@@ -223,7 +223,7 @@ R13 & Out of memory: COLMAP RAM (26\,GB on two runs) and GPU memory in global po
 R14 & Licences of models (Metric3D weights, CLIP, ALIKED weights) & Medium & Medium & Tayyab & Open & Only commercially usable weights in the default path (D-098, D-121, D-124); the others are fallbacks or demonstration only. \\
 R15 & The report and the demo differ: work only on branches (sign-in, capture guidance, LoD measuring, robust capture) & Medium & High & All three & Open & Branches are named as not merged wherever they appear; merging needs the owner and a phone test (D-126). \\
 R16 & The phone-to-server path was never run end to end and recorded & High & High & All three & Planned for FYP-2 & Planned first in FYP-2 (Chapter~\ref{ch:plan}); TC-31 stays ``not executed''. \\
-R17 & Results rest on one taped room and one room for labels & High & Medium & Zaid & Planned for FYP-2 & Tape measurements and fixture sheets for at least five rooms in FYP-2. \\
+R17 & The pipeline ran on 13 recordings, but accuracy rests on one taped room (plus one drawing check) and labels on one room & High & Medium & Zaid & Planned for FYP-2 & Tape measurements and fixture sheets for at least five rooms in FYP-2. \\
 \bottomrule
 \end{longtable}
 }
@@ -258,7 +258,7 @@ without a limit on its unpacked size.
     \item \textbf{Real-Time Processing}: The automatic pipeline takes 72 to 112 minutes on the development RTX 3070 (99.4 to 148.2 minutes for a longer video on the RTX 4000 Ada), whereas cloud-GPU timing has yet to be carried out. Real-time processing is not possible using existing 3DGS training times.
     \item \textbf{Single-Floor Only}: The current coverage map and measurement tools rely on a single-floor environment. Multi-floor buildings require manual editing.
     \item \textbf{Web Viewer on Phones}: The web viewer has been measured on a desktop only; its frame rate on a mid-range phone (NFR5) is not measured.
-\item \textbf{One taped room}: metric accuracy and the rule fixes were checked against the tape on one room; the labels were tuned and scored on the same room; precision and recall on unseen rooms are not measured.
+\item \textbf{One taped room}: the pipeline ran on 13 recordings, but metric accuracy and the rule fixes were checked against the tape on one room (and against a construction drawing on a second, scan~\#8); the labels were tuned and scored on the same room; precision and recall on unseen rooms are not measured.
     \item \textbf{Featureless walls}: one recording; not solved (raw PSNR 21.3 to 22.9\,dB).
     \item \textbf{Phone path}: the upload from a phone through the server to a published scan is not recorded as tested end to end, and nothing was measured on a phone browser.
     \item \textbf{Work on branches}: web sign-in, capture guidance in the app, the measuring change for level of detail and the robust-capture decisions after D-128 are not merged.

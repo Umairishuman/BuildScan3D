@@ -15,24 +15,27 @@ model (\texttt{tape\_check.py}).
 are listed in \texttt{docs/\allowbreak{}progress/\allowbreak{}runs.tsv} (D-090).
 \paragraph{Machine.} Unless stated, an RTX~3070 with 8\,GB, 16\,GB of RAM, Windows~11.
 
-\paragraph{Recordings.} The table below lists the recordings that the chapter draws on, as far as the project records state them (status file, section on machines and data). Lighting was recorded for none of them, and a blank in the records is shown as ``not recorded''. Only the main room has a tape sheet.
+\paragraph{Recordings.} The table below lists the recordings that the chapter draws on, as far as the project records state them (status file, section on machines and data). In total the pipeline was run on 13 recordings, in about 190 runs of the run log (Appendix~\ref{app:runs}); runs after 2~December are in the run log of the branch \texttt{feature/\allowbreak{}robust-\allowbreak{}capture}. Lighting was recorded for none of them, and a blank in the records is shown as ``not recorded''. Only the main room has a tape sheet; scan~\#8 was checked against its construction drawing.
 \begin{table}[htbp]\centering\small
-\textbf{Recordings used in this chapter}\\[4pt]
+\caption{Recordings processed by the pipeline (runs marked ``branch'' are in the run log of \texttt{feature/\allowbreak{}robust-\allowbreak{}capture}, after 2~December)}\label{tab:recordings}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.4cm}}
 \toprule
 \textbf{Recording} & \textbf{Phone, app, date} & \textbf{Length (s)} & \textbf{Place} & \textbf{Runs} \\
 \midrule
 newRoom\allowbreak{}Attempt\allowbreak{}Sadness (main room) & realme RMX5111; who recorded it is not written down & 240 & The room with the tape sheet & R-136, R-139, R-182 \\
-room\allowbreak{}Attempt\allowbreak{}Sadness2 & realme RMX5111 & not recorded & Second room of the mid report & R-002, R-004, R-010 \\
+room\allowbreak{}Attempt\allowbreak{}Sadness & realme RMX5111 & not recorded & First test room & R-001 \\
+room\allowbreak{}Attempt\allowbreak{}Sadness2 & realme RMX5111 & not recorded & Bedroom; second room of the mid report & R-002, R-004, R-010, R-134 \\
 scan \#1 & Infinix X6833B, app up to v0.3.4, 6~November & 46 & First Linux test, room not recorded & R-028 (stopped), R-029 \\
 scan \#2 & Infinix X6833B, app up to v0.3.4, 6~November & 97 & Computer lab with a glass partition & R-030 \\
 scan \#3 & Infinix X6833B, v0.3.6, 12~November & 185 & Classroom & R-031 \\
-scan \#5 & Infinix X6833B; copied to the lab PC 16~November & 352.5 & Not recorded & not processed \\
+scan \#5 & Infinix X6833B; copied to the lab PC 16~November & 352.5 & Not recorded & R-229b (branch, 4~December: model and mesh; layout failed; stopped) \\
 scan \#6 & Infinix X6833B; copied 16~November & 259.8 & L-shaped room & R-058, R-059, R-158 \\
-scan \#7 & Infinix X6833B; copied 16~November & 269.2 & Building under construction & R-040, R-057 \\
-scan \#8 & Infinix X6833B; copied 16~November & 366.5 & Not recorded & R-038, R-039, R-057 \\
+scan \#7 & Infinix X6833B; copied 16~November & 269.2 & Building under construction & R-040, R-057, R-226b (branch) \\
+scan \#8 & Infinix X6833B; copied 16~November & 366.5 & Bedroom in a building under construction (drawing check) & R-038, R-039, R-057 \\
 scan\_009 & Phone not recorded in the records read & 188 & Room with featureless walls & R-145, R-193, R-199 \\
+scan\_3028a4de8fa0 & not recorded & not recorded & Tiered lecture hall & R-066, R-067, R-230 (branch) \\
+scan \#14 & realme RMX5111, 4~December & 367 & Hall with rows of identical seats & R-236 to R-238 (branch) \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -101,7 +104,7 @@ Same cameras, trained without camera refinement & 62$^b$ & \textbf{25.36} & 25.5
 \end{table}
 Training without camera refinement (R-196) scores 0.8\,dB higher without moving the test cameras than the same cameras with it
 (54 of the 62 frames better): where SfM's cameras are good, refining them during training moves the model away from them. This is
-one run on one room; a second room is being checked. The v6 and v9 rows use different held-out lists and are not directly comparable: the v9 list holds out off-path
+one run on one room; a second room (scan~\#8) was checked against its construction drawing (Section~\ref{sec:metric-second}). The v6 and v9 rows use different held-out lists and are not directly comparable: the v9 list holds out off-path
 views, which are harder. On this textured room learned ALIKED features gave no gain over SIFT (25.24 against
 25.33\,dB aligned on the same 62 frames) and a slower SfM (52.6 against 28.4~minutes): feature extraction took 25.2
 instead of 0.6 and matching 18.4 instead of 1.0~minutes, while the mapper was faster (5.8 instead of 21.4; R-146).
@@ -399,7 +402,7 @@ NFR2 & quality check $<$\,16\,ms per frame & not measured & -- \\
 NFR3 & 60\,s video in 15\,min on an RTX~4090 (proposal; the mid report aims at 35\,min in total on the same GPU) & 71.9--112.5\,min for 188--240\,s videos on an RTX~3070; 99.4--148.2\,min for a 260\,s video on an RTX~4000 Ada; not measured on a 4090 & target condition untested \\
 NFR4 & compression $\geq$\,60\,\% & 92\,\% (\texttt{.spz}), 94--95\,\% (\texttt{.sog}) against the trained model & yes, as file size; not a phone transfer test \\
 NFR5 & $\geq$\,30\,FPS in a mid-range phone browser & desktop only (worst frame 15\,ms); laptop iGPU with level of detail: median drag frame 16.7\,ms (R-166) & target condition (phone browser) untested \\
-NFR6 & measurement error $\leq$\,5\,\% & 0.19\,\% mean (v3, four lengths); room length $-1.24$\,\% (v9), $-1.86$\,\% (automatic) & met on the checked lengths in one room \\
+NFR6 & measurement error $\leq$\,5\,\% & 0.19\,\% mean (v3, four lengths); room length $-1.24$\,\% (v9), $-1.86$\,\% (automatic) & met on the checked lengths: tape in one room, drawing in a second (scan \#8, 2.2--3.3\,\%) \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
