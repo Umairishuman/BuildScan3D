@@ -2,10 +2,13 @@
 \addcontentsline{toc}{chapter}{Abstract}
 \markboth{Abstract}{Abstract}
 
-Indoor 3D scanning needs LiDAR hardware or expert photogrammetry. \textbf{BuildScan~3D} turns a video from an
-ordinary Android phone without LiDAR into a metric 3D Gaussian Splatting model of a room, with room layout, semantic
-labels, a mesh and a floor plan, shown in a web browser. The app records ARCore poses and IMU data. Structure-from-Motion
-with lens calibration, scaled and levelled with ARCore, gives the cameras; training adds depth and plane priors. One
-command runs the whole chain. On one taped room the automatic run scored 24.61\,dB on held-out frames (25.33\,dB with
-the cameras aligned) and a length 1.86\,\% short of the tape, in 106 minutes on an RTX~3070. Web files are about 92\,\%
-smaller. A recording of featureless walls remains unsolved.
+\textbf{BuildScan~3D} investigates whether video from a commodity Android phone without LiDAR can support metric indoor
+reconstruction. The prototype records video, ARCore poses and inertial measurements. A local automated pipeline estimates
+camera poses using structure from motion, uses ARCore to set scale and gravity orientation, and trains a 3D Gaussian
+Splatting model with depth and planar constraints. It also produces a room layout, semantic labels, a mesh and a floor
+plan for browser viewing. On the main room recording, the automatic run took 106.1 minutes on an NVIDIA RTX~3070. Across
+62 held-out views, peak signal-to-noise ratio (PSNR) was 24.61\,dB with colour fitting and fixed camera poses, and
+25.33\,dB after per-view pose alignment. The estimated room length was 6.575\,m against a 6.700\,m tape measurement, a
+1.86\,\% underestimate. In a separate compression test, compressed splat files were 92.3--92.8\,\% smaller than their
+uncompressed counterparts. These results demonstrate local feasibility on the main room. A reliable automatic
+reconstruction of the low-texture recording and integrated phone-to-cloud validation remain outstanding.

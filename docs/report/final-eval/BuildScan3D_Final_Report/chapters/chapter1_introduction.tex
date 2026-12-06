@@ -1,7 +1,7 @@
 \chapter{Introduction and Project Vision}\label{ch:intro}
 
 \section{Project Overview}
-BuildScan~3D is a comprehensive solution that allows anyone to produce photorealistic metric-size 3D models of indoor spaces using just a regular Android phone. The user has to make a short video of walking through the indicated place, while BuildScan uploads the data to the cloud, builds a 3D Gaussian Splatting model, and produces a viewable, measurable digital twin of the scanned area.
+BuildScan~3D is a prototype that lets a person with a regular Android phone produce photorealistic metric-size 3D models of indoor spaces (one room or a simple group of rooms, well lit; see Section~\ref{sec:constraints}). The user has to make a short video of walking through the indicated place, while BuildScan uploads the data to the cloud, builds a 3D Gaussian Splatting model, and produces a viewable, measurable digital twin of the scanned area.
 
 The solution is primarily aimed at construction site documentation, facility management and architectural surveying.
 
@@ -20,15 +20,15 @@ Proposal version~4 describes the current way of working on construction sites: s
 Dedicated LiDAR scanners give accurate models but cost much and need scheduled scan sessions; consumer scanning apps are easier to get, but the proposal reports that they can give inconsistent models on plain, low-texture surfaces such as bare drywall. The opportunity is a scan that a site supervisor can make with the phone already in their pocket, that a remote reviewer can open in a browser and measure in, and that needs no expert to process. The people who would pay are the contractor or owner who today pays for rework and for scan sessions. We have no price, no customer interviews and no cost per scan: the cloud cost per scan was not measured (risk R1). The project is an academic prototype, and the first real test with such a user is in the FYP-2 plan (Chapter~\ref{ch:plan}).
 
 \section{Project Vision}
-BuildScan~3D's mission is to make indoor 3D scanning accessible to everyone by simplifying the process so that it is as easy as making a video on a mobile phone. The technology will: (1) assist the user during the scanning process, ensuring high-quality results; (2) process any recorded video in the cloud; (3) provide a 3D model in a metric scale along with measurement tools; and (4) determine the shape of the room---the wall planes and corners, length of the walls, and the doors---for further automated production of the floor plan along with accurate dimensions on a 1:1 scale.
+BuildScan~3D's mission is to make indoor 3D scanning accessible to everyone by simplifying the process so that it is as easy as making a video on a mobile phone. The technology will: (1) assist the user during the scanning process, ensuring high-quality results; (2) process a recorded video of an indoor room (on the team's GPU PCs in FYP-1, in the cloud as the planned mode); (3) provide a 3D model in a metric scale along with measurement tools; and (4) determine the shape of the room---the wall planes and corners, length of the walls, and the doors---for further automated production of the floor plan along with accurate dimensions on a 1:1 scale.
 
 \section{Project Objectives}
 \begin{enumerate}
-    \item Create a capture application for Android that captures videos, ARCore poses, depth maps, and IMU information while also providing live feedback about image quality.
-    \item Create an automated cloud-GPU processing system to turn recording from the phone into a 3D Gaussian Splatting model, aiming for a total time under 35 minutes on a cloud RTX 4090 (a projection; measured: 72 to 106 minutes on an RTX~3070 for videos of 188 to 240 seconds).
-    \item Meet accuracy requirements of metric scale with less than 5\% difference from actual measurement against a tape measure for distance measurements done in the model.
-    \item Be able to have held-out PSNR of over or equal 25\,dB for photometric quality of reconstruction.
-    \item Develop structural layer that extracts wall planes, corners, wall dimensions and doors from the model for automatic creation of floor plan and metric measuring of the space.
+    \item Implement an Android recording app that logs video, ARCore poses, depth when available, and inertial measurements. Document capture guidance and evaluate its effect separately when device trials are available.
+    \item Implement and time automated local GPU reconstruction from a phone recording into a 3D Gaussian Splatting model. Verify integrated phone-to-cloud processing and the RTX 4090 targets during FYP-2: the proposal target is 15 minutes for a 60-second video (NFR3) and the mid-report aim is under 35 minutes in total on a cloud RTX 4090. Both are projections and neither has been measured on a 4090 (measured: 72 to 106 minutes on an RTX~3070 for videos of 188 to 240 seconds).
+    \item Compare selected rigid distances and room dimensions with tape measurements and report absolute and signed percentage errors against the stated 5\% criterion.
+    \item Evaluate held-out reconstruction quality against the project thresholds of 25\,dB PSNR and 0.85 SSIM. Specify the frame set and report fixed-pose and pose-aligned scores separately.
+    \item Generate wall, corner, door and floor-plan outputs and evaluate their topology and dimensions where independently checked references are available.
     \item Develop 3D viewer that operates online with point to point measuring tools.
 \end{enumerate}
 
@@ -63,7 +63,7 @@ Main users are construction site supervisors, facility maintenance teams, and ar
 
 \begin{table}[htbp]
 \centering\small
-\caption{Key high-level goals and problems of the stakeholders.}\label{tab:stakeholders}
+\caption[Key high-level goals and problems of the stakeholders.]{Intended stakeholder groups and their hypothesised goals and problems, taken from the project proposal (no customer interviews were held).}\label{tab:stakeholders}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
 \toprule Stakeholder & Goal & Problem today \\ \midrule
 Site supervisor, QA inspector (capture user) & Record a room quickly with a phone, without stopping site work & Photographs carry no verifiable coordinates \\
@@ -78,19 +78,22 @@ Supervisor, committee & Assess the work honestly against the proposal & Needs th
 \section{Success Criteria}
 \label{sec:success}
 \begin{enumerate}
-    \item Metric precision: distances taken on the model are within 5\% of the tape-measure actual distance (v3: average 0.19\%, maximum 0.29\%; automatic pipeline: room length $-1.86$\%).
+    \item Metric precision: distances taken on the model are within 5\% of the tape-measure actual distance (v3: average 0.19\%, maximum 0.29\%, four lengths in one room; automatic pipeline: room length $-1.86$\%, one length of one room).
     \item Reconstruction quality: held-out PSNR $\geq$ 25\,dB, SSIM $\geq$ 0.85 (v6: 26.52\,dB and 0.889; both with the held-out cameras aligned to the photos; automatic pipeline, on harder off-path frames: 24.61\,dB and 0.822, aligned 25.33\,dB and 0.835, so SSIM is not met and PSNR only when aligned).
-    \item Processing duration: the total time taken from submitting the data to the visible model is under 35 minutes on the NVIDIA RTX 4090 cloud (FYP-2 goal; projected and not yet measured; the automatic pipeline takes 72 to 106 minutes on the development RTX 3070).
-    \item Capture guidance: the real-time IQA helps users decrease the errors by at least 50\% in the process compared to the case when no interactive process is suggested.
+    \item Processing duration: the total time taken from submitting the data to the visible model is under 35 minutes on the NVIDIA RTX 4090 cloud (mid-report FYP-2 goal; the proposal's NFR3 target is 15 minutes for a 60-second video on the same hardware; both projected and not yet measured on a 4090; the automatic pipeline takes 72 to 106 minutes on the development RTX 3070).
+    \item Capture guidance: the real-time IQA helps users decrease the errors by at least 50\% in the process compared to the case when no interactive process is suggested (not yet tested: the error outcome and the comparison condition are to be defined before the device trial).
     \item Structural layer: walls, wall lengths, and doors are extracted automatically with the accuracy being within accepted 5\% (one room length checked against the tape, $-1.86$\%; other walls and openings not checked).
 \end{enumerate}
 
+\paragraph{Terms used in this report.} \emph{Metric scale}: distances in the model are in metres, set from ARCore's metric frame. \emph{Tape agreement}: the signed error is the model length minus the tape length; the relative error is its absolute value as a percentage of the tape length. \emph{Fixed-pose PSNR}: held-out PSNR with the test cameras left where the pipeline put them and only a per-channel colour fit applied. \emph{Pose-aligned PSNR}: the same after each held-out camera is moved (six degrees of freedom) to its best fit (Chapter~\ref{ch:evaluation}).
+
 \section{Constraints and Assumptions}
+\label{sec:constraints}
 The device should have ARCore compatibility (provided by Google) and that is achieved through a common Android phone such as the realme phone, which lacks any specialized hardware, including LiDAR. The processing relies on the internet, specifically a RunPod account. Make sure that the scanned area is limited to one room (or simple group of rooms)---it must be well lit in order to track the spatial movements.
 
 \section{Ethical, Legal and DEI Considerations}
 \begin{itemize}
-    \item \textbf{Privacy}: The recorded video may contain recognizable personal identification elements. The data remains on the cloud account of the user alone, without involving any third party. The system does not save or transmit any extra video information apart from what is necessary in the process.
+    \item \textbf{Privacy}: The recorded video may contain recognizable personal identification elements. In the local mode the data stays on the team's GPU PCs. The published sample scans are served from an object-storage bucket (Cloudflare R2) and the viewer site is hosted on Vercel, and the optional cloud mode runs on a RunPod GPU, so third parties are involved when those are used. The system does not save or transmit any extra video information apart from what is necessary in the process. Deletion and sharing practice for other people's rooms, and any consent or approval process for them, are not documented yet and belong to the FYP-2 user study.
     \item \textbf{Accessibility}: The application has visual support represented as visual quality indication (a capacity of colour-related visual presentation) and haptic facility represented as vibration (reading of level of quality).
     \item \textbf{Environmental}: The computing resource is minimized by terminating cloud GPU pods immediately after processing the data.
     \item \textbf{Tool disclosure}: GenAI tools (Claude Code, GitHub Copilot, ChatGPT) were employed in code development, debugging, documentation and report preparation, including editing of the report. Full disclosure is provided in Chapter~\ref{ch:evidence}, Table~\ref{tab:aitools}.

@@ -2,7 +2,7 @@
 \addcontentsline{toc}{chapter}{Executive Summary}
 \markboth{Executive Summary}{Executive Summary}
 
-\textbf{BuildScan~3D} is a mobile-to-cloud system that allows users to turn a short video of an indoor space captured with a smartphone into an accurate 3D model that can be used to measure.
+\textbf{BuildScan~3D} is a prototype of a mobile-to-cloud system that turns a short video of an indoor space captured with a smartphone into a metric 3D model that can be used to measure. At the end of FYP-1 the processing chain runs locally on the team's GPU PCs; the integrated phone-to-cloud path is not yet tested.
 
 \paragraph{Problem.} Scanning the inside of a building usually needs a LiDAR device or photogrammetry done by an expert, and both cost money and time. Construction companies, facility managers and students often have neither. Most people do own an ordinary Android phone.
 
@@ -17,19 +17,19 @@ windows, switches, sockets, lights), a mesh and a floor plan are derived from th
 model with label layers and measurement. Since November one command runs all of it from the video, choosing the
 recipe from the recording itself.
 
-\paragraph{Status at the end of FYP-1.} The whole chain works from the command line on the two development PCs. All numbers below come from one taped room unless stated, and the phone-to-server path has not been tested end to end.
+\paragraph{Status at the end of FYP-1.} The report uses three evidence statuses. \emph{Demonstrated}: the local workflow from the recorded video to the web bundle, run by one command on the two development PCs. \emph{Component or branch tested}: the upload server (without a GPU), the compression engine, and capture guidance and web sign-in on branches that are not merged. \emph{Pending}: the integrated phone-to-cloud acceptance run; no recorded run exists. All numbers below come from one taped room unless stated.
 \begin{itemize}
-\item \textbf{Quality.} The automatic pipeline on the main room gives 24.61\,dB held-out PSNR, or 25.33\,dB when each held-out camera may be moved to its best fit, and a room length 1.86\,\% short of the tape (R-136, 106 minutes on an RTX~3070). Without camera refinement the raw score is 25.36\,dB (R-196).
+\item \textbf{Quality.} The automatic pipeline on the main room gives 24.61\,dB held-out PSNR with the test cameras fixed (colour fitting only), or 25.33\,dB pose-aligned, when each held-out camera may be moved to its best fit, on 62 held-out views, and a room length of 6.575\,m against 6.700\,m on the tape, 1.86\,\% short (R-136, 106.1 minutes on an RTX~3070). Without camera refinement the fixed-pose score is 25.36\,dB (R-196, a diagnostic run).
 \item \textbf{Speed.} A GPU build of COLMAP cut one 183.8-minute run on scan~6 to 148.2 minutes (R-059, R-101), with a CPU fallback when the GPU runs out of memory (D-093).
-\item \textbf{Web.} The web files are 92\,\% smaller than the trained model at a render difference of about 36\,dB (R-139). The viewer has an optional level-of-detail mode that halves the median drag frame time on a laptop GPU (R-166); it is not tested on a phone.
-\item \textbf{Featureless walls.} One recording is still not solved. With the cameras placed by hand the model reaches 25.68\,dB aligned but 22.91\,dB raw (R-199, R-193); the automatic run gives 25.68\,dB aligned but 21.27\,dB raw (R-145).
+\item \textbf{Web.} In a separate compression test the \texttt{.spz} web files are 92.3 to 92.8\,\% smaller than the trained \texttt{.ply} files, at about 36\,dB PSNR between their renders and the trained model's (R-139); this is not a transfer measurement on a phone. The viewer has an optional level-of-detail mode that halves the median drag frame time on a laptop GPU (R-166); it is not tested on a phone.
+\item \textbf{Featureless walls.} One recording is still not solved. With the cameras placed by hand the model reaches 25.68\,dB aligned but 22.91\,dB raw, on 56 held-out frames (R-199, R-193); the automatic run gives 25.68\,dB aligned (61 frames) but 21.27\,dB raw (63 frames; R-145). These are different frame sets and are not a paired comparison.
 \item \textbf{Upload server.} It can run the same pipeline and checks an upload token when one is set. A phone upload through it, end to end, is not yet tested.
 \end{itemize}
 % Phone end-to-end result of 2026-12-02: not supplied, so the sentence above stays as it is.
 
-\paragraph{What is not done.} Sign-in for the web site and capture guidance in the app are built on branches and are not merged or tested on a phone. Semantic labels were tuned and scored on one room. Metric accuracy was checked against one tape-measured room. No user acceptance test has taken place.
+\paragraph{What is not done.} Sign-in for the web site and capture guidance in the app are built on branches and are not merged or tested on a phone. Semantic labels were tuned and scored on one room. Metric accuracy was checked against one tape-measured room. No user acceptance test has taken place, and the effect of capture guidance on user errors has not been tested. The processing targets of 15 minutes for a 60-second video (proposal) and 35 minutes in total (mid report) on an RTX~4090 have not been measured on a 4090.
 
-\paragraph{Risks.} Processing time (42 to 112 minutes per run on the machines used, against the 15-minute target on an RTX~4090 in the proposal; see R-165, R-188);
+\paragraph{Risks.} Processing time (42 to 112 minutes per run on the machines used, against the 15-minute target in the proposal and the 35-minute aim of the mid report, both for an RTX~4090 and neither measured there; see R-165, R-188);
 semantics scored only on the room they were tuned on; room layout on recordings that never show the floor; testing on
 a handful of rooms recorded by the team.
 
