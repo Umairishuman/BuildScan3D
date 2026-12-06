@@ -40,7 +40,7 @@ scan\_009 (featureless) & 894 & 26\,\% & 727$^g$ & 1.33 / 3.68 (one fit; 24 of 1
 \end{adjustbox}
 
 \smallskip
-\footnotesize $^g$ placed by the sensor-assisted chain; its units are metric only approximately.
+\footnotesize $^g$ placed by the sensor-assisted chain; its units are metric only approximately. Columns: keyframes of the run; ARCore tracked is the share of them with an ARCore pose; placed counts the keyframes placed by the cameras compared in R-141 (main room 1001 of 1005; a later SfM run on the same keyframes, R-142, placed all 1005); error is the position distance to those cameras after a fit on the cameras that agree (R-194), with the number that agree in brackets; for scan\_009 one fit over all cameras, in sensor-path units.
 \end{table}
 The second half of the exit-gate comparison is SfM with and without the ARCore-guided image pairs, on the same
 keyframes (R-142). Both versions placed the same frames: all 1005 on the main room, 409 of 894 on scan\_009, in every
@@ -333,7 +333,7 @@ depth changes in the worst views of two scans come from far surfaces seen throug
 percentile is 0.4 to 5.1\,mm (R-162).
 \begin{table}[!htb]
 \centering\small
-\caption[\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182)]{\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182). Size reduction is of the \texttt{.sog} against the \texttt{.spz}; the dB columns are PSNR to the render of the trained model. The \texttt{.spz} values differ from Table~\ref{tab:eval-spz} for the same models (R-136: 35.45 here, 36.49 there); the two tests were run separately and the cause was not checked}
+\caption[\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182)]{\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182). Size reduction is of the \texttt{.sog} against the \texttt{.spz}; the dB columns are PSNR to the render of the trained model. The \texttt{.spz} values differ from Table~\ref{tab:eval-spz} for the same models (R-136: 35.45 here, 36.49 there) because the tests differ: 62 held-out frames and the viewer's \texttt{.spz} in R-139, 20 held-out views at half resolution and the engine's own \texttt{.spz} in R-182 (Section~\ref{sec:manifest})}
 \label{tab:eval-sog}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.6cm}}

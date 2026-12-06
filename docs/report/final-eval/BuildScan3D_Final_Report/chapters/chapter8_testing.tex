@@ -23,17 +23,17 @@ Table~\ref{tab:testlevels} sets out what is tested at each level, the technique 
 \caption{Test levels and techniques}
 \label{tab:testlevels}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{2.5cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.4cm}}
 \toprule
-\textbf{Level} & \textbf{Scope} & \textbf{Technique} & \textbf{Automation} \\
+\textbf{Level} & \textbf{Scope} & \textbf{Technique} & \textbf{Automation} & \textbf{Example and environment} \\
 \midrule
-Unit & Python pipeline modules & pytest on synthetic captures & CI (GitHub Actions) \\
-Static analysis & All Python code & ruff; every file compiles & CI (GitHub Actions) \\
-Integration & Server API, RunPod client & FastAPI test client; faked network & CI (GitHub Actions) \\
-Packaging & Android APK and manifest & APK checker tests & CI (GitHub Actions) \\
-Device & Android capture app & On-device use & Manual; no Java unit tests \\
-System & Capture to model & Pipeline runs on real recordings & Manual \\
-Acceptance & Quality and metric accuracy & Held-out frames; tape measure & Manual \\
+Unit & Python pipeline modules & pytest on synthetic captures & CI (GitHub Actions) & TC-18; CI, Python 3.10 to 3.12 \\
+Static analysis & All Python code & ruff; every file compiles & CI (GitHub Actions) & TC-20; CI \\
+Integration & Server API, RunPod client & FastAPI test client; faked network & CI (GitHub Actions) & TC-16, TC-22; CI, no real pod \\
+Packaging & Android APK and manifest & APK checker tests & CI (GitHub Actions) & TC-17; CI \\
+Device & Android capture app & On-device use & Manual; no Java unit tests & TC-1 to TC-3; not executed on a recorded device test \\
+System & Capture to model & Pipeline runs on real recordings & Manual & TC-23; R-134, R-136 (RTX 3070), R-158 (RTX 4000 Ada) \\
+Acceptance & Quality and metric accuracy & Held-out frames; tape measure & Manual & TC-24, TC-25; main room only \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
