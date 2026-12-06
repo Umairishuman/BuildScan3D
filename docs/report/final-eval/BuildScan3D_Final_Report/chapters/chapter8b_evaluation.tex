@@ -15,6 +15,30 @@ model (\texttt{tape\_check.py}).
 are listed in \texttt{docs/\allowbreak{}progress/\allowbreak{}runs.tsv} (D-090).
 \paragraph{Machine.} Unless stated, an RTX~3070 with 8\,GB, 16\,GB of RAM, Windows~11.
 
+\paragraph{Recordings.} The table below lists the recordings that the chapter draws on, as far as the project records state them (status file, section on machines and data). Lighting was recorded for none of them, and a blank in the records is shown as ``not recorded''. Only the main room has a tape sheet.
+\begin{table}[htbp]\centering\small
+\textbf{Recordings used in this chapter}\\[4pt]
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.4cm}}
+\toprule
+\textbf{Recording} & \textbf{Phone, app, date} & \textbf{Length (s)} & \textbf{Place} & \textbf{Runs} \\
+\midrule
+newRoom\allowbreak{}Attempt\allowbreak{}Sadness (main room) & realme RMX5111; who recorded it is not written down & 240 & The room with the tape sheet & R-136, R-139, R-182 \\
+room\allowbreak{}Attempt\allowbreak{}Sadness2 & realme RMX5111 & not recorded & Second room of the mid report & R-002, R-004, R-010 \\
+scan \#1 & Infinix X6833B, app up to v0.3.4, 6~November & 46 & First Linux test, room not recorded & R-028 (stopped), R-029 \\
+scan \#2 & Infinix X6833B, app up to v0.3.4, 6~November & 97 & Computer lab with a glass partition & R-030 \\
+scan \#3 & Infinix X6833B, v0.3.6, 12~November & 185 & Classroom & R-031 \\
+scan \#5 & Infinix X6833B; copied to the lab PC 16~November & 352.5 & Not recorded & not processed \\
+scan \#6 & Infinix X6833B; copied 16~November & 259.8 & L-shaped room & R-058, R-059, R-158 \\
+scan \#7 & Infinix X6833B; copied 16~November & 269.2 & Building under construction & R-040, R-057 \\
+scan \#8 & Infinix X6833B; copied 16~November & 366.5 & Not recorded & R-038, R-039, R-057 \\
+scan\_009 & Phone not recorded in the records read & 188 & Room with featureless walls & R-145, R-193, R-199 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
 \section{Phone Tracking against the Pipeline's Cameras}
 \label{sec:eval-arcore}
 The project's first change of plan (D-014) was to take the camera poses from SfM instead of ARCore. Table~\ref{tab:eval-arcore}
@@ -294,7 +318,7 @@ no frame above 15\,ms and no long main-thread task (R-143, desktop).
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.6\textwidth]{ThesisFigs/charts/lod_frame_time.pdf}
-\caption[Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166)]{Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166). One laptop. The values with \texttt{?lod=auto} are from two runs (R-166, part e); the record does not state the number of runs behind the values with level of detail off, and does not count frames: each drag phase lasts 6\,s (about 360 frames at 16.7\,ms and 180 at 33\,ms, computed). Script: \texttt{scripts/\allowbreak{}viewer\_perf.mjs}, last changed in commit \texttt{283b6c9}. Not measured on a phone.}\label{fig:lodchart}
+\caption[Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166)]{Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166). One laptop, two runs per setting. Frames in the drag phase (6\,s): level of detail off 166 and 156, \texttt{?lod=auto} 323 and 298; medians 33.3 and 33.4\,ms against 16.7 and 16.7\,ms, 95th percentiles 66.8 and 66.8 against 33.3 and 33.6\,ms (logs \texttt{matrix\_r166.log} and \texttt{exp6\_perf\_r166.log}, kept outside the repository). Script \texttt{scripts/\allowbreak{}viewer\_perf.mjs}, last changed in commit \texttt{283b6c9}. Not measured on a phone.}\label{fig:lodchart}
 \end{figure}
 
 \paragraph{Level of detail.} With \texttt{?lod=auto} on a 2.5-million-splat scan, the median frame time while dragging fell from 33.3 to 16.7\,ms and the 95th percentile from 66.8 to 33.5\,ms on a laptop with an Intel GPU in headless Chrome; load time rose from 2.3 to 9.4\,s, and measuring was off by up to 9\,cm (R-166, D-129). A decision window that also closes after 600\,ms of moving frames reduced the stutter at the start of a drag (R-201). Pre-built level-of-detail files (\texttt{.rad}) are 2.2 to 4.0 times larger than the \texttt{.sog} bundle (R-202). None of this was measured on a phone.
