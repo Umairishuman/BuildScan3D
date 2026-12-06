@@ -38,8 +38,10 @@ Online storage cap, \texttt{publish\_\allowbreak{}scan.py} & Umair & TC-29 (unit
 Run table and its checker & Umair & \texttt{run\_times.py check} ends with 0 failures & D-090, Umair \\
 Capture guidance in the app & Umair & No device test of it is recorded in this report & D-107, Umair \\
 Web bundle format \texttt{.sog} (SOG v2) & Zaid & SOG v3 was drawn wrongly, so v2 is written (R-155); sizes and PSNR (R-139, R-182) & D-115, Zaid \\
+Compression engine v3 (pruning, \texttt{.spz} and \texttt{.sog} encoders) and its comparison with \texttt{.ksplat} & Zaid & Matrix runs on big scans (R-149 to R-154); \texttt{.ksplat} larger than \texttt{.spz} and \texttt{.sog} at comparable quality (R-164) & D-115, Zaid \\
+Viewer level of detail (\texttt{?lod=}) and its decision to stay opt-in & Zaid & Frame time, load time and image difference with level of detail off and on (R-166); start-of-drag stutter (R-201); measuring under level of detail gave other distances (R-166), fix on \texttt{feature/\allowbreak{}lod-\allowbreak{}measure} (R-203), not merged; no phone test & D-129, Zaid \\
 Failing stages: out of memory, wrong plans, false success (R-109, R-158, R-161) & Each member & Failure reproduced, fix rerun (R-116, R-159, R-184, R-185) & Not applicable \\
-Automated test suite and CI & Zaid & 621 passed, 1 skipped (CI run of 2~December~2026) & Not applicable \\
+Automated test suite and CI/CD workflows & Zaid & 621 passed, 1 skipped (CI run of 2~December~2026) & D-036, Zaid for CI/CD and tests, Umair for CD versioning \\
 \end{longtable}
 }
 
