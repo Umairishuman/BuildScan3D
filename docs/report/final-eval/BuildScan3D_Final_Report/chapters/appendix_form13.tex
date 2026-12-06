@@ -28,6 +28,21 @@ GitHub Copilot, ChatGPT & Completion, explanations & Support (L1--L2) & As in Ta
 \end{longtable}
 }
 
+\paragraph{Cross-reference by module.} Table~\ref{tab:form13x} links each module group to the tools of Table~\ref{tab:form13} that it uses, to what the member decided and checked, and to the matching rows of the AI-usage log (Appendix~\ref{app:ailog}). The records do not separate the lines written by an agent from the lines written by a member, and the commit trailer does not show it either (Table~\ref{tab:aitools}); the ``member's own work'' column therefore lists what the records show the member to have done: decisions, recordings, measurements, evaluation and integration.
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{1.5cm}@{}}
+\caption[Form 13 cross-reference by module]{Form 13 cross-reference: tools, the member's own work and the verification, by module group.}\label{tab:form13x}\\ \toprule
+Module group (owner, Table~\ref{tab:responsibilities}) & Tools of Table~\ref{tab:form13} & Member's own work (record) & Verification (record) & Log row \\ \midrule \endfirsthead
+\toprule Module group (owner) & Tools & Member's own work & Verification & Log row \\ \midrule \endhead \bottomrule \endfoot
+Reconstruction pipeline: SfM, priors, training, layout, labels, mesh (Tayyab) & ARCore, COLMAP, nerfstudio and gsplat, Depth Anything~3, Metric3D, Grounding DINO and SAM, CLIP, ALIKED, Open3D; Claude Code & Poses from SfM (D-014), choice of depth model (D-098), matching and CLIP policy (D-121, D-124); rooms recorded and measured with the tape & CI tests; R-136 and R-196; tape measure on one room (Table~\ref{tab:tape}); fixtures checked on one room & Coding, row~1 \\
+Upload server, app scripts, USB upload, GPU build of COLMAP, Linux set-up (Umair) & FastAPI, OkHttp, RunPod, COLMAP; Claude Code & USB upload (D-062), storage cap (D-077), levelling (D-071), out-of-memory fallback (D-093), run table (D-090) & CI tests (server, security, APK checks); R-061 to R-116; installs repeated on the lab PC; \texttt{run\_times.py check} & Coding, row~2 \\
+Web viewer, compression, level of detail, CI workflows (Zaid) & Spark, splat-transform, \texttt{.spz} encoder, Next.js and React, GitHub Actions, Vercel, R2; Claude Code & Choice of web format (D-115), measurement markers, compression engine, CI and release workflows & Node tests; R-139, R-155, R-166, R-182; viewer opened and measured by the member & Coding, row~3 \\
+Automated tests (\texttt{tests/}, Zaid) & pytest; Claude Code & Test cases of Appendix~\ref{app:testcases} & 621 passed, 1 skipped, CI run of 2~December~2026 & Tests \\
+Project records and this report (Umair, Tayyab) & Claude Code, \LaTeX & Records written each working day; decisions with their ``By'' line & Numbers checked against the run and decision records; \texttt{run\_times.py check} & Documentation; Report drafting \\
+\end{longtable}
+}
+
 \section*{Student declaration}
 We declare that this sheet lists every external tool, API, pretrained model and template used in the project, that no component does the core work in place of the team, and that we can explain and modify the modules we own.\par\vspace{0.5cm}
 \noindent\begin{tabular}{@{}p{5cm}p{4.5cm}p{3cm}@{}} Member & Signature & Date \\[0.9cm]
