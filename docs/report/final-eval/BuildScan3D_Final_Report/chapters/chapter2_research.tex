@@ -1,15 +1,15 @@
 \chapter{Research and Existing Solutions}\label{ch:research}
 
 \section{Research Method / Approach}
-The methodology involved conducting a systematic literature review together with empirical experimentation. Recent articles covering the years 2023--2025 regarding the themes of 3D Gaussian Splatting, on-device 3D reconstruction, and visual-inertial SLAM were reviewed, with the focus on papers that describe systems operating with monocular video or video data captured in smartphones. After that, the prime candidates were implemented and tested on the ARCore-based data. Significant publications are kept in the research papers repository (\texttt{docs/\allowbreak{}Research Papers/\allowbreak{}}).
+The methodology involved a literature review (not a systematic one) together with empirical experimentation. Recent articles covering the years 2023--2025 regarding the themes of 3D Gaussian Splatting, on-device 3D reconstruction, and visual-inertial SLAM were reviewed, with the focus on papers that describe systems operating with monocular video or video data captured in smartphones. After that, the prime candidates were implemented and tested on the ARCore-based data. Significant publications are kept in the research papers repository (\texttt{docs/\allowbreak{}Research Papers/\allowbreak{}}: 3D Gaussian Splatting, PGSR, PocketGS and VIGS-SLAM). The search sites, search words and dates of the first review were not recorded while it was done, so its scope cannot be stated; a later, targeted search on tracking and depth in featureless rooms (depth models, planar Gaussian splatting, visual-inertial Gaussian splatting) is recorded in the project log for 25~November~2026. The product information in Table~\ref{tab:comparison} was read on 6~December~2026 (sources below the table).
 
 \section{Existing Solutions / Products}
 
 \paragraph{Commercial products:}
 \begin{itemize}
-    \item \textbf{Matterport Pro3}: This professional LiDAR scanner is priced over \$6000 and can generate metric models accurately but has the disadvantage of needing specific hardware and charging extra fees for each scan carried out in the cloud.
-    \item \textbf{Polycam}: A mobile application based on LiDAR (iPhone Pro) or based on photogrammetry. Although it enables quick data collection, it has limited metric accuracy on non-LiDAR devices and does not have an automatic process in the cloud either.
-    \item \textbf{Luma AI}: It uses videos to produce a 3DGS that looks fantastic visually but does not have an option to scale and is missing various measuring options.
+    \item \textbf{Matterport Pro3}: A professional LiDAR camera. Matterport priced the camera at \$3,995 at its launch and the Acceleration Kit at \$7,995; the store page read on 6~December~2026 offers the Pro3 for \$1,995 together with a subscription. It states an accuracy of $\pm$20\,mm at 10\,m. It needs this specific hardware, and cloud processing and hosting run under subscription plans, with the free processing credit depending on the plan.
+    \item \textbf{Polycam}: A mobile application with LiDAR scanning (iPhone and iPad Pro models) and photogrammetry. Polycam's own comparison page (read 6~December~2026) says that measurements are available in all capture modes, that LiDAR is the most accurate, and that 2D and 3D floor plans come from LiDAR scans only (in development for captures without LiDAR). Processing can run on the device or in the cloud.
+    \item \textbf{Luma AI}: It uses phone video to produce 3D scenes (NeRF and Gaussian splatting) that look good. A search of the vendor's pages and of reports on 6~December~2026 found no statement of metric scale or of a measuring tool, so Table~\ref{tab:comparison} says ``not stated'' and does not say that the product cannot measure.
     \item \textbf{RealityCapture}: The professional software for photogrammetry processes visual data very impressively but requires skills for the operator to take the photos on their own and to use a GPU for processing pictures.
 \end{itemize}
 
@@ -27,18 +27,18 @@ Table~\ref{tab:comparison} compares the systems reviewed above against the capab
 
 \begin{table}[htbp]
 \centering
-\caption[Comparison of existing 3D scanning solutions]{Comparison of existing 3D scanning solutions (capabilities as stated in the sources reviewed in this chapter, not tested by the team; prices may have changed; the last column is the prototype at the end of FYP-1)}
+\caption[Comparison of existing 3D scanning solutions]{Comparison of existing 3D scanning solutions (capabilities as stated on the vendors' pages read on 6 December 2026, not tested by the team; prices change; the last column is the prototype at the end of FYP-1)}
 \label{tab:comparison}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}ccccc}
 \toprule
 \textbf{Criterion} & \textbf{Matterport} & \textbf{Polycam} & \textbf{Luma AI} & \textbf{PocketGS} & \textbf{Ours} \\
 \midrule
-Hardware cost & \$6000+ & Phone & Phone & Phone & Phone \\
-Metric scale & Yes & Partial & No & No & Yes (one room checked) \\
-Measurements & Yes & Basic & No & No & Yes \\
+Hardware cost & \$1,995 to \$7,995 & Phone & Phone & Phone & Phone \\
+Metric scale & Yes & Stated, LiDAR best & Not stated & No & Yes (one room checked) \\
+Measurements & Yes & Yes & Not stated & No & Yes \\
 Auto processing & Yes & Yes & Yes & On-device & Local; cloud pending \\
-Quality (PSNR) & N/A & Medium & High & High & 24.6--25.3\,dB (one room) \\
+Quality (PSNR) & N/A & -- & -- & In paper & 24.6--25.3\,dB (one room) \\
 Expert needed & No & No & No & No & No \\
 Capture guidance & No & No & No & No & Yes (effect untested) \\
 Floor plan from scan & Yes & LiDAR only & No & No & Prototype \\
@@ -47,12 +47,21 @@ Floor plan from scan & Yes & LiDAR only & No & No & Prototype \\
 \end{adjustbox}
 \end{table}
 
+\paragraph{Sources of Table~\ref{tab:comparison}} (all read on 6~December~2026; a dash means that no value is published or that none was measured):
+\begin{itemize}\footnotesize\raggedright\setlength{\itemsep}{1pt}
+\item Matterport, launch prices of the camera and the kit: \href{https://matterport.com/news/matterport-reinvents-digital-twin-revolutionary-pro3-camera-and-new-cloud-platform}{matterport.com/news, press release ``Matterport Reinvents the Digital Twin with the Revolutionary Pro3 Camera and New Cloud Platform''}
+\item Matterport, present offer and accuracy: \url{https://matterport.com/store/product/cam-mc300-x}; subscription plans: \url{https://matterport.com/plans}
+\item Polycam: \url{https://poly.cam/blog/lidar-vs-photogrammetry-which-3d-scanning-method-is-right-for-you}
+\item Luma AI: no vendor statement on scale or measurement was found (``not stated''). PocketGS: the paper cited above.
+\item The rows quality, expert needed and capture guidance of the commercial products come from none of these pages and were not checked.
+\end{itemize}
+
 \section{Limitations and Gaps}
 \label{sec:gaps}
 Here are the main drawbacks of the solutions available, which play an important role for us:
 \begin{enumerate}
     \item \textbf{Price barrier}: Commercial solutions (Matterport, RealityCapture) require costly requirements for hardware or software licenses.
-    \item \textbf{No metric scale from video}: User apps (Luma AI) and research methods (3DGS, PocketGS) produce visually plausible models but without the metric scale, hence no measurement is possible.
+    \item \textbf{No metric scale from video}: Research methods (3DGS, PocketGS) produce visually plausible models but without the metric scale, hence no measurement is possible; for the phone app Luma AI the vendor pages searched state neither scale nor measuring, and Polycam names LiDAR as the most accurate way to measure.
     \item \textbf{No guidance for capturing}: No system exists that provides real-time feedback on the quality of images, tracking status, and coverage during capture, which results in substantial quality failures.
     \item \textbf{Manual pipeline}: Research methodologies provide manual workflow steps (choosing a photo, setting up COLMAP, configuring the training), which non-specialists are unable to perform.
     \item \textbf{No structure from plain video}: 3DGS consumer applications and research have a radiance field but no explicit structure of the room (walls, wall length, doors), thus making it impossible to create floorplans or measure accurately; if floorplans exist, they are only based on LiDAR data or other specialized hardware.
