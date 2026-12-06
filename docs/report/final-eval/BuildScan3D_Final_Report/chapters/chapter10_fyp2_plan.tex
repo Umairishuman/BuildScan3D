@@ -88,6 +88,18 @@ The open decisions that the plan depends on are listed in Appendix~\ref{app:deci
 \end{adjustbox}
 \end{table}
 
+\paragraph{Validation gates.} Three gates check the plan at fixed weeks (counted from the first week of FYP-2) so that the work cannot grow without a check. All three members take part in every gate; one member leads each gate and answers for it. Nothing in the table has been run yet.
+\begin{center}\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{6.0cm}@{}}
+\toprule Gate & By & Lead & Pass condition \\ \midrule
+A, integration (phone, server, viewer) & end of week 3 & Umair & One run from a real phone recording to the viewer, with an R-NNN entry and no manual step; TC-31 executed \\
+B, independent room tests & end of week 7 & Tayyab & At least 5 rooms other than the main room, each with a tape sheet; the median error within 5\% and no room above 10\%; failures are reported, not removed. NFR6 (5\%) is stated per room as met or not met \\
+C, user acceptance & end of week 10 & Zaid & 5 or more users outside the team; task completion of at least 90\%; problems found are listed in the report (UAT sheet) \\
+\bottomrule
+\end{tabular}
+\end{center}
+NFR3 (processing time on an RTX~4090) is not a gate: it stays a target and is reported as untested if no such card can be used.
+
 \section{Expected Final Deliverables}
 \begin{enumerate}
     \item Android APK, processing server and web viewer, with the phone-to-viewer path working.
