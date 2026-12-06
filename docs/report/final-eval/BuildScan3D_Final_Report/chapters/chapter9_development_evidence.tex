@@ -109,16 +109,16 @@ Table~\ref{tab:milestones} ties each milestone to the commits that delivered it.
 \caption{Key milestones with commit evidence}
 \label{tab:milestones}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5cm}>{\raggedright\arraybackslash}p{4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{3.6cm}}
 \toprule
-\textbf{Milestone} & \textbf{Description} & \textbf{Evidence} \\
+\textbf{Milestone} & \textbf{Description} & \textbf{Commit evidence} & \textbf{Matching test or run} \\
 \midrule
-M1: Capture & ARCore recording with pose/depth/IMU logging & Commits by Tayyab, Umair \\
-M2: Pipeline & IMU fallback, COLMAP SfM, splatfacto training & Commits by Tayyab; trainer fixes by Zaid \\
-M3: Quality & Live IQA, coverage overlay, gyro-aware selection & IQA and selection by Tayyab; coverage overlay by Umair and Tayyab \\
-M4: Server & FastAPI + RunPod integration, upload UI & Commits by Umair \\
-M5: CI/CD & GitHub Actions workflows, test suite & Commits by Zaid; workflow merges by Umair \\
-M6: Validation & v3--v6 results, tape measure, second room & Commits by Tayyab; numbers in \texttt{docs/progress/} \\
+M1: Capture & ARCore recording with pose/depth/IMU logging & Commits by Tayyab, Umair & R-031 (28.9\,FPS recording); TC-1 not executed on a device \\
+M2: Pipeline & IMU fallback, COLMAP SfM, splatfacto training & Commits by Tayyab; trainer fixes by Zaid & R-030, R-136; TC-23 \\
+M3: Quality & Live IQA, coverage overlay, gyro-aware selection & IQA and selection by Tayyab; coverage overlay by Umair and Tayyab & TC-5 (selection); TC-2, TC-3 not executed on a device \\
+M4: Server & FastAPI + RunPod integration, upload UI & Commits by Umair & TC-8, TC-9, TC-16 (CI) \\
+M5: CI/CD & GitHub Actions workflows, test suite & Commits by Zaid; workflow merges by Umair & CI run 46934557526, 2~December~2026 \\
+M6: Validation & v3--v6 results, tape measure, second room & Commits by Tayyab; numbers in \texttt{docs/progress/} & Table~\ref{tab:tape}; R-136 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}

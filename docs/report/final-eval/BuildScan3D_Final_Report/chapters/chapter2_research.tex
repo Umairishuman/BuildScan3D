@@ -122,29 +122,29 @@ The main research conclusions that guided our development:
 Prior to utilizing image-based poses, several methods were used by the team in an attempt to solve the issue of the blurred ``cottony'' models that appeared as floating blotches. None of the methods managed to resolve the root of the problem (ARCore's silent re-anchor and missing lens model; finding 1), and even the best model from this era showed results equal to only 22.67\,dB / 0.782 on the validation data. These methods were noted here just for historical purposes. All numbers come from the \texttt{docs/progress/}.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}}
-\caption{Techniques explored and parked}\label{tab:parked}\\
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}}
+\caption{Techniques explored and parked (outcome and the decision or Problems-and-Solutions record behind it)}\label{tab:parked}\\
 \toprule
-\textbf{Technique} & \textbf{What we tried and measured} & \textbf{Outcome} \\
+\textbf{Technique} & \textbf{What we tried and measured} & \textbf{Outcome} & \textbf{Record} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Technique} & \textbf{What we tried and measured} & \textbf{Outcome} \\
+\textbf{Technique} & \textbf{What we tried and measured} & \textbf{Outcome} & \textbf{Record} \\
 \midrule
 \endhead
-Own GPU bundle adjustment (\texttt{ba.py}) & Levenberg--Marquardt with the Schur complement accumulated on the GPU, ARCore as priors on relative and absolute pose. Median reprojection error 2.32\,px $\rightarrow$ 0.61\,px; trajectory length 0.998$\times$ ARCore. & Parked. Because it starts from ARCore and keeps ARCore priors, it kept the $\sim$1\,m\,/\,28\textdegree\ re-anchored segment. Replaced by COLMAP SfM. \\
+Own GPU bundle adjustment (\texttt{ba.py}) & Levenberg--Marquardt with the Schur complement accumulated on the GPU, ARCore as priors on relative and absolute pose. Median reprojection error 2.32\,px $\rightarrow$ 0.61\,px; trajectory length 0.998$\times$ ARCore. & Parked. Because it starts from ARCore and keeps ARCore priors, it kept the $\sim$1\,m\,/\,28\textdegree\ re-anchored segment. Replaced by COLMAP SfM. & D-014; P\&S 4.11 \\
 \midrule
-Metric3D monocular depth & Single-image metric depth as a dense prior. Per-frame scale varied 0.85$\times$--1.50$\times$ against ARCore points; walls came out wavy. A smooth log-depth correction cut its error against MVS from 2.4\% to 1.1\%. & Parked. Its errors are regional and consistent across neighbouring frames, so they passed consistency checks and produced floating copies of furniture. \\
+Metric3D monocular depth & Single-image metric depth as a dense prior. Per-frame scale varied 0.85$\times$--1.50$\times$ against ARCore points; walls came out wavy. A smooth log-depth correction cut its error against MVS from 2.4\% to 1.1\%. & Parked. Its errors are regional and consistent across neighbouring frames, so they passed consistency checks and produced floating copies of furniture. & D-004; replaced by Depth Anything 3 (D-098, R-133); P\&S 2.1, 4.1 \\
 \midrule
-Own stereo matcher (\texttt{mvs.py}) & GPU plane-sweep MVS: 5 source views, 64 depth hypotheses, 7$\times$7 NCC, forward-backward consistency check. Only about 11\% of pixels per frame were measured, because of plain walls. & Parked. COLMAP dense MVS is used for initialisation instead (v5, v6). \\
+Own stereo matcher (\texttt{mvs.py}) & GPU plane-sweep MVS: 5 source views, 64 depth hypotheses, 7$\times$7 NCC, forward-backward consistency check. Only about 11\% of pixels per frame were measured, because of plain walls. & Parked. COLMAP dense MVS is used for initialisation instead (v5, v6). & D-006, D-018, D-023; P\&S 4.1 \\
 \midrule
-Depth supervision & Depth loss towards a fused surface that included single-image fill. Where stereo measured the true depth, the target was off by $>$5\% on $\sim$30\% of pixels and often lay behind the real surface. & Rejected. It fought the photometric loss and was one of the six causes of degenerate splats. \\
+Depth supervision & Depth loss towards a fused surface that included single-image fill. Where stereo measured the true depth, the target was off by $>$5\% on $\sim$30\% of pixels and often lay behind the real surface. & Rejected. It fought the photometric loss and was one of the six causes of degenerate splats. & D-009 (superseded by D-010); P\&S 4.4 \\
 \midrule
-Floater pruning (\texttt{clean\_\allowbreak{}splats.py}) & Delete splats contradicted by measured depth. Removed 1.4\% of splats for $-0.3$\,dB and no visible change; with filled depth as evidence it removed 9.8\% but deleted real surfaces. & Rejected. \\
+Floater pruning (\texttt{clean\_\allowbreak{}splats.py}) & Delete splats contradicted by measured depth. Removed 1.4\% of splats for $-0.3$\,dB and no visible change; with filled depth as evidence it removed 9.8\% but deleted real surfaces. & Rejected. & P\&S 4.6 \\
 \midrule
-Median filtering & Hole-aware 5--9\,px median on stereo depth: outliers ($>$25\% error) 3.3\% $\rightarrow$ 2.4--2.7\%, but coverage was lost, and it does nothing for the Metric3D fill or for COLMAP depth. & Parked; kept only as an optional step in \texttt{colmap\_mvs.py}. \\
+Median filtering & Hole-aware 5--9\,px median on stereo depth: outliers ($>$25\% error) 3.3\% $\rightarrow$ 2.4--2.7\%, but coverage was lost, and it does nothing for the Metric3D fill or for COLMAP depth. & Parked; kept only as an optional step in \texttt{colmap\_mvs.py}. & Not traced to one record \\
 \midrule
-Post-hoc flat-forcing (\texttt{planarize.py}) & Snapping walls and floor flat after training. & Rejected: it destroyed the glossy floor's reflections and crushed door frames. The structural layer is built next to the splat model instead. \\
+Post-hoc flat-forcing (\texttt{planarize.py}) & Snapping walls and floor flat after training. & Rejected: it destroyed the glossy floor's reflections and crushed door frames. The structural layer is built next to the splat model instead. & Not traced to one record \\
 \bottomrule
 \end{longtable}
 }
