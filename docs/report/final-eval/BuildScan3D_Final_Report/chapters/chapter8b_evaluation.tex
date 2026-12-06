@@ -59,6 +59,33 @@ scan \#14 & realme RMX5111, 4~December & 367 & Hall with rows of identical seats
 \caption[Mesh views: splat, coloured mesh and mesh geometry]{Mesh stage output (\texttt{mesh\_views.jpg}, written by \texttt{mesh.py}): four views from the room centre at 0, 90, 180 and 270\,degrees; in each row the splat render, the coloured mesh and the plain mesh geometry. (a) Main room, automatic run R-188 on the merged code. (b) Building under construction, scan~\#7, automatic run R-226b (3 December 2026, branch run log). Black areas are holes in the mesh (sky through openings, surfaces not seen). The mesh is not checked against a reference.}\label{fig:mesh-views}
 \end{figure}
 
+\paragraph{Automatic runs on further recordings (3 to 5 December 2026).} After the freeze of the run catalogue, the automatic pipeline (\texttt{run\_full.sh -{}- -{}-auto}) was run on six more recordings on the RTX~3070 PC. These runs are in the run log of the branch \texttt{feature/\allowbreak{}robust-\allowbreak{}capture}, not in Appendix~\ref{app:runs}; no held-out split was used, so they have no PSNR. Table~\ref{tab:lateruns} gives what each run measured, failures included.
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Automatic runs on six further recordings (branch run log, 3 to 5 December 2026). ``Camera check'': frames whose rotation agrees with gravity and the gyroscope (5 and 15\,s); ``scale check'': \texttt{scale\_check\_metric}, which combines several scale sources with their uncertainty.}\label{tab:lateruns}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{1.6cm}}
+\toprule
+\textbf{Recording, run} & \textbf{Cameras} & \textbf{Camera check} & \textbf{Time} & \textbf{Scale check} & \textbf{Layout} & \textbf{Verdict} \\
+\midrule
+scan \#7, construction site, R-226b & normal SfM, 1022 of 1023 placed & 35 of 1023 before the gyro-bias fix; 1009 of 1023 after it & 454.4\,min (SfM 326.6, run twice) & no correction justified ($-1.45$\,\%, 2$\sigma$ 2.80\,\%) & closed, 4 walls 4.16--4.43\,m, floor 18.37\,m\textsuperscript{2}, height 3.19\,m & kept \\
+scan \#8, R-227b & sensor route (camera check failed before the fix) & 18 of 1012 & stage sum 983.2\,min, about 188\,min of it paused & wrong scale ($-71.8$\,\%) & not closed & rejected \\
+Lecture hall, R-230 & normal SfM, 96\,\% placed & 1045 of 1092 & 78.2\,min & unsure ($-16$\,\% $\pm$ 17\,\%) & not closed, 6 walls, height 2.63\,m & kept; sizes not verified \\
+scan \#6, L-shaped room, R-228b & normal SfM & 1011 of 1013 & SfM 25.8\,min; stopped in training & -- & -- & stopped (GPU memory) \\
+scan \#5, R-229b & normal SfM & 996 of 999 & model 85.9\,min; stopped in the mesh stage & not run & failed (no walls) & stopped \\
+scan \#14, hall with seat rows, R-238 & SfM without ARCore pairs & -- & 88.4\,min (SfM 17.4) & wrong scale (+32\,\%, doors +41\,\%) & closed, 29.9\,m\textsuperscript{2} & inconclusive \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Three measured findings came out of these runs:
+\begin{itemize}
+    \item \textbf{SfM speed.} On scan \#8, capping SIFT at 2048 features per image gave the cameras in 17.3\,min instead of 167.1\,min (9.7 times faster), within 4.1\,mm and 0.128\,degrees (90th percentile) of the full solution (R-235).
+    \item \textbf{Gyroscope bias on the Infinix phone.} ARCore stores the uncalibrated gyroscope together with a bias estimate (2.6\,degrees per second on the Infinix X6833B) that the pipeline did not subtract, so the camera check rejected sound SfM solutions and sent scan \#8 to the sensor route. With the bias subtracted, the camera check confirms 1009 of 1023 frames on scan \#7, 1011 of 1013 on scan \#6 and 996 of 999 on scan \#5.
+    \item \textbf{GPU memory.} Above about 2 million Gaussians the full-resolution phase of training does not fit in the 8\,GB of the RTX~3070: steps slow from 0.14\,s to 2 to 3.7\,s (scan \#8: 2.84 million Gaussians, training 298\,min; scan \#6 stopped). A Gaussian budget at the resolution switch is built but not yet tested.
+\end{itemize}
+
 
 \section{Phone Tracking against the Pipeline's Cameras}
 \label{sec:eval-arcore}
