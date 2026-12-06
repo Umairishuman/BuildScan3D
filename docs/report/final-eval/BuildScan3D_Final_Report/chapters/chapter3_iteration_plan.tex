@@ -21,7 +21,7 @@ Table~\ref{tab:actionregister} records each point the committee raised and what 
 \midrule
 2 & Handling of drift & Diagnosed ARCore's silent re-anchoring (about 1\,m and 28\textdegree) as the cause of ghosting, and replaced ARCore poses with image-based COLMAP poses. Anchor logging makes re-anchor events detectable, and the IMU bridges tracking gaps: 3.8\,cm error over a simulated 9\,s gap, against 30.6\,cm for interpolation. & Done & Table~\ref{tab:imufallback} \\
 \midrule
-3 & Incomplete visual coverage & Live coverage overlay: depth is accumulated into 10\,cm voxels, each recording which of 16 directions it was seen from, drawn back as red, yellow and green dots at 2\,Hz while recording. & Done & Figure~\ref{fig:coverage}, Figure~\ref{fig:appcapture} \\
+3 & Incomplete visual coverage & Live coverage overlay: depth is accumulated into 10\,cm voxels, each recording which of 16 directions it was seen from, drawn back as red, yellow and green dots at 2\,Hz while recording. Implemented in the released app and unit-tested; its effect on users has not been tested on a device. & Done & Figure~\ref{fig:coverage}, Figure~\ref{fig:appcapture} \\
 \midrule
 4 & Lighting variation and contrast & Live IQA warns on darkness during capture, and training applies per-image bilateral-grid exposure compensation for the phone's auto-exposure. Capture across markedly different lighting conditions has not yet been tested. & Partial & Section~\ref{sec:completed}, Table~\ref{tab:risks} \\
 \midrule
@@ -29,15 +29,15 @@ Table~\ref{tab:actionregister} records each point the committee raised and what 
 \midrule
 6 & Reconstruction quality & Acceptance thresholds fixed at PSNR $\geq$ 25\,dB and SSIM $\geq$ 0.85 on held-out views. The v6 model reaches 26.52\,dB and 0.8886 on 42 held-out frames (test cameras aligned). & Done & Table~\ref{tab:quality} \\
 \midrule
-7 & Define the practical capture scope and operating conditions, including site size and the limits of commodity Android & Scope now states single rooms or a connected set of rooms, captured on a commodity Android phone (realme, no LiDAR), with the lighting and tracking conditions ARCore needs listed as explicit constraints. & Done & Sections~1.6 and~1.10 \\
+7 & Define the practical capture scope and operating conditions, including site size and the limits of commodity Android & Scope now states single rooms or a connected set of rooms, captured on a commodity Android phone (realme, no LiDAR), with the lighting and tracking conditions ARCore needs listed as explicit constraints. & Done & Sections~1.7 and~1.11 \\
 \midrule
-8 & Capture guidance and handling of poor-quality input should be part of the solution & Live IQA for blur, brightness, motion speed and texture, with a colour-coded banner and a vibration alert, plus the coverage overlay; poor frames are then dropped at preprocessing by gyro-aware sharp-frame selection. & Done & Section~\ref{sec:completed}, Figure~\ref{fig:appcapture} \\
+8 & Capture guidance and handling of poor-quality input should be part of the solution & Live IQA for blur, brightness, motion speed and texture, with a colour-coded banner and a vibration alert, plus the coverage overlay; poor frames are then dropped at preprocessing by gyro-aware sharp-frame selection. The path guidance (FR-M10) is on a branch, not merged and not tested on a phone; the effect of any guidance on user errors is not tested. & Done & Section~\ref{sec:completed}, Figure~\ref{fig:appcapture} \\
 \midrule
-9 & State plainly that the scope is limited to budget phone video & The abstract and the scope section both state that capture is from a commodity Android phone with no LiDAR and no special hardware. & Done & Abstract, Section~1.6 \\
+9 & State plainly that the scope is limited to budget phone video & The abstract and the scope section both state that capture is from a commodity Android phone with no LiDAR and no special hardware. & Done & Abstract, Section~1.7 \\
 \midrule
 10 & Work on edge devices and handle every edge case & Edge and failure cases are documented with their mitigations: tracking loss, plain walls, mirrors and glass, network interruption and pod failure. Mirrors, glass and large rooms remain open and are carried in the risk register. & Partial & Chapter~\ref{ch:testing}, Table~\ref{tab:risks} \\
 \midrule
-11 & Check feasibility deeply; focus on implementation & The end-to-end pipeline is implemented and measured on real captures, from phone recording through cloud GPU reconstruction to a metric model. Remaining work is listed honestly rather than claimed. & Done & Chapter~\ref{ch:evidence}, Chapter~\ref{ch:testing} \\
+11 & Check feasibility deeply; focus on implementation & The local automatic pipeline (one command, from the recorded video to a metric model and web bundle) is implemented and measured on real captures on the team's PCs. The phone-to-cloud path was tested in parts only (upload to the local server; the RunPod mode runs the older recipe); a recorded phone-to-viewer run does not exist. Remaining work is listed honestly rather than claimed. & Partial & Chapter~\ref{ch:evidence}, Chapter~\ref{ch:testing} \\
 \bottomrule
 \end{longtable}
 }
@@ -54,7 +54,7 @@ Table~\ref{tab:midregister} is the action register for them.
 \caption{Mid-evaluation feedback e-mail from the FYP Committee for project F26-115-BuildScan3D (screenshot; the date is not visible in it).}
 \label{fig:midemail}
 \end{figure} The register of the proposal stage
-(Table~\ref{tab:actionregister}) is continued: its three ``Partial'' items are re-stated at the end of the table.
+(Table~\ref{tab:actionregister}) is continued: its three ``Partial'' items (4, 5 and 10) are re-stated at the end of the table; item 11 (phone to cloud) is carried by the exit gate (Table~\ref{tab:exitgate}).
 
 {\small
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.03\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.39\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}}
@@ -138,14 +138,16 @@ FYP-1 was carried out in two iterations, each ending with a version that runs en
 \toprule
 \textbf{Gate} & \textbf{Evidence} & \textbf{Status} \\
 \midrule
-(a) A 60\,s phone capture uploads and starts the cloud pipeline & Upload to the local server works (first recording with app v0.3.6, R-031). Server on the new pipeline tested without a GPU; the RunPod mode runs the older recipe. Recorded phone-to-viewer run: planned 2~Dec 2026 & Partial \\
+(a) A 60\,s phone capture uploads and starts the cloud pipeline & Local automation demonstrated; integrated phone-to-cloud test pending. Upload to the local server works (first recording with app v0.3.6, R-031). Server on the new pipeline tested without a GPU; the RunPod mode runs the older recipe. Recorded phone-to-viewer run: planned 2~Dec 2026, no recorded result in the evidence of this report (TC-31) & Partial \\
 (b) ARCore-assisted COLMAP reconstruction produces a 3DGS scene & R-134, R-136, R-158 & Met \\
 (c) Scene compressed and rendered in a browser viewer (first deployed integration) & Live site with eight published scans; \texttt{.sog} and \texttt{.spz} instead of \texttt{.ksplat} (change C4) & Met, format changed \\
-(d) Visual-only against ARCore-assisted baseline, with ATE and track completion & R-141, R-142: both place the same frames on both recordings (1005 and 409 of 894); path difference 0.6\,cm median on the main room (982 of 1005 cameras; R-194). ATE against the pipeline's cameras, as no ground truth exists & Met \\
+(d) Visual-only against ARCore-assisted baseline, with ATE and track completion & R-141, R-142: both place the same frames on both recordings (1005 and 409 of 894); path difference 0.6\,cm median on the main room (982 of 1005 cameras; the other 23 are single misplaced cameras; R-194). The reference is the pipeline's own cameras, an internal surrogate for ATE, as no ground truth exists & Met (internal reference) \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table}
+
+The three evidence statuses used throughout this report are: \emph{demonstrated} (the local command-line workflow on the development PCs, with the run IDs given), \emph{component or branch tested} (a part tested on its own, or code that exists only on a branch), and \emph{pending} (integrated acceptance on the phone-to-cloud path, which has no recorded run).
 
 \section{Recorded Scope and Design Changes}
 \label{sec:changes}
@@ -166,11 +168,11 @@ reason and where it was recorded. These are team decisions; no written approval 
 C1 & ARCore poses bridged into COLMAP as priors & SfM poses, ARCore for scale and gravity only; ARCore re-anchors silently and has no lens model & D-014, 11 Oct 2026 \\
 C2 & Redis queue, Node service (FR4) & FastAPI server with one job thread per recording and a GPU lock; one GPU runs one job at a time & D-034, D-105 \\
 C3 & Semantic segmentation of materials, MEP and X-ray overlay (FR7, FR11) & Walls, floor, ceiling, openings and electrical fixtures; the rooms scanned are finished, so no hidden services are visible & D-033, 22 Oct 2026 \\
-C4 & \texttt{.ksplat} web files (FR8) & \texttt{.sog}: \texttt{.ksplat} is 3.0--3.4 times larger at the smallest setting that keeps the harmonics & D-115, R-164 \\
+C4 & \texttt{.ksplat} web files (FR8) & \texttt{.sog}: \texttt{.ksplat} is 3.0--3.4 times larger than \texttt{.sog} (2.2--2.4 times larger than \texttt{.spz}, Section~\ref{sec:eval-web}) at the smallest setting that keeps the harmonics & D-115, R-164 \\
 C5 & MongoDB review portal & No database: bundles are files listed by the site; no user accounts & D-074, D-076 \\
 C6 & Cloud GPU workers in Docker & Processing on the team's GPU PCs; the RunPod mode was kept but not ported to the new pipeline & D-105; open (OD-7) \\
 C7 & Adaptive splat budget in the viewer (FR9) & Built and merged, off by default (\texttt{?lod=auto}, D-129): median frame time while dragging 33.3 $\rightarrow$ 16.7\,ms on a laptop GPU (R-166); measuring is less exact under it (up to 9\,cm) and it is not tested on a phone. & D-129, R-166 \\
-C8 & Processing target 15\,min for 60\,s (NFR3) & The mid report used 35\,min on an RTX~4090 as FYP-2 target; both are reported here, neither is met & D-033 \\
+C8 & Processing target 15\,min for 60\,s (NFR3) & The mid report used 35\,min on an RTX~4090 as FYP-2 target; both are reported here; neither was measured on a 4090 (72 to 112\,min on an RTX~3070) & D-033 \\
 \bottomrule
 \end{longtable}
 }

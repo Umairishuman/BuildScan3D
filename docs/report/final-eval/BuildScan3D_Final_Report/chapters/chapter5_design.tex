@@ -61,7 +61,7 @@ still exist but run the older six-step recipe of Iteration~1; they were not port
 \end{tikzpicture}
 \end{adjustbox}
 \caption{System architecture. Drawn from \texttt{android/}, \texttt{server/}, \texttt{scripts/\allowbreak{}run\_\allowbreak{}full.sh},
-\texttt{src/arcore3dgs/} and \texttt{prototype/\allowbreak{}web-ui/\allowbreak{}}.}
+\texttt{src/arcore3dgs/} and \texttt{prototype/\allowbreak{}web-ui/\allowbreak{}}. The boxes show the local mode; the legacy RunPod cloud mode (older recipe) is not drawn.}
 \label{fig:architecture}
 \end{figure}
 
@@ -105,7 +105,7 @@ still exist but run the older six-step recipe of Iteration~1; they were not port
 \begin{table}[htbp]
 \centering
 \small
-\caption{Interfaces between components}
+\caption[Interfaces between components]{Interfaces between components (local mode and the deployed viewer; the legacy RunPod cloud interface is not listed)}
 \label{tab:interfaces}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{6.6cm}}
@@ -383,8 +383,7 @@ Figure~\ref{fig:pipelinesteps} the measured time per stage, and Figure~\ref{fig:
   \node[font=\scriptsize, anchor=east] at (6.0,-13.3) {render, layers, measure};
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Sequence from upload to viewing (local mode). The path was tested per component; a single recorded run from phone to
-viewer is the team's end-to-end test of 2~December~2026 and is not part of this draft's evidence.}
+\caption[Sequence from upload to viewing (local mode).]{Local upload-to-viewer sequence. Components were tested separately. The integrated phone-to-viewer run (planned for 2~December~2026) is pending: no recorded result is part of the evidence of this report.}
 \label{fig:sequence}
 \end{figure}
 
@@ -465,6 +464,6 @@ A refused publication reports the reason and changes nothing. Rollback is descri
   \draw[->] (r2.east) -- (8.5,1.6) -- (8.5,-4.6) -- (br.east);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Deployment.}
+\caption[Deployment.]{Deployment. Demonstrated: local processing on the GPU PC, bundles published to Cloudflare R2 and the viewer site hosted on Vercel. The phone-to-PC upload (USB or Wi-Fi) was tested per component, not as one recorded run. The RunPod cloud mode (older recipe) and the planned phone-to-cloud integration are not drawn.}
 \label{fig:deployment}
 \end{figure}
