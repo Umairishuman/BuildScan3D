@@ -12,7 +12,7 @@ replacement of CLIP, server hardening and the user test.
 
 \section{Individual Responsibilities}
 
-The primary evidence of each member's contribution is the set of modules they own: the files whose commit history carries their name (\texttt{git log -- <file>}). Table~\ref{tab:responsibilities} lists them.
+The primary evidence of each member's contribution is the set of modules they own: the files whose commit history carries their name (\texttt{git log -- <file>}). Table~\ref{tab:responsibilities} lists them. It is a snapshot of the file histories of 1~December~2026. File history does not capture the evaluation, the integration across modules or the work done jointly; the last row of the table points to where they are recorded.
 
 \begin{table}[htbp]
 \centering
@@ -29,6 +29,8 @@ Muhammad Umair (23I-0662) & Processing server: \texttt{server/main.py}, \texttt{
 Zaid Fareed (23I-0829) & CI/CD: \texttt{ci.yml}, \texttt{cd.yml}, APK/manifest checker (\texttt{.github/\allowbreak{}android/\allowbreak{}}), \texttt{ruff.toml}, \texttt{pytest.ini}, pull request template. The pytest suite of Iteration~1 (\texttt{tests/}, 12 files and \texttt{conftest.py}). Compression engine (\texttt{src/\allowbreak{}splat\_\allowbreak{}compress/\allowbreak{}}), the \texttt{webc} stage, measurement markers, load-time tools, the poster files. Trainer experiments and fixes (\texttt{train.py} checkpoints and depth loss, \texttt{mvs.py}), ARKitScenes trainer experiments (\texttt{docs/\allowbreak{}Experiments\_\allowbreak{}ARKit\allowbreak{}Scenes.md}). CI/CD documentation. \\
 \midrule
 Muhammad Tayyab (23I-0636) & Reconstruction pipeline (\texttt{src/arcore3dgs/}): \texttt{fallback.py}, \texttt{imu.py}, \texttt{relocalize\_\allowbreak{}pnp.py}, \texttt{prepare.py}, \texttt{select\_\allowbreak{}sharp.py}, \texttt{ba.py}, \texttt{sfm\_colmap.py}, \texttt{export\_\allowbreak{}nerfstudio.py}, \texttt{mvs\_init.py}, \texttt{run\_v8.py}, \texttt{geo\_\allowbreak{}splatfacto.py}, \texttt{layout.py}, semantics, mesh, \texttt{sensor\_path.py}, \texttt{analyze\_\allowbreak{}recording.py}, evaluation tools (\texttt{fair\_\allowbreak{}compare.py}, \texttt{fit\_diag.py}, \texttt{diagnose.py}). Capture logging and live IQA in the app: \texttt{CaptureLogger}, \texttt{QualityMonitor}; co-author of \texttt{CaptureActivity} and the coverage overlay. Training analysis (\texttt{Training\_\allowbreak{}Analysis.md}), tape-measure validation and second-room evaluation. \\
+\midrule
+Evaluation, integration and joint work (all members) & Not visible in the history of one file. Run records: 190 runs in Appendix~\ref{app:runs} (105 under Tayyab's name, 42 under Umair's, 19 under Zaid's, 24 backfilled), with the tape-measure validation and the second room (Tayyab), the run-table checker (Umair) and the CI result (Zaid). Decisions with their ``By'' line: Appendix~\ref{app:decisions}. Files named above as co-authored. Task-level evidence: Table~\ref{tab:ailogtasks}. \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -45,7 +47,7 @@ Developed the CI/CD infrastructure (lint, test and build workflows on three vers
 \paragraph{Muhammad Tayyab (23I-0636):}
 Constructed the reconstruction pipeline: IMU fallback and re-alignment, keyframe and gyro-aware frame selection, bundle adjustment, the COLMAP SfM stages with Sim3 metric alignment, dense MVS initialisation, the structural layer, and the evaluation tools. Wrote the app's capture logging and live IQA, performed training analysis, and produced the v6 model, the tape-measure validation, and the result of the second room.
 
-\paragraph{Commit counts.} On 1~December~2026 \texttt{master} had 821 commits (merges included): 464 under Umair's names, 245 under Tayyab's (\texttt{BlazingBeam}), 102 under Zaid's and 10 by the release bot. They are no measure of effort: Umair commits every small change, Tayyab in larger steps, and since the mid evaluation most commits were made by coding agents working for the member under whose name they appear (Table~\ref{tab:aitools}). The owned modules above and the decision records are the better evidence.
+\paragraph{Commit counts.} On 1~December~2026 \texttt{master} had 821 commits (merges included): 464 under Umair's names, 245 under Tayyab's (\texttt{BlazingBeam}), 102 under Zaid's and 10 by the release bot. On 5~December~2026 (	exttt{master} at commit 	exttt{d95de54}) the same command gives 926 commits: 497 under Umair's two identities, 289 under Tayyab's, 130 under Zaid's and 10 by the release bot (	exttt{git shortlog -sn origin/master}). They are no measure of effort: Umair commits every small change, Tayyab in larger steps, and since the mid evaluation most commits were made by coding agents working for the member under whose name they appear (Table~\ref{tab:aitools}). The owned modules above and the decision records are the better evidence.
 
 \section{Repository and Version Control Evidence}
 The GitHub is used to host a project repository that has the following statistics --
@@ -59,7 +61,7 @@ The GitHub is used to host a project repository that has the following statistic
     \item \textbf{Task monitoring} -- \texttt{docs/progress/}: \texttt{STATUS.md} (done and open work), \texttt{LOG.md} (dated log), \texttt{DECISIONS.md} and \texttt{TRAINING.md} (every run with its errors)
 \end{itemize}
 
-Table~\ref{tab:repo} matches repository layout with the modules mentioned in this report.
+Table~\ref{tab:repo} is an extract of the repository layout at commit \texttt{d95de54} (	exttt{master}, 5~December~2026), limited to the modules mentioned in this report; the full listing is Section~\ref{sec:repostructure} of Appendix~\ref{app:repository}.
 
 {\footnotesize
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.49\textwidth}}
@@ -89,7 +91,7 @@ Table~\ref{tab:repo} matches repository layout with the modules mentioned in thi
 \texttt{server/} & processing server: \texttt{main.py}, \texttt{pipeline.py}, \texttt{runpod\_\allowbreak{}client.py}, \texttt{remote\_gpu.py} \\
 \texttt{.github/\allowbreak{}workflows/\allowbreak{}} & CI/CD: \texttt{ci.yml}, \texttt{cd.yml}, \texttt{docker-gpu.yml} \\
 \texttt{scripts/} & launchers: \texttt{start\_\allowbreak{}server.bat}, \texttt{view\_splat.bat}, job tools \\
-\texttt{tests/} & pytest suite (12 files + \texttt{conftest.py}) \\
+\texttt{tests/} & pytest suite (33 test files + \texttt{conftest.py}; 12 files from Iteration~1) \\
 \texttt{prototype/\allowbreak{}web-ui/\allowbreak{}} & web UI prototype \\
 \texttt{docs/progress/} & \texttt{STATUS.md}, \texttt{LOG.md}, \texttt{DECISIONS.md}, \texttt{TRAINING.md}, \texttt{Problems\_\allowbreak{}and\_\allowbreak{}Solutions.md}, \texttt{runs.tsv} \\
 \texttt{.env} & RunPod API key and processing mode; ignored and untracked since 22~October~2026 (\texttt{.env.example} documents the variables) \\
@@ -153,7 +155,7 @@ The members have read this statement and confirmed the tools and their classific
 
 \section{External Components and Dependencies}
 
-Table~\ref{tab:dependencies} lists the third-party components the project depends on and their licences.
+Table~\ref{tab:dependencies} lists the third-party components the project depends on, the version pinned in the repository at commit \texttt{d95de54} (5~December~2026) where there is one, the licence as listed by the team, and the check of the licence that the project records name. The licence column is as the team listed it; where the last column says ``None recorded'', no check of the licence text is recorded, and this report does not claim that the licences were verified.
 
 \begin{table}[htbp]
 \centering
@@ -161,33 +163,33 @@ Table~\ref{tab:dependencies} lists the third-party components the project depend
 \caption{External components and their licenses}
 \label{tab:dependencies}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{2cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.0cm}}
 \toprule
-\textbf{Component} & \textbf{Version} & \textbf{License} & \textbf{Usage} \\
+\textbf{Component} & \textbf{Version (where pinned)} & \textbf{License as listed} & \textbf{Check recorded} \\
 \midrule
-ARCore SDK & 1.44+ & Apache 2.0 & Pose tracking, depth \\
-COLMAP & 4.2 & BSD-3 & Structure from Motion \\
-Nerfstudio & 1.1.5 & Apache 2.0 & 3DGS training \\
-FastAPI & 0.110+ & MIT & REST API server \\
-OkHttp & 4.12.0 & Apache 2.0 & HTTP client \\
-PyTorch & 2.1+ & BSD-3 & GPU computation \\
-OpenCV & 4.9+ & Apache 2.0 & Image processing \\
-gsplat & 1.4.0 & Apache 2.0 & Splat rasteriser \\
-Depth Anything 3 BASE & -- & Apache 2.0 & Depth priors \\
-Grounding DINO tiny & -- & Apache 2.0 & Fixture proposals \\
-SAM ViT-B & -- & Apache 2.0 & Fixture masks \\
-CLIP ViT-B/16 & -- & deployed use out of scope & Fixture check (demo only) \\
-ALIKED, LightGlue & -- & BSD-3 code, weights not stated; Apache 2.0 & Optional matching \\
-Metric3D v2 & -- & non-commercial weights & Fallback depth \\
-Next.js, React, Three.js & 16.3, 19.2, 0.185 & MIT & Web site \\
-Spark & 2.3.1 & MIT & Splat rendering \\
-splat-transform & 3.12.0 & MIT & \texttt{.sog} encoder \\
+ARCore SDK & 1.54.0 (\texttt{android/\allowbreak{}app/\allowbreak{}build.gradle}) & Apache 2.0 & None recorded \\
+COLMAP & 4.2.0 (\texttt{envs/linux/colmap.yml}) & BSD-3 & None recorded \\
+Nerfstudio & 1.1.5 (\texttt{requirements.txt}) & Apache 2.0 & None recorded \\
+FastAPI & at least 0.110, not pinned (\texttt{server/\allowbreak{}requirements.txt}) & MIT & None recorded \\
+OkHttp & 4.12.0 (\texttt{build.gradle}) & Apache 2.0 & None recorded \\
+PyTorch & 2.1.2 with CUDA 12.1 (\texttt{requirements.txt}) & BSD-3 & None recorded \\
+OpenCV & 4.10.0.84, headless (\texttt{requirements.txt}) & Apache 2.0 & None recorded \\
+gsplat & 1.4.0 (\texttt{requirements.txt}) & Apache 2.0 & None recorded \\
+Depth Anything 3 BASE & Weights: checkpoint ID not recorded & Apache 2.0 & Model card read 26~November~2026 (D-098) \\
+Grounding DINO tiny & transformers 4.46.3 (\texttt{requirements-\allowbreak{}semantic.txt}); checkpoint ID not recorded & Apache 2.0 & None recorded \\
+SAM ViT-B & As Grounding DINO & Apache 2.0 & None recorded \\
+CLIP ViT-B/16 & Checkpoint \texttt{openai/\allowbreak{}clip-vit-\allowbreak{}base-\allowbreak{}patch16} & Deployed use out of scope & Model card read 30~November~2026 (OD-21, D-124) \\
+ALIKED, LightGlue & Not pinned & BSD-3 code; weights not stated; Apache 2.0 & Open (OD-17) \\
+Metric3D v2 & Loaded through \texttt{torch.hub}, not pinned & Non-commercial weights & README read 26~November~2026 (D-098) \\
+Next.js, React, Three.js & 16.3.4, 19.2.8, 0.185.1 (\texttt{package-lock.json}) & MIT & None recorded \\
+Spark & 2.3.1 (\texttt{package-lock.json}) & MIT & None recorded \\
+splat-transform & 3.12.0 (Table~\ref{tab:reprover}) & MIT & None recorded \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table}
 
-Most components are under permissive licences. Exceptions, all recorded (D-098, D-121, D-124): Metric3D's weights are non-commercial and are only a fallback; CLIP's model card puts any deployed use out of scope, so it is used for the demonstration only; no licence is stated for the ALIKED weights, whose use is off by default. They must be replaced or settled before deployment.
+Most components are under permissive licences. Exceptions, all recorded (D-098, D-121, D-124): Metric3D's weights are non-commercial and are only a fallback; CLIP's model card puts any deployed use out of scope, so it is used for the demonstration only; no licence is stated for the ALIKED weights, whose use is off by default. They must be replaced or settled before deployment. The permissions of the downloaded weights are unresolved for these three, and the checkpoint IDs of the model weights are not recorded (Table~\ref{tab:reprover}).
 
 \section{Risks and Mitigation}
 
