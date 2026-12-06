@@ -15,7 +15,7 @@ model (\texttt{tape\_check.py}).
 are listed in \texttt{docs/\allowbreak{}progress/\allowbreak{}runs.tsv} (D-090).
 \paragraph{Machine.} Unless stated, an RTX~3070 with 8\,GB, 16\,GB of RAM, Windows~11.
 
-\paragraph{Recordings.} The table below lists the recordings that the chapter draws on, as far as the project records state them (status file, section on machines and data). In total the pipeline was run on 13 recordings, in about 190 runs of the run log (Appendix~\ref{app:runs}); runs after 2~December are in the run log of the branch \texttt{feature/\allowbreak{}robust-\allowbreak{}capture}. Lighting was recorded for none of them, and a blank in the records is shown as ``not recorded''. Only the main room has a tape sheet; scan~\#8 was checked against its construction drawing.
+\paragraph{Recordings.} The table below lists the recordings that the chapter draws on, as far as the project records state them (status file, section on machines and data). In total the pipeline was run on 13 recordings, in about 190 runs of the run log (Appendix~\ref{app:runs}); runs after 2~December are in the run log of the branch \texttt{feature/\allowbreak{}robust-\allowbreak{}capture}. Lighting was recorded for none of them, and a blank in the records is shown as ``not recorded''. Only the main room has a tape sheet; scan~\#8 was checked against its construction drawing. Figure~\ref{fig:more-rooms} shows the models of the classroom and the construction site, and Figure~\ref{fig:mesh-views} the meshes of the main room and the construction site.
 \begin{table}[htbp]\centering\small
 \caption{Recordings processed by the pipeline (runs marked ``branch'' are in the run log of \texttt{feature/\allowbreak{}robust-\allowbreak{}capture}, after 2~December)}\label{tab:recordings}
 \begin{adjustbox}{max width=\textwidth}
@@ -40,6 +40,24 @@ scan \#14 & realme RMX5111, 4~December & 367 & Hall with rows of identical seats
 \end{tabular}
 \end{adjustbox}
 \end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{ThesisFigs/screens/viewer-scan003-classroom-r1119c-2026-12-06.jpg}\\[2pt]
+{\small (a) scan~\#3, classroom}\\[6pt]
+\includegraphics[width=0.95\textwidth]{ThesisFigs/screens/viewer-scan007-site-r1119c-2026-12-06.jpg}\\[2pt]
+{\small (b) scan~\#7, building under construction}
+\caption[3DGS models of the classroom and the construction site in the web viewer]{3D Gaussian Splatting models of two more recordings in the deployed web viewer (\url{https://build-scan-3d.vercel.app}, bundles \texttt{r1119c} of R-057, published 19~November 2026; screenshots 6~December 2026, headless Chrome, the viewer's default camera). (a) Classroom, scan~\#3. (b) Building under construction, scan~\#7. The coloured dots are fixture labels of the semantic layer. These models come from the earlier recipe, not the automatic pipeline; their image quality was not scored on held-out frames.}\label{fig:more-rooms}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{ThesisFigs/screens/mesh-views-newroom-r188.jpg}\\[2pt]{\small (a) main room, R-188}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{ThesisFigs/screens/mesh-views-scan007-r226b.jpg}\\[2pt]{\small (b) scan~\#7, construction site, R-226b}
+\end{minipage}
+\caption[Mesh views: splat, coloured mesh and mesh geometry]{Mesh stage output (\texttt{mesh\_views.jpg}, written by \texttt{mesh.py}): four views from the room centre at 0, 90, 180 and 270\,degrees; in each row the splat render, the coloured mesh and the plain mesh geometry. (a) Main room, automatic run R-188 on the merged code. (b) Building under construction, scan~\#7, automatic run R-226b (3 December 2026, branch run log). Black areas are holes in the mesh (sky through openings, surfaces not seen). The mesh is not checked against a reference.}\label{fig:mesh-views}
+\end{figure}
 
 
 \section{Phone Tracking against the Pipeline's Cameras}
