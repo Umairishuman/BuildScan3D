@@ -14,8 +14,8 @@ what is known to vary. All commands are run from the root of the repository. The
 \toprule
 \textbf{Machine} & \textbf{Hardware} & \textbf{Evidence} \\
 \midrule
-Ubuntu 26.04 & RTX 4000 Ada (20\,GB), 30\,GB RAM & R-030, R-031, R-158, R-165 \\
-Windows 11 & RTX 3070 (8\,GB), 16\,GB RAM & R-134, R-135, R-136, R-145 \\
+Ubuntu 26.04 (``lab PC'' or ``this PC'' in the logs) & RTX 4000 Ada (20\,GB), 30\,GB RAM & R-030, R-031, R-158, R-165 \\
+Windows 11 (``3070 PC'' in the logs) & RTX 3070 (8\,GB), 16\,GB RAM & R-134, R-135, R-136, R-145 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -48,6 +48,7 @@ Vocabulary tree & \texttt{flickr100K\_\allowbreak{}words32K}, size checked by th
 Web & Next.js 16.3.4, React 19.2.8, Spark 2.3.1 (\texttt{package-lock.json}) \\
 \texttt{.sog} encoder & splat-transform 3.12.0, SOG version 2 \\
 Android & JDK 17, Gradle wrapper in the repository \\
+\multicolumn{2}{@{}p{12.6cm}@{}}{\footnotesize Pinned by package or tool version only: the commit or file hash of the downloaded model weights (Depth Anything~3, the labelling and ALIKED models) is not recorded in this table.} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -91,7 +92,7 @@ ruff check src server scripts tests
 \toprule
 \textbf{Recording, command} & \textbf{Result} & \textbf{Run} \\
 \midrule
-Main test room, automatic & 1001 of 1005 keyframes placed; room 6.575 $\times$ 4.380\,m; 25.33\,dB aligned on 62 held-out frames; 106\,min & R-136, RTX 3070 \\
+Main test room, automatic & 1005 of 1005 keyframes placed; room 6.575 $\times$ 4.380\,m; 25.33\,dB aligned on 62 held-out frames; 106\,min & R-136, RTX 3070 \\
 Bedroom, automatic & 97\,\% placed; 1.43\,M Gaussians; 104\,min & R-134, RTX 3070 \\
 L-shaped room, automatic & 1013 of 1013 placed; height 3.042\,m; 99\,min & R-158, RTX 4000 Ada \\
 \bottomrule

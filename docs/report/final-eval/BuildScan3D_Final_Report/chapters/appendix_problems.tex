@@ -4,7 +4,7 @@ The full evidence, with the commands that confirmed each cause, is in \texttt{do
 
 {\footnotesize\setlength{\tabcolsep}{2.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{1.7cm}@{}}
-\caption{Problems of the first month.}\label{tab:problems-early}\\
+\caption{Problems of the first month (6 October to 3 November 2026; historical, the status at the freeze is in Table~\ref{tab:opendefects}).}\label{tab:problems-early}\\
 \toprule Symptom & Cause & Fix and result & Source \\ \midrule \endfirsthead
 \toprule Symptom & Cause & Fix and result & Source \\ \midrule \endhead \bottomrule \endfoot
 Room geometry smeared into duplicate copies & Video frame $k$ was paired with pose row $k$, but poses are logged only while ARCore tracks, so the index error grew from $-0.5$ to $+2$\,s & Pose interpolated at each frame's timestamp; pose-to-motion correlation rose from 0.17--0.23 to 0.76--0.79 & P\&S 1.2, D-002 \\
@@ -21,7 +21,7 @@ Scene rotated in the Nerfstudio viewer; training slow (about 25\,min for 30\,k s
 
 {\footnotesize\setlength{\tabcolsep}{2.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{1.7cm}@{}}
-\caption{Problems found after 3~November 2026.}\label{tab:problems-late}\\
+\caption{Problems found after 3~November 2026. Most fixes were tested on one recording only; the clearest remaining counterexample is the L-shaped room (scan~\#6, R-158), where the closed-room check passed on a wrong plan and the final rule has not been run.}\label{tab:problems-late}\\
 \toprule Symptom & Cause & Fix and result & Source \\ \midrule \endfirsthead
 \toprule Symptom & Cause & Fix and result & Source \\ \midrule \endhead \bottomrule \endfoot
 Models tilted 9.1$^\circ$ and 12.1$^\circ$ from gravity & The Sim3 fit used camera centres only & Levelling with ARCore gravity & R-032, D-071 \\
