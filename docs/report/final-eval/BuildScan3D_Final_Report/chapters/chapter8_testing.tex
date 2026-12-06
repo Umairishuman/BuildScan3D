@@ -208,7 +208,7 @@ Badly placed surfaces & 7--23\% & 3\% (second room: 1\%) \\
 Acceptance tests compare the system with success criteria as described above:
 
 \begin{enumerate}
-    \item \textbf{Metric accuracy}: Four rigid-object distances measured in the model correspond to the tape measure, yielding a mean error of 4.8\,mm (0.19\%) and a worst case of 0.29\% (Table~\ref{tab:tape}), against a 5\% target. A second room, checked against a construction drawing, gives errors of 2.2 to 3.3\% on two wall lengths and a door and 14.5\% on a rough window opening (below).
+    \item \textbf{Metric accuracy}: Four rigid-object distances measured in the model correspond to the tape measure, yielding a mean error of 4.8\,mm (0.19\%) and a worst case of 0.29\% (Table~\ref{tab:tape}), against a 5\% target. A second room, checked against a construction drawing, gives errors of 2.2 to 3.3\% on two wall lengths and a door; an irregular window opening is 1.9\% below the drawing at its straight top and 14.5\% above it at its broken widest point (below).
     \item \textbf{Reconstruction quality}: V6 produces 26.52\,dB of PSNR / 0.8886 of SSIM on the 42 held-out frames from the first room, surpassing the required thresholds of 25\,dB / 0.85. This score is measured after a small alignment of each test camera to its photo, and frames on which every compared model is below 17\,dB are left out; the score without alignment was not recorded. The second room reaches a held-out SSIM of 0.91; its PSNR is not yet measured. Additionally, views rendered from the centre of the room, where no camera stood, are coherent, with the earlier ghosts and floating splats removed.
     \item \textbf{Processing time}: 72 to 106~minutes with the automatic pipeline on an RTX~3070, 99~minutes on an RTX~4000~Ada (R-158). The targets on an RTX~4090 are not verified.
     \item \textbf{Capture usability}: Not yet formally evaluated. The app and the viewer were reviewed against usability principles; testing with external users is planned for FYP-2.
@@ -251,13 +251,14 @@ In the worst case, the figure is 0.29\%, well below the accuracy goal of 5\%. Th
 Width, west wall to east wall & 4.572 (15'-0") & 4.41 & 4.43 & 4.42 & $-0.152$ & $-3.3\%$ \\
 Length, south wall to partition & 4.267 (14'-0") & 4.17 & 4.18 & 4.175 & $-0.092$ & $-2.2\%$ \\
 Door to the lobby & 1.067 (3'-6") & 1.04 & 1.04 & 1.04 & $-0.027$ & $-2.5\%$ \\
-West window opening & 1.829 (6'-0") & 2.08 & 2.11 & 2.095 & $+0.266$ & $+14.5\%$ \\
+West window, top (straight edges) & 1.829 (6'-0") & 1.79 & 1.80 & 1.795 & $-0.034$ & $-1.9\%$ \\
+West window, widest (broken edge) & 1.829 (6'-0") & 2.08 & 2.11 & 2.095 & $+0.266$ & $+14.5\%$ \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{center}
 
-The two wall lengths and the door are within the 5\% target; the mean absolute relative error of these three is 2.7\%, against 0.19\% in the first room, so this room is measured less accurately. The two readings of each item differ by at most 0.03\,m, so the errors of 0.09 to 0.15\,m on the walls are larger than the reading spread. The window opening is 14.5\% wider than the drawing. In the model it is a rough hole in the brick with no frame, so the drawn window and the built opening may differ, and the table cannot say whether the difference comes from the model. The model is smaller than the drawing in three of the four items. This check is two readings per item by one person; it does not compare the room layout, whose outline covers the bedroom together with the dress room and the bath (the floor of the bath was not captured), and it does not show what the automatic pipeline would give on this room.
+The two wall lengths and the door are within the 5\% target; the mean absolute relative error of these three is 2.7\%, against 0.19\% in the first room, so this room is measured less accurately. The two readings of each item differ by at most 0.03\,m, so the errors of 0.09 to 0.15\,m on the walls are larger than the reading spread. The window opening is irregular, so it was measured at two places: near the top, where its edges are straight, it is 1.9\% narrower than the drawn 6~ft, and at its widest, where the brick is broken out, it is 14.5\% wider. The team understands that the opening was enlarged by about one foot after the drawing was made; this is not documented in the records of the project, and the broken lower edge fits it without proving it. The measurement at the top compares like with like with the drawn window; the widest one is given so that nothing is left out. The model is smaller than the drawing in four of the five rows and larger only at the broken widest point of the window. This check is two readings per item by one person; it does not compare the room layout, whose outline covers the bedroom together with the dress room and the bath (the floor of the bath was not captured), and it does not show what the automatic pipeline would give on this room.
 
 \section{Edge and Failure Cases}
 
