@@ -6,5 +6,5 @@
 | `FYP1-FinalPresentation-F26-115-BuildScan3D.pptx` | Final presentation, plain white draft (12 slides + backup, speaker notes); the team applies its own theme |
 
 Signed 2026-12-06: the three members' signatures are in the Students' Submission, Anti-Plagiarism, Authors' Declaration and
-Form 13 pages (images in `ThesisFigs/signatures/`); the supervisor's lines (Anti-Plagiarism, AI-log countersign) are blank. The 2026-12-02
+Form 13 pages (images in `ThesisFigs/signatures/`); the supervisor's signature (Anti-Plagiarism, AI-log countersign) added 2026-12-06. The 2026-12-02
 phone-to-cloud test is reported as pending (no recorded result). Demo script and user-test sheet: `docs/report/final-eval/`.
