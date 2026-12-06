@@ -89,6 +89,8 @@ together. It also hides cameras that are really misplaced. On the main room the 
 scan\_009 it is large (median 1.2 degrees, 9.8 degrees for the worst tenth, $+4.0$\,dB in R-145). Both scores are therefore given. For v6 the
 score without alignment was not recorded, and frames on which every compared model was below 17\,dB were left out.
 
+\paragraph{Which stages saw the held-out frames.} Read from the code (\texttt{run\_v8.py}), not tested by a rerun: the held-out list is applied when the training set is built, which is after the structure-from-motion stage. Training therefore excludes the held-out frames, but the structure-from-motion stage and the depth priors run on every keyframe of the recording, held-out frames included. The held-out frames are unseen by the optimiser, not by the pose estimation.
+
 Figure~\ref{fig:psnrchart} gives the raw score next to the aligned one for the headline models. The gap between the two is small on the main room and large on the featureless recording, where it shows that the cameras are not placed exactly.
 
 \begin{figure}[htbp]
