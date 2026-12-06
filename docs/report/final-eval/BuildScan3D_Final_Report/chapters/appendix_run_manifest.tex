@@ -1,0 +1,25 @@
+\section{Manifest of the Headline Runs}
+\label{sec:manifest}
+Table~\ref{tab:manifest} gives, for the runs behind the headline numbers of Chapter~\ref{ch:evaluation}, what the log entry of each run records about its inputs, held-out frames, scores and times. Branch and commit are named only where the entry names them. The held-out frame lists and the \texttt{tape.csv} are files on the RTX~3070 PC (\texttt{dataset/}, not in the repository). Fixed-pose is the colour-fitted PSNR without pose alignment; aligned is after each held-out camera is moved to its best fit.
+
+{\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+\caption{Manifest of the headline runs (from the run entries of the training log).}\label{tab:manifest}\\
+\toprule
+Run & Date, machine, branch & Input and held-out frames & Result & Time \\ \midrule
+\endfirsthead
+\toprule
+Run & Date, machine, branch & Input and held-out frames & Result & Time \\ \midrule
+\endhead
+\bottomrule
+\endfoot
+R-136 & 2026-11-28, RTX~3070 PC; \texttt{feature/\allowbreak{}auto-\allowbreak{}pipeline} (commit not named) & newRoomAttemptSadness, raw video 240\,s, 1005 keyframes (window 7). Split \texttt{offpath\_\allowbreak{}test\_\allowbreak{}auto1.txt}: the 79-frame list of the v9 run mapped to the nearest keyframe (49 exact, the rest at most 6 video frames, 0.2\,s, away): 62 distinct frames & Fixed-pose 24.61, aligned 25.33\,dB; SSIM 0.8222 / 0.8350; room 6.575 $\times$ 4.380\,m, tape 6.700\,m ($-1.86$\,\%); 17 fixtures, unchecked & Model 86.0 $+$ after 20.1 $=$ 106.1\,min (wall 104.0 from a restart) \\
+R-188 & 2026-12-01 / 02, RTX~3070 PC; \texttt{feature/\allowbreak{}robust-\allowbreak{}capture}, started at \texttt{aaa4b70} after a stop; two CPU jobs ran at the same time & Same video and the same 62 frames as R-136, merged code from the raw video & Fixed-pose 24.55, aligned 25.44\,dB; SSIM 0.8165 / 0.8351; room 6.576 $\times$ 4.371\,m ($-1.85$\,\%) & 112.5\,min of the resumed run; stage times not comparable \\
+R-196 & 2026-12-02, RTX~3070 PC; \texttt{feature/\allowbreak{}robust-\allowbreak{}capture} at \texttt{31b67d9} & R-188's cameras, priors and split; trained without camera refinement & Fixed-pose 25.36, aligned 25.55\,dB; SSIM 0.8337 / 0.8361; 54 of 62 frames better than R-188; room 6.577 $\times$ 4.377\,m; one run, no repeat & 31.3\,min \\
+R-145 & 2026-11-28, RTX~3070 PC; \texttt{feature/\allowbreak{}auto-\allowbreak{}pipeline} & scan\_009 raw video 188\,s, 894 keyframes, ALIKED matching. Split \texttt{s10\_\allowbreak{}test.txt}: 69 held-out frames, all in the model & Fixed-pose 21.07, aligned 25.10\,dB on all 69 (SSIM aligned 0.912). On the 61 frames shared with R-135, R-128 and R-133: aligned 25.68; on the 63 shared with R-128: aligned 25.46 against 24.25 & Model 73.2\,min, wall 91.5 \\
+R-193 & 2026-12-02, RTX~3070 PC (CPU, 3 threads); \texttt{feature/\allowbreak{}robust-\allowbreak{}capture} & scan\_009; visual-inertial cameras made by hand by a subagent for 705 of 894 frames (SIFT, point tracks and inertial data); no pipeline stage & Not a trained model. Pairs seen again after 15\,s or more: median 1.56\,px (R-145: 6.57); gravity tilt median 0.95$^\circ$ (1.72$^\circ$); scale trusted to about 20\,\% & 97\,min \\
+R-199 & 2026-12-02, RTX~3070 PC; \texttt{feature/\allowbreak{}robust-\allowbreak{}capture} & R-193's cameras, 701 frames after export; \texttt{-{}-from\ export}, so the sensor chain did not run. Split \texttt{s10\_\allowbreak{}test.txt}: 57 of the 69 held-out frames are in this model & On the 57: fixed-pose 22.99, aligned 25.72\,dB; SSIM 0.880 / 0.916. On the 56 shared with R-145 and R-128: fixed-pose 22.91, aligned 25.68; room height 2.73\,m & 43.9\,min \\
+R-139 & 2026-11-28, RTX~3070 PC; \texttt{feature/\allowbreak{}auto-\allowbreak{}pipeline} & Four bundles against the \texttt{.ply} they came from, same cameras: bedroom 53 and 50 frames (every 20th), main room 79 and 62 held-out frames & PSNR between the \texttt{.spz} render and the \texttt{.ply} render, mean 36.12, 36.52, 35.82, 36.49\,dB; 92.3 to 92.8\,\% smaller & 1.4\,min in all \\
+R-182 & 2026-12-01, RTX~3070 PC; \texttt{feature/\allowbreak{}auto-\allowbreak{}pipeline} after the merge of \texttt{origin/\allowbreak{}feat/\allowbreak{}splat-\allowbreak{}compress}; \texttt{compress\_\allowbreak{}bundle.sh} uncommitted & Models of R-136, R-145 and R-134; 20 held-out views at half resolution; \texttt{.sog} version~2, colour error 3, no pruning; \texttt{.spz} through the same engine & \texttt{.sog} 18 to 28\,\% smaller than the \texttt{.spz} in use; PSNR to the trained render: \texttt{.spz} 35.45, 34.71, 36.33, \texttt{.sog} 43.72, 43.05, 42.88\,dB & 43, 30 and 44\,s per scan \\
+\end{longtable}
+}
