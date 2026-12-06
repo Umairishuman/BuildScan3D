@@ -47,7 +47,7 @@ Developed the CI/CD infrastructure (lint, test and build workflows on three vers
 \paragraph{Muhammad Tayyab (23I-0636):}
 Constructed the reconstruction pipeline: IMU fallback and re-alignment, keyframe and gyro-aware frame selection, bundle adjustment, the COLMAP SfM stages with Sim3 metric alignment, dense MVS initialisation, the structural layer, and the evaluation tools. Wrote the app's capture logging and live IQA, performed training analysis, and produced the v6 model, the tape-measure validation, and the result of the second room.
 
-\paragraph{Commit counts.} On 1~December~2026 \texttt{master} had 821 commits (merges included): 464 under Umair's names, 245 under Tayyab's (\texttt{BlazingBeam}), 102 under Zaid's and 10 by the release bot. On 5~December~2026 (	exttt{master} at commit 	exttt{d95de54}) the same command gives 926 commits: 497 under Umair's two identities, 289 under Tayyab's, 130 under Zaid's and 10 by the release bot (	exttt{git shortlog -sn origin/master}). They are no measure of effort: Umair commits every small change, Tayyab in larger steps, and since the mid evaluation most commits were made by coding agents working for the member under whose name they appear (Table~\ref{tab:aitools}). The owned modules above and the decision records are the better evidence.
+\paragraph{Commit counts.} On 1~December~2026 \texttt{master} had 821 commits (merges included): 464 under Umair's names, 245 under Tayyab's (\texttt{BlazingBeam}), 102 under Zaid's and 10 by the release bot. On 5~December~2026 (\texttt{master} at commit \texttt{d95de54}) the same command gives 926 commits: 497 under Umair's two identities, 289 under Tayyab's, 130 under Zaid's and 10 by the release bot (\texttt{git shortlog -sn origin/master}). They are no measure of effort: Umair commits every small change, Tayyab in larger steps, and since the mid evaluation most commits were made by coding agents working for the member under whose name they appear (Table~\ref{tab:aitools}). The owned modules above and the decision records are the better evidence.
 
 \section{Repository and Version Control Evidence}
 The GitHub is used to host a project repository that has the following statistics --
@@ -61,7 +61,7 @@ The GitHub is used to host a project repository that has the following statistic
     \item \textbf{Task monitoring} -- \texttt{docs/progress/}: \texttt{STATUS.md} (done and open work), \texttt{LOG.md} (dated log), \texttt{DECISIONS.md} and \texttt{TRAINING.md} (every run with its errors)
 \end{itemize}
 
-Table~\ref{tab:repo} is an extract of the repository layout at commit \texttt{d95de54} (	exttt{master}, 5~December~2026), limited to the modules mentioned in this report; the full listing is Section~\ref{sec:repostructure} of Appendix~\ref{app:repository}.
+Table~\ref{tab:repo} is an extract of the repository layout at commit \texttt{d95de54} (\texttt{master}, 5~December~2026), limited to the modules mentioned in this report; the full listing is Section~\ref{sec:repostructure} of Appendix~\ref{app:repository}.
 
 {\footnotesize
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.49\textwidth}}
@@ -141,8 +141,9 @@ M6: Validation & v3--v6 results, tape measure, second room & Commits by Tayyab; 
 \textbf{Tool} & \textbf{Usage} & \textbf{Scope / Boundaries} & \textbf{Form~13 and Appendix~L} \\
 \midrule
 Claude Code (Anthropic) & Coding agents, used by all three members in local and cloud sessions & Code for most parts of the system, debugging, running and evaluating experiments, reviewing and merging branches, CI/CD, project records, diagrams, and drafting of this report and the slides. The members set goals, chose between options (\texttt{DECISIONS.md}, field ``By''), recorded the rooms and the tape measurements, and answer for the result. Some early commits carry a \texttt{Co-Authored-By: Claude} trailer; later ones do not by team rule, so the trailer does not show the extent of use. & Form~13, core-assist L3 (Table~\ref{tab:form13}, \ref{tab:form13x}); Tables~\ref{tab:ailog}, \ref{tab:ailogtasks} \\
-GitHub Copilot & Inline code completion & Used for auto-completion in Android Studio and VS Code. All suggestions were reviewed before acceptance. & Form~13, support L1--L2, members to confirm; no entry in Appendix~\ref{app:ailog} \\
-ChatGPT (OpenAI) & Research queries, algorithm explanations & Used to understand COLMAP parameters, quaternion math, and coordinate system conventions. No code directly copied. & Form~13, support L1--L2, members to confirm; no entry in Appendix~\ref{app:ailog} \\
+GitHub Copilot & Inline code completion & Used for auto-completion in Android Studio and VS Code. All suggestions were reviewed before acceptance. & Form~13, support L1--L2, use confirmed by the team on 6 December 2026; no entry in Appendix~\ref{app:ailog} \\
+ChatGPT (OpenAI) & Research queries, algorithm explanations & Used to understand COLMAP parameters, quaternion math, and coordinate system conventions. No code directly copied. & Form~13, support L1--L2, use confirmed by the team on 6 December 2026; no entry in Appendix~\ref{app:ailog} \\
+Google Gemini & Research queries (Tayyab) & Used by Tayyab for some research; no further detail is recorded. & Form~13, support L1--L2; no entry in Appendix~\ref{app:ailog} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -193,36 +194,36 @@ Most components are under permissive licences. Exceptions, all recorded (D-098, 
 
 \section{Risks and Mitigation}
 
-Table~\ref{tab:risks} is the project's risk register. Likelihood and impact are rated Low, Medium or High by the team; each risk is handled by the member who owns the affected modules (Table~\ref{tab:responsibilities}). The register is reviewed at the start of each FYP-2 iteration.
+Table~\ref{tab:risks} is the project's risk register. Likelihood and impact are rated Low, Medium or High by the team; each risk is handled by the member who owns the affected modules (Table~\ref{tab:responsibilities}); the Owner column names the members who answer for it. The Status column is as of 6 December 2026: \emph{implemented and tested} means that the control exists and a test or run is named; \emph{implemented, not tested} that it exists without such a test; \emph{planned for FYP-2} that the mitigation is not yet done; \emph{accepted limitation} that the risk is documented and stays; \emph{open} that no handling is settled. A planned mitigation is not a result. The register is reviewed at the start of each FYP-2 iteration.
 
 {\footnotesize\setlength{\tabcolsep}{3pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.50\textwidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.04\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}}
 \caption{Risk register}\label{tab:risks}\\
 \toprule
-\textbf{ID} & \textbf{Risk} & \textbf{Likel.} & \textbf{Impact} & \textbf{Mitigation} \\
+\textbf{ID} & \textbf{Risk} & \textbf{Likel.} & \textbf{Impact} & \textbf{Owner} & \textbf{Status} & \textbf{Mitigation} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{ID} & \textbf{Risk} & \textbf{Likel.} & \textbf{Impact} & \textbf{Mitigation} \\
+\textbf{ID} & \textbf{Risk} & \textbf{Likel.} & \textbf{Impact} & \textbf{Owner} & \textbf{Status} & \textbf{Mitigation} \\
 \midrule
 \endhead
-R1 & Cloud GPU cost exceeds budget & Medium & High & Per-step timeouts, pod watchdog, \texttt{terminate\_\allowbreak{}pod()} in \texttt{finally}; cost per scan not yet measured (measure in Iteration~3a). \\
-R2 & RTX 4090 unavailable on RunPod & Medium & Medium & GPU type selectable at runtime; existing-pod mode; local RTX 3070 fallback (72--112\,min). \\
-R3 & Tracking loss on featureless surfaces & High & Medium & Live IQA and coverage overlay; IMU fallback (3.8 vs 30.6\,cm over 9\,s; 49.7 $\rightarrow$ 8.2\,px); unverified segments kept out of training. \\
-R4 & Mirrors and glass cause SfM outliers & Medium & Medium & Documented limitation; reflective-region masking in Iteration~3b. \\
-R5 & Large rooms exceed GPU memory & Medium & Medium & 24\,GB RTX 4090 (not yet measured); default densification thresholds; fewer keyframes. \\
-R6 & RTX 4090 time unmeasured; $<$35\,min target may be missed & High & Medium & Benchmark first in Iteration~3a; speed up matching (23 of 75\,min) first; pod watchdog default raised to 2\,h. \\
-R7 & FYP-2 scope not delivered in time & Medium & High & Viewer, layout and mesh were built in FYP-1; the remaining order is in Chapter~\ref{ch:plan}. \\
-R8 & Measurement evidence too thin (four measurements, one room) & Medium & Medium & Tape-measure comparisons on $\geq$5 rooms in FYP-2, including structural-layer wall lengths. \\
-R9 & Only two phone models used (realme RMX5111, Infinix X6833B), both without LiDAR & Medium & Medium & Record on more ARCore phones; exposure and lens metadata logged for comparison. \\
-R10 & Nerfstudio/gsplat changes or lost local patch & Low & Medium & Nerfstudio pinned to 1.1.5; pin-memory patch documented; GPU Docker image built by CI. \\
-R11 & ARCore API changes & Low & High & ARCore confined to the app; the pipeline reads plain files, so another tracker can feed it. \\
-R12 & Team member unavailability & Low & Medium & One shared repository; owned modules and progress logs documented; tests guard the Python code. \\
-R13 & Out of memory: COLMAP RAM (26\,GB on two runs) and GPU memory in global positioning & Medium & Medium & Smaller frame window (D-073), quiet PC during SfM, CPU fallback (D-093); see R-058, R-109, R-116. \\
-R14 & Licences of models (Metric3D weights, CLIP, ALIKED weights) & Medium & Medium & Only commercially usable weights in the default path (D-098, D-121, D-124); the others are fallbacks or demonstration only. \\
-R15 & The report and the demo differ: work only on branches (sign-in, capture guidance, LoD measuring, robust capture) & Medium & High & Branches are named as not merged wherever they appear; merging needs the owner and a phone test (D-126). \\
-R16 & The phone-to-server path was never run end to end and recorded & High & High & Planned first in FYP-2 (Chapter~\ref{ch:plan}); TC-31 stays ``not executed''. \\
-R17 & Results rest on one taped room and one room for labels & High & Medium & Tape measurements and fixture sheets for at least five rooms in FYP-2. \\
+R1 & Cloud GPU cost exceeds budget & Medium & High & Umair & Planned for FYP-2 & Per-step timeouts, pod watchdog, \texttt{terminate\_\allowbreak{}pod()} in \texttt{finally}; cost per scan not yet measured (measure in Iteration~3a). \\
+R2 & RTX 4090 unavailable on RunPod & Medium & Medium & Umair & Implemented, not tested & GPU type selectable at runtime; existing-pod mode; local RTX 3070 fallback (72--112\,min). \\
+R3 & Tracking loss on featureless surfaces & High & Medium & Tayyab & Implemented and tested & Live IQA and coverage overlay; IMU fallback (3.8 vs 30.6\,cm over 9\,s; 49.7 $\rightarrow$ 8.2\,px); unverified segments kept out of training. \\
+R4 & Mirrors and glass cause SfM outliers & Medium & Medium & Tayyab & Accepted limitation & Documented limitation; reflective-region masking in Iteration~3b. \\
+R5 & Large rooms exceed GPU memory & Medium & Medium & All three & Planned for FYP-2 & 24\,GB RTX 4090 (not yet measured); default densification thresholds; fewer keyframes. \\
+R6 & RTX 4090 time unmeasured; $<$35\,min target may be missed & High & Medium & All three & Planned for FYP-2 & Benchmark first in Iteration~3a; speed up matching (23 of 75\,min) first; pod watchdog default raised to 2\,h. \\
+R7 & FYP-2 scope not delivered in time & Medium & High & All three & Open & Viewer, layout and mesh were built in FYP-1; the remaining order is in Chapter~\ref{ch:plan}. \\
+R8 & Measurement evidence too thin (four measurements, one room) & Medium & Medium & Zaid & Planned for FYP-2 & Tape-measure comparisons on $\geq$5 rooms in FYP-2, including structural-layer wall lengths. \\
+R9 & Only two phone models used (realme RMX5111, Infinix X6833B), both without LiDAR & Medium & Medium & All three & Planned for FYP-2 & Record on more ARCore phones; exposure and lens metadata logged for comparison. \\
+R10 & Nerfstudio/gsplat changes or lost local patch & Low & Medium & Tayyab & Implemented and tested & Nerfstudio pinned to 1.1.5; pin-memory patch documented; GPU Docker image built by CI. \\
+R11 & ARCore API changes & Low & High & Umair & Implemented, not tested & ARCore confined to the app; the pipeline reads plain files, so another tracker can feed it. \\
+R12 & Team member unavailability & Low & Medium & All three & Implemented, not tested & One shared repository; owned modules and progress logs documented; tests guard the Python code. \\
+R13 & Out of memory: COLMAP RAM (26\,GB on two runs) and GPU memory in global positioning & Medium & Medium & Tayyab & Implemented and tested & Smaller frame window (D-073), quiet PC during SfM, CPU fallback (D-093); see R-058, R-109, R-116. \\
+R14 & Licences of models (Metric3D weights, CLIP, ALIKED weights) & Medium & Medium & Tayyab & Open & Only commercially usable weights in the default path (D-098, D-121, D-124); the others are fallbacks or demonstration only. \\
+R15 & The report and the demo differ: work only on branches (sign-in, capture guidance, LoD measuring, robust capture) & Medium & High & All three & Open & Branches are named as not merged wherever they appear; merging needs the owner and a phone test (D-126). \\
+R16 & The phone-to-server path was never run end to end and recorded & High & High & All three & Planned for FYP-2 & Planned first in FYP-2 (Chapter~\ref{ch:plan}); TC-31 stays ``not executed''. \\
+R17 & Results rest on one taped room and one room for labels & High & Medium & Zaid & Planned for FYP-2 & Tape measurements and fixture sheets for at least five rooms in FYP-2. \\
 \bottomrule
 \end{longtable}
 }
