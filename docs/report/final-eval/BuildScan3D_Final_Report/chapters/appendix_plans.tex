@@ -23,7 +23,7 @@ Low & Cosmetic or rare & Missing thumbnails of demo cards \\
 \section{Open Defects}
 {\small
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.05\textwidth}>{\raggedright\arraybackslash}p{0.09\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}}
-\caption{Open defects on 1~December~2026}\label{tab:opendefects}\\
+\caption{Open defects on 1~December~2026 (a snapshot; no retest of the fixed or mitigated entries is recorded in this report)}\label{tab:opendefects}\\
 \toprule
 \textbf{ID} & \textbf{Severity} & \textbf{Defect} & \textbf{Disposition} \\
 \midrule
@@ -61,14 +61,14 @@ room and the featureless walk, before every release. Device test: the checklist 
 \centering\small
 \caption{Deployment}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{4.2cm}}
 \toprule
-\textbf{Part} & \textbf{Target} & \textbf{How, and state} \\
+\textbf{Part} & \textbf{Target} & \textbf{How, and state} & \textbf{Evidence and integration state} \\
 \midrule
-Web site & Vercel & Every push to \texttt{master}; live, eight published scans \\
-Scan files & Cloudflare R2 & \texttt{publish\_\allowbreak{}scan.py}, cap 9.5\,GB; live \\
-App & GitHub release & CD builds and signs when \texttt{android/} changes; v0.3.10 released \\
-Server, pipeline & GPU PC (Ubuntu) & \texttt{setup\_linux.sh}, \texttt{start\_\allowbreak{}server.sh}; running on the team's PC \\
+Web site & Vercel & Every push to \texttt{master}; live, eight published scans & Figure~\ref{fig:um-dashboard} (4~December~2026); display only \\
+Scan files & Cloudflare R2 & \texttt{publish\_\allowbreak{}scan.py}, cap 9.5\,GB; live & TC-29 (unit test of the cap) \\
+App & GitHub release & CD builds and signs when \texttt{android/} changes; v0.3.10 released & Table~\ref{tab:releases}; no recorded device test of v0.3.10 in this report \\
+Server, pipeline & GPU PC (Ubuntu) & \texttt{setup\_linux.sh}, \texttt{start\_\allowbreak{}server.sh}; running on the team's PC & TC-21, TC-22 (CI, no GPU); phone-to-cloud run pending (TC-31) \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
