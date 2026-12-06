@@ -20,5 +20,28 @@ Report drafting & Chapters of this report, appendices and diagrams (TikZ), chart
 \end{longtable}
 }
 
+\paragraph{Material contributions, task by task.} Table~\ref{tab:ailogtasks} lists the material tasks for which the project records name a check and, where the decision log names a person, the approval. It is not complete: the records do not say, task by task, how much of the code was written by an agent. Where the decision log does not name who decided, it says ``not stated'' (Table~\ref{tab:decisions}); no such decision is listed here.
+
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{4.5cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\caption[Task-level evidence for material contributions]{Task-level evidence: material contributions with the recorded check and approval.}\label{tab:ailogtasks}\\
+\toprule
+Task & Member & Check recorded & Approval recorded \\ \midrule \endfirsthead
+\toprule Task & Member & Check recorded & Approval recorded \\ \midrule \endhead \bottomrule \endfoot
+Poses from COLMAP SfM instead of ARCore poses & Tayyab & Poses measured against SfM (R-141); Table~\ref{tab:tape} and R-136 & D-014, committed by Tayyab \\
+Depth Anything~3 replaces Metric3D in the automatic recipe & Tayyab & Chunked run and confidence cut-off (R-133) & D-098, Tayyab \\
+ALIKED matching and CLIP kept as optional or demonstration parts & Tayyab & Off by default (ALIKED); CLIP for the demonstration only & D-121 and D-124, Tayyab \\
+Featureless-room test with VGGT & Tayyab & One test (R-093) & D-081, Tayyab \\
+GPU build of COLMAP and out-of-memory fallback & Umair & Build and accuracy test (R-061, R-101); fallback fix, rerun of the failed stage (D-093) & D-093, Umair \\
+Gravity levelling of the models & Umair & No single run is named for it in this report & D-071, Umair (agent's recommendation) \\
+Online storage cap, \texttt{publish\_\allowbreak{}scan.py} & Umair & TC-29 (unit test of the cap) & D-077, Umair \\
+Run table and its checker & Umair & \texttt{run\_times.py check} ends with 0 failures & D-090, Umair \\
+Capture guidance in the app & Umair & No device test of it is recorded in this report & D-107, Umair \\
+Web bundle format \texttt{.sog} (SOG v2) & Zaid & SOG v3 was drawn wrongly, so v2 is written (R-155); sizes and PSNR (R-139, R-182) & D-115, Zaid \\
+Failing stages: out of memory, wrong plans, false success (R-109, R-158, R-161) & Each member & Failure reproduced, fix rerun (R-116, R-159, R-184, R-185) & Not applicable \\
+Automated test suite and CI & Zaid & 621 passed, 1 skipped (CI run of 2~December~2026) & Not applicable \\
+\end{longtable}
+}
+
 \vspace{1cm}
 \noindent Countersigned by the supervisor: \hrulefill\hspace{1cm} Date: \hrulefill
