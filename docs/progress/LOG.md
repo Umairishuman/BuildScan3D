@@ -1636,3 +1636,20 @@ plan updated (detect path holes; hole-aware loop checks).
 - Next: phone test, `paged: true` streaming (first picture early) if wanted, then the merge into `master` through a PR.
 - Merged into `master` at Tayyab's request after CI run 145: `c725b81` (note: [MERGE_NOTE_2026-12-02.md](MERGE_NOTE_2026-12-02.md)); Zaid's
   `feature/viewer-lod` merged into the branch first; run numbers renumbered (Tayyab R-220 - R-224).
+
+## 2026-12-03 → 2026-12-06 · Tayyab (agent, `feature/robust-capture`, nothing pushed)
+
+- Runs (all in TRAINING.md): the production queue on scans #5 - #8 and the lecture hall (R-226 - R-230), PGSR ablations R-231 - R-234, the SfM speed
+  benchmark R-235 (winner `--max_features 2048`: 17.3 min against 167.1 min on scan #8, cameras within 4.1 mm / 0.128° p90), scan #14 (R-236 - R-238;
+  off-angle views poor, R-238's scale wrong), R-228b / R-229b (scans #6 / #5 with the Infinix fix; both stopped on Tayyab's word, no finished model).
+- Infinix gyro bias found and fixed: ARCore stores the uncalibrated gyro with its bias; `imu.py` now subtracts it (commit `79ccaf0`, D-131 on this
+  branch; **number clashes with `master`'s D-131 (report, Umair) and must be renumbered before a merge**). camera_check on scan #7: 41 → 1009 / 1023,
+  scan #6 1011 / 1013, scan #5 996 / 999. Investigation: `ARCORE_IMU_INVESTIGATION_2026-12-04.md` (realme: ARCore drift since the Play Services for AR
+  1.57 / 1.58 update, wrong stored focal length).
+- Built by agents (opt-in, default unchanged): `object_scale.py` (scale from doors and brick courses), `--stream_images` (JPEG bytes in RAM, more training
+  frames), `--gauss_budget` (prune at the resolution switch; resume test on R-228b's step-7,500 checkpoint not run). Literature note
+  `docs/research/LITERATURE_2026-12-04.md`.
+- 2026-12-05 00:36 everything stopped (Tayyab needed the PC); 2026-12-06 the queue aborted (R-239, R-187, R-190 not run); local `master` fast-forwarded to
+  `origin/master` (`d95de54`, final report PDF 178 pages built 2026-12-05 by Umair).
+- Next: report submission (signatures, form by 21:00 on 2026-12-06); later the gauss-budget test, finishing scans #6 / #5, R-239, scan #8 with D-131,
+  renumbering this branch's D-131, then push and PR when Tayyab says.
