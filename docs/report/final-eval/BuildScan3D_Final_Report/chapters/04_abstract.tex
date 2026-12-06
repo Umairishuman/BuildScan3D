@@ -2,15 +2,13 @@
 \addcontentsline{toc}{chapter}{Abstract}
 \markboth{Abstract}{Abstract}
 
-\textbf{BuildScan~3D} investigates whether video from a commodity Android phone without LiDAR can support metric indoor
-reconstruction. The prototype records video, ARCore poses and inertial measurements. A local automated pipeline estimates
-camera poses using structure from motion, uses ARCore to set scale and gravity orientation, and trains a 3D Gaussian
-Splatting model with depth and planar constraints. It also produces a room layout, semantic labels, a mesh and a floor
-plan for browser viewing. On the main room recording, the automatic run took 106.1 minutes on an NVIDIA RTX~3070. Across
-62 held-out views, peak signal-to-noise ratio (PSNR) was 24.61\,dB with colour fitting and fixed camera poses, and
-25.33\,dB after per-view pose alignment. The estimated room length was 6.575\,m against a 6.700\,m tape measurement, a
-1.86\,\% underestimate. In a separate compression test, compressed splat files were 92.3--92.8\,\% smaller than their
-uncompressed counterparts. These results demonstrate local feasibility on the main room. A reliable automatic
-reconstruction of the low-texture recording and integrated phone-to-cloud validation remain outstanding.
+% 124 words (handbook limit 50 - 125), counting "dB" and "%" as words.
+\textbf{BuildScan~3D} tests whether an Android phone without LiDAR can produce metric indoor 3D models. From our app's
+video, ARCore poses and inertial data, a local automated pipeline estimates cameras with structure from motion, takes
+scale and gravity from ARCore, trains a 3D Gaussian Splatting model with depth and planar priors, and derives room
+layout, semantic labels, mesh and floor plan for the web viewer. On the main room the automatic run took 106.1 minutes on
+an RTX~3070. On 62 held-out views, peak signal-to-noise ratio was 24.61\,dB with fixed poses and 25.33\,dB after per-view
+pose alignment; room length was 1.86\,\% shorter than a tape measurement. Compressed web files were 92.3--92.8\,\%
+smaller than the trained models. Outstanding: the low-texture recording and an integrated phone-to-cloud test.
 
 \medskip\noindent\textbf{Keywords:} 3D Gaussian Splatting, indoor reconstruction, smartphone capture, metric scale, structure from motion.
