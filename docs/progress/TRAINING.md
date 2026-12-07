@@ -267,6 +267,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-237 | 2026-12-04 | scan #14: SfM without the image-retrieval pairs (likely false matches between identical seat rows, R-236 investigation); map test first, full pipeline with `--retrieval 0` (tag `q3r0`) only if the map passes the bend check | 3070 | 2026-12-04 13:10 → 13:18 (map 7.6 min, rule failed, exit 3): ARCore-only pairs worse against the gyro; premise wrong (realme ARCore drifts) | rejected | |
 | R-238 | 2026-12-04 | scan #14 without ARCore in matching (`--sfm_args=--pairs visual --retrieval 20`, tag `q3v`), else as R-236; then camera_check, scale_check_metric, gyro test | 3070 | 2026-12-04 17:59 → 19:28 (88.4 min): SfM 17.4 min, layout closed 29.9 m², but scale ~1/3 too small (scale_check +32 %, doors +41 %) | inconclusive | |
 | R-239 | 2026-12-04 | newRoom: more training frames with `--stream_images` (window 3, budget 3000) against today's default (window from the 1100-frame budget), same held-out time stretches | 3070 | never started: queue stopped 2026-12-05 00:36, aborted 2026-12-06 (Tayyab: "abort all runs for now") | nothing measured | Not run |
+| R-240 | 2026-12-07 | scan #5 with full SIFT features (no 2048 cap), else as R-229b: same-room comparison for the feature cap (Tayyab) | 3070 | (running) | | |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
 | R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
@@ -6207,5 +6208,18 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   - Timing: run_v8's line (59.8 min) is 1.2 min more than its stage timers (58.6): camera_check.py runs twice (after the analysis and after densify)
     outside them (D-128). `run_times.py check` failed on it; it now reports this as a WARN when auto.json shows camera_check ran.
   - Verdict: kept as the lecture hall's production model; its sizes are not verified (the room is larger than the walk, ARCore drifts).
+- **Result:**
+- **Verdict:**
+
+
+### R-240 · 2026-12-07 · scan #5 with full features (comparison for the 2048 cap)
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` (commit in `dataset/night_q3.status` at the start); `dataset/r240.sh`
+- **Dataset:** scan_005_4aadb16181d9 (Infinix, 352.2 s); work folders on C: (`dataset/runs_q3/scan_005_4aadb16181d9/work_q3f*`)
+- **Command(s):** `bash dataset/r240.sh` = `WALL_REFINE=1 scripts/run_full.sh dataset/scan_005_4aadb16181d9 q3f -- --auto --vi_path`, then camera_check and scale_check_metric
+- **Goal:** Tayyab asked to inspect the 2048-capped splat (R-229b, finished first as R-229c: mesh labels and web export only) next to a full-feature one of the same recording. Compare SfM time, cameras, the splat by eye in the viewer.
+- **Before the run (2026-12-07):** R-229b finished from `--from meshlabels` (log `dataset/r229c_finish.log`) so its web bundle exists for the viewer: 12:58:54 → 13:00:12, exit 0; meshlabels was not run by the script (no stage line; layout had failed), web 0.2 min, webc 1.1 min (bundle 27.1 MB, 1,975,369 splats, 41.75 dB against the trained model). Bundle `scan_005_4aadb16181d9_q3`, viewer on 127.0.0.1:4173.
+- **Start → end:** 2026-12-07 13:00:22 → (running), commit 31fa112, C: 13 GB free at the start
+- **Errors during the run:**
 - **Result:**
 - **Verdict:**
