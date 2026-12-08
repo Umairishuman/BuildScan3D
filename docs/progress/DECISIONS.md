@@ -1310,6 +1310,25 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Umair (2026-12-04, "go with all the recommended stuff").
 - **Status:** Active. (D-130 is taken on `feature/robust-capture`, so this entry uses D-131.)
 
+## D-132 · 2026-12-09 · Before the defense: merge exact measuring under LoD, keep web sign-in for FYP-2
+
+- **Decision:** `feature/lod-measure` (Zaid, R-203) is merged with current `origin/master` on `feature/demo-merge` and goes to `master` through a
+  PR. `feature/web-auth` (Zaid) is **not** merged before the defense; it stays on its branch for FYP-2. The live site stays open to every visitor
+  for the demo.
+- **Why:** lod-measure is small (11 files, 278 lines), optional (`?lod=` only), merges cleanly in code and passes lint, types, tests, build and the
+  measuring check on the merged code (R-241). web-auth puts every page, the viewer included, behind a sign-in and fails closed: without
+  `AUTH_SESSION_SECRET` and `AUTH_USERS` on the server every protected route answers 503. A shared "demo" account would have to be created, handed
+  to the panel and set on Vercel, and one wrong variable during the defense locks the panel out; its attack pass (TC-38) is not complete and the
+  report (6 Dec) describes it as built on a branch, not merged (D-131 U10). The site serves only published sample bundles, so open access costs
+  little now; the privacy fix for the rooms without permission is to unpublish them, not a login.
+- **Evidence:** R-241; R-203; `docs/SECURITY.md` §8 on `feature/web-auth` (fail closed, no default login); D-126 (tests before merging).
+- **Rejected alternatives:** (a) merge web-auth too with one shared viewer account for the panel: a working demo depends on secrets set
+  correctly on Vercel the same day, and the report would no longer match the site; (b) merge web-auth with sign-in switched off: the branch has no
+  such switch (fail closed by design), adding one is new untested code; (c) merge neither: lod-measure is tested and ready.
+- **By:** Tayyab (2026-12-09, "try merging zaid's LOD and web auth ... or leave the web auth for FYP2, do whats best"; the agent chose this
+  option on that instruction). Zaid owns both branches and has not been asked yet.
+- **Status:** Active. Open: the PR into `master` (Zaid or Umair to review); D-126's phone test of lod-measure still not done.
+
 ## Open decisions (need the team; agents must not decide these)
 
 | # | Question | Context |

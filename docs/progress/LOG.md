@@ -1687,3 +1687,14 @@ plan updated (detect path holes; hole-aware loop checks).
 - Problems: four numbers or wordings in the plan / records needed care: R-136 aligned PSNR is 25.33 (62 frames; the index row says 25.35 on 49 frames); the draft's meeting dates 14 / 19 October were removed (X2, U6 unanswered); "Nsight, Postman, Android Studio" were removed (no evidence, U-item 10).
 - Open placeholders `[TEAM: ...]` (the final check refuses them): meetings (U6), phone test of 2026-12-02 (TC-31), Form 13 / AI statement confirmation by Zaid and Tayyab, tools confirmation, mid-feedback e-mail screenshot (U5), signatures.
 - Next: Umair supplies those items; screenshots S5 - S17 and phone P1 - P9; refresh App. B, C, G (traceability), I; final build on the 3070 PC or here, copy to `docs/final-submission/`. Page count 202 is above the 160 - 170 of U2 (a): cut order in plan §6.4.
+
+## 2026-12-09 · Tayyab (agent, `feature/demo-merge` from `origin/master` d95de54, worktree `../FYP-merge`)
+
+- Did: merged `origin/feature/lod-measure` (Zaid, R-203) onto current master; conflict only in LOG.md (both blocks kept, in date order). Checked the
+  merge: lint, types, 19 web-ui tests, production build, and Zaid's measuring check on the published scan #7 bundle: 12 of 12 pairs equal to LoD off
+  (R-241). `feature/web-auth` tried for conflicts but not merged (D-132): it fails closed and would put the demo viewer behind a login.
+- Runs: R-241. Decisions: D-132.
+- Problems: Node 24 needs `node --test tests/*.test.mjs`; Turbopack refuses a junctioned `node_modules` (`npm ci` in the worktree instead).
+- Next: push `feature/demo-merge` and open a PR into `master` (Zaid or Umair reviews); tell Zaid about D-132; web sign-in in FYP-2 week 1-2
+  with TC-38 completed; lod-measure phone test.
+

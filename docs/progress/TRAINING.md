@@ -256,6 +256,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
 | R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
 | R-203 | 2026-12-03 | Viewer measuring under `?lod=`: exact distances (pick from the full-detail splats), per-pair difference to LoD off | Zaid's PC (Intel iGPU, headless Chrome) | 16:52 → 19:11 | 12 of 12 pairs equal to LoD off (0.0 cm), 0 misses, 2 scans (before: 2 misses, up to 3.1 cm); cost +415 MB browser memory, +1.1 s load, idle 8 % fewer frames; drag frame time unchanged; no phone | Kept (`?lodPick=full` default, `drawn` = old; not merged) |
+| R-241 | 2026-12-09 | Merge check: `feature/lod-measure` merged onto `origin/master` d95de54 (branch `feature/demo-merge`); web-ui lint / types / tests / production build, then the R-203 measuring check on a published bundle | 3070 | about 10 min (build + check) | lint 0 errors (1 old warning), `tsc` 0, 19 of 19 web-ui tests, build ok; scan #7 (`r1119c`, R2): 12 of 12 pairs equal to LoD off under `lod=auto` and `lod=on` (0.0 cm, 0 misses) | Kept (merge works on this PC; no phone) |
 
 ## Runs
 
@@ -5940,3 +5941,27 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
   The click itself takes a median of 223 - 384 ms (largest 522 ms) on the main thread in the new mode, the same as LoD off (medians 245 - 367 ms on this PC today; the comment in `SplatCanvas.tsx` says 150 - 290 ms, measured on another day) and 167 - 262 ms from the drawn splats; fine for a click, too slow for hover, so hover and the live ring stay on the drawn splats and can differ from the clicked point by a few mm (not measured).
   **Not covered:** a phone (the extra memory may matter most there), a scan over 2.5 M splats, a prebuilt `.rad` (paged, cannot keep full splats: picks stay from the drawn splats, as before), tape (NFR6) with the real room, the hover ring against the click, a headed browser.
 - **Verdict:** kept on `feature/lod-measure` (not pushed, not merged). Goal reached on this PC: with `?lod=auto|on|quality` the measuring click equals LoD off to 0.0 cm on 12 of 12 pairs of two scans, 0 misses (before: 2 misses, up to 3.1 cm = 2.9 %); LoD stays opt-in (D-129 not touched) and the drag frame time while not measuring is unchanged. Price: about +415 MB browser memory, about +1.1 s load and about 8 % fewer idle frames on a 2.5 M scan; `?lodPick=drawn` gives the old behaviour. Open for Zaid: whether phones should default to `drawn` or load the full splats only when measuring starts (not built).
+
+### R-241 · 2026-12-09 · Merge check: exact measuring under level of detail (`feature/lod-measure`) on current master
+
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC, Windows 11
+- **Branch / commit:** `feature/demo-merge` = `origin/master` d95de54 + `origin/feature/lod-measure` b828301 (merge commit 6c9800d; one conflict,
+  `docs/progress/LOG.md`, both blocks kept in date order); worktree `../FYP-merge`
+- **Dataset:** published bundle of scan #7, `run-umair-scan_007_e6d4f090f88e_r1119c` (R-057), read from the R2 bucket (`SCANS_BASE_URL`)
+- **Command(s):** in `prototype/web-ui`: `npm ci`; `npm run lint`; `npx tsc --noEmit`; `node --test tests/*.test.mjs`; `npm run build`;
+  `next start -p 4173 -H 127.0.0.1`; then `VIEWER_ID=run-umair-scan_007_e6d4f090f88e_r1119c node scripts/viewer_lod_measure.mjs "off=" "auto=lod=auto" "on=lod=on"`
+- **Goal:** Tayyab (2026-12-09): merge Zaid's LoD measuring and web sign-in if that is best for the demo. This run checks that the measuring
+  branch still works on the current master before it goes to a PR (D-132).
+- **Start → end:** 2026-12-09, about 10 min (build about 1 min, measuring check about 3 min; clock times not written down)
+- **Errors during the run:**
+  1. `node --test tests/` (a folder) fails as one test on Node 24.14.1; cause: Node 24 wants the files; fix: `node --test tests/*.test.mjs` (resolved)
+  2. `npm run build` with `node_modules` as a junction to the main checkout: Turbopack `Symlink [project]/node_modules is invalid, it points out
+     of the filesystem root`; fix: `npm ci` in the worktree (resolved)
+  3. stopping the background task left `next start` listening on 4173; killed by its PID (process command line checked first; resolved)
+- **Result:** lint 0 errors, 1 warning (`ExportModal.tsx` unused `filename`, also on master); `tsc` exit 0; 19 of 19 web-ui tests pass
+  (`fullDetailPick.test.mjs` included); production build ok. Measuring check (12 fixed screen-point pairs, yaw 0 and 180, headless Chrome on the
+  3070): `lod=auto` and `lod=on` give the same 12 distances as LoD off (0.699 - 2.218 m), difference 0.0 cm on every pair, 0 misses; click raycast
+  median / max 151 / 162 ms (`auto`), 149 / 169 (`on`), 153 / 170 (off). Scan #7 is the third scan for R-203's check (b008, b007, b003, newroom before).
+- **Not covered:** a phone (D-126's condition for this branch), memory on a phone, tape.
+- **Verdict:** kept: the merged branch builds and measures as on Zaid's branch. Merging into `master` (and so onto the live site) still needs a PR.
+
