@@ -51,6 +51,7 @@ public class ProcessingActivity extends AppCompatActivity {
             .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
             .writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS)   // a dropped link fails in 30 s
             .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)  // the server saves the files before answering
+            .addInterceptor(UploadToken.INTERCEPTOR)                   // upload token header when one is set (D-111)
             .build();
     private boolean polling = false;
     // Stop button: the running upload request, and whether the user asked to stop it
@@ -61,6 +62,7 @@ public class ProcessingActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        UploadToken.load(this);
         setContentView(R.layout.activity_processing);
 
         progressBar = findViewById(R.id.progress_bar);

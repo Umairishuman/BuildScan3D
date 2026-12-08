@@ -289,7 +289,10 @@ from the logo with bottom navigation Capture / Scans / Server (D-064). Code in
 | `BottomNav.java` | The bottom navigation bar (`res/layout/view_bottom_nav.xml`) |
 | `CaptureLogger.java` | Writes poses, tracking, points, depth, `camera.csv`, `anchors.csv`, lens metadata on a background thread |
 | `QualityMonitor.java` | Live IQA: predicted blur, dark / overexposed, low texture, tracking; `quality.csv` |
-| `CoverageMap.java`, `CoverageOverlayView.java` | Live coverage map (red / yellow / green dots). Since 2026-11-15 the dots are drawn by the GL renderer every frame (`CaptureActivity.drawCoverage`, shader `assets/shaders/coverage_point.frag`); `CoverageOverlayView` only gets cleared |
+| `CoverageMap.java`, `CoverageOverlayView.java` | Live coverage map (red / yellow / green dots; green = seen from >= 3 of 8 azimuth directions since 2026-11-30, D-113; also feeds changed voxels to `guidance.CoveragePlanner`). Since 2026-11-15 the dots are drawn by the GL renderer every frame (`CaptureActivity.drawCoverage`, shader `assets/shaders/coverage_point.frag`); `CoverageOverlayView` only gets cleared |
+| `guidance/` | **Live capture guidance logic (D-107, D-113)**, plain Java with no Android / ARCore imports, ticked by `CaptureActivity` on the coverage executor: `CoveragePlanner` (entry point: `tick` → `GuidanceState`, `summary` → `CaptureSummary`), `FloorGrid` (20 cm top-down grid of the voxels, wall / floor columns), `RoomModel` (floor / ceiling height, sectors, coverage %, room done), `SpinDetector`, `TargetChooser` (where to walk, arrow), `TiltAdvisor`, `HintArbiter` + `Debouncer` (rate limiting), `GuidanceHint`, `GuidanceState`, `MiniMap`, `QualityReason` + `QualityFeedback` (quality card), `VoxelKey` / `VoxelSink` / `VoxelFeed` (shared with `CoverageMap`), `GuidanceConfig` (every threshold, initial values), `Angles`. Design: docs/progress/PATHFINDING_PLAN.md. Shown on the capture screen by `CaptureActivity` + `MiniMapView` (Track D step 3) |
+| `UploadToken.java` | Upload token (D-111): saved from the Server tab, added as header `X-BuildScan-Token` to every request of the server clients (`ServerLink`, `GalleryActivity`, `ProcessingActivity`) by an OkHttp interceptor; empty = no header. Test: `app/src/test/java/com/buildscan3d/app/UploadTokenTest.java` |
+| `MiniMapView.java` | Capture screen mini-map (D-107): the room from above, fixed to the room (start direction up), drawn from the planner's `guidance.MiniMap` snapshot: floor, objects, walls (amber < 3 directions, green covered), path walked, next target, the phone |
 | `FeatureMap.java` | Persistent, smoothed map of ARCore feature points for the camera preview (by point id, shown after 3 observations, reset on a > 15 cm jump); replaces drawing ARCore's per-update point set (2026-11-15) |
 | `UpdateChecker.java` | Update check against GitHub Releases at start and on return to the app (at most every 6 h, not while recording) and from the Server tab / menu; the dialog shows the release notes ("What's new"), after an update the installed version's notes are shown once; downloads the APK and opens Android's installer (FileProvider `res/xml/update_paths.xml`), continuing by itself after the "install unknown apps" permission |
 | `common/` | Google's helpers (rendering, camera permission, display rotation, ...), sample code, only the package renamed |
@@ -301,9 +304,12 @@ from the logo with bottom navigation Capture / Scans / Server (D-064). Code in
 | `res/values/colors.xml`, `res/values/styles.xml` | Light palette from the logo (`bs_*` colours) and `AppTheme` / `AppTheme.Capture` |
 | `res/drawable-nodpi/logo.png` | The logo (cropped from `prototype/web-ui/public/images/logo-new-removebg-preview.png`); launcher icons in `res/mipmap-*` |
 | `res/drawable/bg_card.xml`, `bg_button*.xml`, `bg_pill.xml`, `bg_bottom_nav.xml`, `ic_nav_*.xml` | Cards, buttons, badges, bottom bar and its icons |
-| `res/layout/activity_main.xml` | Capture tab (`CaptureActivity`): camera view, logo badge, record button, IQA / coverage text, ⋮ menu, bottom bar |
+| `res/layout/activity_main.xml` | Capture tab (`CaptureActivity`): camera view, logo badge, quality card, mini-map card, guidance card, record button, ⋮ menu, bottom bar (the old coverage text line `tv_coverage` stays, hidden) |
+| `res/layout/view_quality_card.xml`, `view_guidance.xml`, `view_minimap.xml` | Capture-screen cards for the live guidance (D-107): quality (reason + fix), walk-next arrow + hint + tilt hint, mini-map + coverage % / "Room done" |
+| `res/layout/dialog_capture_summary.xml` | End-of-recording summary card (quality %, coverage %, ceiling / floor / loop, parts not recorded well, details) |
+| `res/drawable/ic_guide_arrow.xml`, `ic_guide_check.xml`, `ic_guide_alert.xml`, `bg_hint_card.xml`, `bg_circle.xml` | Guidance arrow, room-done tick, warning mark, capture-screen card background, round quality icon |
 | `res/layout/activity_gallery.xml`, `res/layout/item_scan.xml` | Scans tab (`GalleryActivity`) and one recording card |
-| `res/layout/activity_server.xml` | Server tab (`ServerActivity`) |
+| `res/layout/activity_server.xml` | Server tab (`ServerActivity`): connection, USB steps, Wi-Fi server, upload token (D-111), updates |
 | `res/layout/view_bottom_nav.xml` | Bottom navigation, included in the three tabs |
 | `res/layout/activity_scan_detail.xml` | One recording's details (`ScanDetailActivity`) |
 | `res/layout/activity_processing.xml` | Upload & processing status (`ProcessingActivity`) |
@@ -347,6 +353,7 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | Path | What |
 |---|---|
 | `progress/STATUS.md`, `DECISIONS.md`, `LOG.md`, `TRAINING.md` | The four live project records (CLAUDE.md §1) |
+| `progress/PATHFINDING_PLAN.md` | **current** · Design (2026-11-30, D-107; logic and capture-screen UI built, §12, not tested on a phone): live capture guidance in the app (where to walk, how to tilt, mini-map, coverage %, room done, quality card, summary card); plain-Java `guidance/` classes and their unit tests; core vs nice-to-have for the 2026-12-03 freeze |
 | `progress/PIPELINE_ANALYZER_PLAN.md` | **current** · Plan (2026-11-22, D-095, not started): analyzer stage that labels a recording and picks the camera route, self-checking correction steps, four-recording test bench, processing-time rules |
 | `progress/FEATURELESS_TRACKING_PLAN.md` | **current** · Draft plan (2026-11-18) for placing cameras in featureless stretches: gyro rotation, lines / junctions, the room layout as a map, dense matchers; measurements, steps, options (OD-14) |
 | `progress/COMPLETION_PLAN.md` | **current** · Plan to finish by 2026-12-04: every open task by pipeline step, with done-when, dependencies, priority, week; snapshot of the shared doc (link inside) |
@@ -397,7 +404,9 @@ Own status file: [prototype/web-ui/STATUS.md](prototype/web-ui/STATUS.md) (and i
 | `tests/test_sources_compile.py` | Every Python file compiles |
 | `tests/test_sfm_gpu_fallback.py` | `sfm_colmap.py --stage map` with a fake COLMAP: GPU out of memory → rerun on the CPU (options replaced, not doubled), other errors and `--gpu_fallback 0` still fail (D-093) |
 | `tests/requirements.txt` | Light test dependencies (no GPU) |
-| `.github/workflows/ci.yml` | CI: lint, tests (Python 3.10–3.12), web build, Android debug + release build, repo hygiene |
+| `android/app/src/test/java/com/buildscan3d/app/guidance/` | JUnit 4 tests of the app's capture guidance (`./gradlew testDebugUnitTest`, run by the Android CI job): synthetic box room (`SyntheticRoom`), floor grid, room model, spin, targets, tilt, rate limiting, quality card, whole planner, no-Android-imports check |
+| `android/app/src/test/resources/scan002_poses_5hz.csv` | Test fixture: scan #2's camera path (poses.csv every 0.2 s, text only), allowed by D-113 |
+| `.github/workflows/ci.yml` | CI: lint, tests (Python 3.10–3.12), web build, Android unit tests + debug + release build, repo hygiene |
 | `.github/workflows/cd.yml` | CD on `master`: version bump + changelog entry (D-068), release APK signed with the private key (D-059), GitHub Release with the changelog as its notes |
 | `.github/workflows/docker-gpu.yml` | Builds / pushes the RunPod GPU image |
 | `.github/android/` | `check_apk.py` + `apk_expectations.json` (what a correct APK looks like), `debug.keystore` (CI builds only), `changelog.py` (CD: "Unreleased" in `android/CHANGELOG.md` → the new version's entry and the release notes) |

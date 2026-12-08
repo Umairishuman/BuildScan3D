@@ -1,6 +1,7 @@
 package com.buildscan3d.app;
 
 import android.media.Image;
+import com.buildscan3d.app.guidance.QualityReason;
 import com.google.ar.core.Camera;
 import com.google.ar.core.Frame;
 import com.google.ar.core.ImageMetadata;
@@ -31,6 +32,8 @@ public class QualityMonitor {
   public static class Result {
     public Level level = Level.GOOD;
     public String message = "";
+    /** Why (for the quality card: title + fix, guidance.QualityReason); message is kept for older code / logs. */
+    public QualityReason reason = QualityReason.OK;
     public float sharpness = -1, sharpnessRel = -1, brightness = -1, overexposed = -1;
     public float angSpeedDeg, linSpeed, blurPx = -1, exposureMs = -1;
     public boolean tracking;
@@ -133,39 +136,51 @@ public class QualityMonitor {
     if (!r.tracking) {
       r.level = Level.BAD;
       r.message = trackingMessage(camera.getTrackingFailureReason());
+      r.reason = trackingReason(camera.getTrackingFailureReason());
     } else if (angEma > ANG_BAD || linEma > LIN_BAD || r.blurPx > BLUR_BAD) {
       r.level = Level.BAD;
+      r.reason = QualityReason.MOTION_BLUR;
       r.message = String.format(Locale.US, "Motion blur ~%.0f px - %s", r.blurPx,
           exposureS > 0.025f ? "move slower (dim light = long exposure)" : "move slower");
     } else if (lastSharp >= 0 && lastSharp < TEX_BAD && lastBright > DARK_BAD) {
       r.level = Level.BAD;
+      r.reason = QualityReason.LOW_TEXTURE;
       r.message = "Too plain - include edges, corners or objects";
     } else if (lastSharpRel >= 0 && lastSharpRel < SHARP_BAD) {
       r.level = Level.BAD;
+      r.reason = QualityReason.IMAGE_BLURRY;
       r.message = "Image blurry - hold steady";
     } else if (lastBright >= 0 && lastBright < DARK_BAD) {
       r.level = Level.BAD;
+      r.reason = QualityReason.TOO_DARK;
       r.message = "Too dark - add light";
     } else if (lastOver >= OVER_BAD) {
       r.level = Level.BAD;
+      r.reason = QualityReason.TOO_BRIGHT;
       r.message = "Overexposed - avoid windows / lamps";
     } else if (angEma > ANG_WARN || linEma > LIN_WARN || r.blurPx > BLUR_WARN) {
       r.level = Level.WARN;
+      r.reason = QualityReason.MOTION_BLUR;
       r.message = String.format(Locale.US, "Slight motion blur (~%.0f px) - slow down a little", r.blurPx);
     } else if (lastSharp >= 0 && lastSharp < TEX_WARN && lastBright > DARK_BAD) {
       r.level = Level.WARN;
+      r.reason = QualityReason.LOW_TEXTURE;
       r.message = "Low texture - keep a room corner or edge in view";
     } else if (lastSharpRel >= 0 && lastSharpRel < SHARP_WARN) {
       r.level = Level.WARN;
+      r.reason = QualityReason.IMAGE_BLURRY;
       r.message = "Slightly blurry";
     } else if (lastBright >= 0 && lastBright < DARK_WARN) {
       r.level = Level.WARN;
+      r.reason = QualityReason.TOO_DARK;
       r.message = "A bit dark";
     } else if (lastOver >= OVER_WARN) {
       r.level = Level.WARN;
+      r.reason = QualityReason.TOO_BRIGHT;
       r.message = "Bright spots - may overexpose";
     } else {
       r.level = Level.GOOD;
+      r.reason = QualityReason.OK;
       r.message = "Good - keep going";
     }
 
@@ -257,6 +272,12 @@ public class QualityMonitor {
     return blurHist.length - 1;
   }
 
+  /** % of this recording's frames not marked BAD (good or OK), -1 when no frame was rated. */
+  public int notBadPct() {
+    int total = nGood + nWarn + nBad;
+    return total == 0 ? -1 : Math.round(100f * (nGood + nWarn) / total);
+  }
+
   /** A warning for the end-of-recording dialog when the recording is probably not worth processing, else null. */
   public String verdict() {
     int total = nGood + nWarn + nBad;
@@ -276,6 +297,18 @@ public class QualityMonitor {
     int total = Math.max(1, nGood + nWarn + nBad);
     return String.format(Locale.US, "Good %d%% · OK %d%% · Bad %d%%\n%s",
         100 * nGood / total, 100 * nWarn / total, 100 * nBad / total, coverageText());
+  }
+
+  private static QualityReason trackingReason(TrackingFailureReason reason) {
+    switch (reason) {
+      case INSUFFICIENT_LIGHT: return QualityReason.TRACKING_LOST_DARK;
+      case EXCESSIVE_MOTION: return QualityReason.TRACKING_LOST_FAST;
+      case INSUFFICIENT_FEATURES: return QualityReason.TRACKING_LOST_PLAIN;
+      case CAMERA_UNAVAILABLE: return QualityReason.CAMERA_UNAVAILABLE;
+      case BAD_STATE: return QualityReason.TRACKING_ERROR;
+      case NONE: return QualityReason.TRACKING_STARTING;
+      default: return QualityReason.TRACKING_LOST_OTHER;
+    }
   }
 
   // While ARCore has lost tracking the recording continues in FALLBACK mode: the desktop pipeline bridges the

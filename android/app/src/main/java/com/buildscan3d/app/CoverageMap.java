@@ -1,6 +1,11 @@
 package com.buildscan3d.app;
 
+import com.buildscan3d.app.guidance.GuidanceConfig;
+import com.buildscan3d.app.guidance.VoxelFeed;
+import com.buildscan3d.app.guidance.VoxelKey;
+import com.buildscan3d.app.guidance.VoxelSink;
 import com.google.ar.core.Pose;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -13,11 +18,15 @@ import java.util.Map;
  * bins of the voxel->camera ray). 3DGS needs every surface seen from several directions; a surface seen
  * from one direction only reconstructs as smears/floaters when viewed from elsewhere.
  *
- * project() returns the voxels visible in the current view, coloured by how many directions they have:
- *   red = 1 direction, yellow = 2-3, green = >= 4. Unmapped surfaces show no dots.
- * A coarse screen-space z-buffer hides voxels behind nearer surfaces.
+ * project() returns the voxels visible in the current view, coloured by how many of the 8 AZIMUTH bins they have
+ * been seen from: red = 1, yellow = 2, green = >= 3 (GuidanceConfig.MIN_DIRS, the same rule as the guidance's
+ * coverage %, D-113; until 2026-11-30 green was >= 4 of the 16 azimuth x elevation bins). Unmapped surfaces show
+ * no dots. A coarse screen-space z-buffer hides voxels behind nearer surfaces.
+ *
+ * For the capture guidance (guidance.CoveragePlanner) addDepth also records which voxels changed in a way the planner
+ * cares about (reached MIN_HITS, or gained a direction bit after that); drainChanges() hands them over.
  */
-public class CoverageMap {
+public class CoverageMap implements VoxelFeed {
   private static final float VOXEL = 0.10f;
   private static final int STRIDE = 3;            // depth pixel stride (160x90 raw depth)
   private static final int MIN_CONF = 128;         // raw depth confidence 0-255
@@ -27,12 +36,55 @@ public class CoverageMap {
 
   private final HashMap<Long, int[]> cells = new HashMap<>();   // key -> {directionMask, hits}
 
+  // change records for the planner (parallel arrays, no objects), guarded by this
+  private long[] chKey = new long[1024];
+  private int[] chMask = new int[1024];
+  private int[] chHits = new int[1024];
+  private int chN = 0;
+  private boolean needsResync = false;   // too many changes piled up: hand over the whole map once instead
+
   public synchronized void clear() {
     cells.clear();
+    chN = 0;
+    needsResync = false;
   }
 
   private static long key(int x, int y, int z) {
-    return ((long) (x + 32768) << 32) | ((long) (y + 32768) << 16) | (long) (z + 32768);
+    return VoxelKey.pack(x, y, z);
+  }
+
+  private void recordChange(long k, int mask, int hits) {
+    if (needsResync) return;
+    if (chN == chKey.length) {
+      if (chN >= GuidanceConfig.MAX_CHANGES) {
+        needsResync = true;
+        chN = 0;
+        return;
+      }
+      int cap = Math.min(GuidanceConfig.MAX_CHANGES, chN * 2);
+      chKey = Arrays.copyOf(chKey, cap);
+      chMask = Arrays.copyOf(chMask, cap);
+      chHits = Arrays.copyOf(chHits, cap);
+    }
+    chKey[chN] = k;
+    chMask[chN] = mask;
+    chHits[chN] = hits;
+    chN++;
+  }
+
+  /** Planner thread: hands every voxel change since the last call to the sink (or the whole map after an overflow). */
+  @Override
+  public synchronized void drainChanges(VoxelSink sink) {
+    if (needsResync) {
+      for (Map.Entry<Long, int[]> e : cells.entrySet()) {
+        int[] c = e.getValue();
+        sink.accept(e.getKey(), c[0], c[1]);
+      }
+      needsResync = false;
+    } else {
+      for (int i = 0; i < chN; i++) sink.accept(chKey[i], chMask[i], chHits[i]);
+    }
+    chN = 0;
   }
 
   /** depth: uint16 little-endian mm (w*h), conf: uint8; intrinsics of the CPU image (imgW x imgH). */
@@ -54,19 +106,20 @@ public class CoverageMap {
           pc[1] = -(v + 0.5f - cy) / fy * z;
           pc[2] = -z;
           float[] p = pose.transformPoint(pc);
-          float dx = cam[0] - p[0], dy = cam[1] - p[1], dz = cam[2] - p[2];
-          float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-          double az = Math.atan2(dx, dz) + Math.PI;                       // 0..2pi
-          int azBin = Math.min(7, (int) (az / (Math.PI / 4)));
-          int elBin = (dy / len) > 0.17f ? 1 : 0;                          // looking down at it vs level/up
-          int bit = 1 << (azBin * 2 + elBin);
+          // 8 azimuth x 2 elevation bins of the voxel -> camera ray (VoxelKey.directionBit)
+          int bit = VoxelKey.directionBit(cam[0] - p[0], cam[1] - p[1], cam[2] - p[2]);
           long k = key((int) Math.floor(p[0] / VOXEL), (int) Math.floor(p[1] / VOXEL), (int) Math.floor(p[2] / VOXEL));
           int[] c = cells.get(k);
           if (c == null) {
             cells.put(k, new int[] {bit, 1});
+            if (GuidanceConfig.MIN_HITS <= 1) recordChange(k, bit, 1);
           } else {
+            int old = c[0];
             c[0] |= bit;
             c[1]++;
+            if (c[1] == GuidanceConfig.MIN_HITS || (c[1] > GuidanceConfig.MIN_HITS && c[0] != old)) {
+              recordChange(k, c[0], c[1]);
+            }
           }
         }
       }
@@ -110,9 +163,9 @@ public class CoverageMap {
         float dx = x - camPos[0], dy = y - camPos[1], dz = z - camPos[2];
         float d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (d > MAX_DEPTH) continue;
-        int dirs = Integer.bitCount(e.getValue()[0]);
+        int dirs = VoxelKey.azimuthCount(e.getValue()[0]);
         xs[m] = nx; ys[m] = ny; ds[m] = d; wx[m] = x; wy[m] = y; wz[m] = z;
-        cols[m] = dirs >= 4 ? GREEN : (dirs >= 2 ? YELLOW : RED);
+        cols[m] = dirs >= GuidanceConfig.MIN_DIRS ? GREEN : (dirs >= 2 ? YELLOW : RED);
         m++;
       }
       cap = m;
@@ -141,15 +194,15 @@ public class CoverageMap {
     return out;
   }
 
-  /** e.g. "Mapped 1234 cells: 61% well covered (>=4 directions), 22% partly, 17% one direction". */
+  /** e.g. "Mapped 1234 cells: 61% well covered (>=3 directions), 22% partly, 17% one direction". */
   public synchronized String summary() {
     int good = 0, mid = 0, bad = 0;
     for (int[] c : cells.values()) {
-      int d = Integer.bitCount(c[0]);
-      if (d >= 4) good++; else if (d >= 2) mid++; else bad++;
+      int d = VoxelKey.azimuthCount(c[0]);
+      if (d >= GuidanceConfig.MIN_DIRS) good++; else if (d >= 2) mid++; else bad++;
     }
     int t = Math.max(1, good + mid + bad);
-    return String.format(Locale.US, "Mapped %d cells: %d%% well covered (>=4 directions), %d%% partly, %d%% one direction only",
-        good + mid + bad, 100 * good / t, 100 * mid / t, 100 * bad / t);
+    return String.format(Locale.US, "Mapped %d cells: %d%% well covered (>=%d directions), %d%% partly, %d%% one direction only",
+        good + mid + bad, 100 * good / t, GuidanceConfig.MIN_DIRS, 100 * mid / t, 100 * bad / t);
   }
 }

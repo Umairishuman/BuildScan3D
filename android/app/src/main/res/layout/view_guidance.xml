@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capture screen: guidance card above the record button (D-107, plan 6). Walk-next arrow (rotated toward the target,
+     relative to where the phone faces) or a tick / warning mark, the main hint and the tilt hint. Shown only while
+     recording; filled by CaptureActivity.showGuidance() on the UI thread at the planner's ~5 Hz. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/guidance_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_hint_card"
+    android:elevation="3dp"
+    android:minHeight="72dp"
+    android:paddingStart="8dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
+    android:visibility="gone">
+
+  <View
+      android:id="@+id/guidance_accent"
+      android:layout_width="4dp"
+      android:layout_height="match_parent"
+      android:minHeight="48dp"
+      android:background="@color/bs_primary" />
+
+  <ImageView
+      android:id="@+id/iv_guide_arrow"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:layout_marginStart="10dp"
+      android:src="@drawable/ic_guide_arrow"
+      android:scaleType="fitCenter"
+      android:contentDescription="@string/guide_arrow_desc" />
+
+  <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:layout_marginStart="12dp"
+      android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/tv_guide_main"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/guide_starting"
+        android:textColor="@color/bs_text"
+        android:textSize="19sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_guide_tilt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="@color/bs_primary_dark"
+        android:textSize="16sp"
+        android:visibility="gone" />
+  </LinearLayout>
+</LinearLayout>

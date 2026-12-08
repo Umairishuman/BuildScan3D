@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capture screen: mini-map card at the right (D-107, plan 6.1): the room from above (fixed to the room, the start
+     direction up) and the room coverage % under it, which turns into "Room done" in green. Shown only while
+     recording. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/minimap_card"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:background="@drawable/bg_hint_card"
+    android:elevation="3dp"
+    android:padding="6dp"
+    android:visibility="gone">
+
+  <com.buildscan3d.app.MiniMapView
+      android:id="@+id/minimap"
+      android:layout_width="128dp"
+      android:layout_height="128dp"
+      android:contentDescription="@string/minimap_desc" />
+
+  <TextView
+      android:id="@+id/tv_coverage_pct"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:gravity="center"
+      android:paddingTop="2dp"
+      android:paddingBottom="2dp"
+      android:textColor="@color/bs_text"
+      android:textSize="16sp"
+      android:textStyle="bold" />
+</LinearLayout>

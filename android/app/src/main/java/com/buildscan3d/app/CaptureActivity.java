@@ -123,9 +123,35 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
   private volatile boolean coverageClear = false;
   private Shader coverageShader;
   private final VertexBuffer[] coverageBuffers = new VertexBuffer[3];
+  // Live capture guidance (D-107): ticked on coverageExec right after the projection, never on the GL thread.
+  // The UI (arrow, mini-map, cards) reads guidanceLatest on the UI thread in the ~5 Hz quality refresh.
+  private final com.buildscan3d.app.guidance.CoveragePlanner planner =
+      new com.buildscan3d.app.guidance.CoveragePlanner();
+  private final java.util.concurrent.atomic.AtomicReference<com.buildscan3d.app.guidance.GuidanceState>
+      guidanceLatest = new java.util.concurrent.atomic.AtomicReference<>();
+  private volatile int qualitySeverity = 0;   // QualityMonitor.Level ordinal: 0 GOOD, 1 WARN, 2 BAD
+  private final long guidanceT0 = System.nanoTime();
+  // Capture-screen guidance views (UI thread only). The quality card replaces the old one-line banner.
+  private final com.buildscan3d.app.guidance.QualityFeedback qualityFeedback =
+      new com.buildscan3d.app.guidance.QualityFeedback();
+  private View qualityAccent;
+  private android.widget.TextView qualityIcon;
+  private android.widget.TextView qualityFixText;
+  private View guidanceCard;
+  private View guidanceAccent;
+  private android.widget.ImageView guideArrow;
+  private android.widget.TextView guideMainText;
+  private android.widget.TextView guideTiltText;
+  private View miniMapCard;
+  private MiniMapView miniMapView;
+  private android.widget.TextView coveragePctText;
+  private com.buildscan3d.app.guidance.GuidanceState guidanceShown;
+  private int guideIconMode = -1;           // 0 arrow, 1 tick, 2 warning, 3 none
+  private float guideArrowRot = 0f;         // rotation the arrow animates to (degrees, unwrapped)
+  private boolean roomDoneBuzzed = false;
   private final Mesh[] coverageMeshes = new Mesh[3];
   private final int[] coverageCounts = new int[3];
-  // red = seen from 1 direction, yellow = 2-3, green = 4+ (CoverageMap.RED / YELLOW / GREEN, alpha 0xCC)
+  // red = seen from 1 azimuth direction, yellow = 2, green = 3+ (CoverageMap.RED / YELLOW / GREEN, alpha 0xCC; D-113)
   private static final float[][] COVERAGE_COLORS = {
       {0xE5 / 255f, 0x39 / 255f, 0x35 / 255f, 0.8f},
       {0xFD / 255f, 0xD8 / 255f, 0x35 / 255f, 0.8f},
@@ -228,6 +254,17 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
     qualityText = findViewById(R.id.tv_quality);
     coverageText = findViewById(R.id.tv_coverage);
     coverageOverlay = findViewById(R.id.coverage_overlay);
+    qualityAccent = findViewById(R.id.quality_accent);
+    qualityIcon = findViewById(R.id.quality_icon);
+    qualityFixText = findViewById(R.id.tv_quality_fix);
+    guidanceCard = findViewById(R.id.guidance_card);
+    guidanceAccent = findViewById(R.id.guidance_accent);
+    guideArrow = findViewById(R.id.iv_guide_arrow);
+    guideMainText = findViewById(R.id.tv_guide_main);
+    guideTiltText = findViewById(R.id.tv_guide_tilt);
+    miniMapCard = findViewById(R.id.minimap_card);
+    miniMapView = findViewById(R.id.minimap);
+    coveragePctText = findViewById(R.id.tv_coverage_pct);
 
     recordToggleButton.setOnClickListener(
         v -> {
@@ -534,31 +571,257 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
     if (isRecording && q.level == QualityMonitor.Level.BAD
         && ((lastLevel != QualityMonitor.Level.BAD && nowMs - lastBuzzMs > 1500) || nowMs - lastBuzzMs > 3000)) {
       lastBuzzMs = nowMs;
-      android.os.Vibrator vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
-      if (vib != null && vib.hasVibrator()) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-          vib.vibrate(android.os.VibrationEffect.createOneShot(80, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
-        } else {
-          vib.vibrate(80);
-        }
-      }
+      buzz(80);
     }
     lastLevel = q.level;
+    qualitySeverity = q.level.ordinal();
     long nowNs = System.nanoTime();
     if (nowNs - lastQualityUiNs < 200_000_000L) return;
     lastQualityUiNs = nowNs;
-    final String coverage = isRecording ? qualityMonitor.coverageText() : null;
+    final float nowS = (nowNs - guidanceT0) / 1e9f;
+    final int severity = q.level.ordinal();
+    final com.buildscan3d.app.guidance.QualityReason reason = q.reason;
+    // ~5 Hz: quality card and, while recording, the guidance (arrow, hints, mini-map) on the UI thread
     runOnUiThread(() -> {
-      if (qualityText != null) {
-        int color = q.level == QualityMonitor.Level.GOOD ? 0xCC2E7D32
-            : q.level == QualityMonitor.Level.WARN ? 0xCCF9A825 : 0xCCC62828;
-        qualityText.setBackgroundColor(color);
-        qualityText.setText(q.message);
-      }
-      if (coverageText != null && coverage != null) {
-        coverageText.setText(coverage);
-      }
+      com.buildscan3d.app.guidance.QualityFeedback.Card card = qualityFeedback.update(reason, severity, nowS);
+      showQualityCard(card);
+      if (isRecording) showGuidance(guidanceLatest.get(), card);
     });
+  }
+
+  private void buzz(long ms) {
+    android.os.Vibrator vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+    if (vib != null && vib.hasVibrator()) {
+      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+        vib.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+      } else {
+        vib.vibrate(ms);
+      }
+    }
+  }
+
+  private int severityColor(int severity) {
+    int res = severity >= com.buildscan3d.app.guidance.QualityFeedback.BAD ? R.color.bs_bad
+        : severity == com.buildscan3d.app.guidance.QualityFeedback.WARN ? R.color.bs_warn : R.color.bs_good;
+    return androidx.core.content.ContextCompat.getColor(this, res);
+  }
+
+  /** UI thread: the rate-limited quality card (reason + fix; a short "Good" line when all is well). */
+  private void showQualityCard(com.buildscan3d.app.guidance.QualityFeedback.Card card) {
+    if (qualityText == null || card == null) return;
+    int color = severityColor(card.severity);
+    boolean good = card.severity == com.buildscan3d.app.guidance.QualityFeedback.GOOD;
+    qualityText.setText(card.title());
+    if (qualityFixText != null) {
+      qualityFixText.setText(card.fix());
+      qualityFixText.setVisibility(good ? View.GONE : View.VISIBLE);
+    }
+    if (qualityAccent != null) qualityAccent.setBackgroundColor(color);
+    if (qualityIcon != null) {
+      qualityIcon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color));
+      qualityIcon.setText(good ? R.string.quality_icon_good : R.string.quality_icon_problem);
+    }
+  }
+
+  /**
+   * UI thread, ~5 Hz while recording: the guidance card (arrow / tick / warning, main hint, tilt hint), the mini-map
+   * and the coverage %. The hint texts are already rate-limited by the planner (HintArbiter); only the arrow turns
+   * every refresh, with a short animation. While tracking is lost the planner is not ticked, so the card points to
+   * the quality card instead of showing an old arrow.
+   */
+  private void showGuidance(com.buildscan3d.app.guidance.GuidanceState g,
+      com.buildscan3d.app.guidance.QualityFeedback.Card card) {
+    if (!com.buildscan3d.app.guidance.GuidanceConfig.GUIDANCE_ENABLED || guidanceCard == null) return;
+    boolean lost = card != null && card.reason.trackingLost();
+    int accent;
+    int mode;
+    float arrowDeg = Float.NaN;
+    if (lost) {
+      guideMainText.setText(R.string.guide_tracking_paused);
+      guideTiltText.setVisibility(View.GONE);
+      accent = R.color.bs_bad;
+      mode = 2;
+    } else if (g == null) {
+      guideMainText.setText(R.string.guide_starting);
+      guideTiltText.setVisibility(View.GONE);
+      accent = R.color.bs_primary;
+      mode = 3;
+    } else {
+      com.buildscan3d.app.guidance.GuidanceHint.Kind k = g.main.kind;
+      guideMainText.setText(g.main.text);
+      String tilt = g.tilt.text;
+      boolean hasTilt = g.tilt.kind != com.buildscan3d.app.guidance.GuidanceHint.Kind.NONE
+          && tilt != null && !tilt.isEmpty();
+      guideTiltText.setText(hasTilt ? tilt : "");
+      guideTiltText.setVisibility(hasTilt ? View.VISIBLE : View.GONE);
+      if (k == com.buildscan3d.app.guidance.GuidanceHint.Kind.ROOM_DONE) {
+        accent = R.color.bs_good;
+        mode = 1;
+      } else if (k == com.buildscan3d.app.guidance.GuidanceHint.Kind.SPIN) {
+        accent = R.color.bs_warn;
+        mode = 2;
+      } else if (k == com.buildscan3d.app.guidance.GuidanceHint.Kind.FIX_QUALITY
+          || k == com.buildscan3d.app.guidance.GuidanceHint.Kind.TRACKING_PAUSED) {
+        accent = R.color.bs_bad;
+        mode = 2;
+      } else if (g.main.hasArrow()) {
+        accent = R.color.bs_primary;
+        mode = 0;
+        arrowDeg = g.main.arrowDeg;
+      } else {
+        accent = R.color.bs_primary;
+        mode = 3;
+      }
+      if (g.roomDone && !roomDoneBuzzed) {     // one vibration when the room is done
+        roomDoneBuzzed = true;
+        buzz(150);
+      }
+    }
+    guidanceAccent.setBackgroundColor(androidx.core.content.ContextCompat.getColor(this, accent));
+    if (mode != guideIconMode) {
+      guideIconMode = mode;
+      guideArrow.animate().cancel();
+      guideArrowRot = 0f;
+      guideArrow.setRotation(0f);
+      guideArrow.setVisibility(mode == 3 ? View.GONE : View.VISIBLE);
+      if (mode == 0) guideArrow.setImageResource(R.drawable.ic_guide_arrow);
+      else if (mode == 1) guideArrow.setImageResource(R.drawable.ic_guide_check);
+      else if (mode == 2) guideArrow.setImageResource(R.drawable.ic_guide_alert);
+    }
+    if (mode == 0) {
+      // turn the short way round to the new angle (the arrow's rotation is kept unwrapped)
+      float cur = guideArrowRot % 360f;
+      float d = arrowDeg - cur;
+      while (d > 180f) d -= 360f;
+      while (d < -180f) d += 360f;
+      if (Math.abs(d) > 1f) {
+        guideArrowRot += d;
+        guideArrow.animate().rotation(guideArrowRot).setDuration(150).start();
+      }
+    }
+
+    if (g != null && g != guidanceShown) {     // mini-map and % only when the planner produced a new state
+      guidanceShown = g;
+      if (miniMapView != null) miniMapView.setMap(g.map);
+      if (coveragePctText != null) {
+        if (g.roomDone) {
+          coveragePctText.setText(R.string.coverage_done);
+          coveragePctText.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.bs_good));
+        } else {
+          coveragePctText.setText(getString(R.string.coverage_pct, g.coveragePct));
+          coveragePctText.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.bs_text));
+        }
+      }
+    }
+  }
+
+  /** UI thread: show or hide the guidance card and the mini-map (recording start / stop). */
+  private void setGuidanceVisible(boolean on) {
+    boolean show = on && com.buildscan3d.app.guidance.GuidanceConfig.GUIDANCE_ENABLED;
+    guidanceShown = null;
+    guideIconMode = -1;
+    roomDoneBuzzed = false;
+    if (guidanceCard != null) {
+      guideMainText.setText(R.string.guide_starting);
+      guideTiltText.setVisibility(View.GONE);
+      guideArrow.setVisibility(View.GONE);
+      guidanceCard.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+    if (miniMapCard != null) {
+      miniMapView.setMap(null);
+      coveragePctText.setText(getString(R.string.coverage_pct, 0));
+      coveragePctText.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.bs_text));
+      miniMapCard.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+  }
+
+  /**
+   * End-of-recording summary card (plan 6.2): verdict, image quality %, room coverage %, ceiling / floor / loop,
+   * the parts not recorded well; the old text summary is behind "Show details". Same three actions as before.
+   */
+  @android.annotation.SuppressLint("InflateParams")   // a dialog's view has no parent to inflate into
+  private void showSummaryCard(String verdict, com.buildscan3d.app.guidance.CaptureSummary s, int qualityPct,
+      String details, String datasetPath) {
+    View v = getLayoutInflater().inflate(R.layout.dialog_capture_summary, null);
+    android.widget.TextView title = v.findViewById(R.id.tv_sum_title);
+    android.widget.TextView badge = v.findViewById(R.id.tv_sum_badge);
+    android.widget.TextView verdictText = v.findViewById(R.id.tv_sum_verdict);
+    int badgeColor;
+    if (verdict != null) {
+      title.setText(R.string.summary_title_again);
+      badge.setText(R.string.summary_badge_again);
+      badgeColor = R.color.bs_bad;
+      verdictText.setText(verdict);
+      verdictText.setVisibility(View.VISIBLE);
+    } else if (s != null && s.roomDone) {
+      title.setText(R.string.summary_title_ok);
+      badge.setText(R.string.summary_badge_ready);
+      badgeColor = R.color.bs_good;
+    } else {
+      title.setText(R.string.summary_title_ok);
+      badge.setText(R.string.summary_badge_partial);
+      badgeColor = R.color.bs_warn;
+    }
+    badge.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+        androidx.core.content.ContextCompat.getColor(this, badgeColor)));
+
+    setBar(v, R.id.pb_sum_quality, R.id.tv_sum_quality_pct, qualityPct, qualityPct >= 75 ? 0 : qualityPct >= 50 ? 1 : 2);
+    android.widget.TextView surfaces = v.findViewById(R.id.tv_sum_surfaces);
+    android.widget.TextView missingLabel = v.findViewById(R.id.tv_sum_missing_label);
+    android.widget.TextView missing = v.findViewById(R.id.tv_sum_missing);
+    if (s != null) {
+      setBar(v, R.id.pb_sum_coverage, R.id.tv_sum_coverage_pct, s.coveragePct, s.roomDone ? 0 : 1);
+      surfaces.setText(getString(R.string.summary_surfaces, s.ceilingPct, s.floorPct,
+          getString(s.loopClosed ? R.string.summary_yes : R.string.summary_no)));
+      if (s.notRecorded.isEmpty()) {
+        missingLabel.setVisibility(View.GONE);
+        missing.setText(R.string.summary_missing_none);
+      } else {
+        StringBuilder b = new StringBuilder();
+        for (String part : s.notRecorded) {
+          if (b.length() > 0) b.append('\n');
+          b.append("•  ").append(part);
+        }
+        missing.setText(b);
+      }
+    } else {
+      setBar(v, R.id.pb_sum_coverage, R.id.tv_sum_coverage_pct, -1, 1);
+      surfaces.setText(R.string.summary_no_guidance);
+      missingLabel.setVisibility(View.GONE);
+      missing.setVisibility(View.GONE);
+    }
+
+    android.widget.TextView toggle = v.findViewById(R.id.tv_sum_details_toggle);
+    android.widget.TextView detailsText = v.findViewById(R.id.tv_sum_details);
+    detailsText.setText(details);
+    toggle.setOnClickListener(x -> {
+      boolean open = detailsText.getVisibility() != View.VISIBLE;
+      detailsText.setVisibility(open ? View.VISIBLE : View.GONE);
+      toggle.setText(open ? R.string.summary_details_hide : R.string.summary_details_show);
+    });
+
+    new AlertDialog.Builder(this).setView(v)
+        .setPositiveButton(R.string.summary_upload, (d, w) -> {
+          if (datasetPath != null) {
+            Intent intent = new Intent(CaptureActivity.this, ProcessingActivity.class);
+            intent.putExtra("dataset_path", datasetPath);
+            startActivity(intent);
+          }
+        })
+        .setNeutralButton(R.string.summary_gallery, (d, w) -> {
+          Intent intent = new Intent(CaptureActivity.this, GalleryActivity.class);
+          startActivity(intent);
+        })
+        .setNegativeButton(R.string.summary_close, null).show();
+  }
+
+  /** One bar of the summary card: pct < 0 = not measured. level 0 good, 1 warn, 2 bad (bar colour). */
+  private void setBar(View root, int barId, int textId, int pct, int level) {
+    android.widget.ProgressBar bar = root.findViewById(barId);
+    android.widget.TextView text = root.findViewById(textId);
+    bar.setProgress(Math.max(0, pct));
+    bar.setProgressTintList(android.content.res.ColorStateList.valueOf(severityColor(level)));
+    text.setText(pct < 0 ? getString(R.string.summary_not_measured) : getString(R.string.summary_pct, pct));
   }
 
   // Code Injection - BLAZING
@@ -589,11 +852,11 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
 
       session.startRecording(recordingConfig);
       qualityMonitor.resetSession();
+      planner.reset();
+      guidanceLatest.set(null);
       isRecording = true;
       BottomNav.setVisible(this, false);  // no tab switching mid-recording (leaving the screen stops it)
-      if (coverageText != null) {
-        coverageText.setVisibility(View.VISIBLE);
-      }
+      setGuidanceVisible(true);           // guidance card + mini-map replace the old coverage checklist line
 
       // START THE TIMER
       startTime = System.currentTimeMillis();
@@ -625,8 +888,12 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
         captureLogger = null;
       }
       final String verdict = qualityMonitor.verdict();
-      final String summary = (verdict != null ? verdict + "\n\n" : "") + qualityMonitor.summary() + "\n"
+      final String details = (verdict != null ? verdict + "\n\n" : "") + qualityMonitor.summary() + "\n"
           + coverageMap.summary();
+      final int qualityPct = qualityMonitor.notBadPct();
+      final com.buildscan3d.app.guidance.CaptureSummary summary =
+          com.buildscan3d.app.guidance.GuidanceConfig.GUIDANCE_ENABLED && planner.last() != null
+              ? planner.summary() : null;
       coverageClear = true;
       runOnUiThread(() -> {
         if (coverageOverlay != null) {
@@ -637,20 +904,9 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
         if (coverageText != null) {
           coverageText.setVisibility(View.GONE);
         }
+        setGuidanceVisible(false);
         final String datasetPath = currentDatasetDir != null ? currentDatasetDir.getAbsolutePath() : null;
-        new AlertDialog.Builder(this).setTitle(verdict != null ? "Record again?" : "Capture quality").setMessage(summary)
-            .setPositiveButton("Upload & Process", (d, w) -> {
-              if (datasetPath != null) {
-                Intent intent = new Intent(CaptureActivity.this, ProcessingActivity.class);
-                intent.putExtra("dataset_path", datasetPath);
-                startActivity(intent);
-              }
-            })
-            .setNeutralButton("Gallery", (d, w) -> {
-              Intent intent = new Intent(CaptureActivity.this, GalleryActivity.class);
-              startActivity(intent);
-            })
-            .setNegativeButton("Close", null).show();
+        showSummaryCard(verdict, summary, qualityPct, details, datasetPath);
       });
 
       // STOP THE TIMER AND RESET TEXT
@@ -811,10 +1067,20 @@ public class CaptureActivity extends AppCompatActivity implements SampleRender.R
       lastCoverageNs = System.nanoTime();
       final float[] mvp = coverageMvp.clone();
       final float[] cam = camera.getPose().getTranslation();
+      final float[] view = viewMatrix.clone();   // display-oriented: rows = camera axes in the world
+      final float nowS = (System.nanoTime() - guidanceT0) / 1e9f;
+      final int severity = qualitySeverity;
       try {
         coverageExec.execute(() -> {
           try {
             coveragePending.set(coverageMap.project(mvp, cam));
+            if (com.buildscan3d.app.guidance.GuidanceConfig.GUIDANCE_ENABLED) {
+              float[] fwd = {-view[2], -view[6], -view[10]};
+              float[] up = {view[1], view[5], view[9]};
+              guidanceLatest.set(planner.tick(nowS, cam, fwd, up, true, severity, coverageMap));
+            }
+          } catch (RuntimeException e) {
+            Log.e(TAG, "Capture guidance tick failed", e);   // guidance must never stop the coverage dots
           } finally {
             coverageBusy.set(false);
           }

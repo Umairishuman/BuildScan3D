@@ -63,6 +63,7 @@ final class ServerLink {
   private static final OkHttpClient QUICK = new OkHttpClient.Builder()
       .connectTimeout(1500, TimeUnit.MILLISECONDS)
       .readTimeout(2, TimeUnit.SECONDS)
+      .addInterceptor(UploadToken.INTERCEPTOR)   // upload token header when one is set (D-111)
       .build();
 
   private ServerLink() {}
@@ -81,6 +82,7 @@ final class ServerLink {
 
   /** Finds the route to use now (USB first, then Wi-Fi). Blocking: never call it on the main thread. */
   static State resolve(Context ctx) {
+    UploadToken.load(ctx);
     if (healthy(USB_URL)) {
       return new State(Route.USB, USB_URL, "Phone on the USB cable: uploads go over the cable");
     }
