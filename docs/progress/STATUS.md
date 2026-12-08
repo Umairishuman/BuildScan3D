@@ -2,7 +2,7 @@
 
 **Everything was merged into `master` on 2026-12-01: read [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md) first.**
 
-Last updated: 2026-12-08 by Tayyab (agent, `docs/report-review-fixes`, nothing pushed): designed final presentation `docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-final.pptx` (22 slides + 6 backup, content of the 2026-12-02 draft updated to the final report; the draft is unchanged), generator in `docs/report/final-eval/presentation/`; new §7 item (next to the 2026-12-01 drafts item) for the team to read it; details in LOG.md.
+Last updated: 2026-12-08 by Zaid (agent, `docs/report-review-fixes`): latest deck `FYP1-FinalPresentation-F26-115-BuildScan3D-latest.pptx` in the defense theme, demo slides, §7 items. Before that: 2026-12-08 by Tayyab (agent, `docs/report-review-fixes`, nothing pushed): designed final presentation `docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-final.pptx` (22 slides + 6 backup, content of the 2026-12-02 draft updated to the final report; the draft is unchanged), generator in `docs/report/final-eval/presentation/`; new §7 item (next to the 2026-12-01 drafts item) for the team to read it; details in LOG.md.
 
 Last updated: 2026-12-06 by Zaid (agent, `docs/report-review-fixes`, nothing pushed): final report revised after the panel review, 190 pages (`docs/final-submission/FYP1-FinalReport-F26-115-BuildScan3D.pdf`), scan #8 bedroom checked against the owner's drawing, gates and risk owners from Zaid's form answers (Umair and Tayyab have not answered); still open: frame lists and tape protocol of the main room (Tayyab's files, shown as 'not recorded'), Table 2.1 sources, literature search scope, Figure 13.1 bundle, CI log line '621 passed, 1 skipped', signatures; details in LOG.md.
 
@@ -1006,6 +1006,17 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
         Later 2026-12-08 (Tayyab asked for the featureless progress): slides 12 - 13 and a backup table on the featureless walls
         (scan_009, R-045 → R-222b) added, 0:45 each for Tayyab: now 13 min 10 s for slides 1 - 22, Tayyab 5:55. The team may
         rebalance the split. R-222b is a branch run (`feature/robust-capture`), not in the submitted report.
+        Later 2026-12-08 (Zaid): `FYP1-FinalPresentation-F26-115-BuildScan3D-latest.pptx` / `.pdf` added: the same content
+        in the proposal-defense theme, projector-sized darker text, slides 3 / 5 / 7 shortened (details in the notes), the
+        demo as two slides (recorded workflow + live test of finished scans; slide 22 = main-room backup). Not read by
+        Umair and Tayyab yet; which deck is presented is the team's choice.
+      - [ ] **[new 2026-12-08] Demo material to prepare (Zaid's deck, slide 21):** record the demo video of steps 1 - 3
+        (phone capture, USB upload with the job on the server, stage log and auto.json of a real run, sped up), record a
+        short viewer walkthrough as fallback, load the scans to show (construction site, classroom, the presentation room,
+        featureless walls) on the demo PC, and check which runs the live site publishes. None recorded yet.
+      - [ ] **[new 2026-12-08] Fit the talk into 5 - 7 minutes** (FYP-1 final presentation guidelines): slides 1 - 23 carry
+        about 13 min of speaker-note time. Zaid's proposal: present 1, 2, 3, 4, 5, 7, 8, 13, 16, 19, 20, 23 and the demo
+        (about 6.5 min), move the rest behind the backup divider. Not decided; the team chooses.
       - [ ] **[new 2026-12-01] Handbook forms 4, 5, 10, 13 were not available** when the drafts were made: check both against them.
       - [ ] **[new 2026-12-01] D-120 (Tayyab, `--auto` default in `run_full.sh`) and Umair's D-105 (server recipe: `--auto` only
         if the scan #6 run passes; R-158 inconclusive) touch the same question (OD-16):** the server is not changed by

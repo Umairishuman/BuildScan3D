@@ -1740,3 +1740,22 @@ plan updated (detect path holes; hole-aware loop checks).
   R-222b value on those 56 frames was computed from its per-frame file and written into the R-222 entry of TRAINING.md;
   the files reproduce every recorded mean. Limits on the slide: one recording, `--weak_sift` and `--vi_path` off by
   default, scale about 5 % uncertain. Known limits and conclusion slides reworded to match; times in STATUS §7.
+
+## 2026-12-08 · Zaid (agent, `docs/report-review-fixes`)
+
+- Did: `docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-latest.pptx` and `.pdf`: Tayyab's `-final`
+  deck rebuilt in the proposal-defense theme (navy `1E2A45` titles in Bookman Old Style, steel blue `3F6C8C` labels,
+  off-white `F6F6F3` pages with a thin frame, navy title and closing slides), from a copy of `build_deck.js` with the
+  pictures taken out of the `-final` deck by their alt text; Tayyab's generator and deck are unchanged. At Zaid's
+  request: text sizes raised for a projector (16 - 20 pt on presented slides; Forms 10 and 13, references and backup
+  tables unchanged), body text darker (`2B313B`, captions `454E5A`), slides 3 / 5 / 7 shortened with run IDs kept and
+  the removed detail in the speaker notes, Form 10 note box removed (into the notes), stat cards on slide 8, chart panel
+  on slide 9, centred headings on slide 11, footer logo aligned, round FAST emblem, plain navy icons and near-square
+  cards. NFR4 wording: "smaller than the trained .ply; file size only". Demo: slide 21 = recorded workflow (capture,
+  upload, processing of a real run) then finished scans tested in the viewer, nothing trained on stage, no presenter
+  names; slide 22 = one-scan backup (main room, R-136). 25 + 7 slides.
+- Checked: every page rendered through LibreOffice and looked at; no overflow. Not checked: in PowerPoint (not on this
+  PC; the PDF uses TeX Gyre Bonum in place of Bookman Old Style), on a projector; Umair and Tayyab have not read it.
+- Set-up on Zaid's PC: LibreOffice (winget) and the TeX Gyre Bonum font (user only) for the preview.
+- Runs: none. Decisions: none (deck look; which deck is presented and the 5 - 7 minute cut are for the team, STATUS §7).
+- Next: the team picks the deck and the slides for 5 - 7 minutes; record the demo video and the viewer fallback.
