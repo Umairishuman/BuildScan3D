@@ -255,6 +255,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
 | R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
+| R-203 | 2026-12-03 | Viewer measuring under `?lod=`: exact distances (pick from the full-detail splats), per-pair difference to LoD off | Zaid's PC (Intel iGPU, headless Chrome) | 16:52 → 19:11 | 12 of 12 pairs equal to LoD off (0.0 cm), 0 misses, 2 scans (before: 2 misses, up to 3.1 cm); cost +415 MB browser memory, +1.1 s load, idle 8 % fewer frames; drag frame time unchanged; no phone | Kept (`?lodPick=full` default, `drawn` = old; not merged) |
 
 ## Runs
 
@@ -538,10 +539,10 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   second room and a second phone. Not comparable with R-020 / R-023 (other room); the machine-agreement check on
   newRoomAttemptSadness stays open.
 - **Errors during the run:**
-  1. 17:53 check_capture — `FileNotFoundError: 'ffprobe'` when run with the env's python directly: ffmpeg is in the
+  1. check_capture — `FileNotFoundError: 'ffprobe'` when run with the env's python directly: ffmpeg is in the
      env but only on `PATH` when the env is activated → run through `micromamba run -n bs-system` (resolved: yes;
      `run_full.sh` always uses `micromamba run`).
-  2. 17:53 select — `FileNotFoundError: .../scan_056fe94d3399/imu.npz`: `select_sharp.py` loads the IMU cache but nothing
+  2. select — `FileNotFoundError: .../scan_056fe94d3399/imu.npz`: `select_sharp.py` loads the IMU cache but nothing
      in `run_v8.py` creates it (on Windows an earlier script had made it for every capture) → `select_sharp.py` now
      calls `imu.extract_imu()` when the cache is missing; restarted from `select` at 17:54 (resolved: yes, select wrote 207 frames).
 - **Start → end:** 17:54 → 18:00, **stopped by Umair** during the dense init (fast_mvs / PatchMatch): he wants to run
@@ -732,7 +733,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
   from the source and the levelled model (levelled cameras) and must give the same images.
 - **Start → end:** first attempt ended 18:24; second attempt ended before 18:26 (R-035 start); seconds per model
 - **Errors during the run:**
-  1. 18:24 colour check — first attempt rendered source vs levelled at only 35.9–44.6 dB → cause: the SH rotation
+  1. colour check — first attempt rendered source vs levelled at only 35.9–44.6 dB → cause: the SH rotation
      matrix was applied transposed (`c'_j = Σ M[k, j] c_k` instead of `Σ M[j, k] c_k`); found by rendering at SH
      degree 0 (geometry exact, 88–96 dB) vs degree 3 (35–40 dB) → fix in `level_model.py`; the faulty outputs were
      moved out of `dataset/` into the agent's scratchpad (not used) and the script re-run (resolved: yes).
@@ -1632,7 +1633,7 @@ renumbered on 2026-11-13 when `origin/master` (which already had R-029 – R-031
   `ba_num_iterations 1`: 14.2 min (no faster under CPU load), 51 cameras > 10 cm — rejected.
 - **Start → end:** 17:28 → 18:31 (total 61.6 min: select 1.77, SfM 17.58, export 0.01, prior 6.80, init 8.08, CPU wait 0.0, train 26.66, export 0.66)
 - **Errors during the run:**
-  1. 17:26 start — `run_v8.py: error: argument --init_args: expected one argument`: argparse takes a value that starts
+  1. start — `run_v8.py: error: argument --init_args: expected one argument`: argparse takes a value that starts
      with `--` and has no space for an option → `--init_args=--photometric`. Resolved (restarted 17:28).
 - **Result:** `work_v10fast_sfm/gs_v10fast/` (eval sheets in `eval/`). SfM registered 1157/1166 (9 frames dropped as
   jumps > 30 cm, R-020: 1); all 79 held-out frames present; ARCore alignment median 3.16 cm (R-020 3.11); Sim3 scale
@@ -1663,7 +1664,7 @@ renumbered on 2026-11-13 when `origin/master` (which already had R-029 – R-031
 - **Goal:** end-to-end time of the proposed recipe on a second room (expected ~67 min); a usable model of the new room.
 - **Start → end:** 18:47 failed at once; restarted 18:52 → 19:37 (total **48.8 min**: select 1.55, SfM 8.67, export 0.01, prior 4.73, init 4.65, CPU wait 0.33, train 28.27, export 0.59)
 - **Errors during the run:**
-  1. 18:47 select — `FileNotFoundError: ...scan_3028a4de8fa0\imu.npz` in `select_sharp.py:28`. Cause: `select_sharp.py`
+  1. select — `FileNotFoundError: ...scan_3028a4de8fa0\imu.npz` in `select_sharp.py:28`. Cause: `select_sharp.py`
      loaded the gyro cache `imu.npz` directly; it only existed for older datasets because `fallback.py` had made it. A
      fresh capture (and the raw-capture zip shared on 2026-11-12) has none. → `select_sharp.py` now calls
      `imu.extract_imu()` (reads the IMU tracks of `dataset.mp4`, caches `imu.npz`): 35,858 gyro samples over 178.2 s.
@@ -4560,7 +4561,7 @@ igs.txt`):
 - **Start → end:** 2026-11-23 16:56:15 → 18:06:15 = **70.0 min** (map stage wall 1:09:12, peak RSS 27.46 GB). Free RAM
   26 GB at start.
 - **Errors during the run:**
-  1. 17:44 (found while checking) map stage — `GLOG_v=2` had no effect: `global_mapper.log` has 39 lines (4 KB) and
+  1. (found while checking) map stage — `GLOG_v=2` had no effect: `global_mapper.log` has 39 lines (4 KB) and
      only Ceres's one-line summary (`Ceres Solver Report: Iterations: 48, ... Termination: CONVERGENCE`), no full
      report (linear solver, threads, time per part). → cause: COLMAP 4.2 / Ceres 2.3 log through absl
      (`All log messages before absl::InitializeLog() is called are written to STDERR` in R-109's log), which ignores
@@ -5133,7 +5134,7 @@ igs.txt`):
 - **Goal:** R-154 / R-157 found a worst-view p95 depth difference of 35 - 70 mm on scans 006 / 007 for every encoder (already for today's `.spz`) while the median is sub-millimetre; say what those pixels are (far surfaces, edges, thin or transparent splats, one bad view) before deciding whether it matters for measuring.
 - **Start → end:** 2026-12-01 about 17:10 → 17:14 (lab clock; probe 1 - 2 min per scan, cap runs about 15 s per row)
 - **Errors during the run:**
-  1. 17:12 cap runs — all twelve `evaluate.py` calls failed with `FileNotFoundError: .../scan_00x_.../frames.json` → cause: my loop looked for `frames.json` in the scan folder, it lives in `work_*_sfm/` → fix: path corrected, rerun (resolved: yes; nothing was measured by the failed calls)
+  1. cap runs — all twelve `evaluate.py` calls failed with `FileNotFoundError: .../scan_00x_.../frames.json` → cause: my loop looked for `frames.json` in the scan folder, it lives in `work_*_sfm/` → fix: path corrected, rerun (resolved: yes; nothing was measured by the failed calls)
 - **Result:** (20 held-out views per scan, 947 x 530 render; the original splat against its `.spz` (Spark encoder) and against its `.sog` SOG v2 palette error 3 (= preset A of D-115), both decoded with splat-transform; lab GPU; depth difference only where both renders are solid (alpha > 0.5))
 
   **(a) The error grows with distance.** p95 difference in mm by the ORIGINAL depth of the pixel (all 20 views together):
@@ -5222,7 +5223,7 @@ igs.txt`):
 - **Goal:** (1) the whole pipeline raw recording -> web bundle runs on this branch with the new last stage `webc`, which turns the `.spz` bundle into `.sog` in place; (2) the stage times and results against R-030 (same room and recipe on the earlier commit `718f884`: 50.2 min, run_v8 41.7 min, model 162 MB, 482 frames, layout height 1.50 m, 8 fixtures, bundle 20.4 MB); (3) the bundle opens in the real viewer.
 - **Start → end:** 2026-12-01 18:05:58 → 18:48:08 (**42.2 min**, lab clock). Stage times (min): select 0.22, SfM 5.57, export 0.01, prior 1.71, init 6.14, train 19.63, ply 0.30 (run_v8 total 33.6), layout 0.1, sem2d 7.7, sem3d 0.1, verify 0.2, sem3d2 0.1, mesh 0.1, meshlabels 0.0, web 0.1, plan 0.0, **webc 0.2 (14 s)**. COLMAP map phases (s): global positioning 54.1, bundle adjustment 91.8, retriangulation 84.0, total 232.1. GPU during training 94 - 100 %, 2.0 - 3.7 GB of 20.5 GB, 72 - 75 °C.
 - **Errors during the run:**
-  1. 18:04 set-up (my copy, not the pipeline) — `bash -n scripts/run_full.sh` failed on the lab PC with `syntax error near unexpected token else` at line 65 although the file passes on Zaid's PC and the committed blob has no carriage returns → cause: `git archive` on Windows (`core.autocrlf=true`) wrote the files with CRLF into the tar → fix: carriage returns removed with sed over `src scripts server envs` on the lab PC before starting (resolved: yes; a note for anyone who ships the repo to Linux this way)
+  1. set-up (my copy, not the pipeline) — `bash -n scripts/run_full.sh` failed on the lab PC with `syntax error near unexpected token else` at line 65 although the file passes on Zaid's PC and the committed blob has no carriage returns → cause: `git archive` on Windows (`core.autocrlf=true`) wrote the files with CRLF into the tar → fix: carriage returns removed with sed over `src scripts server envs` on the lab PC before starting (resolved: yes; a note for anyone who ships the repo to Linux this way)
   2. the run itself (all 17 stages) and the three restarts below: no error, no warning of ours; the log has only the usual library warnings (a search for traceback / error: / failed finds 0 lines)
 - **Result:** `~/zaid_compress/full/dataset/scan_002_646070948603/work_webc1_sfm/gs_webc1/` (model, layout, semantics, mesh, `webc_report.json`, `web_spz/`) and the bundle `~/zaid_compress/full/prototype/web-ui/public/scans/scan_002_646070948603_webc1/`; logs `~/zaid_compress/logs/r165_*.log`; 2.6 GB on the lab PC (kept for now). No human check of fixtures, layout or model quality (no held-out split, no tape): the numbers below are what the pipeline reports.
 
@@ -5896,3 +5897,46 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 
   **Picture** (six same-camera screenshots, `?lod=auto`, against the `.sog` bundle with LoD off, mean PSNR / SSIM): `.sog` with browser tree 43.20 dB / 0.9946; `.rad` quick 42.91 / 0.9942; `.rad` clustered 40.52 / 0.9921 (worst pose 39.68 dB). **Drag** (normal window, 2 runs, quick bundle only): median 16.7 ms like the browser-tree bundle; 293 - 299 frames against 312 - 320 and 8 - 9 frames over 50 ms against 5 - 6 (noise level). Not measured: drag and measuring on the clustered bundle, measuring accuracy under a `.rad`, a second scan, `paged: true` streaming and `--rad-chunked` (first picture before the last byte), a GPU build with `--cluster-sh`, a phone, the pipeline.
 - **Verdict:** inconclusive as a default, useful as an option. A pre-built `.rad` removes the browser's tree build completely (after-last-byte 7.8 s → 0.4 s; locally the clustered bundle loads as fast as no LoD at all, 2.73 against 2.87 s), but it is 2.2 - 4.0 times the bytes of the `.sog` bundle, so it only wins on a fast link: clustered, 50 Mbit/s is 2.4 s better than the browser tree, 10 Mbit/s is 21 s worse; quick (the size that builds in seconds) loses at 50 Mbit/s already (22.9 against 16.1 s). Clustering costs 2.4 dB against the quick file (2.7 dB against the browser tree). So: not for the online site (R2 + Vercel, unknown links), possible for the local / LAN viewer; no pipeline stage was added. The viewer change is kept (it only acts on `.rad` urls); no decision was made.
+
+### R-203 · 2026-12-03 · Viewer: the measuring tool under level of detail (`?lod=`) made exact
+- **Who / machine:** Zaid (agent) · Zaid's PC (Windows, no discrete GPU: headless Chrome on the Intel integrated GPU, ANGLE D3D11, as R-166)
+- **Branch / commit:** `feature/lod-measure` (worktree `D:/FYP/FYP-lodmeasure`, from `origin/master` c725b81); baseline = c725b81 unchanged, then the change (commits named in the result)
+- **Dataset:** the R-166 bundles copied into the worktree's `prototype/web-ui/public/scans/` (gitignored): `b008_v2_sog_f00` (2,505,576 splats), `b007_v2_sog_f00` (1,832,293, the second scan), `b003_v2_sog_f00` (549,433)
+- **Command(s):** `next build` then `next start -p 4173`; `node scripts/viewer_lod_measure.mjs "off=lod=off" "off2=lod=off" "auto=lod=auto"` (BUNDLE env for the scan); `scripts/viewer_perf.mjs` for the frame time
+- **Goal:** R-166 (g): under LoD, 10 of 12 test pairs were within 0 - 9 cm of LoD off (worst 1.82 m against 1.91 m = 5 %) and 2 of 12 hit nothing. Target: the same distance as LoD off (0 - 1 cm, 0 misses on the 12 pairs; otherwise report what is reachable) with `?lod=auto`, `on` and `quality`, without losing the frame-time gain while not measuring
+- **Start → end:** 2026-12-03 16:52 → 19:11 (139 min, with the code, the tests and the waiting for the headless-Chrome runs)
+- **Errors during the run** (in the order they happened; the times were not written down):
+  1. baseline, c725b81 unchanged, b008: LoD off twice identical; `auto` 2 of 12 pairs hit nothing, one pair 3 cm off (differs from R-166's 0 - 9 cm: other run, same behaviour) (not an error, the starting numbers)
+  2. probe: set `context.enableLod = false` for the click only (R-166's idea 5, "no pair registered") -> every pair missed, `mesh.packedSplats.getNumSplats()` was 0 under LoD -> cause: Spark drops the full-detail splats once the LoD tree is built (R-166's guess was right) -> fix: mesh option `nonLod: true` keeps them (Spark's loader: `if (nonLod) result = to_packedsplats()`); with it the six b008 meshes held 2,505,576 splats together (resolved: yes)
+  3. `taskkill` of a stale server PID while rebuilding: the old `next start` kept running on the rebuilt `.next` and the probe script hung (300 s tool timeout) -> cause: I killed the PID of an earlier server, not the one listening -> fix: check `netstat -ano` for the PID that listens on the port before each kill, kill that one only; my own probe Chrome processes were checked by command line (none left) (resolved: yes)
+  4. `viewer_lod_measure.mjs` read the distance from the 0.01 m text, and the record's `distanceMeters` is itself rounded to 1 cm (`MeasurementTool.ts`), so "0.0 cm" would have hidden up to 0.5 cm -> fix: `window.__bsDistances()` returns the unrounded start-to-end distance (commit 6bb28f6) (resolved: yes)
+  5. script edit: a backslash-n in a generated string literal lost its backslash, `node --check` failed (known issue, memory note) -> fix: no newline inside the literal, `node --check` before running (resolved: yes)
+  6. newroom run: "did not load" in all settings (300 s each) -> cause: the bundle is opened by a hand-written card, `/viewer/newroom-scan`, not `/viewer/run-newroom` (404); my script built the second one -> fix: `VIEWER_ID` env in `viewer_lod_measure.mjs` (commit d036ff5) (resolved: yes)
+- **Result:** logs (outside the repo): `D:/FYP/compression_experiments/v3/lod_measure_r203/` (`base_b008.log` = baseline, `after2_b008.log`, `b007.log`, `move150_b008.log`, `move30_b008.log`, `memload_b008.log`, `perf_b007.log`, `perf_b008.log`; `probe_b008.log` and `after_b008.log` are earlier runs of the same checks with distances read from the 1 cm text). Approach chosen by Zaid on 2026-12-03 (he decides, nothing written to DECISIONS.md): **pick from kept full-detail splats** (my fourth option next to the three in the brief; recommended and chosen). Code on `feature/lod-measure`: `fullDetailPick.ts` (new), `lodConfig.ts` (`meshLodOptions`, `?lodPick=full|drawn`), `SplatCanvas.tsx` (a measuring click picks with `withFullDetail`; hover still picks from the drawn splats); `tests/fullDetailPick.test.mjs` (6) with `adaptiveBudget.test.mjs` 19 pass; `tsc` silent; `eslint src --max-warnings=0` only the known ExportModal.tsx:29 warning; `next build` ok. **Mechanism:** Spark 2.3.1 throws the full-detail splats away once the LoD tree is built; the mesh option `nonLod: true` keeps them in `mesh.packedSplats` beside `lodSplats`; `SplatMesh.raycast` reads them whenever the mesh's render context says LoD off (`context.enableLod`, `context.numSplats`, both typed and public). `withFullDetail` sets that for one synchronous raycast and restores it, so nothing is redrawn and there is no flicker. Spark cannot draw full detail on demand without that option either, so approaches 1 and 2 needed it too. Intel Iris Xe, headless Chrome, 1600 x 900, 12 fixed screen-point pairs (6 at the default pose, 6 turned 180 degrees), the viewer's unrounded distance; "off" run twice in every matrix: identical (0.0 cm).
+
+  | Scan, setting | pairs equal to LoD off | max difference | pairs that hit nothing | click raycast ms (median / max over 24 clicks) |
+  |---|---|---|---|---|
+  | b008 baseline today (c725b81, text distances) `auto` | 9 of 12 (one 3 cm) | 3.0 cm | 2 | not measured then |
+  | b008 `auto`, `?lodPick=drawn` (= the old behaviour) | 9 of 12 within 0.1 cm | 3.0 cm | 2 | 236 / 364 |
+  | b008 `auto` (new default) | **12 of 12, 0.0 cm** | **0.0 cm** | **0** | 365 / 510 |
+  | b008 `on` | 12 of 12 | 0.0 cm | 0 | 384 / 522 |
+  | b008 `quality` | 12 of 12 | 0.0 cm | 0 | 326 / 412 |
+  | b008 LoD off (reference) | | | | 340 / 420, 367 / 456 |
+  | b007 (1.83 M splats, second scan) `auto`, `lodPick=drawn` | 9 of 12 within 0.5 cm (others 1.8, 2.5, 3.1 cm; 1.078 m against 1.109 m = 2.9 %) | 3.1 cm | 0 | 167 / 251 |
+  | b007 `auto` | **12 of 12, 0.0 cm** | 0.0 cm | 0 | 223 / 319 |
+  | b007 `on` | 12 of 12 | 0.0 cm | 0 | 241 / 384 |
+  | b007 LoD off | | | | 263 / 318, 254 / 429 |
+  | b003 (0.55 M, second format run: `.sog`) `lod=on`, `lodPick=drawn` | 8 of 12 within 0.6 cm (others 2.8, 5.5, 25.3 cm; 3.153 m against 3.406 m = 8 %) | 25.3 cm | 0 | 53 / 60 |
+  | b003 `lod=on` / `lod=auto` (auto leaves LoD off under 1 M splats) | 12 of 12 | 0.0 cm | 0 | 52 / 70, 74 / 110 |
+  | newroom (0.61 M, `.spz` files, opened as `/viewer/newroom-scan`) `lod=on`, `lodPick=drawn` | 10 of 11 within 0.4 cm (one 5.5 cm) | 5.5 cm | 0 | 202 / 275 |
+  | newroom `lod=on` | 11 of 11, 0.0 cm | 0.0 cm | 0 | 203 / 263 |
+  | newroom LoD off (reference) | pair 8 hits nothing under every setting incl. off (not counted) | | | 108 / 149 |
+
+  Added after Zaid asked whether it holds on any scan (logs `more_b003_v2_sog_f00.log`, `more_newroom.log`): two more scans, one of them a different file format (`.spz`), `lod=on` because both are under the 1 M splats `auto` needs. The old picks were worse than on the big scans (25.3 cm = 8 % on b003); the new ones equal LoD off on 23 of 23 comparable pairs (b003 12, newroom 11; newroom pair 8 misses in every setting, LoD off too). With b008 and b007 that is four scans, three of them under `on` / `auto`, 0.0 cm everywhere. No scan name is in the code (searched). Still not tried: a scan from the online bucket, a scan above 2.5 M splats, a phone.
+
+  **Picking right after a camera move** (`AFTER_MOVE_MS`: before every pair the camera jumps away, waits, jumps back, waits, clicks), b008: after 150 ms, `auto` new 12 of 12 at 0.0 cm, 0 misses; `drawn` 2 misses and one pair 3.0 cm, the same as at rest; after 30 ms the same. So the LoD tree had caught up even at 30 ms (about two frames) and the drawn pick shows no extra error from a stale tree; the full pick does not depend on the tree at all. **Not measured:** a click while the camera is still moving (the ray starts from where the camera is at that frame, so there is no static reference to compare with), a phone, tape.
+
+  **Costs of keeping the full splats** (b008, `auto`, `lodPick=drawn` against `full`, interleaved): Chrome's process tree private memory (Intel iGPU, so the shared graphics memory is in it) 2577 / 2567 MB against 2976 / 2996 MB: **about +415 MB (+16 %)**, much more than the 40 MB of splat arrays alone (the six `packedArray`s hold 10.04 M uint32 = 40.2 MB, seen in the probe), so the rest is decoding / upload copies that were not looked into. Load (`viewer_perf.mjs`, pill gone): 10.0 / 9.3 / 10.0 s against 10.8 / 11.0 / 10.9 s (about +1.1 s); `memload` script (includes Chrome start): 10.6 / 10.0 against 11.1 / 11.3 s. Frame time while not measuring (`viewer_perf.mjs`, `?lod=auto&stats=1`, 3 interleaved pairs on b008, 2 on b007, drawn = old, full = new): drag median 16.7 ms in all 10 runs; drag p95 b008 33.3 / 49.8 / 33.1 (old) against 33.6 / 33.3 / 49.5 (new), frames over 50 ms 3 / 14 / 2 against 4 / 3 / 10 (noise, the PC is busy); b007 p95 33.3 / 33.5 against 33.5 / 49.9. **Idle: about 8 % fewer frames in 4 s with the full splats kept** (b008 222 / 217 / 216 against 235 / 240 / 240; b007 191 / 196 against 212 / 207) and idle p95 33.3 ms against 17 ms on b008 in 3 of 3 pairs: a real but small cost, cause not looked into. Splats drawn: unchanged (1,279,446 of 2,505,576 at rest).
+  The click itself takes a median of 223 - 384 ms (largest 522 ms) on the main thread in the new mode, the same as LoD off (medians 245 - 367 ms on this PC today; the comment in `SplatCanvas.tsx` says 150 - 290 ms, measured on another day) and 167 - 262 ms from the drawn splats; fine for a click, too slow for hover, so hover and the live ring stay on the drawn splats and can differ from the clicked point by a few mm (not measured).
+  **Not covered:** a phone (the extra memory may matter most there), a scan over 2.5 M splats, a prebuilt `.rad` (paged, cannot keep full splats: picks stay from the drawn splats, as before), tape (NFR6) with the real room, the hover ring against the click, a headed browser.
+- **Verdict:** kept on `feature/lod-measure` (not pushed, not merged). Goal reached on this PC: with `?lod=auto|on|quality` the measuring click equals LoD off to 0.0 cm on 12 of 12 pairs of two scans, 0 misses (before: 2 misses, up to 3.1 cm = 2.9 %); LoD stays opt-in (D-129 not touched) and the drag frame time while not measuring is unchanged. Price: about +415 MB browser memory, about +1.1 s load and about 8 % fewer idle frames on a 2.5 M scan; `?lodPick=drawn` gives the old behaviour. Open for Zaid: whether phones should default to `drawn` or load the full splats only when measuring starts (not built).
