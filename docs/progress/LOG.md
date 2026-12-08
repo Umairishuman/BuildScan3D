@@ -1731,3 +1731,12 @@ plan updated (detect path holes; hole-aware loop checks).
 - Runs: none. Decisions: none (the theme is the deck's design, not a project decision).
 - Next: Umair and Zaid read the deck and confirm presenters and times (STATUS §7 item of 2026-12-08); rehearse with
   `DEMO_SCRIPT.md`.
+- Later the same day (Tayyab: "this has no showcase of featureless progress"): two slides and a backup table on the
+  featureless walls (scan_009) added to the designed deck, now 24 + 7 slides. Slide 12: the problem (frames of the plain
+  stretch with 0 keypoints, 87 of 5,629 frames placed by normal SfM, 39 vs 797 SIFT features, 64 % without ARCore
+  tracking) and a dated timeline of the camera chain (R-071 → R-200). Slide 13: top views and room-centre views of R-145
+  against R-222b (rendered with `offpath_views.py` from the existing models, pictures only, no new run), and held-out PSNR
+  with fixed test cameras on the same 56 frames: 20.77 / 21.02 / 22.91 / 23.39 dB (R-128 / R-145 / R-199 / R-222b). The
+  R-222b value on those 56 frames was computed from its per-frame file and written into the R-222 entry of TRAINING.md;
+  the files reproduce every recorded mean. Limits on the slide: one recording, `--weak_sift` and `--vi_path` off by
+  default, scale about 5 % uncertain. Known limits and conclusion slides reworded to match; times in STATUS §7.

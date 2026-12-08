@@ -3,7 +3,8 @@
 // pptxgenjs cannot write theme colours, so they are written into ppt/theme/theme1.xml after the file is saved: by the given
 // apply_theme.js (pptx skill, which also rejects scheme colours in hex-only options) or, without it, by writeThemeColors() below.
 // Content: the text-only draft docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D.pptx (2026-12-02), updated to
-// the final report of 2026-12-06. Every number is from the report; run IDs are given on the slides or in the notes.
+// the final report of 2026-12-06. Every number is from the report or the run log (branch runs marked); run IDs are given on the
+// slides or in the notes. Slides 12, 13 and the last backup slide: the featureless walls (scan_009), added 2026-12-08.
 const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
@@ -419,6 +420,78 @@ async function main() {
     0.6, 2.15 + 2 * mh + 0.2 + 0.14, 12.13, 0.5);
   s.addNotes("0:20 · Tayyab. The mesh stage turns the splat model into a mesh (TSDF fusion of rendered depth). Left: the splat render; middle: the coloured mesh; right: the plain geometry. Bricks, planks and the window opening come through. Black areas are holes, e.g. the sky through the window. We have not measured the mesh against a reference.");
 
+  // ================= 12. Featureless walls: the problem and the camera chain =================
+  s = add("Results");
+  head(s, "Results · featureless walls", "Featureless walls: the images give nothing to match");
+  text(s, "SCAN_009: A 188-SECOND WALK PAST PLAIN WALLS", { x: 0.6, y: 1.72, w: 5.92, h: 0.28, fontSize: 11, bold: true, color: C.accent1, charSpacing: 1 });
+  const fw = 1.91, fh = fw * 9 / 16;
+  [["fl_frame1.jpg", "51.8 s"], ["fl_frame2.jpg", "55.2 s"], ["fl_frame3.jpg", "58.2 s"]].forEach(([f, t], i) => {
+    const x = 0.6 + i * (fw + 0.095);
+    pic(s, f, x, 2.08, fw, fh, "Video frame of a plain wall in scan_009 at " + t);
+    text(s, t + "  ·  0 keypoints", { shape: SH.ROUNDED_RECTANGLE, rectRadius: 0.12, x: x + 0.09, y: 2.08 + fh - 0.37, w: 1.42, h: 0.28, fontSize: 10.5, color: C.text1,
+      align: "center", valign: "middle", fill: { color: C.background1, transparency: 8 }, line: { type: "none" }, objectName: "frame chip " + (i + 1) });
+  });
+  caption(s, "Frames of the plain stretch: no keypoints, and ARCore has lost tracking.", 0.6, 2.08 + fh + 0.08, 5.92);
+  [["87 of 5,629", "frames placed by normal SfM: no usable model (R-045)"],
+    ["39 vs 797", "SIFT features per keyframe (median) where ARCore was lost, against the main room"],
+    ["64 %", "of the walk without ARCore tracking: the phone's own tracking fails too (R-222b)"],
+  ].forEach(([n, l], i) => {
+    const y = 3.78 + i * 0.98;
+    text(s, n, { x: 0.6, y, w: 2.45, h: 0.66, fontSize: 28, bold: true, color: C.accent1, valign: "middle" });
+    text(s, l, { x: 3.15, y, w: 3.37, h: 0.66, fontSize: 13, valign: "middle" });
+  });
+  text(s, "WHAT WE BUILT: CAMERAS FROM THE PHONE'S SENSORS", { x: 6.83, y: 1.72, w: 5.9, h: 0.28, fontSize: 11, bold: true, color: C.accent1, charSpacing: 1 });
+  const chain = [
+    ["19 Nov", "Rotations from the gyroscope", "its bias found from far-apart frame pairs; first closed loop (R-071)"],
+    ["20 Nov", "Sensor priors and video tracks", "gyroscope and accelerometer in the bundle adjustment; points tracked through the full video (R-078, R-080)"],
+    ["22 Nov", "Loops closed with long-range pairs", "+0.96 dB on the same 63 held-out frames (R-096)"],
+    ["28 Nov", "Route chosen by the pipeline", "the analyzer labels every 5 s window and picks this route (R-135); ALIKED features (R-145)"],
+    ["2–3 Dec", "Visual-inertial bundle adjustment", "gyroscope, accelerometer and rolling shutter in one solve; first by hand (R-193), then a pipeline stage (R-200)"],
+  ];
+  const cy0 = 2.17, cstep = 0.9;
+  s.addShape(SH.LINE, { x: 7.0, y: cy0 + 0.15, w: 0, h: cstep * (chain.length - 1), line: { color: C.accent6, width: 2 }, objectName: "chain line" });
+  chain.forEach(([d, h, t], i) => {
+    const y = cy0 + i * cstep, last = i === chain.length - 1;
+    s.addShape(SH.OVAL, { x: 6.85, y, w: 0.3, h: 0.3, fill: { color: last ? C.accent1 : C.accent2 }, line: { type: "none" }, objectName: "chain node " + (i + 1) });
+    text(s, d, { x: 7.32, y: y - 0.02, w: 0.95, h: 0.34, fontSize: 12.5, bold: true, color: C.accent1, valign: "middle" });
+    text(s, [{ text: h, options: { bold: true, color: C.text1, breakLine: true } }, { text: t, options: { fontSize: 12, color: C.text2 } }],
+      { x: 8.3, y: y - 0.02, w: 4.43, h: 0.86, fontSize: 14 });
+  });
+  s.addNotes("0:45 · Tayyab. Our research problem. scan_009 is a 188-second walk past long plain walls. Normal SfM placed 87 of 5,629 frames (R-045): no model. On the keyframes where ARCore was lost, SIFT finds a median of 39 features, against 797 in the main room (texture probe of 18 November, FEATURELESS_TRACKING_PLAN section 1.1); the three frames shown have none at all (frame check in the run log, R-121 correction). ARCore lost tracking for 64 % of the recording (R-222b), so the phone's own tracking does not help either. Over two weeks we built a camera chain that uses the gyroscope and the accelerometer where the images fail; every step was kept only if it raised the score on held-out frames. The dates are when each step first worked.");
+
+  // ================= 13. Featureless walls: the result =================
+  s = add("Results");
+  head(s, "Results · featureless walls", "Featureless walls: one room instead of overlapping copies");
+  const tl = 2.3, gx = [0.6, 0.6 + tl + 0.1], gy = [2.06, 2.06 + tl + 0.1];
+  text(s, "FROM ABOVE, WALLS ONLY", { x: gx[0], y: 1.72, w: tl, h: 0.28, fontSize: 10.5, bold: true, color: C.accent1, charSpacing: 1 });
+  text(s, "FROM THE ROOM CENTRE", { x: gx[1], y: 1.72, w: tl, h: 0.28, fontSize: 10.5, bold: true, color: C.accent1, charSpacing: 1 });
+  [["before", "Before · 28 Nov · R-145", "na", "SfM cameras"], ["after", "After · 3 Dec · R-222b", "done", "visual-inertial cameras"]].forEach(([k, lab, kind, cam], r) => {
+    pic(s, `fl_plan_${k}.jpg`, gx[0], gy[r], tl, tl, `scan_009 from above, walls only, camera path in blue: ${cam} (${lab})`);
+    pic(s, `fl_view_${k}.jpg`, gx[1], gy[r], tl, tl, `scan_009 seen from the room centre: ${cam} (${lab})`);
+    chip(s, gx[0] + 0.1, gy[r] + 0.1, 2.1, lab, kind, 0.3);
+  });
+  s.addChart(pres.charts.LINE, [{ name: "Held-out PSNR, test cameras fixed", labels: ["Hand-built chain\n25 Nov · R-128", "Automatic, ALIKED\n28 Nov · R-145", "Visual-inertial, by hand\n2 Dec · R-199", "Pipeline alone\n3 Dec · R-222b"],
+    values: [20.77, 21.02, 22.91, 23.39] }], {
+    x: 5.65, y: 1.72, w: 7.08, h: 3.05, chartColors: [X.accent1], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 10, lineDataSymbolLineColor: X.accent1,
+    showValue: true, dataLabelPosition: "t", dataLabelFormatCode: "0.00", dataLabelColor: X.dk1, dataLabelFontSize: 13, dataLabelFontFace: "+mn-lt", dataLabelFontBold: true,
+    catAxisLabelColor: X.dk2, catAxisLabelFontSize: 11.5, catAxisLabelFontFace: "+mn-lt", catAxisLineShow: false,
+    valAxisMinVal: 20, valAxisMaxVal: 24, valAxisMajorUnit: 1, valAxisLabelFormatCode: "0", valAxisLabelColor: X.accent5, valAxisLabelFontSize: 11, valAxisLabelFontFace: "+mn-lt", valAxisLineShow: false,
+    valGridLine: { color: X.accent6, size: 0.75 }, catGridLine: { style: "none" },
+    showLegend: false, showTitle: true, title: "Held-out PSNR (dB), test cameras fixed: the same 56 frames", titleFontSize: 14, titleColor: X.dk1, titleFontFace: "+mn-lt",
+    objectName: "featureless progress chart", altText: "Line chart: held-out PSNR with the test cameras fixed rises from 20.77 dB (R-128) to 21.02, 22.91 and 23.39 dB (R-222b) on the same 56 frames",
+  });
+  [["6.6 → 1.6 px", "match error where the walk sees a place again after 15 s or more (median of 1034 pairs, R-193)", C.accent1],
+    ["1000 of 1004", "frames confirmed by the camera check, from the raw video by the pipeline alone (R-222b)", C.accent1],
+    ["≈ 5 %", "scale still uncertain: room height 2.88 m against 2.73 m (R-199); no tape in this room", C.accent4],
+  ].forEach(([n, l, col], i) => {
+    const x = 5.65 + i * 2.42;
+    text(s, n, { x, y: 4.92, w: 2.3, h: 0.48, fontSize: 24, bold: true, color: col, valign: "bottom" });
+    text(s, l, { x, y: 5.44, w: 2.3, h: 0.8, fontSize: 12 });
+  });
+  caption(s, "Room-centre views lie off the recorded path. R-222b needs --weak_sift and --vi_path, both still off by default, and scan_009 is our only featureless recording.",
+    5.65, 6.32, 7.08, 0.45);
+  s.addNotes("0:45 · Tayyab. Left: the same room from two automatic runs. On 28 November (R-145) the SfM cameras with ALIKED features put the walls down several times (top view) and the view from the room centre is ghosted. On 3 December (R-222b) the visual-inertial stage made the cameras agree: one room, a sharp view. Right: held-out PSNR with the test cameras fixed, on the same 56 frames for all four runs: 20.77, 21.02, 22.91 and 23.39 dB. R-222b's value on these 56 frames was computed on 8 December from its per-frame results (run log); on its own 63 frames it scores 23.76 dB, 25.76 with alignment. With alignment the four runs score 23.98 to 25.68 dB: alignment hides misplaced cameras, so we show the fixed-camera score. Limits, say them: one featureless recording; R-222b used two options that are off by default; its scale is about 5 % uncertain (no tape in that room) and its layout did not close (9 walls). R-222b is in the branch run log of feature/robust-capture, after the report's run catalogue was frozen.");
+
   // ================= 12. More rooms =================
   s = add("Results");
   head(s, "Results · more rooms", "13 recordings, about 190 runs");
@@ -447,7 +520,7 @@ async function main() {
       fill: { color: C.background2 }, line: { type: "none" }, objectName: "tag " + t });
     tx += w + 0.15;
   });
-  s.addNotes("0:30 · Umair. The pipeline ran on 13 recordings (report table of recordings), in about 190 runs of the run log. Metric checks exist for two of them (tape, drawing) plus the site contact's verbal check; labels were scored on one room. Say that the lecture hall layout did not close and that the featureless room is not solved.");
+  s.addNotes("0:30 · Umair. The pipeline ran on 13 recordings (report table of recordings), in about 190 runs of the run log. Metric checks exist for two of them (tape, drawing) plus the site contact's verbal check; labels were scored on one room. Say that the lecture hall layout did not close; the featureless room was on the two slides before.");
 
   // ================= 13. Processing time =================
   s = add("Results");
@@ -504,7 +577,7 @@ async function main() {
   const tcol = [
     [ic.vial, "Tested", ["CI: 621 passed, 1 skipped on Python 3.10, 3.11 and 3.12 (2 Dec 2026)", "38 test cases: 6 not executed, 2 incomplete, 4 partial",
       "Scale: tape (one room), drawing (one room), site contact (verbal)", "Labels scored on the main room only"]],
-    [ic.info, "Known limits", ["Featureless walls (scan_009) not solved: 22.91 dB raw, 25.68 dB aligned (R-199)", "Scale moved 12 % between two runs of scan #2; cause not found",
+    [ic.info, "Known limits", ["Featureless walls: one recording, two options still off by default, scale ≈ 5 % uncertain", "Scale moved 12 % between two runs of scan #2; cause not found",
       "Above about 2 million Gaussians training no longer fits 8 GB: steps 0.14 s → 2–3.7 s", "L-shaped room: R-184 layout fix not yet re-run there"]],
     [ic.hourglass, "Not executed yet", ["Phone → server → viewer as one recorded run (TC-31)", "Processing time on an RTX 4090",
       "Viewer frame rate and quality-check time on a phone", "User acceptance test with the construction stakeholder"]],
@@ -603,10 +676,11 @@ async function main() {
   head(s, "Conclusion", "Where we stand, and the FYP-2 gates");
   text(s, "What works", { x: 0.6, y: 1.72, w: 5.9, h: 0.4, fontSize: 18, bold: true, color: C.text1 });
   bullets(s, ["One command turns a phone video into a measurable, labelled 3D model (106.1 min, main room)", "Within 5 % where checked: tape 0.19–1.86 %, drawing 2.2–3.3 %, site contact (verbal)",
-    "13 recordings processed, including a building under construction (1022 of 1023 frames placed)"], { x: 0.6, y: 2.18, w: 5.9, h: 2.0, fontSize: 14, paraSpaceAfter: 8 });
-  text(s, "What is open", { x: 0.6, y: 4.3, w: 5.9, h: 0.4, fontSize: 18, bold: true, color: C.accent4 });
-  bullets(s, ["Phone-to-cloud run, RTX 4090 time and a user test", "Featureless walls; scale repeatability (12 % on one recording)", "Labels scored on one room only"],
-    { x: 0.6, y: 4.76, w: 5.9, h: 1.9, fontSize: 14, paraSpaceAfter: 8 });
+    "13 recordings processed, including a building under construction (1022 of 1023 frames placed)",
+    "Featureless walls: the pipeline alone now builds the plain-walled room (one recording, R-222b)"], { x: 0.6, y: 2.18, w: 5.9, h: 2.3, fontSize: 14, paraSpaceAfter: 8 });
+  text(s, "What is open", { x: 0.6, y: 4.58, w: 5.9, h: 0.4, fontSize: 18, bold: true, color: C.accent4 });
+  bullets(s, ["Phone-to-cloud run, RTX 4090 time and a user test", "Featureless walls beyond one recording; scale repeatability (12 % on one recording)", "Labels scored on one room only"],
+    { x: 0.6, y: 5.04, w: 5.9, h: 1.7, fontSize: 14, paraSpaceAfter: 8 });
   text(s, "FYP-2 VALIDATION GATES", { x: 6.83, y: 1.78, w: 5.9, h: 0.3, fontSize: 11, bold: true, color: C.accent1, charSpacing: 1 });
   const gates = [["W3", "A · Integration · Umair", "One recorded run from a real phone recording to the viewer, with no manual step (TC-31)."],
     ["W7", "B · Room tests · Tayyab", "At least 5 new rooms with tape sheets: median error within 5 %, no room above 10 %."],
@@ -655,7 +729,7 @@ async function main() {
   text(s, "Muhammad Tayyab  ·  Muhammad Umair  ·  Zaid Fareed\nSupervisor: Mr. Furqan Nasir", { x: 0.7, y: 4.95, w: 6.2, h: 0.75, fontSize: 14, color: C.text2 });
   s.addImage({ path: im("fast.jpg"), x: 0.7, y: 6.32, w: 0.62 * fastA, h: 0.62, altText: "FAST logo", objectName: "FAST logo" });
   text(s, "FAST School of Computing\nNational University of Computer and Emerging Sciences, Islamabad", { x: 0.85 + 0.62 * fastA, y: 6.34, w: 5.6, h: 0.6, fontSize: 11.5, color: C.accent5, valign: "middle" });
-  s.addNotes("Questions. Backup slides follow: exit gate, scope changes, team contributions, recordings, the December runs.");
+  s.addNotes("Questions. Backup slides follow: exit gate, scope changes, team contributions, recordings, the December runs, every featureless-wall step with its score.");
 
   // ================= Backup =================
   pres.addSection({ title: "Backup" });
@@ -720,7 +794,7 @@ async function main() {
     ["scan #6", "Infinix X6833B", "259.8", "L-shaped room", "R-058, R-059, R-158"],
     ["scan #7", "Infinix X6833B", "269.2", "Building under construction", "R-040, R-057, R-226b (branch)"],
     ["scan #8", "Infinix X6833B", "366.5", "Bedroom under construction (drawing)", "R-038, R-039, R-057"],
-    ["scan_009", "not recorded", "188", "Featureless walls", "R-145, R-193, R-199"],
+    ["scan_009", "not recorded", "188", "Featureless walls", "R-145, R-199, R-222b (branch)"],
     ["scan_3028a4de8fa0", "not recorded", "–", "Tiered lecture hall", "R-066, R-067, R-230 (branch)"],
     ["scan #14", "realme RMX5111", "367", "Hall with rows of seats", "R-236 to R-238 (branch)"],
   ], { x: 0.6, y: 1.72, w: 12.13, colW: [2.6, 1.9, 1.2, 3.6, 2.83], fontSize: 12, name: "recordings" });
@@ -738,6 +812,23 @@ async function main() {
   ], { x: 0.6, y: 1.72, w: 12.13, colW: [2.15, 1.75, 1.95, 2.1, 1.65, 1.35, 1.18], fontSize: 12, name: "december runs" });
   caption(s, "No held-out split in these runs, so no PSNR. Branch run log of feature/robust-capture.", 0.6, 6.4, 12.13);
   s.addNotes("Backup. As the report's table of later runs, failures included. The full-feature comparison run on scan #5 (R-240, 7 December) was stopped in the SfM mapper and gave no model.");
+
+  s = add("Backup");
+  head(s, "Backup", "Featureless walls (scan_009): every step, measured");
+  table(s, ["Cameras and training", "Held-out PSNR (dB)", "Frames", "Run"], [
+    ["Normal SfM", "87 of 5,629 frames placed: no usable model", "–", "R-045"],
+    ["Sensor chain with scale-drift correction", "22.67 aligned", "63", "R-094 / R-096"],
+    ["+ loop closure with long-range pairs", "23.63 aligned", "63", "R-096"],
+    ["+ camera refinement in training", "23.96 aligned", "63", "R-120"],
+    ["+ extra video frames in weak stretches", "24.25 aligned, 21.33 fixed cameras", "63", "R-128"],
+    ["Automatic pipeline, sensor route chosen by itself", "23.07 aligned (R-128: 24.46)", "61", "R-135"],
+    ["Automatic pipeline with ALIKED features", "25.68 aligned (R-128: 24.46); 21.27 fixed (R-128: 21.33)", "61 / 63", "R-145"],
+    ["Visual-inertial cameras, made by hand", "22.91 fixed, 25.68 aligned (R-145: 21.02 / 25.44)", "56", "R-193, R-199"],
+    ["Visual-inertial stage, pipeline alone", "23.39 fixed, 25.43 aligned; on its own 63: 23.76 / 25.76", "56 / 63", "R-222b (branch)"],
+  ], { x: 0.6, y: 1.72, w: 12.13, colW: [4.0, 5.6, 0.85, 1.68], fontSize: 13, pad: 0.07, name: "featureless steps" });
+  caption(s, "\"Fixed\": test cameras as solved; \"aligned\": each test camera moved to its best fit first, which hides misplaced cameras. Rows with different frame sets are not a paired comparison.",
+    0.6, 6.25, 12.13, 0.5);
+  s.addNotes("Backup. The report's table of the featureless walls, plus R-222b from the branch run log (its 56-frame values computed on 8 December from its per-frame results). Compare only rows with the same frame count, or the values given in brackets, which are on the same frames.");
 
   await pres.writeFile({ fileName: OUT });
   if (APPLY) await require(APPLY).applyTheme(OUT, THEME);

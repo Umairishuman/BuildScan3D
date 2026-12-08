@@ -136,3 +136,22 @@ save(rounded(im, 2.2, 2.2 * im.size[1] / im.size[0], 0.25, border=(15, 27, 45, 2
 lg = Image.open(os.path.join(REPO, "prototype/web-ui/public/images/logo-new-removebg-preview.png")).convert("RGBA")
 save(lg.crop(lg.getbbox()), "logo.png")
 save(Image.open(os.path.join(FIG, "FASTLogo.jpg")).convert("RGB"), "fast.jpg")
+
+# 6. featureless walls (scan_009), slides 12 and 13. Skipped where the inputs are missing (the deck then shows placeholders).
+#    Video frames of the plain stretch: dataset/scan_009_057ed3beb4fc/inspect_blank_wall_45-60s/ (frame check of the run log,
+#    R-121 correction; frames.txt there gives 0 keypoints and "ARCore lost" for these three) on the PC that has the dataset.
+#    Top views and room-centre views: src/arcore3dgs/offpath_views.py on R-145 and R-222b, written to <shots_dir>/featureless/.
+FLD = os.path.join(REPO, "dataset/scan_009_057ed3beb4fc/inspect_blank_wall_45-60s")
+for i, f in enumerate(("051.80s_frame_01560_placed.jpg", "055.21s_frame_01662_NOTplaced.jpg", "058.15s_frame_01750_NOTplaced.jpg"), 1):
+    p = os.path.join(FLD, f)
+    if os.path.exists(p):
+        save(rounded(crop_aspect(Image.open(p), 16 / 9), 1.91, 1.91 * 9 / 16, 0.08), f"fl_frame{i}.jpg")
+FLS = os.path.join(SHOTS, "featureless")
+k = int(SPEC.get("flyaw", "90")) // 45  # ring view: 8 views 45 degrees apart, 900 px each; 90 = the curtain wall
+for run, tag in (("r145", "before"), ("r222b", "after")):
+    p = os.path.join(FLS, f"{run}_plan.jpg")
+    if os.path.exists(p):  # 900 x 900, a title line at the top; the same centre crop for both runs
+        save(rounded(Image.open(p).convert("RGB").crop((110, 120, 790, 800)), 2.3, 2.3, 0.1, border=LINE), f"fl_plan_{tag}.jpg")  # centre: the room
+    p = os.path.join(FLS, f"{run}_ring.jpg")
+    if os.path.exists(p):  # top row: colour views, a label at the top left of each
+        save(rounded(Image.open(p).convert("RGB").crop((k * 900 + 12, 24, k * 900 + 888, 900)), 2.3, 2.3, 0.1), f"fl_view_{tag}.jpg")

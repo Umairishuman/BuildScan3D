@@ -1003,6 +1003,9 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
         the speaker notes (taken from the draft: 11 min 40 s for slides 1 - 20 without the demo, which the notes give as
         about 4 minutes). Slide 5 is shared; the rest: Umair 4:00, Tayyab 4:25, Zaid 3:15. Rehearse with `DEMO_SCRIPT.md`.
         Which file is handed in, and under which name, is the team's choice.
+        Later 2026-12-08 (Tayyab asked for the featureless progress): slides 12 - 13 and a backup table on the featureless walls
+        (scan_009, R-045 → R-222b) added, 0:45 each for Tayyab: now 13 min 10 s for slides 1 - 22, Tayyab 5:55. The team may
+        rebalance the split. R-222b is a branch run (`feature/robust-capture`), not in the submitted report.
       - [ ] **[new 2026-12-01] Handbook forms 4, 5, 10, 13 were not available** when the drafts were made: check both against them.
       - [ ] **[new 2026-12-01] D-120 (Tayyab, `--auto` default in `run_full.sh`) and Umair's D-105 (server recipe: `--auto` only
         if the scan #6 run passes; R-158 inconclusive) touch the same question (OD-16):** the server is not changed by

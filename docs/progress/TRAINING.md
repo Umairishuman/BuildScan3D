@@ -5823,6 +5823,11 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Errors during the run:**
 - **Result:**
 - **Verdict:**
+- **Note 2026-12-08 (Tayyab's agent, `docs/report-review-fixes`):** this entry was run and closed on `feature/robust-capture` (first try
+  failed in train, second try R-222b kept: raw 23.76 / aligned 25.76 on 63 frames; see that branch's run log). Added for the
+  presentation, computed from the per-frame file `work_auto11_sfm/eval_r222.csv` (no new run): on the 56 held-out frames that
+  R-128, R-145, R-199 and R-222b all have, raw 20.77 / 21.02 / 22.91 / 23.39 dB, aligned 23.98 / 25.44 / 25.68 / 25.43 (the first
+  three as in the report). The same per-frame files reproduce every recorded mean of these runs.
 
 ### R-223 · 2026-12-02 · `vi_path.py` unattended on the recordings R-200 did not reach (CPU)
 

@@ -5,7 +5,7 @@ The text-only draft `FYP1-FinalPresentation-F26-115-BuildScan3D.pptx` (2026-12-0
 changed. Content follows the final report of 2026-12-06; every number on a slide is from the report or the run log and
 names its run ID on the slide or in the speaker notes.
 
-Deck: 22 slides plus 6 backup slides, 16:9 (13.333 x 7.5 in), slide numbers and footer on every content slide,
+Deck: 24 slides plus 7 backup slides, 16:9 (13.333 x 7.5 in), slide numbers and footer on every content slide,
 references [1]-[15] on slide 21, speaker notes with time and presenter on every slide (presenters as in the draft).
 
 Design ("BuildScan Blueprint" theme, Calibri only):
@@ -46,7 +46,12 @@ VIEWER=https://build-scan-3d.vercel.app W=1584 H=805 WAIT=25000 SHOT_TIMEOUT=300
   node <repo>/docs/report/final-eval/presentation/viewer_hi_sw.mjs "$D/shots" umair-scan_007_e6d4f090f88e_r1119c \
   umair-scan_006_1e457a214ce1_r1119b6
 # 2. pictures (report figures come from docs/report/final-eval/BuildScan3D_Final_Report/ThesisFigs)
-PICK=lroom=top python <repo>/docs/report/final-eval/presentation/img_prep.py <repo> "$D/shots" "$D/img"
+#    featureless walls (slides 12-13): top views and room-centre views of R-145 and R-222b (GPU, about 15 s; needs the
+#    scan_009 dataset, which only the RTX 3070 PC has; the video frames are read from the same dataset folder)
+S=<repo>/dataset/scan_009_057ed3beb4fc
+<repo>/nerfstudio-env/Scripts/python.exe <repo>/src/arcore3dgs/offpath_views.py --out "$D/shots/featureless" --size 900 \
+  --models r145=$S/work_auto4_sfm/gs_auto4/splat.ply@$S/work_auto4_sfm r222b=$S/work_auto11_sfm/gs_auto11/splat.ply@$S/work_auto11_sfm
+PICK=lroom=top python <repo>/docs/report/final-eval/presentation/img_prep.py <repo> "$D/shots" "$D/img"   # flyaw=90 picks the view
 # 3. deck (the theme colours are written into the file at the end; an apply_theme.js from the pptx skill can be given
 #    as a third argument instead, it does the same and also rejects scheme colours in hex-only chart options)
 NODE_PATH="$D/node_modules" node <repo>/docs/report/final-eval/presentation/build_deck.js "$D/img" "$D/deck.pptx"
