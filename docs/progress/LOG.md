@@ -1709,3 +1709,25 @@ plan updated (detect path holes; hole-aware loop checks).
 - Table L.2 (AI log) gets two more rows for Zaid from the records, and the CI row its approval (2026-12-06, agent, at Zaid's request): compression engine v3 and the .ksplat comparison (R-149 to R-154, R-164, D-115), viewer level of detail (R-166, R-201, R-203, D-129), CI/CD and tests now D-036. Only what the records name; Zaid's other work (web sign-in branch, poster, viewer measuring) has no logged check or decision to cite. Final PDF 193 pages.
 - Table L.2: row added for Zaid's web sign-in on `feature/web-auth` (unit tests, scripted attack pass TC-38, branch only, held back by D-126; no decision names it), LoD row shortened (2026-12-06, agent). Final PDF 193 pages.
 - Next: Zaid reads the PDF, answers the open items above; push and PR only when Zaid says so.
+
+## 2026-12-08 · Tayyab (agent, `docs/report-review-fixes`, nothing pushed)
+
+- Did: designed final presentation at Tayyab's request (light theme, page numbers, references, no red / green):
+  `docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-final.pptx`, 22 slides + 6 backup, 3.8 MB. Content
+  from the text-only draft of 2026-12-02 (that file is unchanged), updated to the final report of 2026-12-06; no new
+  numbers, every number from the report or the run log with its run ID on the slide or in the notes. Pictures: UI-free
+  renders of four published scans from the live site (classroom scan #3, main room, scan #6, scan #7 building site),
+  the scan #7 mesh figure and UI screenshots of the report; viewer markers painted out. Speaker notes keep the draft's
+  times and presenters (11 min 40 s without the demo). Theme "BuildScan Blueprint": navy `0F2A5F` and brand blue
+  `2563EB` on white, greys, ochre `A8661A` only for "not met" / "partly" / "behind"; Calibri only.
+- Generator committed in `docs/report/final-eval/presentation/` (`build_deck.js`, `img_prep.py`, `viewer_hi_sw.mjs`,
+  `render.ps1`, `breaks.py`, README with the rebuild steps); pictures not committed. Checked: the skill's validator
+  passes, PDF rendered through PowerPoint and every page looked at, `breaks.py` finds no run ID or number split at a
+  line end. Not checked: how the deck looks on the projector; the team has not read it yet.
+- Problems: headless Chrome hung on screenshots with the GPU, so renders use SwiftShader (slow: the site at 2400 x 1350
+  did not finish in 5 minutes, 1584 x 805 did). Scan #2 and scan #6 open on unusable views (ceiling corner, floaters);
+  scan #6 is shown from its second shot, scan #2 not at all. The scan #8 screenshot of the report shows a person, so
+  scan #8 is not pictured. The first build was 15.3 MB, over the 10 MB CI limit; photos are JPEG now.
+- Runs: none. Decisions: none (the theme is the deck's design, not a project decision).
+- Next: Umair and Zaid read the deck and confirm presenters and times (STATUS §7 item of 2026-12-08); rehearse with
+  `DEMO_SCRIPT.md`.

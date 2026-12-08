@@ -2,6 +2,8 @@
 
 **Everything was merged into `master` on 2026-12-01: read [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md) first.**
 
+Last updated: 2026-12-08 by Tayyab (agent, `docs/report-review-fixes`, nothing pushed): designed final presentation `docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-final.pptx` (22 slides + 6 backup, content of the 2026-12-02 draft updated to the final report; the draft is unchanged), generator in `docs/report/final-eval/presentation/`; new §7 item (next to the 2026-12-01 drafts item) for the team to read it; details in LOG.md.
+
 Last updated: 2026-12-06 by Zaid (agent, `docs/report-review-fixes`, nothing pushed): final report revised after the panel review, 190 pages (`docs/final-submission/FYP1-FinalReport-F26-115-BuildScan3D.pdf`), scan #8 bedroom checked against the owner's drawing, gates and risk owners from Zaid's form answers (Umair and Tayyab have not answered); still open: frame lists and tape protocol of the main room (Tayyab's files, shown as 'not recorded'), Table 2.1 sources, literature search scope, Figure 13.1 bundle, CI log line '621 passed, 1 skipped', signatures; details in LOG.md.
 
 Last updated: 2026-12-04 (evening) by Umair's agent: final report work on `docs/report-final` (§7.11). Before that: 2026-12-02 evening by Tayyab (agent, `feature/robust-capture`, nothing pushed): night and evening of 2026-12-01 / 02, R-186 - R-221. Scale right and repeatable (R-194); room length error comes from the layout (`wall_refine.py`, R-195); camera check (gravity + gyro 15 s, `camera_check.py`); scan_009 on visual-inertial cameras by hand, best model so far (R-193, R-199); training without `--pose_opt` +0.8 dB raw on newRoom (R-196, OD-23); plain-wall bulge traced to the depth priors (`plane_consistency.py`, R-198); report shows raw next to aligned scores.
@@ -996,6 +998,11 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       - [ ] **[new 2026-12-01] Final report and presentation drafts** (`docs/final-submission/`): the team reads them, inserts
         Form 10 (signed) and Form 13, the supervisor meetings since 2026-10-19, and confirms the mid feedback wording, the
         AI disclosure and the change record. Report due 2026-12-06 23:59 as `FYP1-FinalReport-F26-115-BuildScan3D.pdf`.
+      - [ ] **[new 2026-12-08] Designed final presentation** (`docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-final.pptx`,
+        generator `docs/report/final-eval/presentation/`): Umair and Zaid read it and confirm the presenter split and times in
+        the speaker notes (taken from the draft: 11 min 40 s for slides 1 - 20 without the demo, which the notes give as
+        about 4 minutes). Slide 5 is shared; the rest: Umair 4:00, Tayyab 4:25, Zaid 3:15. Rehearse with `DEMO_SCRIPT.md`.
+        Which file is handed in, and under which name, is the team's choice.
       - [ ] **[new 2026-12-01] Handbook forms 4, 5, 10, 13 were not available** when the drafts were made: check both against them.
       - [ ] **[new 2026-12-01] D-120 (Tayyab, `--auto` default in `run_full.sh`) and Umair's D-105 (server recipe: `--auto` only
         if the scan #6 run passes; R-158 inconclusive) touch the same question (OD-16):** the server is not changed by
