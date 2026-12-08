@@ -1759,3 +1759,14 @@ plan updated (detect path holes; hole-aware loop checks).
 - Set-up on Zaid's PC: LibreOffice (winget) and the TeX Gyre Bonum font (user only) for the preview.
 - Runs: none. Decisions: none (deck look; which deck is presented and the 5 - 7 minute cut are for the team, STATUS §7).
 - Next: the team picks the deck and the slides for 5 - 7 minutes; record the demo video and the viewer fallback.
+
+## 2026-12-09 · Tayyab (agent, `docs/report-review-fixes`)
+
+- Did: published the best featureless-walls model, scan_009 R-222b (bundle `scan_009_057ed3beb4fc_auto11`, branch run of 3 Dec), to the R2
+  bucket under the new owner `tayyab` (`scripts/publish_scan.py publish 9 auto11 --room "Featureless walls (scan_009)"`; dry run first):
+  9 files, 13.4 MB, bucket 0.28 -> 0.30 GB of the 9.5 GB cap (D-077). Live at
+  https://build-scan-3d.vercel.app/viewer/run-tayyab-scan_009_057ed3beb4fc_auto11 (viewer and bundle checked, HTTP 200). The bundle shows its
+  own warnings (outline not closed, scale not verified, ARCore lost tracking 64 %); room height shown 2.88 m, no tape in this room.
+- Open: whose room scan_009 is and whether it may be public (Section 1.12 rule) is not recorded; unpublish with
+  `python scripts/publish_scan.py unpublish 9 auto11` if not. `.env` with the R2 keys now exists on the 3070 PC (gitignored).
+- Also today on `feature/demo-merge`: lod-measure merged and checked (R-241, D-132), not pushed.
