@@ -1657,3 +1657,19 @@ plan updated (detect path holes; hole-aware loop checks).
 - Later the same day (Zaid): the sign-in form is prefilled for testing through `NEXT_PUBLIC_LOGIN_PREFILL_EMAIL` / `_PASSWORD` in the gitignored `.env.local` (the old demo account `pm.jenkins@buildscan3d.ai` as a real admin entry in the local `AUTH_USERS`); nothing in the repo holds the password. Checked on `next dev`: form prefilled, login 200, wrong password 401, signed-out `/dashboard` 307.
 - Next: Zaid decides §8.8 and records it; set `AUTH_SESSION_SECRET` / `AUTH_USERS` on Vercel and look at a preview; then merge through a PR. Tier 2 (private bucket,
   signed URLs, per-owner scans) and Tier 3 only when Zaid says so.
+
+## 2026-12-08 · Umair (agent, `feature/web-auth`)
+
+- Did: set up the web sign-in on Vercel following Zaid's hand-over (docs/SECURITY.md §8.1, STATUS §7.10). Made `AUTH_SESSION_SECRET` and one
+  admin entry (Umair) with `scripts/hash-password.mjs`; installed the Vercel CLI (68.9.0) on the Windows PC, linked `prototype/web-ui` to project
+  `build-scan-3d` (`.vercel/` is gitignored), added both variables as Sensitive for Production and Preview, redeployed the branch preview
+  (from 4ee570e, `build-scan-3d-58jvd2og1-...vercel.app`, ready in 54 s). No secret or password is in the repo. No R-NNN: not a pipeline run.
+- Checked (Chrome, signed out): `/` shows the sign-in page; `/api/scans` answers `{"error":"Sign in required."}`. Not checked yet: sign-in,
+  a scan opening, sign out (Umair signs in himself).
+- Fixed: the hash tool's note said "Node 22.6+"; on Node 22.15.1 it fails with `ERR_UNKNOWN_FILE_EXTENSION` for `password.ts`. Node before 22.18
+  needs `--experimental-strip-types` (`hash-password.mjs` header, SECURITY §8.1).
+- Problems: upgrading Node 22.15.1 → 22.23.5 with winget failed twice (MSI 1603, error 1309 access denied on the Start Menu shortcut); rolled back,
+  Node unchanged. Vercel's preview protection sends non-browser requests to Vercel SSO, so the preview can only be checked in a signed-in browser.
+- Decisions: none.
+- Next: Umair signs in on the preview and checks a scan and sign out; accounts for Tayyab, Zaid and the evaluators (viewer); then Tayyab merges
+  `feature/web-auth` (merge `master` in first if it moved, no rebase).

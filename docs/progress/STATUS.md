@@ -2,7 +2,7 @@
 
 **Everything was merged into `master` on 2026-12-01: read [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md) first.**
 
-Last updated: 2026-12-03 by Zaid (agent, `feature/web-auth` from `origin/master` c725b81, nothing pushed, not merged): real sign-in and sign-out on the web UI (Tier 1): signed httpOnly session cookie, scrypt passwords and two roles from environment variables, a rule for every route with default deny, CSRF origin check, login rate limit, safe redirect; 24 unit tests + a scripted attack pass (175 / 171 checks) + a browser pass; docs/SECURITY.md §8. Not deployed: Vercel needs the `AUTH_*` variables first (STATUS §7.10).
+Last updated: 2026-12-08 by Umair (agent, `feature/web-auth`): `AUTH_SESSION_SECRET` / `AUTH_USERS` set on Vercel (Production + Preview), preview redeployed, signed-out redirect and API refusal checked; sign-in, scan and sign out not yet checked (§7.10). Before that: 2026-12-03 by Zaid (agent, `feature/web-auth` from `origin/master` c725b81, nothing pushed, not merged): real sign-in and sign-out on the web UI (Tier 1): signed httpOnly session cookie, scrypt passwords and two roles from environment variables, a rule for every route with default deny, CSRF origin check, login rate limit, safe redirect; 24 unit tests + a scripted attack pass (175 / 171 checks) + a browser pass; docs/SECURITY.md §8. Not deployed: Vercel needs the `AUTH_*` variables first (STATUS §7.10).
 
 Last updated: 2026-12-02 evening by Tayyab (agent, `feature/robust-capture`, nothing pushed): night and evening of 2026-12-01 / 02, R-186 - R-221. Scale right and repeatable (R-194); room length error comes from the layout (`wall_refine.py`, R-195); camera check (gravity + gyro 15 s, `camera_check.py`); scan_009 on visual-inertial cameras by hand, best model so far (R-193, R-199); training without `--pose_opt` +0.8 dB raw on newRoom (R-196, OD-23); plain-wall bulge traced to the depth priors (`plane_consistency.py`, R-198); report shows raw next to aligned scores.
 
@@ -1188,7 +1188,12 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       records in DECISIONS.md the choices of §8.8 (own cookie code vs a library, admin / viewer roles, 8 h session, accounts in
       environment variables, limits). (b) Before the branch reaches the deployed site: set `AUTH_SESSION_SECRET` and `AUTH_USERS` in the
       Vercel project (without them every protected page answers 503) and look at the sign-in on the preview deployment; the hash tool is
-      `node scripts/hash-password.mjs`. (c) Not checked: Vercel (several instances: logout revocation and the rate limit are per
+      `node scripts/hash-password.mjs`. **Update 2026-12-08 (Umair, agent): (b) partly done.** Both variables set on Vercel project
+      `build-scan-3d` for Production and Preview (Sensitive, through the Vercel CLI); one admin account so far (Umair). Preview redeployed
+      (`build-scan-3d-58jvd2og1-...vercel.app`, from 4ee570e): signed out, `/` shows the sign-in page and `/api/scans` answers
+      `{"error":"Sign in required."}` (checked in Chrome). Not yet checked: sign-in, a scan opening, sign out (Umair signs in himself).
+      Still to do: accounts for Tayyab, Zaid and the evaluators (viewer). Node 22.6 - 22.17 needs `--experimental-strip-types` for the
+      hash tool (SECURITY §8.1). (c) Not checked: Vercel (several instances: logout revocation and the rate limit are per
       process), a real phone, Firefox / Safari. (d) Merge through a PR with `CI passed`.
 - [ ] **[new 2026-12-03] Tier 2: private R2 bucket + short-lived signed URLs, scans limited per owner (`scans/<owner>/`).** Until then the
       bucket is public-read and the sign-in protects only the website (docs/SECURITY.md §8.7). Starts only when Zaid says so; needs an owner field per account.
