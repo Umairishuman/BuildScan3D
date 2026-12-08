@@ -178,6 +178,10 @@ two roles, 8 hours, accounts in the environment) are the agent's defaults while 
 
 ### 8.1 Set-up (nobody can sign in until this is done: fail closed)
 
+The tool reads a `.ts` file directly: Node 22.18+ runs it as below; on Node 22.6 - 22.17 write
+`node --experimental-strip-types scripts/hash-password.mjs ...` (without the flag: `ERR_UNKNOWN_FILE_EXTENSION`, seen on
+Node 22.15.1 on 2026-12-08). The two warnings it then prints can be ignored.
+
 1. `node scripts/hash-password.mjs --secret` prints a session secret (48 random bytes). Put it in `AUTH_SESSION_SECRET`.
 2. `node scripts/hash-password.mjs --entry someone@example.com admin` asks for the password (hidden, 12 - 256 characters;
    never on the command line) and prints `e-mail:role:hash`. Join entries with `;` into `AUTH_USERS`.

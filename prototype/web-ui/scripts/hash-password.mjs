@@ -1,4 +1,5 @@
-// Makes the values the web login needs (docs/SECURITY.md §8). Node 22.6+ (reads the .ts file directly).
+// Makes the values the web login needs (docs/SECURITY.md §8). Reads the .ts file directly: Node 22.18+ as is;
+// Node 22.6 - 22.17 needs `node --experimental-strip-types scripts/hash-password.mjs ...` (seen on 22.15.1, 2026-12-08).
 //
 //   node scripts/hash-password.mjs                  asks for a password (hidden), prints its hash
 //   node scripts/hash-password.mjs --entry a@b.c admin    prints a ready AUTH_USERS entry
