@@ -542,6 +542,21 @@ for sh in sl.shapes:
             for nm in (" · Umair", " · Tayyab", " · Zaid"):
                 if r.text.endswith(nm): r.text = r.text[: -len(nm)]
 
+# slide 3, M1: average processing time per 60 s of video (Umair, 2026-12-09). Five full runs of the current pipeline with a
+# recorded total and video length (report table "Pipeline time per stage"): R-135 22.9, R-136 26.5, R-188 28.1 (RTX 3070),
+# R-158 23.0, R-165 26.1 (RTX 4000 Ada) min per 60 s; mean 25.3
+sl = slide_with("Mid-evaluation feedback")
+for sh in sl.shapes:
+    if sh.has_table:
+        for row in sh.table.rows:
+            cell = row.cells[1]
+            if cell.text_frame.text.startswith("Training 42.5"):
+                src = cell.text_frame.paragraphs[0]
+                newp = copy.deepcopy(src._p); src._p.addnext(newp)
+                runs = newp.findall(qn("a:r"))
+                runs[0].find(qn("a:t")).text = "≈ 25 min of processing per 60 s of video (5 full runs)"
+                for r in runs[1:]: newp.remove(r)
+
 # title slide in light mode (Umair, 2026-12-09): own background, dark text, white team card with square corners
 T1 = prs.slides[0]
 csld = T1._element.find(qn("p:cSld"))

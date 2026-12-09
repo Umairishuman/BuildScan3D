@@ -1,7 +1,7 @@
 # FYP-1 final presentation: spoken script (8 minutes)
 
 For the deck `docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-umair.pptx` (2026-12-09). The same text is
-in each slide's speaker notes. Speaking speed assumed: about 140 words a minute. Total planned: **7:35**, leaving 25 s
+in each slide's speaker notes. Speaking speed assumed: about 140 words a minute. Total planned: **7:40**, leaving 20 s
 spare. The architecture and features (slides 7 – 10) get 3 minutes; results are kept short. Slides 24 (demo backup),
 26 (references) and 28 onwards (backup) are not presented; open them only if asked.
 
@@ -9,29 +9,29 @@ spare. The architecture and features (slides 7 – 10) get 3 minutes; results ar
 |---|---|---|---|
 | 1 Title | Umair | 0:10 | 0:10 |
 | 2 Problem and objective | Umair | 0:20 | 0:30 |
-| 3 Mid-evaluation feedback | Tayyab | 0:15 | 0:45 |
-| 4 Iteration plan | Zaid | 0:10 | 0:55 |
-| 5 What each of us built | Umair | 0:20 | 1:15 |
-| 6 Five steps | Tayyab | 0:15 | 1:30 |
-| 7 System architecture | Umair | 1:00 | 2:30 |
-| 8 The 20 stages | Tayyab | 0:50 | 3:20 |
-| 9 Backend | Umair | 0:35 | 3:55 |
-| 10 Frontend | Zaid | 0:35 | 4:30 |
-| 11 Main room | Tayyab | 0:20 | 4:50 |
-| 12 Metric accuracy | Tayyab | 0:15 | 5:05 |
-| 13 Construction site | Tayyab | 0:10 | 5:15 |
-| 14 Mesh | Tayyab | 0:05 | 5:20 |
-| 15 Featureless walls | Tayyab | 0:25 | 5:45 |
-| 16 Featureless walls, result | Tayyab | 0:10 | 5:55 |
-| 17 More rooms | Umair | 0:05 | 6:00 |
-| 18 Processing time | Umair | 0:15 | 6:15 |
-| 19 Labels and web | Zaid | 0:20 | 6:35 |
-| 20 Testing | Zaid | 0:15 | 6:50 |
-| 21 Form 10 | Umair | 0:05 | 6:55 |
-| 22 Form 13 | Zaid | 0:05 | 7:00 |
-| 23 Demo | Umair | 0:10 | 7:10 |
-| 25 Conclusion | Umair | 0:20 | 7:30 |
-| 27 Thank you | Umair | 0:05 | 7:35 |
+| 3 Mid-evaluation feedback | Tayyab | 0:20 | 0:50 |
+| 4 Iteration plan | Zaid | 0:10 | 1:00 |
+| 5 What each of us built | Umair | 0:20 | 1:20 |
+| 6 Five steps | Tayyab | 0:15 | 1:35 |
+| 7 System architecture | Umair | 1:00 | 2:35 |
+| 8 The 20 stages | Tayyab | 0:50 | 3:25 |
+| 9 Backend | Umair | 0:35 | 4:00 |
+| 10 Frontend | Zaid | 0:35 | 4:35 |
+| 11 Main room | Tayyab | 0:20 | 4:55 |
+| 12 Metric accuracy | Tayyab | 0:15 | 5:10 |
+| 13 Construction site | Tayyab | 0:10 | 5:20 |
+| 14 Mesh | Tayyab | 0:05 | 5:25 |
+| 15 Featureless walls | Tayyab | 0:25 | 5:50 |
+| 16 Featureless walls, result | Tayyab | 0:10 | 6:00 |
+| 17 More rooms | Umair | 0:05 | 6:05 |
+| 18 Processing time | Umair | 0:15 | 6:20 |
+| 19 Labels and web | Zaid | 0:20 | 6:40 |
+| 20 Testing | Zaid | 0:15 | 6:55 |
+| 21 Form 10 | Umair | 0:05 | 7:00 |
+| 22 Form 13 | Zaid | 0:05 | 7:05 |
+| 23 Demo | Umair | 0:10 | 7:15 |
+| 25 Conclusion | Umair | 0:20 | 7:35 |
+| 27 Thank you | Umair | 0:05 | 7:40 |
 
 If the 8 minutes include the live demo, cut slides 3, 4, 13, 14, 17, 21 and 22 to one sentence each or skip them
 (about 1 minute saved) and keep the demo to the finished scan in the viewer.
@@ -49,10 +49,11 @@ A LiDAR scanner or a photogrammetry expert costs money and time, but almost ever
 objective is the whole chain in one command: video in, a metric, labelled 3D model out. Since the poster, the pipeline
 became automatic, we built a web viewer that can measure, and we processed thirteen recordings.
 
-### 3 · Mid-evaluation feedback (Tayyab, 0:15)
+### 3 · Mid-evaluation feedback (Tayyab, 0:20)
 
 At the mid evaluation you asked for seven things. Viewer speed, file size, no hand tuning and new design diagrams are
-done. Processing time, the server and reproducibility are partly done, and the rest of that work is in our FYP-2 plan.
+done. Processing time is partly done: on average a minute of video now takes about 25 minutes to process, on our own GPUs.
+The server and reproducibility are also partly done, and the rest of that work is in our FYP-2 plan.
 
 ### 4 · Iteration plan (Zaid, 0:10)
 
