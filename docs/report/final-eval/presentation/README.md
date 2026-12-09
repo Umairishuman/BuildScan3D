@@ -72,3 +72,18 @@ Notes:
   of the first shot were gone.
 - Numbers that must not break from their units are joined with no-break spaces (`nb()` in `build_deck.js`); Calibri has
   no no-break hyphen, so run IDs such as R-136 are kept off line ends by wording.
+
+## Umair's version (2026-12-09): `build_arch.py`
+
+`docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-umair.pptx` is made from Zaid's `-latest` deck with
+
+```bash
+pip install python-pptx lxml
+python docs/report/final-eval/presentation/build_arch.py   docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-latest.pptx out.pptx
+```
+
+What it changes is listed at the top of the script. The architecture slides follow the code on 2026-12-09: the 20 stages
+of `scripts/run_full.sh` / `src/arcore3dgs/run_v8.py` (same list as `server/pipeline.py` `V9_STAGES`), the server routes
+of `server/main.py`, the web routes of `prototype/web-ui/src/app` on `feature/web-auth` (sign-in shown as "on a branch").
+Minutes per stage are R-136's (`timing.json` and `stages.tsv` in its TRAINING.md entry); `webc` 0.6 min is R-185.
+
