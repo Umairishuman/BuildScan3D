@@ -79,11 +79,11 @@ Notes:
 
 ```bash
 pip install python-pptx lxml
-python docs/report/final-eval/presentation/build_arch.py   docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-latest.pptx out.pptx
+python docs/report/final-eval/presentation/build_arch.py   docs/final-submission/archive/FYP1-FinalPresentation-F26-115-BuildScan3D-latest.pptx out.pptx
 ```
 
 What it changes is listed at the top of the script. The architecture slides follow the code on 2026-12-09: the 20 stages
 of `scripts/run_full.sh` / `src/arcore3dgs/run_v8.py` (same list as `server/pipeline.py` `V9_STAGES`), the server routes
 of `server/main.py`, the web routes of `prototype/web-ui/src/app` on `feature/web-auth` (sign-in shown as "on a branch").
-Minutes per stage are R-136's (`timing.json` and `stages.tsv` in its TRAINING.md entry); `webc` 0.6 min is R-185.
+The spoken script with timings (8 minutes) is `SCRIPT.md`; the build puts it into the speaker notes. Minutes per stage are R-136's (`timing.json` and `stages.tsv` in its TRAINING.md entry); `webc` 0.6 min is R-185.
 

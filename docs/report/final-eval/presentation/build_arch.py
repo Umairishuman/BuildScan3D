@@ -1,5 +1,5 @@
 # Umair's version of the FYP-1 final presentation (2026-12-09), made from Zaid's -latest deck:
-#   python build_arch.py docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-latest.pptx <out.pptx>
+#   python build_arch.py docs/final-submission/archive/FYP1-FinalPresentation-F26-115-BuildScan3D-latest.pptx <out.pptx>
 # Needs python-pptx and lxml. In the deck's own CONTENT layout and colours, square corners:
 #   - slide 6 Zaid's five-step overview, 7 system architecture (frontend lane: capture app, 3D viewer; backend lane: API server,
 #     GPU pipeline with its 20 stages, R2), 8 the 20 stages with minutes from R-136 (Morph zoom 7 -> 8: shapes named "!!..."
@@ -9,7 +9,7 @@
 #   - Form 10 without the M5 server row (IDs kept as in the report), NFR slide hidden at the end, light title slide,
 #     body text larger where the slide has room (x1.15 / x1.07 lists below), Umair's own PowerPoint edits of 2026-12-09
 # Check a build by exporting slides to PNG through PowerPoint (render.ps1 in this folder makes a PDF).
-import sys, copy
+import sys, copy, io
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -561,5 +561,16 @@ for sl in list(prs.slides):
     if any(sh.has_text_frame and "Non-functional requirements" in sh.text_frame.text for sh in sl.shapes):
         sid = [e for e in lst if prs.slides.part.related_part(e.rId) is sl.part][0]
         lst.remove(sid); lst.append(sid); sl._element.set("show", "0")
+# spoken script (SCRIPT.md next to this file) into the speaker notes of the slides it covers
+import os, re
+SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "SCRIPT.md")
+if os.path.exists(SCRIPT):
+    txt = io.open(SCRIPT, encoding="utf-8").read()
+    pat = re.compile(r"^### (\d+) · .+? \((\w+), (\d:\d\d)\)\n\n(.*?)(?=\n### |\Z)", re.S | re.M)
+    for m in pat.finditer(txt):
+        n, who, t = int(m.group(1)), m.group(2), m.group(3)
+        paras = [" ".join(par.split()) for par in m.group(4).strip().split("\n\n")]
+        prs.slides[n - 1].notes_slide.notes_text_frame.text = "%s · %s. %s" % (t, who, "\n\n".join(paras))
+
 prs.save(out)
 print("saved", out, len(order), "slides")
