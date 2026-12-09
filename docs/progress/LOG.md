@@ -1759,3 +1759,22 @@ plan updated (detect path holes; hole-aware loop checks).
 - Set-up on Zaid's PC: LibreOffice (winget) and the TeX Gyre Bonum font (user only) for the preview.
 - Runs: none. Decisions: none (deck look; which deck is presented and the 5 - 7 minute cut are for the team, STATUS §7).
 - Next: the team picks the deck and the slides for 5 - 7 minutes; record the demo video and the viewer fallback.
+
+## 2026-12-09 · Umair (agent, `docs/presentation-architecture` from `docs/report-review-fixes`)
+
+- Did: Umair's presented version of the final deck, `docs/final-submission/FYP1-FinalPresentation-F26-115-BuildScan3D-umair.pptx`
+  and `.pdf`, made from Zaid's `-latest` deck by `docs/report/final-eval/presentation/build_arch.py` (Zaid's files unchanged).
+  At Umair's request: a system architecture slide with a frontend lane (capture app, 3D viewer) and a backend lane (API server,
+  GPU pipeline, R2); the 20 pipeline stages on the next slide with R-136's minutes, reached by a Morph zoom; backend and
+  frontend architecture slides; no file names on these slides; square corners; Fade transitions; light title slide; larger
+  body text where the slide has room; Form 10 without the M5 server row (IDs as in the report); NFR slide hidden at the end;
+  old architecture slides moved to the backup. Umair's own edits in PowerPoint carried over: "Together" line (slide 5) and the
+  two cards on slide 6 removed, shorter featureless-wall labels, owners removed from Form 10 and from the FYP-2 gates, and
+  A18 (M7 reproducible implementation) shown as Done; the report's Form 10 still says Partly.
+- Checked: every slide exported through PowerPoint on the Windows PC and looked at (no overflow); the Morph transition
+  recorded as a video through PowerPoint and its frames looked at. Not checked: on a projector, on the presentation PC.
+- Also found: 20 stages, not 16 (`select` ... `webc`, plus the capture gate before them); `hash-password.mjs` and the
+  presentation work were on different branches, nothing of `feature/web-auth` is on this branch.
+- Runs: none. Decisions: none.
+- Next: present; the panel may ask about A18 (Done on the slide, Partly in the report).
+
