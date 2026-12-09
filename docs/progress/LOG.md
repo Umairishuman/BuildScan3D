@@ -1777,4 +1777,10 @@ plan updated (detect path holes; hole-aware loop checks).
   presentation work were on different branches, nothing of `feature/web-auth` is on this branch.
 - Runs: none. Decisions: none.
 - Next: present; the panel may ask about A18 (Done on the slide, Partly in the report).
+- Later the same day: `docs/report/final-eval/presentation/SCRIPT.md`, the spoken script per slide for 8 minutes (7:35 planned,
+  3 minutes on slides 7 - 10, architecture and features; backup and references not presented), also written into the
+  speaker notes of the `-umair` deck by `build_arch.py`. At Umair's request the older decks (plain draft, Tayyab's `-final`,
+  Zaid's `-latest` and its PDF) moved to `docs/final-submission/archive/` (D-049, rows in its README); only the `-umair` deck,
+  its PDF, the final report PDF and the README stay in `docs/final-submission/`. Zaid and Tayyab not asked first (their decks
+  are only moved, on this branch). The slide 3 table still says M7 Partly while Form 10 (slide 21) says Done.
 
