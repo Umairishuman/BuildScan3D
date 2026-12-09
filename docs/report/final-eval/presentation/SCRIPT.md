@@ -8,13 +8,13 @@ spare. The architecture and features (slides 7 – 10) get 3 minutes; results ar
 | Slide | Presenter | Time | Running total |
 |---|---|---|---|
 | 1 Title | Umair | 0:10 | 0:10 |
-| 2 Problem and objective | Umair | 0:20 | 0:30 |
-| 3 Mid-evaluation feedback | Tayyab | 0:20 | 0:50 |
+| 2 Problem and objective | Zaid | 0:20 | 0:30 |
+| 3 Mid-evaluation feedback | Zaid | 0:20 | 0:50 |
 | 4 Iteration plan | Zaid | 0:10 | 1:00 |
-| 5 What each of us built | Umair | 0:20 | 1:20 |
-| 6 Five steps | Tayyab | 0:15 | 1:35 |
+| 5 What each of us built | Zaid | 0:20 | 1:20 |
+| 6 Five steps | Zaid | 0:15 | 1:35 |
 | 7 System architecture | Umair | 1:00 | 2:35 |
-| 8 The 20 stages | Tayyab | 0:50 | 3:25 |
+| 8 The 20 stages | Umair | 0:50 | 3:25 |
 | 9 Backend | Umair | 0:35 | 4:00 |
 | 10 Frontend | Zaid | 0:35 | 4:35 |
 | 11 Main room | Tayyab | 0:20 | 4:55 |
@@ -43,13 +43,13 @@ If the 8 minutes include the live demo, cut slides 3, 4, 13, 14, 17, 21 and 22 t
 Assalam-o-Alaikum. We are BuildScan 3D, project F26-115. In one sentence: we turn an ordinary Android phone video into a
 measurable 3D model of a room, with no LiDAR.
 
-### 2 · Problem and objective (Umair, 0:20)
+### 2 · Problem and objective (Zaid, 0:20)
 
 A LiDAR scanner or a photogrammetry expert costs money and time, but almost everyone on a site has an Android phone. Our
 objective is the whole chain in one command: video in, a metric, labelled 3D model out. Since the poster, the pipeline
 became automatic, we built a web viewer that can measure, and we processed thirteen recordings.
 
-### 3 · Mid-evaluation feedback (Tayyab, 0:20)
+### 3 · Mid-evaluation feedback (Zaid, 0:20)
 
 At the mid evaluation you asked for seven things. Viewer speed, file size, no hand tuning and new design diagrams are
 done. Processing time is partly done: on average a minute of video now takes about 25 minutes to process, on our own GPUs.
@@ -60,13 +60,13 @@ The server and reproducibility are also partly done, and the rest of that work i
 We planned five iterations. Two are done, and most of iteration two, which we had planned for FYP-2, is already
 finished. Three iterations remain for FYP-2.
 
-### 5 · What each of us built (Umair, 0:20)
+### 5 · What each of us built (Zaid, 0:20)
 
-I built the capture app and the processing server. Tayyab built the reconstruction pipeline, the automatic recipe and the
-featureless-wall work. Zaid built the compression, the viewer's level of detail and measurement markers, and the CI with
+Umair built the capture app and the processing server. Tayyab built the reconstruction pipeline, the automatic recipe and
+the featureless-wall work. I built the compression, the viewer's level of detail and measurement markers, and the CI with
 621 tests.
 
-### 6 · Five steps (Tayyab, 0:15)
+### 6 · Five steps (Zaid, 0:15)
 
 The idea in five steps: capture a video with the phone's sensors, solve where the camera was, train a 3D Gaussian
 Splatting model, understand the room, meaning walls, labels, a mesh and a floor plan, and view it compressed in a browser.
@@ -79,14 +79,14 @@ capture app. It records video together with ARCore poses and IMU data, and while
 and a coverage map, so you know the recording is good enough before you leave the room. On the right, the 3D viewer in
 the browser, where you sign in, open a scan and measure it.
 
-The bottom lane is the backend, which users never see. The app uploads over Wi-Fi or a USB cable to our FastAPI server.
+The bottom lane is the backend, which users never see. The app uploads over Wi-Fi to our FastAPI server.
 The server checks an upload token and starts a job, one GPU job at a time. That job is our GPU pipeline: one command,
 twenty stages in four phases. When it finishes, the model is published to Cloudflare R2 storage, and the viewer streams
 it from there. Let's zoom into the pipeline.
 
 *(Click: the zoom into the 20 stages.)*
 
-### 8 · The 20 stages (Tayyab, 0:50)
+### 8 · The 20 stages (Umair, 0:50)
 
 Twenty stages, all from one command, with the real minutes from our main room. Cameras: we pick sharp keyframes, solve the
 camera positions with COLMAP, and use ARCore only for real-world scale and gravity. An analyzer checks every five-second
