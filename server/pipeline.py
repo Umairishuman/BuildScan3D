@@ -81,11 +81,14 @@ def new_v9_tag(recipe: str, now: Optional[float] = None) -> str:
     return V9_TAG + recipe[0] + time.strftime("%m%d%H%M", time.localtime(now))
 
 
+GIT_BASH = (r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files (x86)\Git\bin\bash.exe")
+
+
 def _bash() -> str:
     if os.environ.get("BUILDSCAN_BASH"):
         return os.environ["BUILDSCAN_BASH"]
-    if os.name == "nt":                     # Git Bash, not WSL's System32ash.exe
-        for p in (r"C:\Program Files\Gitinash.exe", r"C:\Program Files (x86)\Gitinash.exe"):
+    if os.name == "nt":                     # Git Bash, not WSL's System32\bash.exe
+        for p in GIT_BASH:
             if os.path.exists(p):
                 return p
     return shutil.which("bash") or "bash"
