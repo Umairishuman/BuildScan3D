@@ -1711,4 +1711,7 @@ plan updated (detect path holes; hole-aware loop checks).
 - Runs: none. Decisions: none (D-133 is only a new number).
 - Later the same day, on Tayyab's word: `origin/master` (`d95de54`) merged into this branch (conflicts only in DECISIONS, LOG and STATUS, both sides kept);
   this branch, `feature/demo-merge` and `docs/report-review-fixes` pushed.
+- CI was red on `feature/robust-capture` since 2026-12-06 (`31fa112`): with numpy 2, `arcore_tri.py` wrote `np.float64(0.0)` into COLMAP's text
+  model. Fixed there and in the same lines of `prior_ba.py` and `video_tracks.py` (sensor route); this PC has numpy 1.26, where it does not show.
+  Checked: the whole suite on Linux (WSL, Python 3.12, the packages of `tests/requirements.txt`).
 - Next: the pull request of this branch (it holds all of `feature/robust-capture`) into `master`.
