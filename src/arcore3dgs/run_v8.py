@@ -268,18 +268,20 @@ if args.auto:
             if os.path.join(src, f_) != OUT:
                 shutil.move(os.path.join(src, f_), os.path.join(dst, f_))
 
+    def check_route(a_, n_ok, what_="SfM"):
+        """SfM can place every frame and still be wrong: then the sensors must build the path, whatever was placed"""
+        AUTO["sfm_confirmed"] = n_ok
+        if n_ok is not None and n_ok < MIN_CONFIRMED * a_["placed"]:
+            AUTO["decisions"].append(f"{what_} placed {a_['placed']} keyframes but gravity and the gyroscope confirm only {n_ok}")
+            a_["route"] = "sensor path"
+            json.dump(a_, open(analysis, "w"), indent=1)
+
     an = None
     if SFM_OK:
         run("analyze", analyze_cmd)
         an = json.load(open(analysis))
-        # SfM can place every frame and still be wrong: then the sensors must build the path, whatever was placed
         if an["route"] == "normal SfM" and STAGES.index(args.from_stage) <= STAGES.index("analyze"):
-            n_ok = confirmed(S)
-            AUTO["sfm_confirmed"] = n_ok
-            if n_ok is not None and n_ok < MIN_CONFIRMED * an["placed"]:
-                AUTO["decisions"].append(f"SfM placed {an['placed']} keyframes but gravity and the gyroscope confirm only {n_ok}")
-                an["route"] = "sensor path"
-                json.dump(an, open(analysis, "w"), indent=1)
+            check_route(an, confirmed(S))
     if (RETRY and (an is None or an["route"] != "normal SfM") and RETRY_ARGS[RETRY].split()[0] not in args.sfm_args
             and "--feature" not in args.sfm_args and STAGES.index(args.from_stage) <= STAGES.index("analyze")):
         if an is not None:
@@ -295,11 +297,12 @@ if args.auto:
         open(RETRY_MARK[RETRY], "w").write(f"SfM repeated with {what}; first solution in {SIFT_FIRST}\n")
         ok_ = run("sfm", sfm_cmd(), soft=an is not None) and run("analyze", analyze_cmd, soft=an is not None)
         new = json.load(open(analysis)) if ok_ else None
-        why = ""
+        why, second_ok = "", None
         if not ok_:
             why = "the repeated SfM failed"
-        elif an is not None and RETRY == "sift":
+        else:
             second_ok = confirmed(S)
+        if ok_ and an is not None and RETRY == "sift":
             AUTO["gyro_confirmed"] = dict(first=first_ok, retry=second_ok)
             if first_ok is not None and second_ok is not None and second_ok < first_ok:
                 why = f"the gyroscope confirms fewer of its cameras ({second_ok}, first solution {first_ok})"
@@ -324,6 +327,8 @@ if args.auto:
                                      f"SIFT placed {100 * an['placed_share']:.0f} % of the keyframes (" + (
                                          "D-121" if RETRY == "aliked" else "R-186") + ")"))
             an = new
+            if an["route"] == "normal SfM":         # the retry's analysis only counts placed frames, like the first one's (R-226b)
+                check_route(an, second_ok, "the repeated SfM")
     if an is None:
         sys.exit("stage sfm failed: no model, and it was already tried with the retry's options")
     AUTO["analysis"] = {k: an[k] for k in ("duration_s", "selected", "placed", "placed_share", "obs_median",

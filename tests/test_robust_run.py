@@ -213,9 +213,10 @@ elif name == "camera_check":
         put(val("--out"), dict(frames=1000, confirmed=g))
 elif name == "analyze_recording":
     who = os.path.join(val("--model"), "sparse", "0", "who.json")
-    if json.load(open(who)) == "low":
+    low_model = json.load(open(who)) == "low"
+    if low_model:
         N = int(os.environ.get("PLACED_LOW", N))
-    put(val("--out"), dict(route=os.environ.get("ROUTE", "normal SfM"), placed=N, selected=1000, placed_share=N / 1000,
+    put(val("--out"), dict(route=os.environ.get("ROUTE_LOW" if low_model else "ROUTE", os.environ.get("ROUTE", "normal SfM")), placed=N, selected=1000, placed_share=N / 1000,
         hole_time_s=0, duration_s=100, labels=dict(textured=10, weak=int(os.environ.get("WEAK", "0"))), obs_median=100,
         arcore_tracked=1.0, windows=[dict(label="textured")] * 10))
 elif name == "vi_path":
@@ -394,6 +395,29 @@ def test_a_fully_placed_but_wrong_sfm_goes_to_the_sensor_path(v8):
     assert who(v8) == "sensor"
     auto = json.loads((v8.model / "auto.json").read_text())
     assert any("confirm only 50" in d for d in auto["decisions"]) and auto["cameras_confirmed"] == 990
+
+
+def test_a_wrong_retry_goes_to_the_sensor_path(v8):
+    # the repeated SfM places every frame, but most of its cameras are wrong: more confirmed than before is not enough
+    p, _ = v8("--weak_sift", ROUTE="sensor path", ROUTE_LOW="normal SfM", PLACED="400", PLACED_LOW="1000",
+              GYRO='{"sfm": 30, "low": 50, "sensor": 990}')
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "sensor"
+    auto = json.loads((v8.model / "auto.json").read_text())
+    assert any("the repeated SfM placed 1000 keyframes" in d and "only 50" in d for d in auto["decisions"])
+
+
+def test_a_wrong_retry_after_no_model_goes_to_the_sensor_path(v8):
+    p, _ = v8("--weak_sift", NO_MODEL="first", PLACED_LOW="1000", GYRO='{"low": 50, "sensor": 990}')
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "sensor"
+
+
+def test_a_right_retry_takes_the_normal_route(v8):
+    p, calls = v8("--weak_sift", ROUTE="sensor path", ROUTE_LOW="normal SfM", PLACED="400", PLACED_LOW="1000",
+                  GYRO='{"sfm": 300, "low": 985}')
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "low" and not any(c[0] == "sensor_path" for c in calls)
 
 
 def test_a_right_sfm_stays_on_the_normal_route(v8):
