@@ -45,13 +45,13 @@ NOTE_TIME = re.compile(r"\d\s*(min|s|h)\b|not recorded")
 def read_rows(path=TSV):
     if not os.path.exists(path):
         return []
-    with open(path, newline="") as f:
+    with open(path, newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     return [{c: (r.get(c) or "").strip() for c in COLS} for r in rows]
 
 
 def write_rows(rows, path=TSV):
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=COLS, delimiter="\t", lineterminator="\n")
         w.writeheader()
         for r in sorted(rows, key=lambda r: (int(r["run"][2:]) if r["run"][2:].isdigit() else 0, r["scan"], r["tag"])):
@@ -65,7 +65,7 @@ def fmt(x, nd=1):
 def read_stages(path):
     """stages.tsv lines: '<YYYY-MM-DD HH:MM:SS>\t<stage name>\t<minutes> min' -> [(end datetime, name, minutes)]"""
     out = []
-    for line in open(path):
+    for line in open(path, encoding="utf-8"):
         p = line.rstrip("\n").split("\t")
         if len(p) < 3:
             continue
@@ -77,7 +77,7 @@ def read_stages(path):
 
 def read_map(log):
     """sum of each phase's seconds over every mapping round in global_mapper.log (None when a phase never finished)"""
-    txt = open(log, errors="replace").read()
+    txt = open(log, encoding="utf-8", errors="replace").read()
     out = {}
     for col, name in MAP:
         v = [float(x) for x in re.findall(re.escape(name) + r" done in ([\d.]+) seconds", txt)]
@@ -141,9 +141,9 @@ def load_training(specs):
     for spec in specs:
         if spec.startswith("git:"):
             txt = subprocess.run(["git", "-C", ROOT, "show", spec[4:] + ":docs/progress/TRAINING.md"],
-                                 capture_output=True, text=True, check=True).stdout
+                                 capture_output=True, text=True, encoding="utf-8", check=True).stdout
         else:
-            txt = open(spec if os.path.isabs(spec) else os.path.join(ROOT, spec)).read()
+            txt = open(spec if os.path.isabs(spec) else os.path.join(ROOT, spec), encoding="utf-8").read()
         index = {m.group(1): m.group(0) for m in re.finditer(r"^\| (R-\d+) \|.*$", txt, re.M)}
         parts = re.split(r"^(?=### R-\d+ )", txt, flags=re.M)
         entries = {re.match(r"### (R-\d+)", p).group(1): p for p in parts if p.startswith("### R-")}
@@ -186,7 +186,7 @@ def check(rows, training, root=ROOT):
                     v8 = [m for _, n, m in read_stages(st) if n == "run_v8"]
                     tol = 0.25 if any(k in t for k in AUTO_STAGES) else 0.15   # --auto: ~0.2 min outside its stage timers (R-134)
                     # a run restarted with --from <stage> times only <stage> .. ply in its last run_v8 line (R-136)
-                    first = [ln.split("	")[1] for ln in open(st) if "	run_v8 (" in ln]
+                    first = [ln.split("	")[1] for ln in open(st, encoding="utf-8") if "	run_v8 (" in ln]
                     m_ = re.match(r"run_v8 \((\w+)-ply\)", first[-1]) if first else None
                     order = ["select", "sfm", "analyze", "sensor", "densify", "export", "prior", "init", "train", "ply"]
                     skipped = order[:order.index(m_.group(1))] if m_ and m_.group(1) in order else []
@@ -203,7 +203,7 @@ def check(rows, training, root=ROOT):
                                      + (f" minus {'+'.join(skipped)}" if skipped else ""))
         finished = os.path.exists(st) and any(n in ("web", "plan") for _, n, _ in read_stages(st))
         log = os.path.join(d, "run_full.log")
-        finished = finished or (os.path.exists(log) and "=== all done" in open(log, errors="replace").read())
+        finished = finished or (os.path.exists(log) and "=== all done" in open(log, encoding="utf-8", errors="replace").read())
         if r["state"] == "running" and finished:
             fails.append(f"{key}: marked running but its files say it finished (close it)")
     for rid, rs in by_run.items():
@@ -253,6 +253,8 @@ def find_run_folders(root=ROOT):
 
 
 def main(argv=None):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")    # a Windows console (cp1252) has no arrow: print "?" instead of stopping
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["update", "check", "show"])
     ap.add_argument("text", nargs="?", default="")
