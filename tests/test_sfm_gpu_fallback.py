@@ -45,6 +45,10 @@ def setup(tmp_path):
     fake = tmp_path / "colmap"
     fake.write_text(FAKE.format(py=sys.executable))
     fake.chmod(0o755)
+    if os.name == "nt":                         # Windows starts no script by its first line: a .cmd in front of it
+        cmd = tmp_path / "colmap.cmd"
+        cmd.write_text(f'@"{sys.executable}" "{fake}" %*\n')
+        fake = cmd
     calls = tmp_path / "calls.jsonl"
 
     def run(*extra, fail=None):
