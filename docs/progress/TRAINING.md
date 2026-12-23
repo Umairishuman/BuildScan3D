@@ -236,7 +236,7 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-187 | 2026-12-01 | newRoomAttemptSadness under simulated light (dim, exposure jumps, colour cast, overexposed), SfM only | 3070 | 2026-12-01 21:26:24 → 21:40 (paused), ended 23:45 | nothing measured (control stopped in mapping) | Stopped |
 | R-188 | 2026-12-01 | newRoomAttemptSadness: first full run of the merged code from the raw video, with `--weak_sift --recorded_exposure` and the fault-tolerant stages (`auto7`) | 3070 | 23:45 → 00:10 (stopped), resumed 2026-12-02 00:50:40 → 02:43:12 (112.5 min) | raw 24.55 / aligned 25.44 dB (R-136 24.61 / 25.34, same 62 frames), SSIM 0.817 / 0.835, tape -1.85 % (-1.86); all stages ran, 0 warnings | Kept: the merged code and the fault-tolerant stages do not make the room worse |
 | R-189 | 2026-12-01 | scan_009: `--auto --weak_sift` from the raw video (`auto8`) | 3070 | not run | cancelled 2026-12-01 23:45: it picks its solution with the 1 s gyro check (R-191) | Cancelled |
-| R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | not run | none | Not started |
+| R-190 | 2026-12-01 | scan_009: R-145's cameras and start cloud, training with the recorded exposure (`auto9`) | 3070 | not run; aborted 2026-12-06 (Tayyab: "abort all runs for now") | none | Not started |
 | R-191 | 2026-12-01 | scan_009: gravity in the rotation averaging and gyro-gated pairs on the matches of R-186 (CPU, SfM only) | 3070 | about 21:47 → 21:55:27 and about 21:58 → 22:05:24 | matches agree with the gyro (96 - 99 %), COLMAP's rotations do not; with gravity 1.2 - 1.5 deg tilt but three pieces (414 / 236 / 99); known rotations: 367 / 217 / 79, not checked | Inconclusive, stopped by Tayyab |
 | R-192 | 2026-12-01 | scan_009 cameras: rotations corrected at revisited places (loops + gyro + gravity), then positions (CPU) | 3070 | about 23:47 → 2026-12-02 00:08 | look-alike places at 110 / 150 s found; clean SfM pieces at 1.0 px (ALIKED pairs), but many pieces | Inconclusive, stopped by Tayyab |
 | R-193 | 2026-12-02 | scan_009: one camera model by visual-inertial BA (CPU, agent) | 3070 | 00:51 → about 02:28 (97 min) | 705 well-seen frames; ALIKED pairs over 15 s (all 1034): 1.56 px, 91 % under 4 px (R-145 6.57 px, 36.5 %); gyro 15 s 0.82 deg; R-145 is about 2x too large | Kept (trained as R-199) |
@@ -247,11 +247,27 @@ R-104 (on `feature/run-times`), the pending GPU-COLMAP decision **D-080 → D-08
 | R-198 | 2026-12-02 | Plain walls bulge: are the depth priors the cause, and can planes from SfM correct them before training? (CPU, agent) | 3070 | 02:00 → 05:15 (cut off by the usage limit), resumed 20:30 → 20:33 | priors 5 - 17 cm off on plain walls, same sign as the trained bulge; corrected: held-out SfM points 1.7 - 11.8 → 0.6 - 1.5 cm on changed pixels, harm > 3 cm on 0.2 - 0.4 %; training not yet run | Kept (CPU part); training queued |
 | R-199 | 2026-12-02 | scan_009: the automatic recipe on R-193's cameras (`auto10`) | 3070 | 02:53:02 → 03:36:54 (43.9 min; run_v8 export-ply 30.8, sem2d 10.6) | 56 frames shared with R-145 / R-128: raw 22.91 vs 21.02 / 20.77 dB, aligned 25.68 vs 25.44 / 23.98; test-camera correction 0.53 vs 0.93 deg; SSIM 0.880 / 0.916 (57 frames); room height 2.73 m (R-145 4.27) | Kept: best scan_009 model (cameras by hand, not a pipeline stage yet) |
 | R-200 | 2026-12-02 | R-193 as an unattended pipeline stage (`vi_path.py`), tested on other recordings (CPU, agent) | 3070 | 02:35 → 05:15 (usage limit), 20:30 → about 21:40 | unattended, same settings: scan_009 796 placed, 794 confirmed (checked by the coordinator), 2.6 cm from R-193; newRoom within 1.0 cm of SfM, scale 0.9 % off; with 85 s of matches removed 1.3 % | Kept (`run_v8.py --vi_path`, off by default) |
-| R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | (running) | | |
-| R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | (queued after R-220) | | |
-| R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | not run yet (queued after R-221) | | |
-| R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | (running) | | |
+| R-220 | 2026-12-02 | Bedroom: R-134's cameras trained with and without camera refinement, held-out split (OD-23) | 3070 | 20:30:12 → 23:51:10 (nopose 71 min, pose 100 min: GPU shared with a game; eval 30 min) | 68 held-out frames: raw 23.23 without / 21.80 with `--pose_opt` (56 of 68 better), aligned 23.36 / 23.39, SSIM raw 0.922 / 0.882 | Kept: the bedroom confirms R-196 (OD-23) |
+| R-221 | 2026-12-02 | newRoom: R-196 with R-198's plane-corrected priors (`planes_nopose`) | 3070 | 2026-12-02 23:51:38 → 2026-12-03 00:34:00 (42.4 min; eval + layout to 00:55) | raw 25.41 vs R-196 25.36 (36 of 62 better), aligned 25.60 vs 25.55, SSIM 0.834 / 0.836 (equal); layout 6.582 x 4.388 m; wall flatness: measured in R-225 | Inconclusive until the flatness is measured: no cost in PSNR |
+| R-222 | 2026-12-02 | scan_009 from the raw video through the pipeline only: `--auto --weak_sift --vi_path` (`auto11`) | 3070 | first try 02:59:23 → 03:47:24 (48.0 min, failed in training: stale images); R-222b 05:07:17 → 06:00:30 (53.2 min, from export) | 63 held-out frames raw 23.76 / aligned 25.76, SSIM raw 0.889; on the 57 frames shared with R-199 (hand-made cameras): raw 23.49 vs 22.99 (40 of 57 better), aligned 25.51 vs 25.72; camera_check 1000 of 1004; height 2.88 m (R-199 2.73); scale unsure (+4.9 % ± 7.3 %) | Kept: the pipeline alone matches the hand-made R-199 (raw +0.50, aligned -0.21 dB); its scale may be about 5 % large |
+| R-223 | 2026-12-02 | `vi_path.py` on the bedroom, scan_009 from plain SIFT, newRoom with other blind stretches (CPU, agent) | 3070 | 22:13 → 23:08 (55 min, CPU) | bedroom passed (0.6 cm from SfM, scale 0.06 % off); newRoom second blind set passed (scale 0.76 %); scan_009 from plain SIFT FAILED SILENTLY (pieces 20 % apart in scale, "ok") | Kept; gate added to vi_path.py (accelerometer factor > 5 % off = failure) |
 | R-224 | 2026-12-02 | Layout: short wall remnants at corners, `layout_clean.py`, effect on `wall_refine.py` (CPU, agent) | 3070 | about 22:10 → 22:20 (CPU) | 8 of 60 layouts change; R-188: refined length -0.79 % → -0.22 % after cleaning (4 of 4 walls move instead of 2 of 5); none worse | Kept (`layout_clean.py`, not called by layout.py yet) |
+| R-225 | 2026-12-03 | Why the automatic models look messier than the old hand-tuned ones (floaters, clouds, strings): measure, causes, fix (agent) | 3070 | 2026-12-03 about 00:20 → 02:23 | confirmed against v9_e2e: needles / clouds / strings from PGSR-lite (`--pgsr`, always on in --auto), floaters also from camera refinement; fix tested (R-231): without PGSR the mess returns to v9_e2e level, -0.18 dB raw | Kept: `--no_pgsr` switch (off by default); the default is Tayyab's decision (OD-24) |
+| R-226 | 2026-12-03 | scan #7 (construction site, no roof): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:47 failed (broken link); R-226b 06:00:30 → 13:34:56 (454.4 min: SfM 326.6 of it, two CPU-bound solutions) | route normal SfM (100 % placed) but camera_check confirms only 35 of 1023 (both solutions); scale_check_metric ok (-1.45 % ± 2.8 %, no correction); room closed 4.37 x 4.43 x 4.19 x 4.16 m walls (refined), floor 18.37 m², height 3.19 m | Kept as the production model; camera directions unconfirmed (phone or check?), retry-route bug found |
+| R-227 | 2026-12-03 | scan #8: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try failed (broken link); R-227b 2026-12-03 19:20 → 2026-12-04 10:59 (exit 0; ~188 min suspended + 39 min stalls); sensor route, scale -71.8 % (WRONG), height 7.82 m | rejected | |
+| R-228 | 2026-12-03 | scan #6 (L-shaped room): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:49 failed (broken link); R-228b 2026-12-04 19:28:09 → 22:56 stopped in training at step 9,380 / 15,000 (Tayyab: "stop it, finish later"; VRAM full at 2.1 M Gaussians); select 2.4, SfM 25.8 (cap2048, D-133), prior 2.6, init 19.4 min | camera_check 1011 / 1013 (tilt median 1.5°); no model (step-7,500 checkpoint kept in `dataset/ckpt_r228_7500/`) | Stopped |
+| R-229 | 2026-12-03 | scan #5 (never processed): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | first try 03:49 failed (broken link); R-229b 2026-12-04 22:56:31 → 2026-12-05 00:36 stopped in the mesh-label stage (Tayyab needed the PC); run_v8 85.9 min (select 3.3, SfM 22.0, prior 1.6, init 17.7, train 38.5, ply 1.6) | camera_check 996 / 999 (tilt median 1.5°); splat.ply and mesh.ply written; layout failed ("no walls"); no web bundle; scale not checked | Stopped |
+| R-230 | 2026-12-03 | lecture hall scan_3028a4de8fa0: the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`) | 3070 | 03:49:06 → 05:07:17 (78.2 min; model 59.8 min, train 31.6) | route normal SfM (96 % placed); camera_check 1045 of 1092 confirmed; scale "doubtful" (11 % of cameras agree with ARCore; scale_check_metric unsure, -16 % ± 17 %); layout not closed (6 walls, 3 corners), height 2.63 m; web bundle `scan_3028a4de8fa0_q3` | Kept as the production model; sizes not verified |
+| R-231 | 2026-12-03 | newRoom: R-196 without `--pgsr` (R-225 ablation `nopgsr`) | 3070 | about 00:57 → 01:28 (31.4 min) | raw 25.17 / aligned 25.41 (R-196 25.36 / 25.55), SSIM equal; needles gone, cloud / strings at v9_e2e level, opaque floaters -13 % | Kept as evidence |
+| R-232 | 2026-12-03 | newRoom: R-221 without `--pgsr` (`planes_nopgsr`) | 3070 | about 01:48 → 02:15 (27.2 min) | raw 25.01 / aligned 25.28 (R-221 25.41 / 25.60); flattest walls (+3.1 / +7.0 cm far from texture) | Inconclusive (-0.40 dB) |
+| R-233 | 2026-12-03 | Bedroom: R-220's no-refinement arm without `--pgsr` (second room for the fix) | 3070 | 02:26:25 → 02:59:22 (32.9 min, training + eval) | 68 held-out frames: raw 23.28 / aligned 23.39 (R-220 nopose with PGSR 23.23 / 23.36) | Kept: no PSNR cost on the bedroom either (+0.05 dB raw); floaters not measured |
+| R-234 | 2026-12-03 | Mesh flatness without PGSR: mesh.py on R-196 (unbiased depth) vs R-231 (expected and unbiased depth) | 3070 | first try 02:59:22 failed (script missing); second try 03:47:26 → 03:49:04 (3 meshes, 1.6 min) + flatness score on the CPU 04:20 | flatness against R-196's layout, median distance: floor 1.41 (PGSR unbiased) / 1.49 (no PGSR, expected depth) cm; ceiling 4.08 / 3.62; walls 2.45 / 2.47, 1.77 / 1.67, 0.33 / 0.35, 2.91 / 2.10, 0.90 / 0.70 cm | Kept: the mesh without PGSR is as flat (one room) |
+| R-235 | 2026-12-03/04 | SfM speed benchmark on scan #8: fewer tracks, fewer features, ARCore poses, the Windows GPU build, against R-227b's full CPU solution | 3070 | 2026-12-04 10:59 → 17:59 (R-235 + R-235c; 3 h 21 min paused); winner cap2048: SfM stage 17.3 min vs 167.1, cameras within 4.1 mm / 0.13° (p90) | kept | |
+| R-236 | 2026-12-04 | scan #14 (realme, new upload 01:02, 367 s, 10 m walked, tracking never lost): the newest pipeline from the raw video (`--auto --weak_sift --vi_path`, WALL_REFINE=1, tag `q3`), Tayyab: top priority | 3070 | 2026-12-04 01:04 → 04:11, ~99 min work (+88 min paused); normal SfM, scale doubtful, layout open | kept (test) | |
+| R-237 | 2026-12-04 | scan #14: SfM without the image-retrieval pairs (likely false matches between identical seat rows, R-236 investigation); map test first, full pipeline with `--retrieval 0` (tag `q3r0`) only if the map passes the bend check | 3070 | 2026-12-04 13:10 → 13:18 (map 7.6 min, rule failed, exit 3): ARCore-only pairs worse against the gyro; premise wrong (realme ARCore drifts) | rejected | |
+| R-238 | 2026-12-04 | scan #14 without ARCore in matching (`--sfm_args=--pairs visual --retrieval 20`, tag `q3v`), else as R-236; then camera_check, scale_check_metric, gyro test | 3070 | 2026-12-04 17:59 → 19:28 (88.4 min): SfM 17.4 min, layout closed 29.9 m², but scale ~1/3 too small (scale_check +32 %, doors +41 %) | inconclusive | |
+| R-239 | 2026-12-04 | newRoom: more training frames with `--stream_images` (window 3, budget 3000) against today's default (window from the 1100-frame budget), same held-out time stretches | 3070 | never started: queue stopped 2026-12-05 00:36, aborted 2026-12-06 (Tayyab: "abort all runs for now") | nothing measured | Not run |
+| R-240 | 2026-12-07 | scan #5 with full SIFT features (no 2048 cap), else as R-229b: same-room comparison for the feature cap (Tayyab) | 3070 | 2026-12-07 13:00:22 → 13:25:34 (25.2 min), stopped in the SfM mapper because the agent session that had started it ended; select 3.9 min, feature extraction + matching 20.9 min (R-229b: 3.1 min), database 2.71 GB (R-229b: 0.63 GB) | no model, no splat; comparison not done | Stopped (rerun needed, started detached) |
 | R-166 | 2026-12-01 | Viewer level of detail (Spark `lod`): frame time, load time, image difference, measuring, adaptive `?lod=auto`; offline pruning for comparison (lab GPU) | Zaid's PC (Intel iGPU, headless Chrome) + lab PC (pruned bundles) | 21:17 → 22:56 | on the 2.5 M-splat scan drag median 33.3 → 16.7 ms and p95 66.8 → 33.5 ms with `auto` (dynamic walk), load 2.3 → 9.4 s; dynamic walk halves the frame time of the standard walk at the same picture; offline pruning to 1.0 M splats 22 dB against 37 dB for LoD; measuring under LoD up to 9 cm off, 2 of 12 pairs missed; no phone | Kept (opt-in, default off) |
 | R-201 | 2026-12-02 | Viewer `?lod=auto`: stutter at the start of a drag; decision window also closes after 600 ms of moving frames (`?lodWindowMs=`) | Zaid's PC (Intel iGPU, headless Chrome) | 20:56 → 21:12 | stress window (2560 x 1440 @ 1.5), 2.5 M scan: frames in a 6 s drag 107 / 111 → 149 / 159, median 33 → 17 ms, frames over 50 ms 39 / 36 → 27 / 27; 1.8 M scan 67 / 82 → 133 / 137 frames; normal window unchanged; 26 - 29 frames over 50 ms remain, worst single frame not better; no phone | Kept (default 600 ms, `lodWindowMs=0` = old) |
 | R-202 | 2026-12-02 | Viewer: pre-built level-of-detail files (`.rad`, Spark `build-lod`) against the in-browser tree build (b008, 2.5 M splats) | lab PC (build, Rust in `~/zaid_compress`) + Zaid's PC (Intel iGPU, headless Chrome) | 21:10 → 21:47 | `.rad` is 2.2 x (clustered, 69.4 MB) to 4.0 x (quick, 126.6 MB) the `.sog` bundle (31.9 MB); load locally 9.33 s (browser tree) → 2.73 / 4.13 s; at 50 Mbit/s 16.1 s → 13.7 / 22.9 s; at 10 Mbit/s 37.9 s → 58.8 / 104.7 s; clustering -2.4 dB; drag the same (quick); no pipeline stage | Inconclusive as a default: a fast-link option, not for the online site |
@@ -5474,6 +5490,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
      (`dataset/pause_runs.py`); times of this run include the pause
 - **Result:** none
 - **Verdict:** stopped in the control; no lighting case was run
+- **Queued again 2026-12-03 00:30** in `dataset/night_q3.sh` / `queue_q3.txt` (after R-225).
 
 ### R-188 · 2026-12-01 · newRoomAttemptSadness: the merged code from the raw video, everything new switched on (`auto7`)
 
@@ -5528,6 +5545,7 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Errors during the run:**
 - **Result:** none
 - **Verdict:** not started (stopped by Tayyab)
+- **Queued again 2026-12-03 00:30** in `dataset/night_q3.sh` / `queue_q3.txt` (after R-225).
 
 ### R-191 · 2026-12-01 · scan_009: gravity and gyro-gated pairs in the global mapper, on R-186's level_clahe + peak matches (CPU)
 
@@ -5740,10 +5758,13 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Dataset:** roomAttemptSadness2, R-134's cameras, priors, start cloud; held-out split by `make_split.py` (6 x 3 s, new: R-134 had none)
 - **Command(s):** `r201_train.py nopose`, `r201_train.py pose` (only `--pose_opt` differs), then `eval_align.py` on both
 - **Goal:** does R-196's +0.8 dB raw without `--pose_opt` hold on another room? One run per arm.
-- **Start → end:** 2026-12-02 about 20:33 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 20:30:12 → 23:51:10. nopose 20:30 → 21:41, pose 21:41 → 23:21 (the user played a game on the same GPU: times not comparable),
+  evaluation 23:21 → 23:51
+- **Errors during the run:** none
+- **Result:** split by `make_split.py`: 976 train / 68 held out (6 x 3 s). `eval_r201.csv`: without `--pose_opt` raw 23.23 / aligned 23.36 dB, SSIM 0.9224 / 0.9239,
+  test-camera correction 0.07 deg; with it raw 21.80 / aligned 23.39, SSIM 0.8824 / 0.9204, correction 0.18 deg. 56 of 68 frames better without.
+- **Verdict:** kept: two rooms of two (newRoom +0.81, bedroom +1.43 dB raw; aligned equal) favour training without camera refinement where SfM placed the
+  recording. Recommendation for OD-23: `--auto` drops `--pose_opt` on the normal route. Tayyab decides.
 
 ### R-221 · 2026-12-02 · newRoomAttemptSadness: R-196's recipe (no `--pose_opt`) with R-198's plane-corrected priors (`planes_nopose`)
 
@@ -5751,10 +5772,12 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Branch / commit:** `feature/robust-capture`; `dataset/r198_train.py planes_nopose`, `dataset/night_r198t.sh`
 - **Dataset:** R-188's cameras, start cloud, split; priors `dataset/plane_r198/auto7_all/priors` (all SfM points)
 - **Goal:** against R-196 (raw 25.36): flatter walls (rendered offset far from texture, R-188 +6.4 cm), raw PSNR not worse by more than ~0.3 dB, seams?
-- **Start → end:** (queued)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 23:51:38 → 2026-12-03 00:34:00 (42.4 min); evaluation and layout to 00:55:11
+- **Errors during the run:** none
+- **Result:** same 62 frames as R-196: raw 25.41 (R-196 25.36; 36 of 62 frames better), aligned 25.60 (25.55), SSIM 0.8338 / 0.8363 (0.8337 / 0.8361),
+  correction 0.12 deg. Layout 6.582 x 4.388 m, height 2.778 m. The rendered wall offset far from texture (the goal) is measured by R-225.
+- **Verdict:** inconclusive: no cost in image quality; flatness pending.
+
 ### R-166 · 2026-12-01 · Viewer level of detail (Spark `lod`): frame time, load time and image difference, LoD off against on
 - **Who / machine:** Zaid (agent) · Zaid's PC (Windows, no discrete GPU: headless Chrome on the Intel integrated GPU, ANGLE D3D11); the lab PC is only used if a GPU result is needed
 - **Branch / commit:** `feature/viewer-lod` (from `origin/master` 9e2b674), commits 5ef2838 ... bbe6000 (the viewer was rebuilt and restarted after each code change; the logs name the setting, not the commit); `next build` then `next start -p 4173`. The two pruned bundles were made on the lab PC (`~/zaid_compress`, RTX 4000 Ada, `bundle.sh` with `config.web.json`, `bundle.drop_fraction` 0.6 / 0.8, 19 s and 17 s) and copied down
@@ -5819,19 +5842,51 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 - **Branch / commit:** `feature/robust-capture` (with `--vi_path`); `dataset/night_r203.sh`
 - **Dataset:** scan_009_057ed3beb4fc, raw video, R-128's split
 - **Goal:** the pipeline alone against R-199 (hand-made cameras): raw 22.91 / aligned 25.68 on 56 frames, room height 2.73 m; camera_check
-- **Start → end:** (queued)
+- **Start → end:** first try 2026-12-03 02:59:23 → 03:47:24 (48.0 min; queue `night_q3.sh`). Stage times: SfM 18.4 min (weak_sift retry included),
+  sensor (vi_path) 15.1, densify 0.7, prior 1.7, init 5.6, train failed at once.
 - **Errors during the run:**
+  - 03:47, train: `AssertionError: The size of image (1836, 1042) loaded does not match the camera parameters ((1904, 1064))`. Cause: `sfm_colmap.py`
+    keeps `<out>/images/` from the first undistortion and its export copies only missing files; vi_path refines the lens (OPENCV k1 0.131 → 0.102,
+    undistorted size 1836 x 1042 → 1904 x 1064), the undistort runs again, but the old images stay. sensor_path.py keeps the calibration, so it never showed.
+    Fix (b485c35): the undistort stage removes `<out>/images/` first. Tests: test_robust_run + test_vi_path pass (98). Second try `R-222b`
+    (`dataset/night_r222b.sh`): undistort + export again with the fix, then `run_full.sh --from export`, eval, camera_check, scale_check_metric.
+- **Result:** route sensor path: SfM placed 794 of 894 keyframes (89 %), windows textured 14 / weak 15 / featureless 5 / hole 4; vi_path ran (its
+  accelerometer gate passed); 206 frames densified. No model in the first try.
+- **R-222b (second try):** 2026-12-03 05:07:17 → 06:00:30 (53.2 min; `dataset/night_r222b.sh`, log `dataset/scan_009_057ed3beb4fc/r222b.log`, commit c983499).
+  Undistort + export again with the fix: one camera PINHOLE 1904 x 1064, all images 1904 x 1064. Then `run_full.sh --from export`: run_v8 export → ply 31.6 min
+  (prior 1.6, init 5.5, train 24.0, ply 0.5; camera refinement on, sensor route, D-130), layout 2.8, sem2d 11.5, sem3d / verify / sem3d2 0.5, mesh 0.3,
+  meshlabels 0.5, web 0.1, webc 0.4 (bundle 5.0 MB, 44.35 dB against the splat). timing.json (both tries' stages): SfM 21.7, sensor 15.3, densify 1.0.
+  No stage failed. WALL_REFINE was not set for this run.
 - **Result:**
-- **Verdict:**
+  - Held-out (R-128's split, 63 frames placed): raw 23.76 / aligned 25.76 dB, SSIM 0.889 → 0.916, correction median 0.66 deg.
+  - Against R-199 (hand-made cameras, R-193) on the 57 frames both have: raw 23.49 vs 22.99 (40 of 57 better), aligned 25.51 vs 25.72.
+  - camera_check: 1000 of 1004 frames confirmed (tilt median 0.93 deg, p90 2.25; 5 / 15 s median 0.41 deg).
+  - Scale: `quality.json` "doubtful" (14 % of the cameras agree with ARCore; ARCore lost tracking for 64 % of the recording); `scale_check_metric`:
+    imu 1.034, combined 1.049, "unsure: +4.94 %, 2 sigma 7.31 %". Room height 2.88 m against R-199's 2.73 m (+5.2 %): consistent with a model about 5 % large.
+  - Layout: 9 walls, not closed; height 2.877 m.
+- **Verdict:** kept. The pipeline alone (`--auto --weak_sift --vi_path`) now gives scan_009 a model as good as the hand-made R-199 (raw +0.50, aligned -0.21 dB);
+  its scale is probably about 5 % large (height and the scale check agree; not measured with a tape). The answer to Tayyab's question "is this after manual
+  hardcoding or through pipeline": R-199 was hand-made, R-222b is the pipeline.
 
 ### R-223 · 2026-12-02 · `vi_path.py` unattended on the recordings R-200 did not reach (CPU)
 
 - **Who / machine:** Tayyab (subagent; "add more agents as needed") · RTX 3070 PC, CPU, 2 threads
 - **Goal:** bedroom against its SfM and scale; scan_009 from the plain SIFT database; newRoom with a second set of blind stretches. Settings as committed.
-- **Start → end:** 2026-12-02 about 22:10 → (running)
-- **Errors during the run:**
-- **Result:**
-- **Verdict:**
+- **Start → end:** 2026-12-02 22:13 → 23:08 (55 min; 2 pinned CPUs, next to R-220's training)
+- **Errors during the run:** the subagent's first launch failed before vi_path started (`FileNotFoundError`, relative interpreter path in its
+  watchdog); fixed. No vi_path crash. Peak memory 1.22 GB.
+- **Result:** settings as committed (e925960).
+  - **Bedroom:** 1049 of 1060 placed, 1049 confirmed (coordinator's camera_check run by the subagent, not repeated); 0.6 cm median / 1.7 cm p90 from its SfM;
+    20 frames > 5 cm, all at 231 - 240 s, where the SfM's own camera_check is also unsure; scale 0.06 % off the ARCore-scaled SfM (claimed 0.2 %). 25 min.
+  - **scan_009 from the plain SIFT database: failed silently.** 753 placed, 752 confirmed, exit 0, no warning; but 9.7 cm median / 60 cm p90 from R-193 and 25 % small.
+    Each visual piece is right alone (0.2 - 1.5 cm after its own fit), the pieces have two scales about 20 % apart; the rounds ran 4 times without converging
+    (accelerometer factor 1.33, 1.25, 1.23, 1.27) and the final factor was 1.21. camera_check cannot see it (rotations only).
+  - **newRoom, second blind set (30 - 80, 105 - 130, 205 - 215 s, chosen before the run):** seen frames 0.9 cm; scale 0.76 % off (claimed 0.7 %); R-200's 1.29 % does
+    not repeat. The IMU-only error grows as in R-200 (1 cm at < 1 s from a seen frame, 92 cm at 16 - 40 s).
+- **Fix (coordinator, after the run):** `vi_path.check_accel_scale`: a final accelerometer factor more than 5 % from 1 fails the run (the pipeline then falls back
+  to sensor_path.py); a warning when the rounds did not converge. Recorded factors: good runs 1.0015 - 1.025, the failed one 1.21. Not re-run on the four good
+  recordings (their factors are in their vi_path.json).
+- **Verdict:** kept; `--vi_path` stays off by default; R-222 (queued) runs with the gate.
 
 ### R-224 · 2026-12-02 · Layout: wall remnants at corners (`layout_clean.py`) and their effect on `wall_refine.py` (CPU)
 
@@ -5896,3 +5951,281 @@ line above already shows the final numbers). Tayyab's side continues at R-186, D
 
   **Picture** (six same-camera screenshots, `?lod=auto`, against the `.sog` bundle with LoD off, mean PSNR / SSIM): `.sog` with browser tree 43.20 dB / 0.9946; `.rad` quick 42.91 / 0.9942; `.rad` clustered 40.52 / 0.9921 (worst pose 39.68 dB). **Drag** (normal window, 2 runs, quick bundle only): median 16.7 ms like the browser-tree bundle; 293 - 299 frames against 312 - 320 and 8 - 9 frames over 50 ms against 5 - 6 (noise level). Not measured: drag and measuring on the clustered bundle, measuring accuracy under a `.rad`, a second scan, `paged: true` streaming and `--rad-chunked` (first picture before the last byte), a GPU build with `--cluster-sh`, a phone, the pipeline.
 - **Verdict:** inconclusive as a default, useful as an option. A pre-built `.rad` removes the browser's tree build completely (after-last-byte 7.8 s → 0.4 s; locally the clustered bundle loads as fast as no LoD at all, 2.73 against 2.87 s), but it is 2.2 - 4.0 times the bytes of the `.sog` bundle, so it only wins on a fast link: clustered, 50 Mbit/s is 2.4 s better than the browser tree, 10 Mbit/s is 21 s worse; quick (the size that builds in seconds) loses at 50 Mbit/s already (22.9 against 16.1 s). Clustering costs 2.4 dB against the quick file (2.7 dB against the browser tree). So: not for the online site (R2 + Vercel, unknown links), possible for the local / LAN viewer; no pipeline stage was added. The viewer change is kept (it only acts on `.rad` urls); no decision was made.
+
+### R-225 · 2026-12-03 · Messier models from the automatic pipeline than from the old hand-tuned recipes: verify, causes, fix
+
+- **Who / machine:** Tayyab (subagent; Tayyab: "the pipelines are producing very messy models compared to the manual hardcoded ones way back ... floating
+  splats ... cloudy up close and from abnormal angles ... picture frames not intact ... walls and door frames worse ... floor stringy") · RTX 3070 PC
+- **Models:** newRoom v3 / v6 / v9_e2e / v9 PGSR (hand-tuned) against R-136 / R-188 / R-196 / R-197 / R-221 (automatic); bedroom R-220 arms
+- **Measures:** free-space floaters, large low-opacity Gaussians, anisotropy, unseen Gaussians, novel-view renders at spots fixed beforehand, held-out scores
+- **GPU:** the queue (R-222, R-187, R-190) is held after R-221 for this investigation; restarted afterwards
+- **Start → end:** 2026-12-03 about 00:20 → 02:23 (GPU only after R-221 ended at 00:55)
+- **Errors during the run:** none reported. 4 of 8 close-up views (chosen before rendering) missed their target; reported anyway.
+- **Result:** (subagent's measurements; the coordinator re-checked R-231's held-out numbers and looked at `dataset/mess_r225/sheet_final.jpg`: the needle / shard
+  streaks under the ceiling in R-196's top views are absent in v9_e2e and R-231.) Every model mapped into R-188's world (Sim3 on camera centres, 2.3 mm for v9).
+  Free space carved from R-188's 881k SfM observations. Full tables: `dataset/mess_r225/table_newroom.md`, `table_bedroom.md`.
+
+  | measure | v9_e2e | v9 + PGSR (same split) | R-136 | R-188 | R-196 | R-221 | R-231 no PGSR | R-232 planes no PGSR |
+  |---|---|---|---|---|---|---|---|---|
+  | opaque floaters (n) | 3995 | 5120 | 5888 | 6164 | 5558 | 5789 | 4844 | 4991 |
+  | cloud, area-weighted | 1.75 % | 2.25 % | 2.33 % | 2.19 % | 2.35 % | 2.07 % | 1.81 % | 1.69 % |
+  | largest scale p99 | 93 mm | 112 | 110 | 107 | 111 | 110 | 93 | 93 |
+  | strings (largest / middle > 5) | 8.9 % | 12.7 % | 11.7 % | 11.8 % | 12.8 % | 12.8 % | 9.0 % | 8.9 % |
+  | floor strings | 5.5 % | 7.8 % | 7.8 % | 7.9 % | 8.8 % | 8.8 % | 5.8 % | 5.5 % |
+  | wall bulge far from texture (0.8 - 1.5 / > 1.5 m) | +5.8 / +9.0 cm | | | | +8.0 / +10.1 | +4.8 / +6.2 | +6.7 / +12.1 | +3.1 / +7.0 |
+
+  Causes: (1) PGSR-lite, always on in `--auto` (run_v8.py): v9_e2e against v9 + PGSR on the same split: +28 % opaque floaters, strings 8.9 → 12.7 %, cloud
+  1.75 → 2.25 %; flat discs seen edge-on render as needles. (2) Camera refinement: +10 % floaters (R-188 vs R-196; removed by D-130). (3) Other inputs (DA3,
+  frames, SfM): +9 %. The training recipe of `--auto` is otherwise identical to hand-set v9 (config dumps). Picture and door close-ups: no visible difference.
+  Bedroom: complaint not confirmed (old v9pgsr8 5140 floaters, R-220 nopose 4217). Free-space cleanup after training: rejected (it removes content seen through
+  glass and doorways).
+- **Verdict:** confirmed on newRoom; fix = train without PGSR (R-231), -0.18 dB raw, one room. `--no_pgsr` added to run_v8.py (off by default). Open for Tayyab:
+  the default and the mesh (PGSR exists for its unbiased depth): R-234 measures the mesh, R-233 checks the bedroom (OD-24).
+
+### R-233 · 2026-12-03 · Bedroom without PGSR-lite (second room for R-225's fix)
+
+- **Who / machine:** Tayyab (agent), RTX 3070 PC, branch `feature/robust-capture` at 6a0c476.
+- **Command:** `python dataset/r225_train.py bed_nopgsr`, then `eval_align.py --work dataset/roomAttemptSadness2/work_auto1_sfm --models
+  bed_nopgsr=dataset/mess_r225/gs_bed_nopgsr/splat.ply --csv dataset/mess_r225/eval_bed_nopgsr.csv` (queue `night_q3.sh`).
+- **Goal:** R-220's no-refinement arm (same cameras, split and priors) trained without `--pgsr`: does the fix cost PSNR on a second room?
+- **Start → end:** 2026-12-03 02:26:25 → 02:59:22 (32.9 min including the eval).
+- **Errors during the run:** none.
+- **Result:** 68 held-out frames: raw 23.28, aligned 23.39 dB; R-220 nopose (with PGSR) 23.23 / 23.36. Floater / string counts were not measured for this model.
+- **Verdict:** kept as evidence for OD-24: no PSNR cost on the bedroom (+0.05 dB raw, within noise).
+
+### R-234 · 2026-12-03 · Mesh flatness without PGSR-lite
+
+- **Who / machine:** Tayyab (agent), RTX 3070 PC.
+- **Command:** `bash dataset/r234_mesh.sh` (mesh.py on R-196's splat with `--depth unbiased`, R-231's with `--depth expected` and `--depth unbiased`,
+  work dir `dataset/newRoomAttemptSadness/work_auto7_sfm`, out `dataset/mess_r225/mesh_r234/`).
+- **Goal:** PGSR was kept for the mesh (unbiased depth, P&S 4.17); measure what the mesh loses without it (OD-24).
+- **Errors during the run:** 2026-12-03 02:59:23, the first try exited at once with 127: the script `dataset/r234_mesh.sh` had been queued but never
+  written (the coordinator's mistake). Fix: script written at 03:50, queued again as `R-234b` after R-222.
+- **Start → end:** second try (`R-234b` in the queue) 2026-12-03 03:47:26 → 03:49:04 (fusion 0.4 - 0.5 min per mesh); the meshes were written
+  without a score (no `--layout` given), so the coordinator scored them on the CPU at about 04:20: `mesh.py --eval_only --layout
+  dataset/newRoomAttemptSadness/work_auto7_sfm/gs_nopose/layout/layout.json` (R-196's layout, from the PGSR model: if anything this favours R-196).
+  Logs `dataset/mess_r225/mesh_r234/*.eval.log`.
+- **Result:** median distance of the mesh vertices from each layout plane (cm) / share within 1 cm:
+
+  | surface | R-196 PGSR, unbiased depth (what `--auto` does now) | R-231 no PGSR, expected depth | R-231 no PGSR, unbiased depth |
+  |---|---|---|---|
+  | floor | 1.41 / 37.3 % | 1.49 / 34.3 % | 1.71 / 28.1 % |
+  | ceiling | 4.08 / 11.4 % | 3.62 / 13.9 % | 3.93 / 12.3 % |
+  | wall_0 | 2.45 / 19.6 % | 2.47 / 22.7 % | 1.40 / 38.6 % |
+  | wall_1 | 1.77 / 27.5 % | 1.67 / 30.4 % | 1.46 / 36.4 % |
+  | wall_2 | 0.33 / 77.0 % | 0.35 / 80.9 % | 0.72 / 63.5 % |
+  | wall_3 | 2.91 / 13.7 % | 2.10 / 23.3 % | 2.69 / 15.7 % |
+  | wall_4 | 0.90 / 54.3 % | 0.70 / 65.7 % | 0.85 / 56.7 % |
+
+  Triangles after cleaning: 1.88 M / 1.89 M / 2.02 M.
+- **Verdict:** kept as evidence for OD-24: without PGSR the mesh from expected depth is as flat as today's (floor 0.08 cm worse, ceiling and 4 of 5 walls
+  equal or better). One room (newRoom), one layout. Note: `run_full.sh` asks mesh.py for `--depth unbiased` whenever `--auto` is given; with
+  `--no_pgsr` it should ask for `expected` (not changed: only if Tayyab chooses option (a)).
+
+### R-239 · 2026-12-04 · More training frames without the RAM limit (`--stream_images`)
+
+- **Who / machine:** Tayyab (agent; Tayyab: "why does training keep only 10% of the frames, thats just wrong ... use some technique to run the entire thing to bypass RAM restrictions") · RTX 3070 PC · `feature/robust-capture`
+- **Code:** commits 0bb4f85, 9a95569 (agent): `stream_datamanager.py` keeps the image files' bytes in RAM and decodes each image when a step uses it (2 threads, 3 ahead); `lazy_prior.py` reads the priors per frame. CPU checks by the agent: scan_014 1063 frames 685 MB streamed vs 5,938 MB cached; byte-identical batches over 2 epochs on 60 frames; decode 19 ms, next batch 1 ms with prefetch; 11 tests pass. Default path unchanged (reviewed by the coordinator).
+- **Command:** `dataset/r239.sh` (work folders on C:): A `run_v8.py --dataset dataset/newRoomAttemptSadness --tag s7 --auto --split offpath_r239.txt`; B the same with `--tag s3 --window 3 --stream_images --frame_budget 3000`; both scored with `eval_offpath.py` on their own held-out frames.
+- **Split:** `dataset/newRoomAttemptSadness/offpath_r239.txt`: every video frame in the 6 held-out stretches of `offpath_test_auto1.txt` (424-497, 1672-1755, 2925-3008, 4182-4260, 5430-5446, 6681-6765, ±2 frames; 447 names), so both runs hold out the same parts of the walk whichever keyframes they pick. 15,000 iterations in both (B sees each frame fewer times; not compensated).
+- **Start → end:** never started. Queued after R-229b; the queue was stopped 2026-12-05 00:36 (Tayyab needed the PC) and all queued runs were aborted on 2026-12-06 (Tayyab: "abort all runs for now, we will run them later"). Rerun later with `dataset/r239.sh`.
+- **Errors during the run:**
+- **Result:** nothing measured.
+- **Verdict:** not run (aborted).
+
+### R-238 · 2026-12-04 · scan #14 with visual pairs only (no ARCore in matching)
+
+- **Who / machine:** Tayyab (agent; "fix scan 14, get most output") · RTX 3070 PC · `feature/robust-capture`
+- **Why:** the realme's ARCore drifts against the gyro (R-236 investigation, second part); R-237 showed ARCore-chosen pairs make the solution worse.
+- **Command:** `dataset/r238.sh` = `WALL_REFINE=1 run_full.sh dataset/scan_014_f00644930565 q3v -- --auto --weak_sift --vi_path --sfm_args="--pairs visual --retrieval 20"`, then camera_check, scale_check_metric, `dataset/gyro_long.py`.
+- **Judged by:** gyro agreement at 30 - 120 s against R-236 (2.49 / 3.13 / 2.32°), layout closed or not, duplicates in the viewer and mesh views (Tayyab), scale checks. Not by the ARCore bend check (invalid on this phone).
+- **Start → end:** 2026-12-04 17:59:44 → 19:28:08 (88.4 min), exit 0; commit 2c777ee. The principal point was also refined (`--mapper_args=--GlobalMapper.ba_refine_principal_point=1`, ARCORE_IMU_INVESTIGATION P2): two changes at once.
+- **Errors during the run:** none (exit 0); warnings below.
+- **Result:** `timing.json`: select 2.6, **SfM 17.4** (R-236: ≈ 21.6 without its pause), prior 1.8, init 17.7, train 29.0, ply 0.7 (total 69.2); `stages.tsv`: run_v8 70.2, layout 1.3, sem2d 12.5, sem3d / verify / sem3d2 0.4, mesh 0.5, meshlabels 1.4, web 0.1, webc 0.5 min. Route normal SfM, 1074 of 1092 placed (R-236: 1063), 95,284 points; lens fx 1572 / fy 1570, **cx 966.4** (R-236: held at ARCore's 1024.7), cy 541.7.
+  - Gyro (`gyro_long.py`, 5 / 15 / 30 / 60 / 120 s): R-238 0.25 / 0.78 / 2.37 / **8.58** / 3.14° against R-236 0.35 / 0.94 / 2.49 / 3.13 / 2.32°: better over short spans, but some part of the walk turned wrong at 60 s; camera_check_final 974 / 1092 (R-236 1032).
+  - Layout: **closed**, 4 walls 5.08 / 5.99 / 5.40 / 5.48 m, floor 29.91 m² (R-236: open, 5 walls) but **height 1.85 m** (warning "below 2.2 m").
+  - Scale: **wrong, about a third too small**: `scale_check_metric` combined 1.320 ± 2.6 % (windows 1.339, segments 1.293, depth, points, imu; Birge 2.6) "+32.03 % ... probably wrong"; **`object_scale.py` (doors, no ARCore) 1.407 ± 3.1 %, "+40.74 % ... probably wrong"**; the Sim3 scale to ARCore was 0.560. Two independent methods agree that the pipeline's ARCore-based scale failed on this phone. Scaled by 1.32 - 1.41 the room is about 6.7 - 8.4 m × 7.1 - 7.7 m, height 2.44 - 2.60 m (not applied: no tool rescales a finished model).
+  - Not judged yet: duplicates in the viewer / mesh (Tayyab). Two changes at once (pairs, principal point): which one helped is not separated.
+- **Verdict:** inconclusive: closed outline and a fast SfM, but a wrong scale and a 60 s rotation error; needs Tayyab's look in the viewer and a rescale before any number is used.
+
+### R-237 · 2026-12-04 · scan #14 without image-retrieval pairs
+
+- **Who / machine:** Tayyab (agent; Tayyab 2026-12-04 ~13:00: "if you have a decent solution then try it") · RTX 3070 PC · `feature/robust-capture`
+- **Why:** R-236's map is bent (pieces turned 10 - 33°, scale 0.49 - 0.89 m per unit); likely false matches from image retrieval between identical seat rows.
+  Within D-014 / D-020: ARCore only chooses which frames are matched; the poses stay SfM's.
+- **Command:** `dataset/r237.sh` (queued after R-235 so it does not disturb the benchmark's times): (1) copy of R-236's database with the retrieval-only pairs
+  removed (32,233 pairs → 24,951 from ARCore's pairing; dry run on a copy), `sfm_colmap.py --stage map --pairs arcore --retrieval 0`; (2) bend check
+  `dataset/r237_traj.py`; (3) only if it passes: `run_full.sh ... q3r0 -- --auto --weak_sift --vi_path --sfm_args=--retrieval 0`, then camera_check,
+  scale_check_metric, bend check.
+- **Rule fixed before the run** (bend check on two good realme rooms: newRoom v9e2e 78 % within 2 %, residual median 3.6 cm, window turn median 1.8°;
+  roomAttempt2 81 %, 4.4 cm, 2.3°; R-236: 15 %, 2.82 m, 13.1°): passes if >= 60 % of cameras within 2 %, residual median <= 0.15 m, window turn median <= 4°.
+  Window maxima are not used (short or straight windows give unstable fits: up to 164° on the good room).
+- **Start → end:** 2026-12-04 13:10:48 → 13:18:37: map step 7.6 min, then the bend rule failed and the script ended itself (exit 3) before the full run; the coordinator's kill came after that and stopped nothing.
+- **Errors during the run:** none in the run itself; the test was overtaken by new evidence (below).
+- **Result:** map step: all 1092 frames in one component (retrieval-only pairs removed: 32,233 → 24,951). Bend check against ARCore: 14.5 % within 2 %, residual median 3.07 m, window turn median 17.0° (R-236: 15 %, 2.82 m, 13.1°) → fails the rule. **But the rule itself is invalid for this phone:** the same afternoon the gyroscope showed that the realme's ARCore is the path that drifts (R-236 investigation, second part). Against the gyro (`dataset/gyro_long.py`, median error at 5 / 15 / 30 / 60 / 120 s): R-237 0.36 / 1.21 / 3.34 / 4.17 / 3.37° vs R-236 0.35 / 0.94 / 2.49 / 3.13 / 2.32°: matching only ARCore-chosen pairs made the solution worse.
+- **Verdict:** rejected (premise wrong: ARCore, not SfM, drifts on scan #14); replaced by R-238 (`--pairs visual`, no ARCore in matching).
+
+### R-236 · 2026-12-04 · scan #14 (new upload): the newest pipeline as a test
+
+- **Who / machine:** Tayyab (agent; Tayyab 2026-12-04 ~00:50: "i want to transfer new dataset, push it at top of priority and run our latest best pipeline
+  to test on it") · RTX 3070 PC
+- **Dataset:** `dataset/scan_014_f00644930565` (uploaded over Wi-Fi to the server in dry_run mode, 1631 MB in 41 s, 01:02:04), realme RMX5111.
+  Capture check: 10,983 frames, 29.9 fps, 367 s, luma median 131 (108 - 153), nothing dark or overexposed, 10,936 poses, camera travel 10.07 m,
+  ARCore tracking lost 0 %.
+- **Command:** `bash dataset/q3_room.sh scan_014_f00644930565 R-236 g` = `WALL_REFINE=1 scripts/run_full.sh dataset/scan_014_f00644930565 q3 -- --auto
+  --weak_sift --vi_path`, then camera_check and scale_check_metric. Default (CPU) COLMAP; PGSR on (OD-24 open). No held-out split (a production model).
+- **Queue:** paused (`dataset/pause_queue.py suspend`, about 01:07) with R-227b in sensor_path step 4 (video_tracks) so only one GPU job runs;
+  resumed after R-236.
+- **Start → end:** 2026-12-04 01:04 → 04:11 (exit 0). Wall clock 187 min, of which 87.7 min suspended (01:09:01 → 02:36:44, Tayyab's pause, during SfM matching): **about 99 min of work.**
+- **Errors during the run:** no errors (exit 0); layout warnings under Result. Paused (suspended, `pause_queue.py suspend`) about 01:10 on Tayyab's word ("pause run ill tell you when to start everything") during SfM matching (matches_importer); resumes when he says. Resumed 2026-12-04 about 02:37 (Tayyab: "ok you can start all tasks now im going to sleep"); R-227b stays suspended until R-236 ends (`dataset/after_r236.sh`), then R-235 and the rest follow.
+- **Result:** stage times (`stages.tsv`, `timing.json`): select 2.9, SfM 109.3 (≈ 21.6 without the pause), prior 1.9, init 17.7, train 29.9, ply 0.9 min (run_v8 163.8 with the pause); layout 2.5, sem2d 13.7, sem3d / verify / sem3d2 0.2 each, mesh 0.8, meshlabels 4.2, web 0.1, webc 0.7 min. Route **normal SfM** (97 % of keyframes placed; no weak windows, no densify); DA3 priors aligned median error 4.3 % (raw Metric3D 11.0 %). camera_check_final: 1032 / 1092 confirmed, tilt median 1.53° (p90 3.10°). Scale: `quality.json` **doubtful** ("only 6% of the cameras agree with ARCore's positions"); scale_check_metric: window factor 1.0135 ± 0.020 (82 windows, 30 rejected, spread 8.4 %), verdict "unsure: the scale is not known to 5 % (+1.34 %, 2 sigma 6.28 %)"; sfm_scale_check ok (ratio median 1.31). Layout: height 2.43 m (ceiling: no clean candidate, strongest plane taken, warning), outline **not closed** (5 walls 7.25 / 6.06 / 7.30 / 3.88 / 2.70 m, 3 corners), floor area not computed. Semantics found doors, ceiling lights, a ceiling fan, an air conditioner. Web: 630,618 splats → SOG groups (webc). Not measured: held-out PSNR (no split).
+- **Investigation 2026-12-04 (Tayyab: "looks coherent but not good, many faults and duplicates, chunks missing in the mesh"):** the SfM map is bent. After one Sim3 fit to ARCore, only 168 of 1088 cameras are within 2 % (residual median 2.8 m, up to 5.9 m); fitted in 30 s windows each piece matches ARCore to about 5 cm, but the pieces disagree in scale (0.49 - 0.89 m per unit) and are turned 10 - 33° against each other, mostly about the vertical axis. camera_check cannot see this (it checks tilt against gravity and 5 / 15 s gyro rotations; a slow yaw bend passes), which is why it confirmed 1032 frames. Likely cause: a lecture room with rows of identical seats and desks and plain walls. Features median 2627 per frame, 650 observations per frame (scan #8: 8150). Image retrieval (20 per frame) added 2320 verified pairs that ARCore did not propose; all 512 verified pairs between cameras > 5 m apart are from retrieval, and 99 % of them disagree with ARCore's relative pose (median epipolar error 6.9° against 0.5° for pairs < 1 m apart). Caveat: the ARCore-epipolar control is not clean (0.5° on neighbours: clock offset / crop), so "false matches between identical rows" is likely but not proven. Not tested yet: SfM with ARCore pairs only (`--retrieval 0`), or the sensor route on this scan. Mesh holes: floor under the seats never seen; double surfaces from the bent map.
+- **Investigation, second part (2026-12-04 ~13:20; Tayyab: "after app updates ARCore tracking on my realme has stopped working properly, the blue dots drift"):** tested which path agrees with the raw gyroscope (`dataset/gyro_long.py`, independent of ARCore's VIO; median error at 5 s / 120 s): scan #14 SfM 0.35 / 2.3°, **ARCore 3.5 / 20.2°** (269 of 1088 frames confirmed). So the first part's "bent SfM map" was mostly ARCore drifting; SfM's rotations agree with the gyro. Same test on older scans: realme roomAttempt2 (video 2026-10-07) SfM 0.37 / 2.1, ARCore 0.43 / 6.0; realme newRoom (2026-10-10) SfM 0.35 / 1.3, ARCore 0.32 / 1.9 (healthy); realme scan_009 (2026-11-15) SfM 0.29 / 1.5, ARCore 6.1 / 161 with poses for 208 of 1000 frames (broken); Infinix scan #7 (2026-11-15) SfM 5.2 / 30, ARCore 4.4 / 29: **both** independent paths disagree with the gyro equally → on the Infinix the IMU data is the suspect, not SfM (evidence for the open Infinix camera_check question). The realme's ARCore broke between 2026-10-10 and 2026-11-15; an agent is reading the app history and every dataset's logs (read-only, `docs/progress/ARCORE_IMU_INVESTIGATION_2026-12-04.md`). Duplicates in R-236 remain unexplained by rotation; candidates: wrong ARCore-chosen pairs (R-237 supports this), scale or translation from ARCore.
+- **Verdict:** kept as a test of the pipeline on a new realme room: it ran end to end unattended, but scale is doubtful and the layout is open (same failure kind as R-230); not a report number until the scale is understood.
+
+### R-235 · 2026-12-03/04 · SfM speed: same cameras in a fraction of the time (scan #8)
+
+- **Who / machine:** Tayyab (agent; Tayyab 2026-12-03 ~23:00: "is there no way we can reasonably fit stuff into the vram we have and gain insane speedups
+  while preserving most of the quality", then "yes try the best approaches and figure this out overnight ... ill tell you when to start") · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture`; new `src/arcore3dgs/sfm_bench_compare.py`, `src/arcore3dgs/arcore_tri.py` (tests 7, pass);
+  `dataset/bench_r235.sh`, `dataset/bench_r235_select.py`, `dataset/q3_room_nr.sh` (reads `dataset/sfm_fast.env`).
+- **Why:** on the Infinix construction sites the SfM stage takes 167 - 199 min, all on the CPU: COLMAP 4.2.0 for Windows has Ceres without CUDA, and
+  the scans give ~8,150 observations per frame (scan #8: 1012 frames). Reference map step (R-227b, `dataset/bench_r235/ref/global_mapper.log`): global
+  positioning 81.7 min, bundle adjustment 31.3, retriangulation 27.8; total 141.6 (SfM stage 167.1).
+- **Reference:** R-227b's first SfM (8192 SIFT, full tracks, CPU), saved before vi_path replaced it: `dataset/bench_r235/ref/` (database, sparse0,
+  logs; 1012 of 1012 placed; 0.484 m per model unit from 347 ARCore-consistent cameras).
+- **Variants** (in this order; each on the same keyframes; map-only ones on a copy of the reference database):
+  1. `thin200`: `--GlobalMapper.track_required_tracks_per_view 200` (positioning and BA on a subset of tracks, all points back in the retriangulation)
+  2. `arcore_tri`: ARCore poses → point_triangulator → bundle adjustment, 2 rounds (`arcore_tri.py`; would need pipeline code, so reported only)
+  3. `cap4096`: 4096 SIFT per frame (extraction + matching + map)
+  4. `thin100`
+  5. with the Windows CUDA + cuDSS COLMAP (path in `dataset/bench_r235/gpu_colmap.txt`, set 2026-12-03 23:10):
+     `gpu_full`, `gpu_thin200`, `gpu_cap4096`
+  6. `cap2048`
+- **Rule fixed before the run** (`sfm_bench_compare.LIMITS`): a variant gives "the same cameras" if it places >= 98 % of the reference's frames and,
+  after a robust Sim3 to the reference, camera centres agree to median <= 1 cm and p90 <= 3 cm, rotations to median <= 0.1 deg and p90 <= 0.3 deg.
+  `bench_r235_select.py` then takes the fastest passing variant that is only options (map-only variants are charged the ~25 min extraction and
+  matching they skipped), if it is at least 15 % faster than 167.1 min, and writes `dataset/sfm_fast.env`; R-228b / R-229b (`q3_room_nr.sh`) use it.
+  Not measured: the run-to-run spread of the reference itself (a second full CPU solution would take 2.4 h); held-out PSNR of the models.
+- **Set-up: the Windows GPU COLMAP** (agent, 2026-12-03 22:38 → 23:05, Tayyab: "get the windows CUDA exact same build"): COLMAP 4.2.0 built from source
+  against `ceres-solver 2.3.0dev1 gpugplh83757e5_200` (conda-forge/label/ceres_solver_dev: CUDA + cuDSS on, as Linux `bs-colmap2`), libcudss 0.8.0.10,
+  **CUDA 13.2** (not 12.9 as on Linux), MSVC 14.51 (Visual Studio 2026), arch 86; micromamba env + build in `tools/colmap2-build/` (5.2 GB; notes in
+  `BUILD_NOTES.md`, scripts `build_windows.ps1/.bat`, env `colmap2-win-cu13.yml`). Use: `BUILDSCAN_COLMAP=<repo>	ools\colmap2-build\install\colmap_cudss.bat`.
+  Checked: "COLMAP 4.2.0 ... with CUDA"; Ceres config.h without CERES_NO_CUDA / CERES_NO_CUDSS, ceres.dll links cudss64_0.dll; `global_mapper -h` has
+  gp_use_gpu / ba_ceres_use_gpu. Errors: (1) 22:44 configure with CUDA 12.9: `C1189: unsupported Microsoft Visual Studio version`, then STL static
+  asserts with -allow-unsupported-compiler; cause: nvcc 12.9 accepts MSVC < 19.50 and MSVC 14.51's STL needs CUDA >= 13.2 (STL1002); fix: CUDA 13.2 env with
+  the CUDA 13 build of the same Ceres (resolved). (2) 23:05 first run exit 0xC0000135 (DLL not found): `cmake --install` overwrote the wrapper with
+  COLMAP's own COLMAP.bat; fix: wrapper `colmap_cudss.bat` (resolved). Not yet tested: a GPU mapping run (R-235's gpu_* variants are the first; with
+  8 GB VRAM the cuDSS global positioning may run out of memory as in R-109; sfm_colmap.py then reruns the map on the CPU).
+- **Start → end:** 2026-12-04 10:59:16 → 13:10:48 (R-235: thin200, arcore_tri, cap4096, thin100, gpu_full stopped) and 13:18:38 → 17:59:43 (R-235c: gpu_thin200, gpu_cap4096, cap2048; paused 14:11 → 17:32 for Tayyab). Go given by Tayyab 2026-12-04 02:36.
+- **Errors during the run:** gpu_full (Windows CUDA + cuDSS COLMAP, full tracks): **GPU out of memory after 272.9 s** (cudssExecute CUDSS_PHASE_FACTORIZATION ALLOC_FAILED, global positioning, 8 GB); sfm_colmap's fallback then reran it on the CPU, which only repeats the reference, so the coordinator stopped the bench at 13:10 (status shows `done R-235 exit 0`). Resumed as R-235c (`dataset/bench_r235c.sh`, 13:18:38) with `--gpu_fallback 0` for the remaining variants gpu_thin200, gpu_cap4096, cap2048; the finished variants are kept (thin200 31.0 min pass, arcore_tri 19.2 fail, cap4096 37.9 stage pass, thin100 33.4 pass). gpu_thin200 (GPU build, 200 tracks per view): exit 0 in 25.3 min (global positioning 43 s, bundle adjustment 87 s on the GPU; retriangulation on the CPU), not yet compared. 2026-12-04 ~14:20: paused on Tayyab's word ("pause everything i need to use pc for an hour") during gpu_cap4096's map step: its time will include the pause (recorded, not comparable); paused 14:11:01 → resumed 17:32:33 (Tayyab: "ok resume"), 3 h 21 min. gpu_thin200 compared: 1012 placed, centre 0.5 / 1.1 mm, rotation 0.011 / 0.022 deg (median / p90): passes.
+- **Result:** (`dataset/bench_r235/results.tsv`; reference R-227b: map 141.6 min, SfM stage 167.1 min; same 1012 keyframes)
+
+  | Variant | What | Map min | Whole SfM stage min | Placed | Centre median / p90 | Rotation median / p90 | Rule |
+  |---|---|---|---|---|---|---|---|
+  | thin200 | `track_required_tracks_per_view 200`, CPU | 31.0 | (≈ 56 with extraction + matching) | 1012 | 0.6 / 1.4 mm | 0.014 / 0.028° | pass |
+  | thin100 | 100 tracks per view, CPU | 33.4 | (≈ 58) | 1012 | 2.1 / 8.7 mm | 0.068 / 0.294° | pass |
+  | cap4096 | 4096 SIFT per frame, CPU | 32.2 | 37.9 | 1012 | 1.4 / 3.2 mm | 0.067 / 0.097° | pass |
+  | **cap2048** | **2048 SIFT per frame, CPU** | **14.5** | **17.3** | 1012 | 2.4 / 4.1 mm | 0.090 / 0.128° | **pass (winner)** |
+  | gpu_thin200 | Windows CUDA + cuDSS COLMAP, 200 tracks | 25.3 (positioning 43 s, BA 87 s on the GPU) | (≈ 50) | 1012 | 0.5 / 1.1 mm | 0.011 / 0.022° | pass |
+  | gpu_cap4096 | GPU build, 4096 SIFT | 231.4 (includes the 3 h 21 min pause: ≈ 30 without) | 237.4 (≈ 36) | 1012 | 1.5 / 2.8 mm | 0.072 / 0.096° | pass, time not comparable |
+  | gpu_full | GPU build, full tracks | out of memory after 4.5 min (cuDSS, 8 GB) | – | – | – | – | fail |
+  | arcore_tri | ARCore poses + triangulation + BA (reported only) | 19.2 | – | 1002 | 0.59 / 2.06 m | 34.4 / 79.6° | fail |
+
+  `bench_r235_select.py`: winner **cap2048** (17.3 min, 9.7x faster than 167.1 min), written to `dataset/sfm_fast.env` (`SFM_ARGS='--max_features 2048'`, default COLMAP); R-228b / R-229b (`q3_room_nr.sh`) use it. Not tested: cap2048 combined with thin200; cap2048 on textureless or realme rooms (tested on one Infinix construction site); held-out PSNR of models trained from the faster solutions; the reference's own run-to-run spread. arcore_tri's failure is consistent with the later finding that ARCore's stored calibration is off on both phones (ARCORE_IMU_INVESTIGATION).
+- **Verdict:** kept: cap2048 is the setting for the Infinix reruns (rule fixed before the run); whether it becomes the pipeline default is Tayyab's decision (open).
+
+### R-226 - R-230 · 2026-12-03 · Overnight: the newest pipeline on the other rooms (scans #5 - #8, lecture hall)
+
+- **Who / machine:** Tayyab (agent; Tayyab: "execute a few runs on other rooms like lecture hall and the construction site scans too ... ive added 4 new datasets
+  ... run it on them too ... queue up everything") · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` (D-130 default; `--vi_path` gated, R-223); `dataset/q3_room.sh`, `dataset/queue_q3.txt`, `dataset/night_q3.sh`
+- **Datasets:** scan_005 - scan_008 (Umair's recordings, copied by Tayyab to `G:\Software\FYPDataset\dataset` on 2026-12-03 ~00:48 - 01:00, junctions in
+  `dataset/`); lecture hall scan_3028a4de8fa0. Capture check (2026-12-03): all usable; scans #5, #6, #8 warn "the light changes strongly".
+- **Command(s):** `WALL_REFINE=1 scripts/run_full.sh dataset/<scan> q3 -- --auto --weak_sift --vi_path`, then `camera_check.py` and `scale_check_metric.py`.
+  Work folders: #7 / #8 on C: (`dataset/runs_q3/`), #5 / #6 / lecture hall on G:; a job is skipped with less than 8 GB free.
+- **Goal:** production models of every room we have; which route each takes; scale checks; layout with refined walls. No held-out split (no scores).
+- **Start → end:** R-230 started 2026-12-03 03:49:06.
+- **Errors during the run:** **2026-12-04, R-227b (scan #8):** suspended 01:04 (for R-236) and caught again by the 01:09 pause, so Windows counted two suspensions; the 04:12 resume (`after_r236.sh`) undid only one, and run_v8 / sensor_path / video_tracks stayed frozen at 0 % CPU until about 04:20, when the coordinator resumed them again (video_tracks back at ~420 % CPU). Cause: `pause_queue.py suspend` does not skip processes that are already suspended. Cost: about 8 min. Not fixed in the script; resume twice if a process was paused twice. The same left run_full.sh / q3_room.sh / night_q3.sh (bash) suspended: run_v8 ended 10:04 and run_full.sh stood still until the coordinator resumed every queue process again at 10:35 (layout and semantics then went on). Cost: about 31 min more.
+  - 03:47 - 03:49, R-226 - R-229 failed within a second each (exit 1): the links `dataset/scan_005 ... scan_008` made at 01:03 pointed to the literal path
+    `G:/Software/FYPDataset/dataset$s` (a quoting mistake by the coordinator), so the folders were empty. Fix 04:09: Windows junctions to
+    `G:\Software\FYPDataset\dataset\<scan>` (`toolpaths.link_dir`; a first `ln -s` in Git Bash copied the folders instead, 5.6 GB, removed at once,
+    originals on G: untouched). Requeued as R-226b - R-229b after R-222b.
+  - R-226b (scan #7, construction site, phone INFINIX X6833B; the earlier scans are realme): SfM 199.2 min (CPU global positioning and bundle adjustment,
+    COLMAP's Ceres has no CUDA; 771k tracks from 11 M observations) placed 1022 of 1023 keyframes, but camera_check confirmed only 41 (tilt median 8.6 deg,
+    p90 13.7; gyro 15 s median 13.3 deg). The SIFT retry (127.4 min) gave the same picture: 35 confirmed, tilt median 7.9 deg. Two independent SfM solutions
+    agree with each other, so camera_check may be wrong for this phone (not checked yet: IMU / gravity axes or the time offset of the Infinix recording).
+  - **Pipeline bug found (not fixed tonight):** run_v8.py sets the route to "sensor path" when camera_check confirms < 80 % of the placed frames, but after
+    the retry it takes the retry's analysis (`an = new`), whose route says "normal SfM" again; the confirmation test is not repeated on the retry. So an
+    unconfirmed SfM goes on as normal SfM (here: no sensor route, no vi_path). Not changed during the queue: the fix would send scans #8, #6, #5 to the
+    sensor route, which is worse if camera_check is what is wrong on the Infinix. For Tayyab.
+  - **R-226b result:** 2026-12-03 06:00:30 → 13:34:56 (454.4 min; commit c983499). `stages.tsv`: run_v8 select → ply 394.2 min (timing.json: select 2.2,
+    SfM 326.6 = 199.2 + 127.4, prior 2.1, init 19.5, train 38.1, ply 1.6; total 390.2, the other 4.0 min are the four camera_check runs, not in the stage timers),
+    layout 43.7 (!), sem2d 11.5, sem3d / verify / sem3d2 0.6, mesh 0.5, meshlabels 1.8, web 0.2, webc 0.8. Exit 0, no stage failed, no densify (all windows textured).
+    Capture: 269 s, 26.9 fps, luma median 145. Route normal SfM (100 % placed, 3D obs per camera median 8668, ARCore tracked 96 %).
+    camera_check: 35 of 1023 confirmed (tilt median 7.9 deg). `quality.json`: scale "doubtful" (21 % of cameras agree with ARCore; 3 % of directions confirmed).
+    `scale_check_metric`: "ok: no correction is justified (-1.45 %, 2 sigma 2.80 %)". Layout: closed, 4 walls 4.36 / 4.42 / 4.17 / 4.14 m (refined 4.37 / 4.43 /
+    4.19 / 4.16, 3 of 4 moved), floor 18.23 → 18.37 m², height 3.19 m (ceiling "the strongest one is taken", warning), 3 openings, no fixtures.
+    Web bundle `scan_007_e6d4f090f88e_q3`. Verdict: kept as scan #7's model; whether its camera directions are right is open (Tayyab: look at it in the viewer).
+    `run_times.py check`: the camera_check allowance was raised to 5 min (it runs up to four times).
+  - 2026-12-03 about 14:50: the queue was paused (Tayyab needed the PC), then stopped on his request with the viewer server: R-227b (scan #8,
+    on G:) stopped in SfM after select (3.1 min), no model; R-228b, R-229b, R-187, R-190 not started. Rerun later with `dataset/night_q3.sh`.
+  - 2026-12-03 19:1x, resumed (Tayyab: "ok resume"). First the clean-up Tayyab asked for (`dataset/cleanup_2026_12_03.py`, list in
+    `dataset/cleanup_2026-12-03.txt`: 168 regenerable intermediates, 67.5 GB; C: 5.6 → 41 GB free, G: 13 → 30 GB). Error at the restart: `night_q3.sh` wrote its
+    status file with `>`, so the finished ids were lost and the queue began again with R-233 (19:19:23); stopped about 20 s later, before the export. R-233's
+    model and eval (02:53 / 02:59) are unchanged, but its `gs_bed_nopgsr/train.log` was emptied (the original training log is lost). Fix: the script appends;
+    the status file was rebuilt from TRAINING.md. The queue restarted with R-227b.
+  - R-227b (scan #8, Infinix like #5 - #7): SfM 167.1 min on the CPU, 1012 of 1012 placed, camera_check 23 confirmed (tilt median 7.6 deg) → the SIFT
+    retry started about 22:10. 2026-12-03 about 22:45, on Tayyab's word ("drop the 2nd scan if its solving nothing"), the coordinator killed the retry's
+    `colmap global_mapper` (pid 48664): run_v8 logged "sfm failed (1)", kept the first solution, and because that one failed camera_check the run took the
+    sensor route: `vi_path.py` on the first solution (the first time vi_path runs on an Infinix recording; it falls back to sensor_path.py if it fails).
+  - R-228b / R-229b now run `dataset/q3_room_nr.sh` (same as q3_room.sh without `--weak_sift`: no second SfM). Tayyab also asked for the Windows GPU
+    (CUDA + cuDSS Ceres) COLMAP, the same build as Linux `bs-colmap2` (R-061): being built by an agent under `tools/colmap2-build/` (not used by the
+    queue until it is built and tested). The feature cap (4096) is not applied (Tayyab: only if it does not hurt quality; not measured).
+  - 2026-12-03 23:17, R-227b, sensor stage: `vi_path.py` built all 1012 cameras (points 749,588, error 0.34 px, rounds converged, path rotation vs gyro
+    0.01 deg at the start) and then failed its own final check: "Fail: camera_check: only 37 of 1012 frames confirmed by gravity and gyro". run_v8 fell
+    back to `sensor_path.py` (warning in run_warnings). A camera path whose rotations come from the gyroscope cannot disagree with the gyroscope by 8 deg:
+    strong evidence that camera_check.py, not the SfM, is wrong on the Infinix recordings (axis or time convention of its IMU, or its ARCore
+    intrinsics fx 1377 / fy 1597 against SfM's 1428 / 1438). Not investigated tonight; for Tayyab.
+  - **2026-12-04, R-228b (scan #6, Infinix, with D-133 and cap2048):** camera_check 1011 / 1013 confirmed → normal SfM (25.8 min). Error in training: steps 0.14 s up to step 7,000, then **2 - 3.7 s from step ~8,000** (ETA about 5.7 h at 21:26). Cause: at step 7,500 training switches to full resolution (`--dash_res_steps 7500`) with **2,116,952 Gaussians** (step-7500 checkpoint); that does not fit the 3070's 8 GB (7.9 GB in use, power 80 W) and Windows spills into shared memory. Growth already stops at 7,500 (`--stop_split_at` = iters / 2), so a split cap would not help (the coordinator first proposed it, then withdrew it). The same happened to R-227b scan #8 (2.84 M Gaussians, training 298 min); scan #7 (1.89 M) fitted (38 min). Tayyab (21:40): let it finish; an opt-in prune-to-budget at the resolution switch is to be built and tested on this checkpoint afterwards.
+  - 2026-12-04 about 22:56, R-228b stopped on Tayyab's word ("Stop it, finish later") at step 9,380 / 15,000 (2.3 s/step, ETA 3 h 40 min). `night_q3.status` says "done R-228b exit 0": the exit code of a killed run is not passed on (see `fix/run-full-exit-code` on origin, not merged here). No `splat.ply`, no `stages.tsv`; `timing.json` select 2.35, SfM 25.84, prior 2.56, init 19.42 min. Step-7,500 checkpoint (2,116,952 Gaussians) copied to `dataset/ckpt_r228_7500/` for the `--gauss_budget` resume test (not run yet). Verdict: stopped, no model.
+  - **R-229b (scan #5, Infinix, D-133 + cap2048, work folder on C: `dataset/runs_q3/`):** 2026-12-04 22:56:31 → 2026-12-05 00:36:05, stopped by the coordinator in the mesh-label stage on Tayyab's word ("stop everything rn i need the pc"), together with the upload server, the viewer dev server and adb. `stages.tsv`: run_v8 select → ply 85.9 min; `timing.json` select 3.29, SfM 22.00, prior 1.63, init 17.72, train 38.48, ply 1.64 (total 84.8). camera_check 996 / 999 confirmed (tilt median 1.50°, p90 2.73; 5 s 0.27°, 15 s 0.41°). Layout failed: "the room layout could not be computed: no walls, areas, labels or floor plan" (`run_warnings.txt`); semantics fell back; `mesh/mesh.ply` written; no web bundle. Scale not checked. Verdict: stopped; `splat.ply` kept, to be finished later (mesh labels, web) and the layout failure looked at.
+  - 2026-12-06: the rest of the queue (R-239, R-187, R-190) aborted on Tayyab's word ("abort all runs for now we will run them later when we have the time"); `dataset/queue_q3.txt` emptied (old lines kept in `dataset/queue_q3_aborted_2026-12-06.txt`).
+- **R-227b (scan #8) result:** 2026-12-03 19:20 → 2026-12-04 10:59:14, exit 0 (commit e10c4ca at the start). Wall clock includes about 188 min suspended (01:04 → 04:12, R-236 first and Tayyab's pause), 8 + 31 min stalls (double suspension, see Errors) and the killed retry (22:10 → 22:45). `timing.json`: select 3.3, SfM 334.1 (first solution 167.1 + retry until killed + the pause), sensor 341.7 (vi_path, then sensor_path; includes the pause), prior 1.6, init 1.7, train 298.0 (about 2 s/step with 7.8 - 7.9 of 8 GB in use), ply 2.7; total 983.2. `stages.tsv`: run_v8 914.2, layout 0.2, sem2d 12.6, sem3d 0.4, verify 0.2, sem3d2 0.4, mesh 2.5, meshlabels 5.3, web 0.3, webc 1.4 min.
+  - Route: sensor-path chain (vi_path failed its camera_check, 37 / 1012; sensor_path.py used). camera_check_final: **18 of 1012** confirmed (610 frames checked), tilt median 8.4° (p90 12.3), gyro 5 s median 4.5°.
+  - Scale: `quality.json` doubtful (18 % agree with ARCore, path partly rebuilt from the sensors, 3 % of directions confirmed, floor not seen, height 7.82 m implausible); `scale_check_metric` **"WRONG SCALE: -71.80 %, 2 sigma 2.90 %"** (points only, factor 0.282 from 310 frames); sfm_scale_check ok (ratio 1.00).
+  - Layout: height 7.82 m (floor not seen, assumed 1.4 m below the cameras), 6 walls 3.65 / 7.00 / 5.94 / 3.84 / 0.96 / 9.26 m, outline not closed, no floor area. Warnings: strong light change during the recording; vi_path failed.
+  - **Verdict: rejected** (scale wrong by about -72 %, height implausible). Scan #8 has no usable model; the sensor route made it worse than the normal SfM solution would likely have been, which again points at camera_check on the Infinix (open for Tayyab).
+- **R-230 (lecture hall) result:** 2026-12-03 03:49:06 → 05:07:17 (78.2 min; `stages.tsv`: run_v8 select → ply 59.8 min = select 1.4, SfM 8.3, densify 2.0,
+  prior 1.9, init 12.6, train 31.6, ply 0.8; layout 0.6, sem2d 12.4, sem3d / verify / sem3d2 0.4, mesh 0.8, meshlabels 2.5, web 0.1, webc 0.6). Exit 0, no stage failed.
+  - Route normal SfM, 96 % of keyframes placed; densify on 13 weak / featureless windows of 36; camera refinement off (D-130).
+  - camera_check: 1045 of 1092 frames confirmed (tilt median 1.8 deg, p90 3.6; 5 / 15 s median 0.8 deg).
+  - Scale: `quality.json` "doubtful" (only 11 % of the cameras agree with ARCore's positions); Sim3 scale 0.950; `scale_check_metric`: "unsure: the scale is
+    not known to 5 % (-16.02 %, 2 sigma 17.16 %)". The viewer shows "Sizes not verified".
+  - Layout: 6 walls 9.12 / 4.97 / 5.41 / 7.87 / 0.70 / 3.05 m, 3 corners, outline not closed (no floor area), height 2.63 m (ceiling: "the strongest one is taken",
+    possible floaters); wall_refine moved 1 of 6 walls (4.97 → 4.96, 7.87 → 7.89 m). Semantics: 1 window, 2 sockets, 3 ceiling lights, 1 ceiling fan.
+  - Web bundle `prototype/web-ui/public/scans/scan_3028a4de8fa0_q3`. No held-out split, so no PSNR.
+  - Timing: run_v8's line (59.8 min) is 1.2 min more than its stage timers (58.6): camera_check.py runs twice (after the analysis and after densify)
+    outside them (D-128). `run_times.py check` failed on it; it now reports this as a WARN when auto.json shows camera_check ran.
+  - Verdict: kept as the lecture hall's production model; its sizes are not verified (the room is larger than the walk, ARCore drifts).
+- **Result:**
+- **Verdict:**
+
+
+### R-240 · 2026-12-07 · scan #5 with full features (comparison for the 2048 cap)
+- **Who / machine:** Tayyab (agent) · RTX 3070 PC
+- **Branch / commit:** `feature/robust-capture` (commit in `dataset/night_q3.status` at the start); `dataset/r240.sh`
+- **Dataset:** scan_005_4aadb16181d9 (Infinix, 352.2 s); work folders on C: (`dataset/runs_q3/scan_005_4aadb16181d9/work_q3f*`)
+- **Command(s):** `bash dataset/r240.sh` = `WALL_REFINE=1 scripts/run_full.sh dataset/scan_005_4aadb16181d9 q3f -- --auto --vi_path`, then camera_check and scale_check_metric
+- **Goal:** Tayyab asked to inspect the 2048-capped splat (R-229b, finished first as R-229c: mesh labels and web export only) next to a full-feature one of the same recording. Compare SfM time, cameras, the splat by eye in the viewer.
+- **Before the run (2026-12-07):** R-229b finished from `--from meshlabels` (log `dataset/r229c_finish.log`) so its web bundle exists for the viewer: 12:58:54 → 13:00:12, exit 0; meshlabels was not run by the script (no stage line; layout had failed), web 0.2 min, webc 1.1 min (bundle 27.1 MB, 1,975,369 splats, 41.75 dB against the trained model). Bundle `scan_005_4aadb16181d9_q3`, viewer on 127.0.0.1:4173.
+- **Start → end:** 2026-12-07 13:00:22 → 13:25:34 (25.2 min), commit 31fa112, C: 13 GB free at the start
+- **Stage times (from the COLMAP log time stamps and `gs_q3f/timing.json`):** select 3.92 min (999 frames, 980 with an ARCore pose); SfM not finished: feature extraction 13:04:26 → 13:05:17 (0.9 min), ARCore-guided pairs (23,503, same as R-229b) 13:05:17 → 13:09:21 (4.1 min), retrieval matching 13:09:22 → 13:25:26 (16.1 min), global_mapper started 13:25:27 and was stopped at 13:25:31 while loading the image features.
+- **Errors during the run:**
+  - 2026-12-07 13:25:31, sfm (global_mapper): the run stopped with no error message; `run_full.log` and `dataset/R-240.log` end at `> global_mapper`, `sparse/` is empty. **Cause:** the run was a background command of the agent session that started it; that session ended at about 13:25 and its background command was stopped with it (the next session was told "Background shell command didn't finish before the previous session ended", status stopped). It was not a pipeline or memory failure (no Windows application or system event between 13:20 and 13:30). `dataset/night_q3.status` says "done R-240 exit 0", which is wrong: the kill did not reach the outer script, which then ran its two checks and wrote that line. **Not resolved:** rerun needed, started so that it survives the agent session (detached).
+  - 13:25:3x, after the run: camera_check (`FileNotFoundError ... work_q3f_sfm/sparse/0\images.txt`) and scale_check_metric (`FileNotFoundError ... work_q3f_sfmrames.json`) failed because there was no model. Follow-on errors only.
+- **Result:** no model, no splat, so the splat comparison Tayyab asked for was not possible. One partial measurement on the same 999 frames and the same 23,503 guided pairs:
+  - Feature extraction + matching: 20.9 min with full features vs 3.1 min with the 2048 cap (R-229b: 23:00:00 → 23:03:05 on 2026-12-04), about 6.7×.
+  - Database: 2.71 GB vs 0.63 GB.
+  - The mapper step itself (18.1 min in R-229b) was not reached, so the SfM stage total is not measured.
+- **Verdict:** stopped; comparison not done. Rerun with the same command started detached from the agent session (e.g. `setsid nohup bash dataset/r240.sh &`) when Tayyab wants it.

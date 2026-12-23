@@ -291,6 +291,15 @@ def test_v9_job_failure_names_the_stage(monkeypatch, tmp_path):
     assert job.step_index == pl.V9_STAGES.index("sem2d")
 
 
+def test_windows_uses_git_bash_before_the_one_on_path(monkeypatch):
+    monkeypatch.delenv("BUILDSCAN_BASH", raising=False)
+    assert all(p.isprintable() and p.endswith("\\Git\\bin\\bash.exe") for p in pl.GIT_BASH)
+    monkeypatch.setattr(pl.os, "name", "nt")
+    monkeypatch.setattr(pl.os.path, "exists", lambda p: p == pl.GIT_BASH[0])
+    monkeypatch.setattr(pl.shutil, "which", lambda n: r"C:\Windows\System32\bash.exe")      # WSL
+    assert pl._bash() == pl.GIT_BASH[0]
+
+
 def test_v9_job_reports_a_missing_bash(monkeypatch, tmp_path):
     def boom(*a, **k):
         raise FileNotFoundError("bash")

@@ -4,6 +4,7 @@ only from the PC itself, the dataset-name check on /reprocess and /run-on-pod, a
 No GPU, RunPod account or network is needed: the job starters are recorders and uploads go to a temporary folder."""
 import logging
 
+import pytest
 from fastapi.testclient import TestClient
 
 import server.main as m
@@ -118,7 +119,12 @@ def test_reprocess_refuses_a_symlink_out_of_dataset(api):
     outside = api.root / "outside"
     outside.mkdir()
     (outside / "dataset.mp4").write_bytes(b"v")
-    (api.root / "dataset" / "scan_002_feedfeedfeed").symlink_to(outside, target_is_directory=True)
+    try:
+        (api.root / "dataset" / "scan_002_feedfeedfeed").symlink_to(outside, target_is_directory=True)
+    except OSError as e:
+        if getattr(e, "winerror", None) != 1314:                # Windows: "a required privilege is not held by the client"
+            raise
+        pytest.skip("this Windows user may not make symlinks")
     r = api.client.post("/reprocess", data={"dataset_name": "scan_002_feedfeedfeed"})
     assert r.status_code == 400 and api.started.local == []
 

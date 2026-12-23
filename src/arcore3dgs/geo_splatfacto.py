@@ -29,6 +29,15 @@ Everything else is the v6 recipe. Run (nerfstudio-env python, from the repo root
   nerfstudio-env\\Scripts\\python.exe src/arcore3dgs/geo_splatfacto.py --data <work_sfm>/transforms_offpath.json
       --name v8geo --iters 30000 [--depth_lambda 0.05 --normal_lambda 0.05]
 Export afterwards with PYTHONPATH=src/arcore3dgs (the config references this module).
+--stream_images (2026-12-04, opt-in): low RAM, same batches. The image files' bytes stay in RAM and each image is
+decoded when a step uses it (stream_datamanager.py, a thread decodes the next ones ahead); the packed prior is read
+one frame at a time (lazy_prior.py). Without it every training image is cached decoded (~5.8 MB each).
+--gauss_budget N (2026-12-04, opt-in, 0 = off): once densification has stopped (first step >= --stop_split_at, i.e. the
+DashGaussian switch to full resolution; also right after --resume past it) the lowest-opacity Gaussians are pruned
+down to N, once (gauss_budget.py; R-228b: 2.1 M Gaussians at full resolution overflow the 8 GB RTX 3070).
+With it, a --resume also re-attaches the optimizers to the loaded Gaussians (nerfstudio leaves them on the initial
+tensors, so without it a resumed run does not optimise the Gaussians: gauss_budget.rebind_optimizers).
+From run_v8.py: --train_args "--gauss_budget 1800000".
 """
 import os, sys, json, copy, argparse
 from dataclasses import dataclass, field, fields
@@ -121,6 +130,10 @@ class GeoSplatfactoModelConfig(SplatfactoModelConfig):
     plane_cam_y: float = float("nan")     # median camera height (one floor / one ceiling rule); nan = off
     plane_merge: float = 0.9
     plane_level_merge: float = 0.8
+    # --stream_images (2026-12-04): the packed prior is read one frame at a time when a step needs it (lazy_prior.py)
+    prior_lazy: bool = False
+    # --gauss_budget (2026-12-04): > 0 = at most this many Gaussians once densification stops (gauss_budget.py)
+    gauss_budget: int = 0
 
 
 class GeoSplatfactoModel(SplatfactoModel):
@@ -129,6 +142,7 @@ class GeoSplatfactoModel(SplatfactoModel):
     def populate_modules(self):
         super().populate_modules()
         self._geo_idx = None
+        self._budget_done = False
         # Pose refinement (--pose_opt, FEATURELESS_TRACKING_PLAN 10.d): the blur sub-renders and the PGSR geometry pass
         # build their own cameras, so the correction is applied once in get_outputs and splatfacto's own call is
         # turned into a no-op while that camera is in use (otherwise it would be skipped or applied twice).
@@ -139,7 +153,21 @@ class GeoSplatfactoModel(SplatfactoModel):
             return camera.camera_to_worlds if self._camopt_done else _orig(camera)
         self.camera_optimizer.apply_to_camera = _apply
         self.has_prior = bool(self.config.prior_file) and os.path.exists(self.config.prior_file)
-        if self.has_prior:
+        if self.has_prior and self.config.prior_lazy:
+            # same tensors per frame ([i], .shape), read from the file at the step that needs them (lazy_prior.py)
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            from lazy_prior import TorchFrames, ram_report
+            f = self.config.prior_file
+            z = np.load(f)
+            self.prior_depth = TorchFrames(f, "depth")
+            self.prior_normal = TorchFrames(f, "normal")
+            self.prior_valid = TorchFrames(f, "valid")
+            self.prior_K = [float(v) for v in z["K"]]
+            self.prior_planes = TorchFrames(f, "planes") if "planes" in z.files else None
+            self.blur_motion = torch.from_numpy(z["motion"]).float() if "motion" in z.files else None
+            print(f"prior: {len(self.prior_depth)} frames read per step from {f} (not held in RAM); {ram_report()}",
+                  flush=True)
+        elif self.has_prior:
             z = np.load(self.config.prior_file)
             self.prior_depth = torch.from_numpy(z["depth"])          # [N, h, w] float16 (CPU)
             self.prior_normal = torch.from_numpy(z["normal"])        # [N, h, w, 3] int8 x127
@@ -293,6 +321,33 @@ class GeoSplatfactoModel(SplatfactoModel):
         out = (A[..., :3] * c[..., None, :]).sum(-1) + A[..., 3]
         return out.reshape(rgb.shape)
 
+    def step_cb(self, optimizers, step):
+        super().step_cb(optimizers, step)
+        if self.config.gauss_budget > 0 and not self._budget_done and self.step >= self.config.stop_split_at:
+            self._apply_gauss_budget()
+
+    def _apply_gauss_budget(self):
+        """--gauss_budget: once, before the first step at / after stop_split_at (fresh run or --resume past it)"""
+        self._budget_done = True
+        if self.config.mcmc_cap > 0:
+            print(f"gauss budget: ignored with --mcmc_cap (MCMC already caps at {self.config.mcmc_cap})", flush=True)
+            return
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from gauss_budget import prune_to_budget, rebind_optimizers
+        rebound = rebind_optimizers(self.gauss_params, self.optimizers)   # only after a checkpoint resume
+        if rebound:
+            print(f"gauss budget: optimizers re-attached to the resumed Gaussians ({', '.join(rebound)})", flush=True)
+        removed, before = prune_to_budget(self.gauss_params, self.optimizers, self.strategy_state, self.config.gauss_budget)
+        if removed:
+            op = torch.sigmoid(self.opacities.detach()).min().item()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            print(f"gauss budget at step {self.step}: removed {removed} of {before} Gaussians (lowest opacity), "
+                  f"{self.num_points} left (budget {self.config.gauss_budget}, lowest kept opacity {op:.4f})", flush=True)
+        else:
+            print(f"gauss budget at step {self.step}: {before} Gaussians, within budget {self.config.gauss_budget}",
+                  flush=True)
+
     def step_post_backward(self, step):
         if self.config.mcmc_cap > 0:                                 # relocation / growth + position noise
             self.strategy.step_post_backward(params=self.gauss_params, optimizers=self.optimizers,
@@ -444,12 +499,33 @@ def dash_schedule(data_json, res_steps, a=4.0, n_img=24):
     return sched
 
 
-def build_prior(data_json, out_file, names, down=4, prior_dir="mono_prior"):
+class _Stack:
+    """build_prior(low_ram=True): frames written into one preallocated array instead of a list + np.stack (half the
+    peak RAM; the same array)"""
+
+    def __init__(self, n):
+        self.n, self.a, self.i = n, None, 0
+
+    def append(self, x):
+        if self.a is None:
+            self.a = np.empty((self.n,) + x.shape, x.dtype)
+        if x.shape != self.a.shape[1:]:
+            raise ValueError(f"all input arrays must have the same shape ({x.shape} vs {self.a.shape[1:]})")
+        if x.dtype != self.a.dtype:                                  # np.stack's type promotion
+            self.a = self.a.astype(np.result_type(self.a.dtype, x.dtype))
+        self.a[self.i] = x; self.i += 1
+
+
+def _stack(x):
+    return x.a if isinstance(x, _Stack) else np.stack(x)
+
+
+def build_prior(data_json, out_file, names, down=4, prior_dir="mono_prior", low_ram=False):
     """pack mono_prior/<name>.npz into one file, in the given order (nerfstudio's TRAIN image order: the
     model looks priors up by the camera's cam_idx). The frame names are stored with it (checked on reuse)."""
     tj = json.load(open(data_json)); work = os.path.dirname(data_json)
     import cv2
-    D, N, V, PL = [], [], [], []
+    D, N, V, PL = ([_Stack(len(names)) for _ in range(4)] if low_ram and names else ([], [], [], []))
     has_pl = os.path.isdir(os.path.join(work, "planes"))
     for n in names:
         z = np.load(os.path.join(work, prior_dir, n + ".npz"))
@@ -460,12 +536,12 @@ def build_prior(data_json, out_file, names, down=4, prior_dir="mono_prior"):
     K = [tj["fl_x"] / down, tj["fl_y"] / down, tj["cx"] / down, tj["cy"] / down]
     extra = {}
     if has_pl:
-        extra["planes"] = np.stack(PL)
+        extra["planes"] = _stack(PL)
     bm = os.path.join(work, "blur_motion.json")
     if os.path.exists(bm):
         mo = json.load(open(bm))["motion"]
         extra["motion"] = np.array([mo.get(n, [0.0] * 6) for n in names], np.float32)
-    np.savez(out_file, depth=np.stack(D), normal=np.stack(N), valid=np.stack(V), K=np.array(K), names=np.array(names), **extra)
+    np.savez(out_file, depth=_stack(D), normal=_stack(N), valid=_stack(V), K=np.array(K), names=np.array(names), **extra)
     print(f"prior: {len(names)} training frames (+{', '.join(extra) or 'nothing'}) -> {out_file}")
 
 
@@ -510,6 +586,13 @@ if __name__ == "__main__":
     ap.add_argument("--plane_start", type=int, default=5000); ap.add_argument("--plane_fit_every", type=int, default=500)
     ap.add_argument("--plane_proj_every", type=int, default=100); ap.add_argument("--plane_alpha", type=float, default=0.5)
     ap.add_argument("--plane_merge", type=float, default=0.9); ap.add_argument("--plane_level_merge", type=float, default=0.8)
+    ap.add_argument("--stream_images", action="store_true",
+                    help="low RAM: keep the image files' bytes in RAM and decode each training image when it is used "
+                         "(stream_datamanager.py), read the depth / normal priors per frame (lazy_prior.py); same batches")
+    ap.add_argument("--gauss_budget", type=int, default=0,
+                    help="> 0: when densification stops (first step >= --stop_split_at, the switch to full resolution; "
+                         "also right after --resume past it) prune the lowest-opacity Gaussians down to this many, once "
+                         "(R-228b: > ~1.9 M overflow the 8 GB RTX 3070 at full resolution). 0 = off")
     args = ap.parse_args()
     from nerfstudio.configs.method_configs import method_configs
     from nerfstudio.data.dataparsers.nerfstudio_dataparser import NerfstudioDataParserConfig
@@ -532,7 +615,7 @@ if __name__ == "__main__":
         if packed != train_names:
             if os.path.exists(prior):
                 print(f"prior {prior}: {'no frame names' if packed is None else 'different frames / order'} -> rebuilt")
-            build_prior(args.data, prior, train_names, prior_dir=args.prior_dir)
+            build_prior(args.data, prior, train_names, prior_dir=args.prior_dir, low_ram=args.stream_images)
     sched = dash_schedule(args.data, args.dash_res_steps) if args.dash_res_steps > 0 else ""
     cfg = copy.deepcopy(method_configs["splatfacto"])
     base = cfg.pipeline.model
@@ -569,6 +652,10 @@ if __name__ == "__main__":
               f"every {args.plane_proj_every} steps; camera height {cy:.3f}")
     if args.blur_learn:
         kw.update(blur_learn=True, blur_learn_reg=args.blur_learn_reg)
+    if args.stream_images:
+        kw["prior_lazy"] = True
+    if args.gauss_budget > 0:
+        kw["gauss_budget"] = args.gauss_budget
     # import this file under its module name so the saved config references geo_splatfacto.* (not __main__),
     # which ns-export can re-import with PYTHONPATH=src/arcore3dgs
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -577,6 +664,12 @@ if __name__ == "__main__":
     cfg.pipeline.datamanager.dataparser = dataparser
     cfg.pipeline.datamanager.cache_images = "cpu"
     cfg.pipeline.datamanager.cache_images_type = "uint8"
+    if args.stream_images:
+        from stream_datamanager import StreamImageDatamanagerConfig
+        dm = cfg.pipeline.datamanager
+        cfg.pipeline.datamanager = StreamImageDatamanagerConfig(
+            **{f.name: getattr(dm, f.name) for f in fields(dm) if f.init and f.name != "_target"})
+        print("stream_images: image files kept encoded in RAM, decoded per step; priors read per frame", flush=True)
     cfg.data = Path(args.data)
     cfg.max_num_iterations = args.iters
     cfg.steps_per_save = min(args.save_every, args.iters)     # the machine has power cuts: keep a recent checkpoint

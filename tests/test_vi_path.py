@@ -217,3 +217,16 @@ def test_database_is_opened_read_only(tmp_path):
     pairs, kp = vt.load_matches(f, dict(a=0, b=1), max_rows=15)
     assert len(pairs) == 1 and pairs[0][:2] == (0, 1) and len(pairs[0][2]) == 15 and len(kp[0]) == 40
     assert os.path.getmtime(f) == before and os.listdir(tmp_path) == ["database.db"]
+
+
+@pytest.mark.parametrize("factor, fails", [(1.0015, False), (1.025, False), (0.96, False), (1.21, True), (0.9, True)])
+def test_a_model_its_accelerometer_disagrees_with_fails(factor, fails):
+    import vi_path
+    acc = dict(n=150, rma=factor)
+    if fails:
+        with pytest.raises(vi_path.Fail, match="accelerometer"):
+            vi_path.check_accel_scale(acc)
+    else:
+        vi_path.check_accel_scale(acc)
+    vi_path.check_accel_scale(dict(n=2, rma=2.0))                    # too few windows to judge: no verdict
+

@@ -24,9 +24,9 @@ def make(tmp_path, timing=TIMING, stages=STAGES, entry=ENTRY, index=INDEX):
     d = tmp_path / FOLDER
     d.mkdir(parents=True)
     (d / "timing.json").write_text(json.dumps(timing))
-    (d / "stages.tsv").write_text(stages)
-    (d.parent / "global_mapper.log").write_text(LOG)
-    (tmp_path / "TRAINING.md").write_text("## Run index\n\n" + index + "\n## Runs\n\n" + entry)
+    (d / "stages.tsv").write_text(stages, encoding="utf-8")
+    (d.parent / "global_mapper.log").write_text(LOG, encoding="utf-8")
+    (tmp_path / "TRAINING.md").write_text("## Run index\n\n" + index + "\n## Runs\n\n" + entry, encoding="utf-8")
     row = {c: "" for c in rt.COLS}
     row.update(run="R-101", scan="scan_x", tag="t1", date="2026-11-19", state="done", folder=FOLDER)
     return row
@@ -98,7 +98,7 @@ def test_row_marked_running_whose_files_finished_fails(tmp_path):
 
 def test_missing_rows_and_unrecorded_folders_are_reported(tmp_path):
     row = make(tmp_path)
-    (tmp_path / "TRAINING.md").write_text((tmp_path / "TRAINING.md").read_text() + INDEX.replace("R-101", "R-102"))
+    (tmp_path / "TRAINING.md").write_text((tmp_path / "TRAINING.md").read_text(encoding="utf-8") + INDEX.replace("R-101", "R-102"), encoding="utf-8")
     extra = tmp_path / "dataset/scan_x/work_t2_sfm/gs_t2"
     extra.mkdir(parents=True)
     (extra / "timing.json").write_text(json.dumps({"select": 0.5}))
@@ -113,7 +113,7 @@ def test_unquoted_measured_time_warns(tmp_path):
 
 
 def test_done_row_without_any_time_fails_unless_note_says_so(tmp_path):
-    (tmp_path / "TRAINING.md").write_text(INDEX + ENTRY)
+    (tmp_path / "TRAINING.md").write_text(INDEX + ENTRY, encoding="utf-8")
     row = {c: "" for c in rt.COLS}
     row.update(run="R-101", state="done")
     tr = rt.load_training([str(tmp_path / "TRAINING.md")])

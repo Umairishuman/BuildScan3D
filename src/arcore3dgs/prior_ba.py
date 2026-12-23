@@ -296,7 +296,7 @@ kept_obs = set(zip(cam_idx.tolist(), pt_idx.tolist()))
 pose = {}
 for kx, d in enumerate(imgs):
     Rcw = Rn[kx].T; tcw = -Rcw @ Cn[kx]; q = Rot.from_matrix(Rcw).as_quat()
-    pose[d["id"]] = f"{q[3]!r} {q[0]!r} {q[1]!r} {q[2]!r} {tcw[0]!r} {tcw[1]!r} {tcw[2]!r}"
+    pose[d["id"]] = f"{float(q[3])!r} {float(q[0])!r} {float(q[1])!r} {float(q[2])!r} {float(tcw[0])!r} {float(tcw[1])!r} {float(tcw[2])!r}"
 # image points of dropped observations / points lose their 3D id
 pid_new = {j: pid[j] for j in range(len(Xp)) if keep_pts[j]}
 pid2j = {pid[j]: j for j in range(len(Xp))}
@@ -333,7 +333,7 @@ with open(os.path.join(args.model_out, "points3D.txt"), "w") as f:
     for j, tr in tracks.items():
         if len(tr) < 2:
             continue
-        f.write(f"{pid[j]} {Xp[j, 0]!r} {Xp[j, 1]!r} {Xp[j, 2]!r} {' '.join(rgb[j])} 1.0 "
+        f.write(f"{pid[j]} {float(Xp[j, 0])!r} {float(Xp[j, 1])!r} {float(Xp[j, 2])!r} {' '.join(rgb[j])} 1.0 "
                 + " ".join(f"{a_} {b_}" for a_, b_ in tr) + "\n")
 # single-observation points must not be referenced by images
 single = {pid[j] for j, tr in tracks.items() if len(tr) < 2}

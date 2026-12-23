@@ -2,6 +2,8 @@
 
 **Everything was merged into `master` on 2026-12-01: read [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md) first.**
 
+Last updated: 2026-12-23 by Tayyab (agent, `fix/pipeline-small-bugs`, pushed, for a PR into `master`): the SfM retry is tested against gravity and the gyro like the first SfM, Git Bash path of the server on Windows, 15 tests that failed on Windows, D-131 of this branch renumbered to D-133; details in LOG.md.
+
 Last updated: 2026-12-04 (evening) by Umair's agent: final report work on `docs/report-final` (§7.11). Before that: 2026-12-02 evening by Tayyab (agent, `feature/robust-capture`, nothing pushed): night and evening of 2026-12-01 / 02, R-186 - R-221. Scale right and repeatable (R-194); room length error comes from the layout (`wall_refine.py`, R-195); camera check (gravity + gyro 15 s, `camera_check.py`); scan_009 on visual-inertial cameras by hand, best model so far (R-193, R-199); training without `--pose_opt` +0.8 dB raw on newRoom (R-196, OD-23); plain-wall bulge traced to the depth priors (`plane_consistency.py`, R-198); report shows raw next to aligned scores.
 
 Last updated: 2026-12-02 by Zaid (agent, `feature/viewer-lod`: OD-22 closed, D-129, the viewer's level of detail stays opt-in; then `feature/lod-startup`: R-201, shorter stutter at the start of a drag with `?lod=auto`; R-202, pre-built `.rad` level-of-detail files measured on the lab PC and in the browser); before that: 2026-12-01 (night) by Zaid (agent, `feature/viewer-lod` from `origin/master`, now on origin: viewer level of detail, adaptive `?lod=auto`, R-166, OD-22); before that: 2026-12-01 by Zaid (agent, `feature/webc-stage` from `feat/splat-compress`: D-115 (Zaid chose `.sog` v2, palette error 3, no pruning), `webc` stage of `run_full.sh` written and run end to end, R-161; worst-view depth cause found, R-162; R-163 (matrix on scans 001 / 002 / newRoom); R-164 (`.ksplat` measured); R-165 (full pipeline with `webc`); nothing pushed, not merged). Before that, 2026-11-30 (evening) by Zaid (agent, `feat/splat-compress`: R-149 – R-157, v3 GPU compression measured on four big scans, `.sog` against `.spz` in the real viewer with load times, found that Spark 2.3.1 renders SOG v3 wrongly so SOG v2 is written; STATUS 7.10; nothing pushed; merged `origin/master` earlier the same day). Before that, on `master`: 2026-11-30 by Umair (agent; plan for the last week: WEEK_PLAN_2026-11-30.md). Before that: 2026-11-23 by Umair (speed session: R-101 closed, 148 vs 184 min; T1 – T8 + checks R-105 – R-116 run and closed; D-092 under review, D-093 GPU-memory fallback on `feature/gpu-oom-fallback`; D-082 open. Earlier: R-101 scan #6 full pipeline on the GPU COLMAP running; buildscan view menu fixed; R-061 cuDSS GPU COLMAP built and tested, verdict awaits D-082; R-058 scan #6 OOM in SfM, R-059 rerun running; issues #31 – #38 for the next steps; feature/vercel-deploy pushed; R-057: D-075 defaults on four rooms; R-058 scan #6 running; D-076 online site on Vercel + R2, issues #26 – #30, code on `feature/vercel-deploy`; earlier D-075: Step 4 options on in run_full.sh, older web bundles moved to prototype/web-ui/scans_archive/; before that Step 4 issues #8 – #25, runs R-053 – R-056)
@@ -506,7 +508,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       GPU (R-110) 46.9 vs 85.0 min, 14.8 GB. Downstream on the T1 map (R-115): render / layout equal to R-059, fixtures 12
       vs 11 (fan width 1.93 m over the 1.8 m rule). Open for Umair: D-082, D-092 (under review), 8 GB handling, merge of
       `feature/gpu-oom-fallback` (D-093); T9 / T10 not started.
-- [ ] **[new 2026-11-23] `run_full.sh` exits 1 after "all done"** when its GPU monitor subshell died (R-061 error 11);
+- [x] (seen 2026-12-23: `master` already has another fix for it, R-136 / R-140, so `fix/run-full-exit-code` is not needed) **[new 2026-11-23] `run_full.sh` exits 1 after "all done"** when its GPU monitor subshell died (R-061 error 11);
       fix = `|| true` on the train.log grep and on the trap's `kill`; ~~waits for Umair's OK~~ **Umair's OK 2026-11-23;
       fix committed `da145a1` on `fix/run-full-exit-code`** (worktree `../BuildScan3D-wt-exitfix`, made there so the running
       R-101 script was not touched); reproduced and verified with a minimal script (old exit 1, new exit 0); not yet run
@@ -965,7 +967,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       - [x] 2026-12-01 `feature/ux-security` merged by hand with Zaid's markers on `feature/integration`: Zaid's
         `MeasurementTool.ts`; the live ring shows 0.12 s after the mouse rests (no raycast while moving, as the lag fix);
         Esc first drops a pending first point, then stops measuring.
-      - [ ] **[new 2026-12-01] `tests/test_sfm_gpu_fallback.py` fails on Windows** (3 tests; the fake `colmap` is a Unix
+      - [x] 2026-12-23 (`fix/pipeline-small-bugs`; also `test_run_times.py`) **[new 2026-12-01] `tests/test_sfm_gpu_fallback.py` fails on Windows** (3 tests; the fake `colmap` is a Unix
         script), the same on Zaid's branch without our commits. Umair.
       - [x] 2026-12-01 **Two layout fixes for wrong walls** combined (R-183, R-184, D-126).
       - [ ] **[new 2026-12-01] Umair: run `master`'s `layout.py` on scan #6** (R-158's model): the L-shape is expected, not tested.
@@ -978,7 +980,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
         its rotations held and R-186's matches as loops; `--weak_sift` must be judged over long spans (gravity, 15 s), not 1 s.
       - [x] 2026-12-02 scan_009's cameras by a visual-inertial bundle adjustment, by hand (R-193); trained (R-199): raw 22.91 vs 21.02 dB, room
         height 2.73 m. **[new 2026-12-02] As a pipeline stage:** `vi_path.py` (R-200, agent, running); scale trusted to ~20 % only.
-      - [ ] **[new 2026-12-02] OD-23, training without `--pose_opt` for the normal route:** R-196 (+0.81 dB raw, newRoom); R-220 (bedroom) running. Tayyab decides.
+      - [x] 2026-12-03 D-130 (`--auto`: no camera refinement on the normal route) **[new 2026-12-02] OD-23, training without `--pose_opt` for the normal route:** R-196 (+0.81 dB raw, newRoom); R-220 (bedroom) running. Tayyab decides.
       - [ ] **[new 2026-12-02] Flat walls:** `plane_consistency.py` (R-198) corrects the priors; R-221 trains with them. If good: `run_full.sh` switch, second room.
       - [ ] **[new 2026-12-02] Room dimensions:** `wall_refine.py` (R-195) into `run_full.sh` behind a switch; a second taped room (length and width) before it is the default;
         the 4 cm wall remnant at a corner of R-188's layout should be dropped by `layout.py`.
@@ -1001,7 +1003,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
       - [ ] **[new 2026-12-01] R-181 can be resumed** (`--from sensor -- --auto --weak_aliked ...`), only if D-121 needs it.
       - [ ] **[new 2026-11-30] Umair: `server/pipeline.py` V9_DEFAULT_ARGS and `scripts/buildscan` RECIPE still pass the
         hand-set recipe**; D-120 wants `--auto` (FINAL_PLAN M1). `tests/test_server_pipeline.py` checks the old arguments.
-      - [ ] **[new 2026-11-30] `_bash()` in `server/pipeline.py`:** both Windows Git Bash paths (line 60) hold a
+      - [x] 2026-12-23 (`fix/pipeline-small-bugs`) **[new 2026-11-30] `_bash()` in `server/pipeline.py`:** both Windows Git Bash paths (line 60) hold a
         backspace character (0x08) where `\b` of `\bin\bash.exe` should be (checked byte by byte), so Git Bash is never found
         there and the server falls back to the `bash` on PATH (Umair; found 2026-11-30, not changed).
       - [x] 2026-12-01 RunPod key committed 2026-10-18 (still readable in the history of the public repository): **rotated**, as

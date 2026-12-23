@@ -1292,6 +1292,16 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **By:** Zaid Fareed (2026-12-02).
 - **Status:** Active; can be reopened after a phone test.
 
+## D-130 · 2026-12-03 · `--auto` trains without camera refinement when SfM placed the recording (OD-23)
+
+- **Decision:** `run_v8.py --auto` passes `--pose_opt` only on the sensor route (featureless recordings, R-120); on the normal SfM route training keeps the
+  SfM cameras. `--pose_opt` forces it, `--no_pose_opt` switches it off everywhere.
+- **Why:** held-out frames without moving the test cameras: newRoom 25.36 vs 24.55 dB (R-196, 54 of 62 frames better), bedroom 23.23 vs 21.80 (R-220, 56 of
+  68); aligned scores equal; SSIM 0.834 vs 0.817 and 0.922 vs 0.882.
+- **Rejected:** off everywhere (the sensor route was not tested without it); on everywhere (the old default).
+- **Not verified:** one run per arm, no repeat; two rooms. The server passes its own hand-set recipe and is not affected.
+- **By:** Muhammad Tayyab ("do whats best", 2026-12-03, on the agent's recommendation). **Status:** Active.
+
 ## D-131 · 2026-12-04 · FYP-1 final report: structure, budget, appendices, build place and claims (U1 - U12)
 
 - **Decision:** Umair accepted every recommendation of `docs/report/final-eval/REPORT_PLAN.md` §2:
@@ -1309,6 +1319,24 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Rejected alternatives:** see the options in REPORT_PLAN.md §2.
 - **By:** Umair (2026-12-04, "go with all the recommended stuff").
 - **Status:** Active. (D-130 is taken on `feature/robust-capture`, so this entry uses D-131.)
+
+## D-133 · 2026-12-04 · Subtract the stored gyro bias before every IMU check; rerun the Infinix scans
+
+- **Decision:** `imu.extract_imu()` reads the gyro bias that ARCore's recording stores with each uncalibrated-gyro event (first value) and returns
+  the gyro with it subtracted; the cache keeps the raw gyro (`g`) and the bias (`gb`). Every IMU consumer (camera_check, gyro_check, select_sharp,
+  sensor_path, vi_path, scale_check_metric) gets the corrected gyro. The Infinix reruns (R-228b scan #6, R-229b scan #5, scan #8 again) run after it.
+- **Why:** camera_check rejected every Infinix SfM solution (35 / 1023 on scan #7, 23 / 1012 on scan #8), which sent scan #8 down the sensor route
+  (scale -71.8 %, R-227b). Cause: ARCore records the *uncalibrated* gyroscope; the Infinix bias is 2.6 deg/s and was never subtracted, so
+  `gyro_check.check()` fitted a camera-IMU rotation 8 deg off.
+- **Evidence:** `docs/progress/ARCORE_IMU_INVESTIGATION_2026-12-04.md` §2, §4; verified by the coordinator after the change (commit 79ccaf0): scan #7
+  SfM camera_check **1009 / 1023** confirmed (was 35), gyro error 0.29 / 0.44 / 0.62 / 0.81 / 1.18 deg at 5 / 15 / 30 / 60 / 120 s. Realme: bias about
+  0.1 deg/s, scan_014 SfM 1038 vs 1039 confirmed (investigation §4.2). Tests: `tests/test_imu_bias.py` + 43 existing IMU / camera_check / fallback tests pass.
+- **Rejected:** estimating the bias inside `gyro_check.check()` before the rotation fit (would fix camera_check only, not the sensor chain);
+  leaving it (every Infinix scan keeps failing camera_check).
+- **Not verified:** scans #5, #6, #8 (no full SfM model yet: the reruns test it); whether older Infinix recordings (scans #1 - #3) carry the bias field.
+- **By:** Muhammad Tayyab (2026-12-04, chose "Fix and rerun", the agent's recommendation). **Status:** Active.
+- **Number:** was D-131 on this branch until 2026-12-23; `master`'s D-131 is the final report and D-132 is on `feature/demo-merge`. Commits and messages
+  from before that date (`79ccaf0`, `03631d2`, `cfccec3`, `14a6591`) still say D-131.
 
 ## Open decisions (need the team; agents must not decide these)
 
@@ -1333,7 +1361,8 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 | OD-16 | **Two answers, to be settled by Tayyab and Umair:** D-120 (Tayyab: `--auto` is the default of `run_full.sh`) and D-105 (Umair: the server uses `--auto` only if the scan #6 run passes by 2026-12-02 12:00, otherwise v9; R-158 was inconclusive). Make `--auto` (D-099) the recipe for every new room and for the server (OD-7)? | R-134 bedroom end to end, kept; R-136 tape room: 25.35 vs hand-set v9 25.51 dB on the same 49 frames, tape -1.86 %, 106 min; R-145 scan_009 with ALIKED: 25.68 vs best hand-made 24.46 (2026-11-28) |
 | OD-17 | **Scope decided 2026-11-30: D-121 (weak-texture only). Still open: is the licence of the ALIKED weights clear enough (D-098) to switch `--weak_aliked` on by default?** ALIKED matches (`--sfm_args "--feature aliked"`) for sensor-route recordings, or for every recording? | R-145: scan_009 25.68 vs 23.07 with SIFT (R-135) and 24.46 best hand-made; SfM 20.5 vs 3.9 min; `--track_dirs` rejected (R-140). **Textured room (R-146, 2026-11-28):** newRoomAttemptSadness 25.24 vs SIFT 25.33 aligned on the same 62 frames, same room size (end walls about 6.56 vs 6.575 m), SfM 52.6 vs 28.4 min (extraction 25.2 vs 0.6, matching 18.4 vs 1.0, mapper 5.8 vs 21.4 min). Agent's recommendation: ALIKED only on the sensor route / weak-texture recordings; SIFT on textured ones (no gain, slower). **Licences read 2026-11-30:** LightGlue code and weights Apache-2.0; ALIKED repository BSD-3-Clause, no separate statement on its weights; the exact ONNX files COLMAP downloads were not traced. Enough for D-098? Tayyab's call |
 | OD-21 | **Decided 2026-11-30: D-124.** CLIP (`openai/clip-vit-base-patch16`, fixture check; D-098): keep, replace or drop? | Model card read 2026-11-30: "Any deployed use case of the model - whether commercial or not - is currently out of scope"; no licence field on the page. Grounding DINO tiny and SAM ViT-B: Apache-2.0 on their cards. Agent's recommendation: keep for the FYP demo and state it as a limit; replace before any deployment |
-| OD-23 | **New 2026-12-02.** Should `--auto` train without camera refinement (`--pose_opt`) when normal SfM placed the recording? | R-196: +0.81 dB raw, +0.11 aligned, SSIM 0.834 vs 0.817 on newRoom (one run, one room); R-120 chose it on scan_009 with the sensor chain. Agent's recommendation: yes for the normal route, keep it for the sensor route; confirm on the bedroom first |
+| OD-23 | **Decided 2026-12-03: D-130.** Should `--auto` train without camera refinement (`--pose_opt`) when normal SfM placed the recording? | R-196: +0.81 dB raw, +0.11 aligned, SSIM 0.834 vs 0.817 on newRoom (one run, one room); R-120 chose it on scan_009 with the sensor chain. R-220 (bedroom): +1.43 dB raw (23.23 vs 21.80, 56 of 68 frames better), aligned equal, SSIM 0.922 vs 0.882. Agent's recommendation: yes for the normal route, keep it for the sensor route; confirm on the bedroom first |
 | OD-18 | **Decided 2026-11-30: D-122.** Which scan_009 model goes into the final demo? | R-145 (automatic, ALIKED, 25.68 on 61 common frames, bundle `scan_009_057ed3beb4fc_auto4`) is now above R-133 (24.47); its room height is not trustworthy |
 | OD-19 | **Decided 2026-11-30: D-123.** Final report format and ownership of the chapters (LaTeX draft started in `report/final-eval/`, copy of the mid report) | FINAL_PLAN.md section 2 suggests owners by proposal workflow |
+| OD-24 | **New 2026-12-03.** Should `--auto` train the viewing model without PGSR-lite (`--no_pgsr`)? | R-225 / R-231: the mess Tayyab saw (needles, clouds, strings) comes from PGSR; without it newRoom returns to v9_e2e's level at -0.18 dB raw. PGSR was kept for the mesh (P&S 4.17): R-234 measures the mesh without it, R-233 the bedroom. Options: (a) no PGSR; (b) no PGSR for the splat + a PGSR training only for the mesh (+30 min); (c) keep. **Agent's recommendation (2026-12-03, after R-233 / R-234): (a)**: the bedroom loses nothing without PGSR (R-233: raw 23.28 vs 23.23), newRoom -0.18 dB (R-231), and the mesh from expected depth is as flat (R-234); with (a), `run_full.sh` must pass `--depth expected` to mesh.py. Not yet tested on a scan through the full pipeline. Tayyab decides |
 | OD-22 | **Decided 2026-12-02: D-129 (stays opt-in).** Viewer level of detail (FR9 / NFR5), measured in R-166 on `feature/viewer-lod` (not merged): should `?lod=auto` become the viewer's default? (a) keep it off for everyone, the viewer is unchanged; (b) on only for phones and other weak devices (it needs a way to know: coarse pointer / device memory / a first-seconds frame test), off on desktops, with a switch in the Controls panel; (c) on for everyone. | On an Intel Iris Xe GPU the 2.5 M and 1.8 M-splat scans drag at 33 ms without it and at 16.7 ms with it (p95 67 - 83 → 33 ms), at 34 - 36 dB against the full model; load grows from 2 s to 9 s on those scans; scans under 1 M splats run at 60 FPS without it and are left alone. Measuring under it is slightly less exact (0 - 9 cm on 10 of 12 pairs, 2 pairs missed) and Spark 2.3.1 cannot draw full detail on demand. Not tested on a phone. Recommended: (b), after one phone test (the 2 December test day). Zaid and Tayyab to decide |

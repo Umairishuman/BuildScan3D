@@ -213,9 +213,10 @@ elif name == "camera_check":
         put(val("--out"), dict(frames=1000, confirmed=g))
 elif name == "analyze_recording":
     who = os.path.join(val("--model"), "sparse", "0", "who.json")
-    if json.load(open(who)) == "low":
+    low_model = json.load(open(who)) == "low"
+    if low_model:
         N = int(os.environ.get("PLACED_LOW", N))
-    put(val("--out"), dict(route=os.environ.get("ROUTE", "normal SfM"), placed=N, selected=1000, placed_share=N / 1000,
+    put(val("--out"), dict(route=os.environ.get("ROUTE_LOW" if low_model else "ROUTE", os.environ.get("ROUTE", "normal SfM")), placed=N, selected=1000, placed_share=N / 1000,
         hole_time_s=0, duration_s=100, labels=dict(textured=10, weak=int(os.environ.get("WEAK", "0"))), obs_median=100,
         arcore_tracked=1.0, windows=[dict(label="textured")] * 10))
 elif name == "vi_path":
@@ -396,6 +397,29 @@ def test_a_fully_placed_but_wrong_sfm_goes_to_the_sensor_path(v8):
     assert any("confirm only 50" in d for d in auto["decisions"]) and auto["cameras_confirmed"] == 990
 
 
+def test_a_wrong_retry_goes_to_the_sensor_path(v8):
+    # the repeated SfM places every frame, but most of its cameras are wrong: more confirmed than before is not enough
+    p, _ = v8("--weak_sift", ROUTE="sensor path", ROUTE_LOW="normal SfM", PLACED="400", PLACED_LOW="1000",
+              GYRO='{"sfm": 30, "low": 50, "sensor": 990}')
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "sensor"
+    auto = json.loads((v8.model / "auto.json").read_text())
+    assert any("the repeated SfM placed 1000 keyframes" in d and "only 50" in d for d in auto["decisions"])
+
+
+def test_a_wrong_retry_after_no_model_goes_to_the_sensor_path(v8):
+    p, _ = v8("--weak_sift", NO_MODEL="first", PLACED_LOW="1000", GYRO='{"low": 50, "sensor": 990}')
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "sensor"
+
+
+def test_a_right_retry_takes_the_normal_route(v8):
+    p, calls = v8("--weak_sift", ROUTE="sensor path", ROUTE_LOW="normal SfM", PLACED="400", PLACED_LOW="1000",
+                  GYRO='{"sfm": 300, "low": 985}')
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert who(v8) == "low" and not any(c[0] == "sensor_path" for c in calls)
+
+
 def test_a_right_sfm_stays_on_the_normal_route(v8):
     p, calls = v8(PLACED="1000", GYRO='{"sfm": 985}')
     assert p.returncode == 0 and who(v8) == "sfm" and not any(c[0] == "sensor_path" for c in calls)
@@ -406,11 +430,17 @@ def test_without_an_imu_the_normal_route_is_kept(v8):
     assert p.returncode == 0 and who(v8) == "sfm"
 
 
-def test_no_pose_opt_switches_the_camera_refinement_off(v8):
-    p, calls = v8()
-    assert "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
-    p, calls = v8("--no_pose_opt")
+def test_camera_refinement_only_on_the_sensor_route(v8):
+    p, calls = v8()                                                         # normal SfM route: off (D-130)
     assert p.returncode == 0 and "--pose_opt" not in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8(ROUTE="sensor path", PLACED="400")                         # sensor route: on (R-120)
+    assert p.returncode == 0 and "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--pose_opt")                                             # forced
+    assert "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--no_pose_opt", ROUTE="sensor path", PLACED="400")       # switched off everywhere
+    assert "--pose_opt" not in next(c for c in calls if c[0] == "geo_splatfacto")
+    _, calls = v8("--from_stage", "train", ROUTE="sensor path", PLACED="400")  # resumed: the route of the stored analysis
+    assert "--pose_opt" in next(c for c in calls if c[0] == "geo_splatfacto")
 
 
 def test_plane_priors_are_off_by_default(v8):
@@ -433,6 +463,13 @@ def test_failed_plane_priors_fall_back_to_the_original_ones(v8):
     assert p.returncode == 0, p.stdout + p.stderr
     assert arg(calls, "geo_splatfacto", "--prior_dir") == "mono_prior"
     assert "planes" in (v8.model / "run_warnings.txt").read_text()
+
+
+def test_no_pgsr_switches_pgsr_off(v8):
+    _, calls = v8()
+    assert "--pgsr" in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--no_pgsr")
+    assert p.returncode == 0 and "--pgsr" not in next(c for c in calls if c[0] == "geo_splatfacto")
 
 
 def test_vi_path_makes_the_cameras_on_the_sensor_route(v8):
@@ -459,6 +496,43 @@ def test_vi_path_keeps_the_retrys_matches(v8):
     p, _ = v8("--weak_sift", "--vi_path", PLACED_LOW="900", GYRO='{"sfm": 300, "low": 250}', ROUTE="sensor path", PLACED="400")
     assert p.returncode == 0, p.stdout + p.stderr
     assert (v8.model / "sfm_lowpeak_retry.txt").exists()
+
+
+def test_stream_images_is_off_by_default_and_passed_to_training(v8):
+    _, calls = v8()
+    assert "--stream_images" not in next(c for c in calls if c[0] == "geo_splatfacto")
+    p, calls = v8("--stream_images")
+    assert p.returncode == 0 and "--stream_images" in next(c for c in calls if c[0] == "geo_splatfacto")
+
+
+def test_a_frame_budget_below_one_is_refused(v8):
+    p, calls = v8("--frame_budget", "0")
+    assert p.returncode != 0 and "--frame_budget" in p.stderr and calls == []
+
+
+def test_a_larger_frame_budget_gives_densify_more_room(v8):
+    _, calls = v8(WEAK="3")                                     # 1000 keyframes, budget 1100: 100 more
+    assert arg(calls, "densify_frames", "--max_new") == "100"
+    p, calls = v8("--stream_images", "--frame_budget", "3000", WEAK="3")    # still at most 300 (densify's own cap)
+    assert p.returncode == 0 and arg(calls, "densify_frames", "--max_new") == "300"
+
+
+def write_video(path, n):
+    vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 30, (32, 32))
+    for _ in range(n):
+        vw.write(np.zeros((32, 32, 3), np.uint8))
+    vw.release()
+    cap = cv2.VideoCapture(str(path)); m = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); cap.release()
+    if m != n:
+        pytest.skip(f"this OpenCV cannot write / count an mp4 ({m} of {n} frames)")
+
+
+@pytest.mark.parametrize("budget, window", [("1100", "6"), ("15", "8"), ("7", "18"), ("100000", "6")])
+def test_keyframe_window_from_the_frame_budget(v8, budget, window):
+    write_video(v8.ds / "dataset.mp4", 120)                     # window = max(6, ceil(120 / budget))
+    p, calls = v8("--stream_images", "--frame_budget", budget)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert arg(calls, "select_sharp", "--window") == window
 
 
 def write_exposure(ds, ms):

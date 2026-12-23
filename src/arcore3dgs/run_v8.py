@@ -13,7 +13,7 @@ Run with system python (Metric3D and COLMAP wrappers); nerfstudio steps use nerf
 --auto (2026-11-27, Tayyab: "the user inputs video -> gets web viewer output", no hand-picked stretches; D-099,
 PIPELINE_ANALYZER_PLAN): the recipe and the per-recording choices are made here, not by the caller:
   recipe    keep frames without an ARCore pose (--pose_free), SfM with retrieval pairs, fast-MVS init, planar prior,
-            blur model, PGSR-lite, camera refinement in training (--pose_opt)
+            blur model, PGSR-lite; camera refinement in training (--pose_opt) only on the sensor route (D-130)
   analyze   analyze_recording.py labels every 5 s window textured / weak / featureless / hole from the SfM output
             and says whether normal SfM placed the recording (route)
   densify   weak / featureless windows get the dropped video frames between placed keyframes (densify_frames.py,
@@ -52,7 +52,11 @@ ap.add_argument("--track_dirs", action="store_true", help="--auto: sensor_path.p
 ap.add_argument("--no_sensor_path", action="store_true",
                 help="--auto: never run the sensor-path chain (continue with the frames SfM placed)")
 ap.add_argument("--frame_budget", type=int, default=1100,
-                help="--auto: most training frames (keyframes + densified); RAM, ~5.8 MB each")
+                help="--auto: most training frames (keyframes + densified); RAM, ~5.8 MB each (with --stream_images "
+                     "~0.5 MB each: a larger budget fits)")
+ap.add_argument("--stream_images", action="store_true",
+                help="train with low RAM: the image files' bytes in RAM, each image decoded when a step uses it, priors "
+                     "read per frame (geo_splatfacto.py --stream_images; same batches). Lets --frame_budget go above 1100")
 ap.add_argument("--weak_aliked", action="store_true",
                 help="--auto: when SfM with SIFT did not place the recording (sensor route), run SfM again with ALIKED "
                      "before the sensor path (D-121; off until the licence of the ALIKED weights is settled, OD-17)")
@@ -73,6 +77,8 @@ ap.add_argument("--save_every", type=int, default=2500, help="checkpoint interva
 ap.add_argument("--vi_path", action="store_true",
                 help="--auto: on the sensor route the cameras come from the visual-inertial bundle adjustment (vi_path.py, R-200); "
                      "sensor_path.py only if it fails. Implies keeping the --weak_sift retry's richer matches")
+ap.add_argument("--no_pgsr", action="store_true",
+                help="--auto: train without PGSR-lite (R-225: fewer needles / clouds / strings, -0.18 dB raw on newRoom; the mesh may be less flat); off by default")
 ap.add_argument("--no_pose_opt", action="store_true",
                 help="--auto: no camera refinement in training (R-196: +0.8 dB raw where SfM's cameras are good; OD-23)")
 ap.add_argument("--plane_priors", action="store_true",
@@ -80,9 +86,13 @@ ap.add_argument("--plane_priors", action="store_true",
 ap.add_argument("--pose_opt", action="store_true", help="refine camera poses during training (sensor-path models)")
 ap.add_argument("--blur_gyro", default="", help="motion-blur velocities from the gyro where ARCore has no pose: path to "
                 "a gyro bias json (gyro_loop_bias.py) or 'nobias'; per-frame exposure from camera.csv (FEATURELESS 10.f)")
-ap.add_argument("--train_args", default="", help='extra geo_splatfacto.py args, e.g. "--depth_lambda 0.1"')
+ap.add_argument("--train_args", default="", help='extra geo_splatfacto.py args, e.g. "--depth_lambda 0.1"; "--gauss_budget 1800000" '
+                                                   '= at most 1.8 M Gaussians from --stop_split_at (8 GB GPUs, R-228b)')
 args = ap.parse_args()
+if args.frame_budget < 1:
+    ap.error("--frame_budget must be at least 1")
 PER_FRAME_EXPOSURE = False
+POSE_OPT_AUTO = False
 AUTO = {"recipe": [], "decisions": []}                      # --auto: what was chosen and why (gs_<tag>/auto.json)
 
 
@@ -111,12 +121,13 @@ if args.auto:
         PER_FRAME_EXPOSURE = bool(exp_)
         AUTO["recipe"].append(f"motion-blur model, exposure {1000 * args.blur:.1f} ms "
                               + ("recorded by the phone, per frame" if exp_ else "assumed (1/45 s)"))
-    if not args.pgsr:
+    if not args.pgsr and not args.no_pgsr:
         args.pgsr = True; AUTO["recipe"].append("PGSR-lite (flat surfaces, unbiased depth for the mesh)")
-    if not args.pose_opt and not args.no_pose_opt:
-        args.pose_opt = True; AUTO["recipe"].append("camera refinement during training (R-120)")
-    elif args.no_pose_opt:
-        AUTO["recipe"].append("no camera refinement in training (--no_pose_opt, R-196)")
+    elif args.no_pgsr:
+        AUTO["recipe"].append("no PGSR-lite (--no_pgsr, R-225)")
+    # D-130: camera refinement in training only where the cameras come from the sensor route (R-120); where SfM placed the
+    # recording it costs 0.8 - 1.4 dB on held-out frames (R-196, R-220). Decided after the analysis below; --pose_opt forces it.
+    POSE_OPT_AUTO = not args.pose_opt and not args.no_pose_opt
     # Frame budget: training caches every image (~5.8 MB at 1839 x 1048); ~1,100 frames fit a 16 GB PC (R-069 needed
     # --window 8 on a long recording by hand). Window = video frames / budget, at least 6 (the default).
     if args.window == 6:
@@ -126,7 +137,10 @@ if args.auto:
         if n_vid > 0:
             args.window = max(6, -(-n_vid // args.frame_budget))
             AUTO["recipe"].append(f"keyframe window {args.window}: {n_vid} video frames, budget {args.frame_budget} "
-                                  "training frames (RAM)")
+                                  "training frames (RAM" + (", images streamed)" if args.stream_images else ")"))
+    if args.frame_budget > 1100 and not args.stream_images:
+        print(f"NOTE --frame_budget {args.frame_budget} without --stream_images: training caches ~5.8 MB per frame "
+              "(~1,100 frames fit 16 GB of RAM)", flush=True)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 HERE = os.path.join(ROOT, "src", "arcore3dgs")
@@ -254,18 +268,20 @@ if args.auto:
             if os.path.join(src, f_) != OUT:
                 shutil.move(os.path.join(src, f_), os.path.join(dst, f_))
 
+    def check_route(a_, n_ok, what_="SfM"):
+        """SfM can place every frame and still be wrong: then the sensors must build the path, whatever was placed"""
+        AUTO["sfm_confirmed"] = n_ok
+        if n_ok is not None and n_ok < MIN_CONFIRMED * a_["placed"]:
+            AUTO["decisions"].append(f"{what_} placed {a_['placed']} keyframes but gravity and the gyroscope confirm only {n_ok}")
+            a_["route"] = "sensor path"
+            json.dump(a_, open(analysis, "w"), indent=1)
+
     an = None
     if SFM_OK:
         run("analyze", analyze_cmd)
         an = json.load(open(analysis))
-        # SfM can place every frame and still be wrong: then the sensors must build the path, whatever was placed
         if an["route"] == "normal SfM" and STAGES.index(args.from_stage) <= STAGES.index("analyze"):
-            n_ok = confirmed(S)
-            AUTO["sfm_confirmed"] = n_ok
-            if n_ok is not None and n_ok < MIN_CONFIRMED * an["placed"]:
-                AUTO["decisions"].append(f"SfM placed {an['placed']} keyframes but gravity and the gyroscope confirm only {n_ok}")
-                an["route"] = "sensor path"
-                json.dump(an, open(analysis, "w"), indent=1)
+            check_route(an, confirmed(S))
     if (RETRY and (an is None or an["route"] != "normal SfM") and RETRY_ARGS[RETRY].split()[0] not in args.sfm_args
             and "--feature" not in args.sfm_args and STAGES.index(args.from_stage) <= STAGES.index("analyze")):
         if an is not None:
@@ -281,11 +297,12 @@ if args.auto:
         open(RETRY_MARK[RETRY], "w").write(f"SfM repeated with {what}; first solution in {SIFT_FIRST}\n")
         ok_ = run("sfm", sfm_cmd(), soft=an is not None) and run("analyze", analyze_cmd, soft=an is not None)
         new = json.load(open(analysis)) if ok_ else None
-        why = ""
+        why, second_ok = "", None
         if not ok_:
             why = "the repeated SfM failed"
-        elif an is not None and RETRY == "sift":
+        else:
             second_ok = confirmed(S)
+        if ok_ and an is not None and RETRY == "sift":
             AUTO["gyro_confirmed"] = dict(first=first_ok, retry=second_ok)
             if first_ok is not None and second_ok is not None and second_ok < first_ok:
                 why = f"the gyroscope confirms fewer of its cameras ({second_ok}, first solution {first_ok})"
@@ -310,6 +327,8 @@ if args.auto:
                                      f"SIFT placed {100 * an['placed_share']:.0f} % of the keyframes (" + (
                                          "D-121" if RETRY == "aliked" else "R-186") + ")"))
             an = new
+            if an["route"] == "normal SfM":         # the retry's analysis only counts placed frames, like the first one's (R-226b)
+                check_route(an, second_ok, "the repeated SfM")
     if an is None:
         sys.exit("stage sfm failed: no model, and it was already tried with the retry's options")
     AUTO["analysis"] = {k: an[k] for k in ("duration_s", "selected", "placed", "placed_share", "obs_median",
@@ -400,6 +419,15 @@ if args.auto:
         AUTO["cameras_confirmed"] = confirmed(S)                     # the cameras that are trained; scan_quality.py reads the file
     AUTO["decisions"].append(prior_note)
     save_auto()
+if args.auto and POSE_OPT_AUTO:
+    an_file = os.path.join(S, "analysis.json")
+    route_ = json.load(open(an_file))["route"] if os.path.exists(an_file) else "normal SfM"
+    args.pose_opt = route_ != "normal SfM"
+    AUTO["recipe"].append("camera refinement during training: " + ("yes, sensor route (R-120)" if args.pose_opt else
+                                                                  "no, SfM placed the recording (D-130: R-196, R-220)"))
+    save_auto()
+elif args.auto and args.no_pose_opt:
+    AUTO["recipe"].append("no camera refinement in training (--no_pose_opt)")
 if STAGES.index(args.from_stage) <= STAGES.index("export"):
     shutil.rmtree(os.path.join(S, "undist", "images"), ignore_errors=True)   # export copies what it needs
 run("export", nspy + [os.path.join(HERE, "export_nerfstudio.py"), "--work", S, "--downscale", "1"])
@@ -489,7 +517,8 @@ run("train", nspy + ["-W", "ignore", os.path.join(HERE, "geo_splatfacto.py"), "-
               "--prior", os.path.join(S, PRIOR_DIR, f"train_{args.tag}.npz"), "--prior_dir", PRIOR_DIR,
               "--planar_lambda", str(args.planar), "--blur_exposure", str(args.blur),
               "--save_every", str(args.save_every)] + (["--pgsr"] if args.pgsr else [])
-              + (["--pose_opt"] if args.pose_opt else []) + args.train_args.split(), log=os.path.join(OUT, "train.log"))
+              + (["--pose_opt"] if args.pose_opt else []) + (["--stream_images"] if args.stream_images else [])
+              + args.train_args.split(), log=os.path.join(OUT, "train.log"))
 cfg = os.path.join(ROOT, "outputs", "v8", "splatfacto", NAME, "config.yml")
 run("ply", toolpaths.ns_cmd("ns-export") + ["gaussian-splat", "--load-config", cfg, "--output-dir", OUT],
     log=os.path.join(OUT, "export.log"), extra_env={"PYTHONPATH": HERE})
