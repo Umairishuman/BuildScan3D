@@ -2,6 +2,8 @@
 
 **Everything was merged into `master` on 2026-12-01: read [MERGE_NOTE_2026-12-01.md](MERGE_NOTE_2026-12-01.md) first.**
 
+Last updated: 2026-12-23 (later) by Tayyab (agent, `docs/final-defense-feedback`): feedback of the final defense, new §7.12.
+
 Last updated: 2026-12-23 by Tayyab (agent, `fix/pipeline-small-bugs`, pushed, for a PR into `master`): the SfM retry is tested against gravity and the gyro like the first SfM, Git Bash path of the server on Windows, 15 tests that failed on Windows, D-131 of this branch renumbered to D-133; details in LOG.md.
 
 Last updated: 2026-12-04 (evening) by Umair's agent: final report work on `docs/report-final` (§7.11). Before that: 2026-12-02 evening by Tayyab (agent, `feature/robust-capture`, nothing pushed): night and evening of 2026-12-01 / 02, R-186 - R-221. Scale right and repeatable (R-194); room length error comes from the layout (`wall_refine.py`, R-195); camera check (gravity + gyro 15 s, `camera_check.py`); scan_009 on visual-inertial cameras by hand, best model so far (R-193, R-199); training without `--pose_opt` +0.8 dB raw on newRoom (R-196, OD-23); plain-wall bulge traced to the depth priors (`plane_consistency.py`, R-198); report shows raw next to aligned scores.
@@ -1197,6 +1199,16 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 - [ ] **[new 2026-12-04] Final report plan written** ([REPORT_PLAN.md](../report/final-eval/REPORT_PLAN.md), branch `docs/report-plan`):
       Umair answers U1 – U12 and supplies its §8 items (mid-feedback e-mail, meetings, 2026-12-02 phone-test results, phone
       screenshots, signatures); then the writer sessions follow its §6. No TeX on the lab PC (U4). STATUS §1 – §6 and §9 are stale (plan X1).
+
+### 7.12 Feedback from the FYP-1 final defense
+
+Details, what is known and what the team has to settle: [FINAL_DEFENSE_FEEDBACK.md](FINAL_DEFENSE_FEEDBACK.md).
+
+- [ ] **[new 2026-12-23] Socket labels on the construction-site scans:** sockets missed and mislabelled. Count them by hand first, then fix
+      (with §7.5; check scan #7's "0 fixtures" again).
+- [ ] **[new 2026-12-23] Communication between inspectors / users** in the website or app. Form to be decided by the team; needs the web sign-in (D-132).
+- [ ] **[new 2026-12-23] Live demo at the FYP-2 mid evaluation:** connect, upload and see the 3D model within 20 minutes of the scan (with §7.2 and
+      the end-to-end phone test in §7.10).
 
 ## 8. Done
 

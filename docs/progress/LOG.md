@@ -1715,3 +1715,6 @@ plan updated (detect path holes; hole-aware loop checks).
   model. Fixed there and in the same lines of `prior_ba.py` and `video_tracks.py` (sensor route); this PC has numpy 1.26, where it does not show.
   Checked: the whole suite on Linux (WSL, Python 3.12, the packages of `tests/requirements.txt`).
 - Next: the pull request of this branch (it holds all of `feature/robust-capture`) into `master`.
+- Later: PR #55 merged into `master` (`ac90e2e`). Feedback of the FYP-1 final defense, as Tayyab reported it, written into
+  `FINAL_DEFENSE_FEEDBACK.md` and STATUS §7.12: socket labels on construction-site scans, communication between inspectors, live demo within
+  20 minutes at the FYP-2 mid evaluation; the instructors thought most of the main work is done. Nothing started, no decisions.
