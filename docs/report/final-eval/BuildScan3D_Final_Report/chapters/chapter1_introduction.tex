@@ -1,4 +1,4 @@
-\chapter{Introduction and Project Vision}
+\chapter{Introduction and Project Vision}\label{ch:intro}
 
 \section{Project Overview}
 BuildScan~3D is a comprehensive solution that allows anyone to produce photorealistic metric-size 3D models of indoor spaces using just a regular Android phone. The user has to make a short video of walking through the indicated place, while BuildScan uploads the data to the cloud, builds a 3D Gaussian Splatting model, and produces a viewable, measurable digital twin of the scanned area.
@@ -12,6 +12,12 @@ At this moment, an accurate, metric-grade 3D representation of indoors requires 
 Construction and facility management are at a loss for time and money due to rework from improper or outdated spatial documents. Small businesses and site crews are in need of rapid and accurate as-built captures for their routine inspections. Modern smartphones equipped with high resolution cameras, IMUs, and processors capable of Augmented Reality (AR), have become potential devices for capturing 3D images. However, software technology should fill the void between consumer AR and professional surveying.
 
 The new development in the field of 3D Gaussian Splatting technology~\cite{kerbl3dgs} makes it possible to create photorealistic new views of a scene in real time. At the same time, ARCore provides metric-scale camera poses and depth measurement capabilities on Android devices. The combination of this technology with the use of cloud GPU computing will allow for the complete automation of the indoor scanning process.
+
+\section{Business Opportunity}
+\label{sec:business}
+Proposal version~4 describes the current way of working on construction sites: supervisors walk the floors, take many unconnected 2D photographs, sometimes with a tape measure in the picture for scale, and send them to remote managers as static reports. A photograph does not carry verifiable coordinates, so once a service is hidden behind a wall a reviewer cannot take a measurement from it. The proposal cites a 2021 study by Autodesk and FMI Consulting on the cost of bad data in construction; we have not re-checked it and give no market figure of our own.
+
+Dedicated LiDAR scanners give accurate models but cost much and need scheduled scan sessions; consumer scanning apps are easier to get, but the proposal reports that they can give inconsistent models on plain, low-texture surfaces such as bare drywall. The opportunity is a scan that a site supervisor can make with the phone already in their pocket, that a remote reviewer can open in a browser and measure in, and that needs no expert to process. The people who would pay are the contractor or owner who today pays for rework and for scan sessions. We have no price, no customer interviews and no cost per scan: the cloud cost per scan was not measured (risk R1). The project is an academic prototype, and the first real test with such a user is in the FYP-2 plan (Chapter~\ref{ch:plan}).
 
 \section{Project Vision}
 BuildScan~3D's mission is to make indoor 3D scanning accessible to everyone by simplifying the process so that it is as easy as making a video on a mobile phone. The technology will: (1) assist the user during the scanning process, ensuring high-quality results; (2) process any recorded video in the cloud; (3) provide a 3D model in a metric scale along with measurement tools; and (4) determine the shape of the room---the wall planes and corners, length of the walls, and the doors---for further automated production of the floor plan along with accurate dimensions on a 1:1 scale.
@@ -54,6 +60,20 @@ BuildScan~3D's mission is to make indoor 3D scanning accessible to everyone by s
 
 \section{Stakeholders and User Classes}
 Main users are construction site supervisors, facility maintenance teams, and architectural inspection teams requiring prompt as-built documentation. Other users can be students of architecture and civil engineering, and property managers in real estate. Administrators manage cloud GPU resources and watch over the processing tasks. The supervisor, Mr. Furqan Nasir, carries out the academic assessment and guidance.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Key high-level goals and problems of the stakeholders.}\label{tab:stakeholders}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule Stakeholder & Goal & Problem today \\ \midrule
+Site supervisor, QA inspector (capture user) & Record a room quickly with a phone, without stopping site work & Photographs carry no verifiable coordinates \\
+Remote reviewer (project manager, engineer) & Open the room in a browser and take measurements & Cannot measure from 2D photographs \\
+Facility team, inspection team & A labelled, measurable record of what is built & Records are static reports \\
+Student or administrator running the system & Reproduce a run and see what each stage did & Setup and failures were hard to trace (Appendix~\ref{app:repro}) \\
+Supervisor, committee & Assess the work honestly against the proposal & Needs the claims to equal the demo \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Success Criteria}
 \label{sec:success}

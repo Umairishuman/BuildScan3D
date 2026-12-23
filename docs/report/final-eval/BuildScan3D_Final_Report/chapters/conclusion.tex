@@ -1,5 +1,4 @@
 \chapter{Conclusion}
-% DRAFT 2026-11-28 (Tayyab's agent). TODO(team): read.
 
 BuildScan~3D turns a video from an ordinary Android phone into a metric 3D Gaussian Splatting model with room layout,
 semantic labels, a mesh and a floor plan, viewed in a web browser. At the end of FYP-1 the whole chain runs from one
@@ -17,7 +16,7 @@ allow commercial use: Depth Anything~3 BASE (Apache~2.0) replaced Metric3D at th
 \paragraph{What we built and measured.} The capture app, the upload server, the reconstruction pipeline and its
 automatic mode (Chapter~\ref{ch:iteration2}), and the web viewer; the measured results are in
 Chapter~\ref{ch:evaluation}. Met: NFR4 (compression, 92--95\,\%) and NFR6 (accuracy: 0.19\,\% mean error with v3, room length $-1.2$ to $-1.5$\,\% with v9, $-1.86$\,\% automatic). Not met:
-NFR1 (28.9 instead of 30\,FPS), NFR3 (72 to 106 minutes on an RTX~3070 instead of 15 on an RTX~4090); not measured:
+NFR1 (28.9 instead of 30\,FPS), NFR3 (72 to 112 minutes on an RTX~3070 instead of 15 on an RTX~4090); not measured:
 NFR2 and NFR5 on a phone.
 
 \paragraph{Limits.} Semantics are scored only on the room they were tuned on; the room layout needs a reconstructed

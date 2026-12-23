@@ -4,11 +4,11 @@
 \usepackage{blindtext}
 \usepackage{mathptmx}% Times Roman font
 \usepackage[T1]{fontenc}
+\renewcommand{\sfdefault}{phv}% Helvetica (Arial metric) for headings
 \usepackage{lipsum}
-\usepackage{sectsty}
 \usepackage{tikz-uml}
-\usepackage{titlesec}
 \usepackage{longtable}
+\usepackage{xurl}
 \usepackage{booktabs}
 % [H] pins a float exactly where it is written. The appendix diagrams are one
 % per section, so letting them float left the section headings stranded.
@@ -53,7 +53,7 @@
 %Briefly state the (1) research problem, (2) methodology, (3) key results, and (4) conclusion. Generally, abstracts are between 150 and 200 words–roughly 10-15 sentences.
 %\end{abstract}
 
-\cleardoublepage
+\clearpage
 \pagenumbering{roman}
 \input{chapters/01_students_submission}
 \input{chapters/02_anti_plagiarism}
@@ -74,7 +74,7 @@
 \clearpage
 \input{chapters/07_abbreviations}
 
-\cleardoublepage
+\clearpage
 \pagenumbering{arabic}
 \input{chapters/chapter1_introduction}
 \input{chapters/chapter2_research}
@@ -83,10 +83,12 @@
 \input{chapters/chapter5_design}
 \input{chapters/chapter6_iteration1}
 \input{chapters/chapter7_iteration2}
+\input{chapters/chapter_implementation}
 \input{chapters/chapter8_testing}
 \input{chapters/chapter8b_evaluation}
 \input{chapters/chapter9_development_evidence}
 \input{chapters/chapter10_fyp2_plan}
+\input{chapters/chapter_usermanual}
 \input{chapters/conclusion}
 
 \appendix
@@ -99,9 +101,16 @@
 \input{chapters/appendix_traceability}
 \input{chapters/appendix_plans}
 \input{chapters/appendix_reproducibility}
+\input{chapters/appendix_form10}
+\input{chapters/appendix_form13}
+\input{chapters/appendix_ai_log}
 \input{chapters/appendix_forms}
+\input{chapters/appendix_problems}
+\input{chapters/appendix_evolution}
+\input{chapters/appendix_runs}
+\input{chapters/appendix_decisions}
 
-\bibliographystyle{IEEEtran}
+\bibliographystyle{plainnat}
 \bibliography{references/references}
 \end{document}
 

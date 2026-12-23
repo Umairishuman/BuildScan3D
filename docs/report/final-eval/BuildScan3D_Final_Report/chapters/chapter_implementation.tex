@@ -1,0 +1,74 @@
+\chapter{Implementation Details}
+\label{ch:implementation}
+
+This chapter describes the algorithms that run in the back end and that the design chapter does not show. Each section gives the input, the steps, the output, the check that guards it and the source file, all under \texttt{src/arcore3dgs/} unless a path is given. The descriptions follow the header comments of the files and were checked against the code on \texttt{master} on 4~December 2026. Options that are off by default are marked as such and are not part of the default run. How to set up and run the system is in Appendix~\ref{app:repro} and Chapter~\ref{ch:usermanual}.
+
+\section{Camera Poses: Structure-from-Motion, Scale and Gravity}
+\label{sec:impl-sfm}
+\textbf{Input:} the selected sharp keyframes and the ARCore poses and intrinsics. \textbf{Steps} (\texttt{sfm\_colmap.py}, D-014, D-071): SIFT features on the keyframes with one \texttt{OPENCV} camera that starts from ARCore's intrinsics; matching of pairs chosen by image retrieval; global mapping with COLMAP's \texttt{global\_mapper}, which also refines the pose, focal length and lens distortion; a Sim3 fit from the COLMAP camera centres to ARCore's metric frame, which gives the scale, and levelling to ARCore's gravity direction. ARCore's own poses are used for scale, gravity and guidance only, because ARCore re-anchors silently and has no lens model (D-014). \textbf{Output:} cameras, lens parameters and a sparse model in metres. \textbf{Guard:} the registered share, the reprojection error, and a mis-registration filter. On the GPU build, global positioning needs 13.6 to 14.8\,GB of GPU memory on scans~6 and~7; when the GPU fails, the map step is repeated on the CPU (D-093, \texttt{-{}-gpu\_fallback}, tested in \texttt{tests/test\_sfm\_gpu\_fallback.py}).
+
+\section{Recording Analysis and the Automatic Route}
+\label{sec:impl-analyze}
+\texttt{analyze\_recording.py} (D-095, D-099) reads what the pipeline already has: the selected keyframes and, from the camera stage, the placed frames and the 3D observations per camera. For each time window (\texttt{-{}-win} seconds) it counts selected and placed keyframes, the median number of 3D observations per placed camera, the predicted motion blur and sharpness, and the share of frames ARCore tracked; gaps in the placed path are marked as holes. From these numbers it names a route (normal SfM, or SfM with the sensor path for the holes) and writes \texttt{analysis.json} and, for the whole run, \texttt{auto.json} with every choice and its reason. It runs on the CPU in a few seconds.
+
+\section{Sensor Path and Loop Closure}
+\label{sec:impl-sensor}
+For recordings that normal SfM cannot place (scan~009), \texttt{sensor\_path.py} (D-099) runs, in one go and with the settings of the earlier hand-made runs, a chain of steps: gyroscope bias from verified image pairs far apart in time (\texttt{gyro\_loop\_bias.py}); rotations from the gyroscope and positions from pair directions and the accelerometer (\texttt{rot\_sfm.py}); a bundle adjustment with soft priors on the motion (\texttt{prior\_ba.py}); video point tracks as extra observations (\texttt{video\_tracks.py}); and scale-drift and room-height corrections. \texttt{loop\_path.py} then closes loops: it solves the camera centres again, keeping the rotations, from image pairs that see the same place at different times, because the bundle adjustment alone had almost no tracks between distant times and walls seen at different times landed in parallel copies. The guard is the held-out and gyroscope check of Section~\ref{sec:scalechecks}. The result for one recording is in Section~\ref{sec:featureless}. \texttt{vi\_path.py} (visual-inertial, \texttt{-{}-vi\_path}) is an experiment and is off by default.
+
+\section{Depth Priors}
+\label{sec:impl-priors}
+\texttt{mono\_prior.py} predicts dense depth on every selected frame with a monocular network. In the \texttt{-{}-auto} recipe the network is Depth Anything~3 with a confidence cut-off (D-098, R-133); Metric3D~v2 remains in the best older model (R-023). The scale of such a network is unreliable (median error about 25\,\% on the main room), but its shape is good, so each frame's prediction is aligned to the metric SfM points that frame observes by a robust least-squares fit $z_\mathrm{sfm} = a\,z_\mathrm{mono} + b$. Normals are computed from the aligned depth by finite differences, so that depth and normal priors share one convention. \textbf{Output:} per-frame depth, normal and validity masks at one quarter of the image size, and alignment residuals in \texttt{stats.json}.
+
+\section{Training}
+\label{sec:impl-train}
+Training uses nerfstudio's \texttt{splatfacto} with gsplat; \texttt{geo\_splatfacto.py} adds the project's loss terms on top (D-010, D-011): depth and normal priors from Section~\ref{sec:impl-priors}, a planar-region prior, a motion-blur model from the recorded exposure time, flat Gaussians in the style of PGSR (PGSR-lite, D-025), and the DashGaussian schedule (D-021). Each extra term was ablated against the plain recipe before it was kept (D-011).
+
+\section{Room Layout}
+\label{sec:impl-layout}
+\texttt{layout.py} works on the trained model. Every few training frames it renders the model's depth and lifts the planar regions to world points; a plane is fitted per region and kept if the fit is tight. Gravity is the vertical axis, so vertical planes become lines in the floor plane and horizontal ones become heights; floor and ceiling are the lowest and highest strong horizontal clusters. Vertical planes are clustered across frames by angle and offset, weighted by area, and each cluster is refitted with its extent. Rules added after failures: a wall must be seen from both sides to count (the two-sided rule, R-180), a phantom wall caused by a cabinet is rejected (R-158, R-159, R-184), and a plausibility check on the result (R-137). \texttt{layout\_clean.py} and \texttt{wall\_refine.py} are experiments, not called by the default run (Section~\ref{sec:scalechecks}).
+
+\section{Semantic Labels}
+\label{sec:impl-semantic}
+\texttt{semantic2d.py} finds fixtures (doors, windows, switches, sockets, lights) in the frames with Grounding DINO and SAM and checks crops with CLIP. \texttt{semantic3d.py} turns this into 3D labels by voting: for every frame with masks, it renders the model's depth, and a Gaussian on the visible surface takes one vote for the class under it, or a ``seen, nothing there'' vote. A Gaussian becomes a fixture if one class wins at least \texttt{-{}-min\_frac} of the frames that saw it, in at least \texttt{-{}-min\_votes} frames. Structure labels come from the layout: Gaussians within a band of the floor, ceiling or a wall plane (and inside the wall's extent) are floor, ceiling or wall; the rest is ``other''. Gross, opening and net wall areas follow. \texttt{verify\_fixtures.py} re-checks each fixture and gives verdicts for a second pass (\texttt{sem3d2}). Scored on one room only.
+
+\section{Mesh}
+\label{sec:impl-mesh}
+\texttt{mesh.py} renders colour, depth and alpha for every few training views, fuses them into a TSDF volume (Open3D~0.19), extracts the mesh by marching cubes and removes small disconnected pieces. With the PGSR-style depth, every Gaussian is treated as a flat disc, so the depth lies on the surface. \texttt{mesh\_labels.py} gives the mesh the semantic labels.
+
+\section{Web Bundle}
+\label{sec:impl-bundle}
+\texttt{splat\_compress/v3\_gpu/bundle.py} (D-115) scores every splat once over the whole model, drops the lowest fraction, splits the rest into label groups, and encodes each group as \texttt{.sog} with PlayCanvas \texttt{splat-transform}; the \texttt{.spz} files stay when the encoder is missing or fails (the \texttt{webc} stage). The results are in Section~\ref{sec:eval-web}.
+
+\section{Viewer Level of Detail}
+\label{sec:impl-lod}
+\texttt{prototype/web-ui/src/components/Viewer3D/adaptiveBudget.ts} lowers the number of splats drawn while the camera moves and restores it after a decision window; \texttt{?lodWindowMs=} changes the window (R-201). It is off unless the address contains \texttt{?lod=auto} (D-129). Nine tests in \texttt{prototype/web-ui/tests/adaptiveBudget.test.mjs} run with \texttt{node -{}-test}.
+
+\section{Upload Server}
+\label{sec:impl-server}
+\texttt{server/main.py} accepts the multipart upload, checks the token (header \texttt{X-BuildScan-Token}), the file names and the size limit, and creates a job. \texttt{server/pipeline.py} runs the stages as subprocesses with timeouts, one GPU job at a time, and marks a job done only when the run printed \texttt{=== all done} (D-105). The recipe comes from \texttt{BUILDSCAN\_RECIPE} (\texttt{v9} or \texttt{auto}). If \texttt{BUILDSCAN\_AUTOPUBLISH=1}, a finished job's web bundle is published to the online site within the 9.5\,GB limit (D-077).
+
+\section{Configuration}
+\label{sec:impl-config}
+Table~\ref{tab:config} lists the settings. Values are never stored in the repository: \texttt{.env} is ignored by git and \texttt{.env.example} shows the keys.
+
+\begin{table}[htbp]
+\centering
+\caption{Configuration keys and run switches.}\label{tab:config}
+{\footnotesize\begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{7.6cm}}
+\toprule
+Setting & Meaning \\
+\midrule
+\texttt{PROCESSING\_MODE} & \texttt{local}, \texttt{runpod}, \texttt{remote} or \texttt{dry\_run} (default) \\
+\texttt{BUILDSCAN\_UPLOAD\_TOKEN} & token the app sends; empty means the server is open to the network \\
+\texttt{BUILDSCAN\_MAX\_UPLOAD\_MB} & largest upload, default 4096 \\
+\texttt{BUILDSCAN\_RECIPE} & \texttt{v9} or \texttt{auto} for phone uploads \\
+\texttt{BUILDSCAN\_AUTOPUBLISH} & \texttt{1} publishes a finished job to the online site \\
+\texttt{R2\_*}, \texttt{PUBLISH\_OWNER} & storage account, bucket and owner of published scans (keys only in \texttt{.env}) \\
+\texttt{SCANS\_BASE\_URL} & public bucket address, set in the Vercel project \\
+\texttt{WEBC=0} & skip the \texttt{.sog} bundle; keep \texttt{.spz} \\
+\texttt{SEMANTICS=0} & skip fixture detection \\
+\texttt{CAPTURE\_CHECK=0} & skip the capture gate \\
+\texttt{-{}-from <stage>} & restart a run at a stage \\
+\bottomrule
+\end{tabular}}
+\end{table}

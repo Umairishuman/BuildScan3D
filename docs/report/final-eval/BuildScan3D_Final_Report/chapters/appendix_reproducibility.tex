@@ -10,7 +10,7 @@ what is known to vary. All commands are run from the root of the repository. The
 \centering\small
 \caption{Machines on which the pipeline has run}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4.0cm}p{4.6cm}p{4.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.2cm}}
 \toprule
 \textbf{Machine} & \textbf{Hardware} & \textbf{Evidence} \\
 \midrule
@@ -22,12 +22,12 @@ Windows 11 & RTX 3070 (8\,GB), 16\,GB RAM & R-134, R-135, R-136, R-145 \\
 \end{table}
 
 \section{Set-up (Linux, once per machine)}
-\begin{verbatim}
+{\footnotesize\begin{verbatim}
 git clone https://github.com/Umairishuman/BuildScan3D
 cd BuildScan3D
 scripts/setup_linux.sh            # about 25 GB, no sudo; safe to repeat
 scripts/setup_linux.sh --check    # must end with "All checks passed"
-\end{verbatim}
+\end{verbatim}}
 Needed beforehand: an NVIDIA driver, \texttt{curl} and Python~3. The script installs the pinned versions of
 Table~\ref{tab:reprover}. For the depth priors of the automatic pipeline the Depth Anything~3 BASE weights are placed in
 \texttt{\textasciitilde/.cache/buildscan/da3\_weights/DA3-BASE}; without them the pipeline falls back to Metric3D, whose licence is non-commercial.
@@ -37,7 +37,7 @@ Table~\ref{tab:reprover}. For the depth priors of the automatic pipeline the Dep
 \caption{Pinned versions}
 \label{tab:reprover}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{5.0cm}p{7.6cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{7.6cm}}
 \toprule
 \textbf{Part} & \textbf{Version} \\
 \midrule
@@ -54,40 +54,40 @@ Android & JDK 17, Gradle wrapper in the repository \\
 \end{table}
 
 \section{Process a Recording}
-\begin{verbatim}
+{\footnotesize\begin{verbatim}
 scripts/run_full.sh dataset/<recording> <tag>   # automatic
 scripts/run_full.sh dataset/<recording> <tag> --from layout # restart
-\end{verbatim}
+\end{verbatim}}
 The recording folder holds at least \texttt{dataset.mp4}, \texttt{poses.csv}, \texttt{tracking.csv}, \texttt{points.csv} and \texttt{meta.json}, as the app uploads them. The result is in
 \texttt{work\_\allowbreak{}<tag>\_\allowbreak{}sfm/\allowbreak{}gs\_\allowbreak{}<tag>/\allowbreak{}} and, for the viewer, in \texttt{prototype/\allowbreak{}web-ui/\allowbreak{}public/\allowbreak{}scans/\allowbreak{}<recording>\_\allowbreak{}<tag>/\allowbreak{}}. Every choice is
 in \texttt{auto.json}, every time in \texttt{timing.json} and \texttt{stages.tsv}.
 
 \section{View the Result}
-\begin{verbatim}
+{\footnotesize\begin{verbatim}
 cd prototype/web-ui && npm ci && npm run build
 npm run start -- -H 127.0.0.1 -p 3000
-\end{verbatim}
+\end{verbatim}}
 
 \section{Upload Server and App}
-\begin{verbatim}
+{\footnotesize\begin{verbatim}
 # .env: PROCESSING_MODE=local, BUILDSCAN_RECIPE=v9 (or auto),
 #       BUILDSCAN_UPLOAD_TOKEN=<your token>
 scripts/start_server.sh                       # Linux
 cd android && ./gradlew assembleDebug         # the app, JDK 17
-\end{verbatim}
+\end{verbatim}}
 
 \section{Tests}
-\begin{verbatim}
+{\footnotesize\begin{verbatim}
 pip install -r tests/requirements.txt && python -m pytest tests
 ruff check src server scripts tests
-\end{verbatim}
+\end{verbatim}}
 
 \section{Expected Results}
 \begin{table}[htbp]
 \centering\small
 \caption{Reference results to compare a repeated run with}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4.3cm}p{5.0cm}p{3.4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{3.4cm}}
 \toprule
 \textbf{Recording, command} & \textbf{Result} & \textbf{Run} \\
 \midrule
@@ -108,7 +108,7 @@ The computer lab (scan~002) was processed twice from the same raw recording with
 \caption{The same recording and recipe run twice}
 \label{tab:repeat}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4.6cm}p{3.6cm}p{3.6cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.6cm}}
 \toprule
  & \textbf{R-030} & \textbf{R-165} \\
 \midrule

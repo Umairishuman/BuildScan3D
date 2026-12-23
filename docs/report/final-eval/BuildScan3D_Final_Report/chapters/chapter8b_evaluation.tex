@@ -28,7 +28,7 @@ pipeline's own cameras, not ground truth.
 \caption{ARCore camera path against the pipeline's cameras (Sim3-aligned, position error)}
 \label{tab:eval-arcore}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{3.4cm}p{1.6cm}p{2.2cm}p{1.8cm}p{3.4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{3.4cm}}
 \toprule
 \textbf{Room} & \textbf{Keyframes} & \textbf{ARCore tracked} & \textbf{Placed} & \textbf{Error median / p90 (m)} \\
 \midrule
@@ -54,7 +54,7 @@ tracked.
 \caption{Held-out image quality on the main test room (newRoomAttemptSadness, 240-second video)}
 \label{tab:eval-quality}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4.6cm}p{2.2cm}p{1.6cm}p{1.4cm}p{3.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.2cm}}
 \toprule
 \textbf{Model} & \textbf{Held-out frames} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Source} \\
 \midrule
@@ -89,13 +89,21 @@ together. It also hides cameras that are really misplaced. On the main room the 
 scan\_009 it is large (median 1.2 degrees, 9.8 degrees for the worst tenth, $+4.0$\,dB in R-145). Both scores are therefore given. For v6 the
 score without alignment was not recorded, and frames on which every compared model was below 17\,dB were left out.
 
+Figure~\ref{fig:psnrchart} gives the raw score next to the aligned one for the headline models. The gap between the two is small on the main room and large on the featureless recording, where it shows that the cameras are not placed exactly.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{ThesisFigs/charts/psnr_raw_aligned.pdf}
+\caption{Held-out PSNR, raw and with each held-out camera aligned to its best fit. Main room: R-136 (62 frames) and R-196; featureless recording: R-145 (raw on 63 frames, aligned on 61) and R-199 (56 frames). Different frame sets, so scores of different rooms are not compared.}\label{fig:psnrchart}
+\end{figure}
+
 \section{Featureless Walls}
 \begin{table}[htbp]
 \centering\small
 \caption{scan\_009 (featureless walls): aligned PSNR on the same 63 held-out frames}
 \label{tab:eval-featureless}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{6.4cm}p{1.8cm}p{1.6cm}p{2.0cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.0cm}}
 \toprule
 \textbf{Cameras and training} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Source} \\
 \midrule
@@ -142,7 +150,7 @@ ALIKED is slower (20.5 against 3.9 minutes). The room layout of this recording i
 \caption{Automatic pipeline (\texttt{run\_full.sh -{}- -{}-auto}): raw video to web bundle, no hand-set option}
 \label{tab:eval-auto}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{2.6cm}p{3.2cm}p{3.6cm}p{4.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}}
 \toprule
 \textbf{Recording} & \textbf{Analyzer choice} & \textbf{Time (min)} & \textbf{Result} \\
 \midrule
@@ -160,7 +168,7 @@ Main test room, R-136 & normal SfM (100\,\% placed); 5 of 48 windows densified &
 \caption{Pipeline time per stage in minutes (s: video length in seconds)}
 \label{tab:eval-time}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{2.9cm}p{0.9cm}p{1.2cm}p{0.9cm}p{0.8cm}p{0.8cm}p{0.9cm}p{0.8cm}p{0.9cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{0.9cm}}
 \toprule
 \textbf{Run} & \textbf{s} & \textbf{SfM} & \textbf{priors} & \textbf{init} & \textbf{train} & \textbf{model} & \textbf{after} & \textbf{total} \\
 \midrule
@@ -168,19 +176,36 @@ v9, main room (3070) & 240 & 22.4 & 8.1 & 20.4 & 42.5 & 96 & & \\
 R-031, classroom (RTX 4000 Ada) & 185 & & & & & 64.7 & & 81.0 \\
 R-134, bedroom, \texttt{-{}-auto} & & 18.2 & 2.3 & 19.3 & 36.6 & 83.5 & 20.5 & 104.0$^f$ \\
 R-135, scan\_009, \texttt{-{}-auto} & 188 & 3.9 + 17.6$^e$ & 1.8 & 1.4 & 27.2 & 56.4 & 15.4 & 71.9 \\
-R-136, main room, \texttt{-{}-auto} & 240 & 28.4 & 1.9 & 17.5 & 32.9 & 86.0 & 20.1 & 106.1 \\
+R-136, main room, \texttt{-{}-auto} (3070) & 240 & 28.4 & 1.9 & 17.5 & 32.9 & 86.0 & 20.1 & 106.1 \\
+R-188, main room, merged code (3070) & 240 & & & & & & & 112.5 \\
+R-059, scan \#6, CPU COLMAP (4000 Ada) & 260 & 86.1 & & & & 162.5 & & 183.8 \\
+R-101, scan \#6, GPU COLMAP (4000 Ada) & 260 & 50.4 & & & & & & 148.2 \\
+R-158, scan \#6, \texttt{-{}-auto}, GPU COLMAP (4000 Ada) & 260 & & & & & & & 99.4 \\
+R-030, scan \#2 (4000 Ada) & 97 & & & & 27.8 & & & 50.2 \\
+R-165, scan \#2 with \texttt{webc} (4000 Ada) & 97 & & & & 19.6 & & & 42.2 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 
 \smallskip
 \footnotesize $^e$ SfM plus the sensor-assisted camera chain. $^f$ sum of the stage times; the run was paused
-twice. Empty cells: not recorded for that run.
+twice. Empty cells: not recorded in the table; the run log has the details. The video length of scan~\#6 is 259.8\,s (R-059) and of scan~\#2 97\,s (R-030).
 \end{table}
 NFR3 (a 60-second video in 15 minutes on an RTX~4090) is not met and was not measured on a 4090. A known saving not yet
 in the automatic recipe: the photometric initialisation, 17.5 $\rightarrow$ 7.5\,min inside the automatic pipeline
 (7.1\,min net, as training took 2.9\,min longer) at $-0.22$\,dB on the same held-out frames (R-144; R-063 on the older
 recipe: 20.1 $\rightarrow$ 7.5\,min at equal quality); it stays out of the default recipe for now (D-125).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{ThesisFigs/charts/stage_times.pdf}
+\caption{Time per stage for six runs, minutes (sum of the stages recorded in \texttt{runs.tsv}, so it can differ from the wall time of a run that was paused). Lab PC for R-059, R-101, R-158 and R-165, 3070 PC for R-136 and R-135. Different recordings, so only R-059 and R-101 (same scan, same recipe) are a like-for-like comparison.}\label{fig:stagetimes}
+\end{figure}
+
+Figure~\ref{fig:stagetimes} shows where the time goes: training, initialisation and SfM take most of it, and the semantic stage is the next largest.
+
+\subsection{GPU COLMAP}
+The GPU build of COLMAP (Section~\ref{sec:speed}) cut the SfM stage of scan~\#6 from 86.1 to 50.4\,min and the whole run from 183.8 (R-059) to 148.2\,min (R-101), with the same layout, fixtures and render score. The map step alone took 71.2 against 37.2\,min (R-061), and on scan~\#7 85.0 against 46.9\,min (R-110). The first \texttt{-{}-auto} run of scan~\#6 took 99.4\,min on the lab PC (R-158), but its plan was wrong (Section~\ref{sec:eval-layout}). All of these ran on the lab PC (RTX~4000 Ada); R-136 and R-188 ran on the 3070 PC, so their times are not comparable. One run per case: the spread of repeated runs is not measured, except that the bundle-adjustment time varied from 620 to 1{,}250\,s over repeats (R-114).
 
 \section{Metric Accuracy}
 \label{sec:eval-accuracy}
@@ -190,7 +215,7 @@ On the v3 model, four tape-measured lengths of rigid objects from 0.46 to 6.70\,
 With the automatic pipeline (R-136) the main room comes out as a closed room of 6.575 $\times$ 4.380\,m; the tape
 gives 6.700\,m for its length ($-1.86$\,\%, inside NFR6; the hand-set v9: 6.617\,m, $-1.24$\,\%). With ALIKED features it is 6.553\,m ($-2.2$\,\%, R-146 with the
 layout of R-180).
-% TODO(Umair): tape sheets for scans #3, #6, #7, #8 (issue #20).
+\paragraph{Where the 1.9\,\% comes from.} A check over eight sound SfM models (R-194) found that the scale repeats to 0.09\,\% (standard deviation) and that the shortfall is the layout: its walls sit 1 to 10\,cm inside the real ones. A wall refinement from the SfM points (\texttt{wall\_refine.py}, R-195) brought the average tape error on the main room from $-1.49$ to $-0.06$\,\% over eight layouts; it is an experiment, it is not in \texttt{run\_full.sh}, and it was checked on one taped room. Removing short wall remnants at corners first (R-224) changed 8 of 60 layouts, and R-188's refined length went from $-0.79$ to $-0.22$\,\%. No tape sheet exists for any other room: other rooms are not measured.
 
 \section{Room Layout}
 \label{sec:eval-layout}
@@ -227,6 +252,18 @@ Right: 6.553 $\times$ 4.374\,m; a slanted piece at one corner remains.}
 \label{fig:layoutfix}
 \end{figure}
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{ThesisFigs/screens/layout-plan-scan003-r061g.png}
+\caption{Layout stage output for scan~\#3 (classroom, run \texttt{r061g} of R-061): four walls and four corners, height 2.54\,m, camera path in blue, splat points in grey; image written by \texttt{layout.py} on the lab PC, not edited. Wall lengths are as drawn, not checked against a tape.}\label{fig:layoutplan}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{ThesisFigs/screens/layout-plan-scan006-R059-crop.png}
+\caption{Layout stage output for scan~\#6 (run \texttt{r1119b6}, R-059): seven walls and six corners, height 3.05\,m, cropped to the room. The room is L-shaped; the later \texttt{-{}-auto} run R-158 turned it into a rectangle (Appendix~\ref{app:problems}).}\label{fig:layoutplan6}
+\end{figure}
+
 \section{Semantic Labels}
 On the main test room, 15 of 15 detected fixtures were correct and 15 of 17 visible fixtures were found (v10, P\&S
 4.18); the rules were tuned on that room, so this is not a general accuracy figure. On other rooms the pipeline found
@@ -238,7 +275,7 @@ not yet been checked by a person, so precision and recall on unseen rooms (E3) a
 \caption{Labels of the automatic model of the main room (R-136): photo views next to the labelled model (brown floor, coloured walls, blue doors, grey other).}
 \label{fig:semantics}
 \end{figure}
-% TODO(Umair): fixture check sheets (issue #21) -> precision / recall per room.
+Fixture check sheets of other rooms have not been filled in: precision and recall on rooms other than the tuning room are not measured.
 
 \section{Web Viewer and Compression}
 \label{sec:eval-web}
@@ -249,7 +286,13 @@ measured on a phone.
 With the fix, the best model (0.6 million Gaussians) loaded in 2.2\,s from the local server and scans \#7 and \#8 in 6.1
 and 7.6\,s from the online bucket; idle, dragging and hovering ran at the headless browser's 5\,ms frame pacing with
 no frame above 15\,ms and no long main-thread task (R-143, desktop).
-% TODO(Zaid): phone measurement (E5).
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{ThesisFigs/charts/lod_frame_time.pdf}
+\caption{Frame time while dragging with level of detail off and with \texttt{?lod=auto}, 2.5-million-splat scan, laptop with an Intel GPU, headless Chrome (R-166). Not measured on a phone.}\label{fig:lodchart}
+\end{figure}
+
+\paragraph{Level of detail.} With \texttt{?lod=auto} on a 2.5-million-splat scan, the median frame time while dragging fell from 33.3 to 16.7\,ms and the 95th percentile from 66.8 to 33.5\,ms on a laptop with an Intel GPU in headless Chrome; load time rose from 2.3 to 9.4\,s, and measuring was off by up to 9\,cm (R-166, D-129). A decision window that also closes after 600\,ms of moving frames reduced the stutter at the start of a drag (R-201). Pre-built level-of-detail files (\texttt{.rad}) are 2.2 to 4.0 times larger than the \texttt{.sog} bundle (R-202). None of this was measured on a phone.
 \paragraph{Compression.} The web bundle stores every Gaussian of the model as \texttt{.spz} (quantised positions,
 opacity, colour, scale, rotation and third-degree spherical harmonics, gzip). Decoding the bundle and rendering it from
 the same cameras as the uncompressed model gives the loss from compression alone (Table~\ref{tab:eval-spz}, R-139):
@@ -260,7 +303,7 @@ the files are 92.3 to 92.8\,\% smaller (NFR4: $\geq$\,60\,\%) and their renders 
 \caption{Web \texttt{.spz} against the trained \texttt{.ply}: size and render difference (R-139)}
 \label{tab:eval-spz}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{3.6cm}p{1.6cm}p{1.2cm}p{1.2cm}p{1.4cm}p{2.4cm}p{1.2cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{1.2cm}}
 \toprule
 \textbf{Model} & \textbf{Gaussians} & \textbf{.ply MB} & \textbf{.spz MB} & \textbf{smaller} & \textbf{PSNR mean / min} & \textbf{SSIM} \\
 \midrule
@@ -290,7 +333,7 @@ percentile is 0.4 to 5.1\,mm (R-162).
 \caption{\texttt{.spz} and \texttt{.sog} (finer palette, no pruning) against the trained model (R-182)}
 \label{tab:eval-sog}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{4.4cm}p{1.3cm}p{1.3cm}p{1.2cm}p{1.6cm}p{1.6cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.6cm}}
 \toprule
 \textbf{Model} & \textbf{.spz MB} & \textbf{.sog MB} & \textbf{smaller} & \textbf{.spz dB} & \textbf{.sog dB} \\
 \midrule
@@ -301,7 +344,12 @@ Bedroom, automatic (R-134) & 25.6 & 18.3 & 28\,\% & 36.33 & 42.88 \\
 \end{tabular}
 \end{adjustbox}
 \end{table}
-% TODO(Zaid): check this paragraph.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{ThesisFigs/charts/compression.pdf}
+\caption{Web bundle size and picture difference to the trained model (dB, higher is closer) for three automatic models: \texttt{.spz} against \texttt{.sog} (R-182; R-136, R-145 and R-134, 3070 PC). Not measured on a phone.}\label{fig:compchart}
+\end{figure}
 
 \section{Capture}
 NFR1 (30\,FPS) is not met: 28.9\,FPS on average with 3.3\,\% dropped-frame gaps on a 185-second recording (R-031).
@@ -313,15 +361,15 @@ NFR2 (quality check under 16\,ms per frame) is logged by the app but not yet mea
 \caption{Non-functional requirements}
 \label{tab:eval-nfr}
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{p{1.4cm}p{5.0cm}p{3.6cm}p{2.0cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.0cm}}
 \toprule
 \textbf{Req.} & \textbf{Target} & \textbf{Measured} & \textbf{Met} \\
 \midrule
 NFR1 & capture at $\geq$\,30\,FPS & 28.9\,FPS, 3.3\,\% gaps & no \\
 NFR2 & quality check $<$\,16\,ms per frame & not measured & -- \\
-NFR3 & 60\,s video in 15\,min on an RTX~4090 & 71.9--106.1\,min for 188--240\,s videos on an RTX~3070 & no \\
+NFR3 & 60\,s video in 15\,min on an RTX~4090 & 71.9--112.5\,min for 188--240\,s videos on an RTX~3070; 99.4--148.2\,min for a 260\,s video on an RTX~4000 Ada; not measured on a 4090 & no \\
 NFR4 & compression $\geq$\,60\,\% & 92\,\% (\texttt{.spz}), 94--95\,\% (\texttt{.sog}) & yes \\
-NFR5 & $\geq$\,30\,FPS in a mid-range browser & desktop only (worst frame 15\,ms) & not on a phone \\
+NFR5 & $\geq$\,30\,FPS in a mid-range browser & desktop only (worst frame 15\,ms); laptop iGPU with level of detail: median drag frame 16.7\,ms (R-166) & not on a phone \\
 NFR6 & measurement error $\leq$\,5\,\% & 0.19\,\% mean (v3); room length $-1.24$\,\% (v9), $-1.86$\,\% (automatic) & yes \\
 \bottomrule
 \end{tabular}
