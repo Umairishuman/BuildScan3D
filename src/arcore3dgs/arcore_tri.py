@@ -50,7 +50,7 @@ def arcore_w2c(entry):
 def pose_line(w2c):
     q = Rot.from_matrix(w2c[:3, :3]).as_quat()                 # x y z w
     t = w2c[:3, 3]
-    return f"{q[3]!r} {q[0]!r} {q[1]!r} {q[2]!r} {t[0]!r} {t[1]!r} {t[2]!r}"
+    return f"{float(q[3])!r} {float(q[0])!r} {float(q[1])!r} {float(q[2])!r} {float(t[0])!r} {float(t[1])!r} {float(t[2])!r}"
 
 
 def db_cameras_images(db):

@@ -250,7 +250,7 @@ for k, (X, ob) in enumerate(new_pts):
     pid = pid0 + k; tr = []
     for n, x, y in ob:
         tr.append((imgs[n]["id"], imgs[n]["n2d"] + len(extra[n]))); extra[n].append((x, y, pid))
-    tracks_out.append(f"{pid} {X[0]!r} {X[1]!r} {X[2]!r} 128 128 128 1.0 " + " ".join(f"{a} {b}" for a, b in tr))
+    tracks_out.append(f"{pid} {float(X[0])!r} {float(X[1])!r} {float(X[2])!r} 128 128 128 1.0 " + " ".join(f"{a} {b}" for a, b in tr))
 with open(os.path.join(args.model_out, "images.txt"), "w") as f:
     f.write(f"# Number of images: {len(imgs)}\n")
     for n, d in sorted(imgs.items(), key=lambda x: x[1]["id"]):
