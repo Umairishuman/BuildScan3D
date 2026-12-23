@@ -1302,7 +1302,7 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
 - **Not verified:** one run per arm, no repeat; two rooms. The server passes its own hand-set recipe and is not affected.
 - **By:** Muhammad Tayyab ("do whats best", 2026-12-03, on the agent's recommendation). **Status:** Active.
 
-## D-131 · 2026-12-04 · Subtract the stored gyro bias before every IMU check; rerun the Infinix scans
+## D-133 · 2026-12-04 · Subtract the stored gyro bias before every IMU check; rerun the Infinix scans
 
 - **Decision:** `imu.extract_imu()` reads the gyro bias that ARCore's recording stores with each uncalibrated-gyro event (first value) and returns
   the gyro with it subtracted; the cache keeps the raw gyro (`g`) and the bias (`gb`). Every IMU consumer (camera_check, gyro_check, select_sharp,
@@ -1317,6 +1317,8 @@ its status becomes **Superseded by D-xxx** and the new entry says what changed. 
   leaving it (every Infinix scan keeps failing camera_check).
 - **Not verified:** scans #5, #6, #8 (no full SfM model yet: the reruns test it); whether older Infinix recordings (scans #1 - #3) carry the bias field.
 - **By:** Muhammad Tayyab (2026-12-04, chose "Fix and rerun", the agent's recommendation). **Status:** Active.
+- **Number:** was D-131 on this branch until 2026-12-23; `master`'s D-131 is the final report and D-132 is on `feature/demo-merge`. Commits and messages
+  from before that date (`79ccaf0`, `03631d2`, `cfccec3`, `14a6591`) still say D-131.
 
 ## Open decisions (need the team; agents must not decide these)
 

@@ -1642,8 +1642,8 @@ plan updated (detect path holes; hole-aware loop checks).
 - Runs (all in TRAINING.md): the production queue on scans #5 - #8 and the lecture hall (R-226 - R-230), PGSR ablations R-231 - R-234, the SfM speed
   benchmark R-235 (winner `--max_features 2048`: 17.3 min against 167.1 min on scan #8, cameras within 4.1 mm / 0.128° p90), scan #14 (R-236 - R-238;
   off-angle views poor, R-238's scale wrong), R-228b / R-229b (scans #6 / #5 with the Infinix fix; both stopped on Tayyab's word, no finished model).
-- Infinix gyro bias found and fixed: ARCore stores the uncalibrated gyro with its bias; `imu.py` now subtracts it (commit `79ccaf0`, D-131 on this
-  branch; **number clashes with `master`'s D-131 (report, Umair) and must be renumbered before a merge**). camera_check on scan #7: 41 → 1009 / 1023,
+- Infinix gyro bias found and fixed: ARCore stores the uncalibrated gyro with its bias; `imu.py` now subtracts it (commit `79ccaf0`, D-133, called
+  D-131 on this branch until 2026-12-23). camera_check on scan #7: 41 → 1009 / 1023,
   scan #6 1011 / 1013, scan #5 996 / 999. Investigation: `ARCORE_IMU_INVESTIGATION_2026-12-04.md` (realme: ARCore drift since the Play Services for AR
   1.57 / 1.58 update, wrong stored focal length).
 - Built by agents (opt-in, default unchanged): `object_scale.py` (scale from doors and brick courses), `--stream_images` (JPEG bytes in RAM, more training
@@ -1651,5 +1651,21 @@ plan updated (detect path holes; hole-aware loop checks).
   `docs/research/LITERATURE_2026-12-04.md`.
 - 2026-12-05 00:36 everything stopped (Tayyab needed the PC); 2026-12-06 the queue aborted (R-239, R-187, R-190 not run); local `master` fast-forwarded to
   `origin/master` (`d95de54`, final report PDF 178 pages built 2026-12-05 by Umair).
-- Next: report submission (signatures, form by 21:00 on 2026-12-06); later the gauss-budget test, finishing scans #6 / #5, R-239, scan #8 with D-131,
-  renumbering this branch's D-131, then push and PR when Tayyab says.
+- Next: report submission (signatures, form by 21:00 on 2026-12-06); later the gauss-budget test, finishing scans #6 / #5, R-239, scan #8 with D-133,
+  ~~renumbering this branch's D-131~~ (done 2026-12-23), then push and PR when Tayyab says.
+
+## 2026-12-23 · Tayyab (agent, `fix/pipeline-small-bugs` from `feature/robust-capture`, nothing pushed)
+
+- Did (Tayyab: the work with the most yield in the shortest time, no long jobs): small bugs fixed, each with a test.
+  - `run_v8.py`: after the SfM retry (`--weak_sift` / `--weak_aliked`) the gravity / gyro test decides the route again, as it does for the
+    first SfM. Before, a retry that placed every keyframe with wrong cameras went on as "normal SfM" (found in R-226b).
+  - `server/pipeline.py`: the Git Bash paths held backspace characters, so on Windows the server took the first `bash` on PATH, which can be
+    WSL's.
+  - `scripts/run_times.py`: reads and writes UTF-8 on every machine and no longer stops on a Windows console.
+  - Tests that could not run on Windows: `test_sfm_gpu_fallback.py` (3), `test_run_times.py` (12); the symlink test in
+    `test_server_security.py` is skipped where the user may not make symlinks (it still runs in CI).
+  - This branch's D-131 (stored gyro bias) is now **D-133**: `master`'s D-131 is the final report.
+- Checked: the two new tests for a wrong retry fail with the old `run_v8.py` and pass with the new one. Full suite on the 3070 PC (Python 3.10): before 16 tests
+  failed, now none; `run_times.py check` 0 FAIL, 91 WARN. Not checked: no real pipeline run with the new route rule, no server job on Windows.
+- Runs: none. Decisions: none (D-133 is only a new number).
+- Next: Tayyab decides about pushing this branch and about merging `feature/robust-capture`; see STATUS §7.
