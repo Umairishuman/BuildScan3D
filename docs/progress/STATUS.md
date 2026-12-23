@@ -1205,7 +1205,7 @@ of semantics (2D stage 38 min since the v10 tile pass, was 8 min). Proposal NFR3
 Details, what is known and what the team has to settle: [FINAL_DEFENSE_FEEDBACK.md](FINAL_DEFENSE_FEEDBACK.md).
 
 - [ ] **[new 2026-12-23] Socket labels on the construction-site scans:** sockets missed and mislabelled. Count them by hand first, then fix
-      (with §7.5; check scan #7's "0 fixtures" again).
+      (with §7.5). 2026-12-23: numbered sheet of candidates made for scans #5 - #8, waits for Tayyab's answers; scan #7's 0 is right.
 - [ ] **[new 2026-12-23] Communication between inspectors / users** in the website or app. Form to be decided by the team; needs the web sign-in (D-132).
 - [ ] **[new 2026-12-23] Live demo at the FYP-2 mid evaluation:** connect, upload and see the 3D model within 20 minutes of the scan (with §7.2 and
       the end-to-end phone test in §7.10).

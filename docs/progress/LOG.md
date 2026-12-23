@@ -1718,3 +1718,6 @@ plan updated (detect path holes; hole-aware loop checks).
 - Later: PR #55 merged into `master` (`ac90e2e`). Feedback of the FYP-1 final defense, as Tayyab reported it, written into
   `FINAL_DEFENSE_FEEDBACK.md` and STATUS §7.12: socket labels on construction-site scans, communication between inspectors, live demo within
   20 minutes at the FYP-2 mid evaluation; the instructors thought most of the main work is done. Nothing started, no decisions.
+- Later: numbered sheet of electrical candidates on the construction-site scans #5 - #8 (`dataset/fixture_sheets/`, gitignored; scripts in its `tools/`): Grounding
+  DINO tiny with the words "electrical box / metal box / power socket / light switch" on about 145 photos per scan (109 s for scan #8), lifted with the SfM points,
+  compared with the labels on the website. Findings in FINAL_DEFENSE_FEEDBACK.md §1. No pipeline run, no code changed. Next: Tayyab marks the numbers.

@@ -13,11 +13,17 @@ suggested fixing this.
 
 **Known so far**
 - The label rules were tuned on one furnished room (newRoom) and are scored on the same room; there is no independent score (STATUS §7.5).
-- Scan #7 (building site, bare brick): all 29 candidates, 14 of them sockets, were rejected (R-040). The records call 0 fixtures "most likely right".
-  That was never confirmed and has to be checked again in the light of this feedback.
+- Construction-site recordings are scans #5, #6, #7 and #8 (looked at 2026-12-23). Their electrical points are empty back boxes set in the brickwork;
+  there is no finished switch or socket plate. The pipeline has no such class, so it calls a box "light switch" or "power socket".
+- Check of 2026-12-23 (agent, by eye on photos, waiting for Tayyab's answers): Grounding DINO on about 145 photos per scan, finds joined in 3D.
+  Likely back boxes: 12 on scan #5, 9 on scan #6, 0 on scan #7, 11 on scan #8 (some may be the same box twice). On the website, 4 of the 9 on scan #6 and
+  5 of the 11 on scan #8 carry a label. Scan #6's only "power socket" is a hole in the brickwork, and its "ceiling light" too. In scan #8's
+  `r1116w9` one box is labelled both "light switch" and "power socket". Scan #5 is not published.
+- Scan #7: the rejection of all 14 socket candidates (R-040) was right; no box is visible in the photos.
 - The CLIP check has thin margins around its 0.5 threshold (STATUS §7.5).
 
-**To settle:** which scans and which sockets the evaluators meant; what counts as a socket on a site (finished plate, empty back box, conduit end).
+**To settle:** which finds count (Tayyab answers on the numbered sheet, `dataset/fixture_sheets/site_electrical_check.pdf` on the 3070 PC, not in git: photos
+of a private site); whether an empty box gets its own class ("electrical box") or is called switch / socket, for example by its height.
 
 **Done when:** the sockets of the construction-site scans are listed by hand, and missed and wrong labels are counted before and after the fix.
 
@@ -41,7 +47,7 @@ quickly: **within 20 minutes** of the scan.
 - SfM is no longer the largest obstacle: `--max_features 2048` took 17.3 instead of 167.1 min on scan #8, a long recording (R-235; one room).
 - The complete phone test (record, upload, process, view) is not recorded as done (STATUS §7.10).
 
-**To settle (team):** whether the 20 minutes include the upload; how long the demo recording is; which machine processes it (3070, lab PC, rented GPU); whether
+**To settle (team):** the date (not set yet, Tayyab 2026-12-23); whether the 20 minutes include the upload; how long the demo recording is; which machine processes it (3070, lab PC, rented GPU); whether
 a quick preview model first and the full model later is acceptable; the network at the venue (USB upload exists as a fallback, D-062).
 
 **Done when:** the whole chain has been rehearsed several times on the demo machine and network, each under 20 minutes, with a finished scan as a backup.
